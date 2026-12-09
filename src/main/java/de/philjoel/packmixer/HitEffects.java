@@ -96,6 +96,12 @@ public final class HitEffects {
 		return fx.color & 0xFFFFFF;
 	}
 
+	/** The second colour of an effect (its own, or a light version of the first). */
+	static int second(PackMixerConfig.HitFx fx) {
+		if (fx.color2 >= 0 && !fx.rainbow) return fx.color2 & 0xFFFFFF;
+		return light(color(fx, 0), 0.55);
+	}
+
 	/** The colour mixed towards white (k = 0..1). */
 	static int light(int rgb, double k) {
 		int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
@@ -126,7 +132,7 @@ public final class HitEffects {
 		float s = (float) (Mth.clamp(fx.size, 0.25, 2.0) * power);
 		double speed = Mth.clamp(fx.speed, 0.25, 2.0);
 		double dens = Mth.clamp(fx.density, 0.25, 2.0);
-		int c = color(fx, 0), hot = light(c, 0.55);
+		int c = color(fx, 0), hot = second(fx);
 		double x = at.x, y = at.y, z = at.z;
 		switch (fx.type) {
 			case "BURST" -> { // a flash in the chest, a ring that opens towards you, stars flying out

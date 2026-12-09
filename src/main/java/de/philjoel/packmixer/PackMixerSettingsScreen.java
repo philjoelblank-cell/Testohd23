@@ -436,6 +436,37 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 		boxY1 = y + 2;
 		if (hasPreview) preview = leftFree;
+		if (selected.equals("hit_effects") && !fx(PackMixerConfig.settings()).rainbow && leftFree[3] > 110) {
+			// colour palette above the preview, like a paint program: pick colour 1 or 2, then click a colour
+			PackMixerConfig.HitFx fx = fx(PackMixerConfig.settings());
+			int px = leftFree[0], py = leftFree[1], pw = leftFree[2];
+			int sw = Math.max(6, Math.min(12, (pw - 4) / PALETTE[0].length));
+			int bh = 14, half = (pw - 4) / 2;
+			addRenderableWidget(colorTarget(px, py, half, bh, 1, fx));
+			addRenderableWidget(colorTarget(px + half + 4, py, half, bh, 2, fx));
+			int gy = py + bh + 4;
+			int gx = px + (pw - sw * PALETTE[0].length) / 2;
+			for (int r = 0; r < PALETTE.length; r++)
+				for (int c = 0; c < PALETTE[r].length; c++) {
+					int col = PALETTE[r][c];
+					addRenderableWidget(new Ui.FlatButton(gx + c * sw, gy + r * sw, sw, sw, Component.literal("#" + String.format("%06X", col)), () -> {
+						if (colorSlot == 2) fx.color2 = col;
+						else fx.color = col;
+						saved();
+						rebuildWidgets();
+					}) {
+						@Override
+						protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+							int cur = colorSlot == 2 ? HitEffects.second(fx) : fx.color & 0xFFFFFF;
+							g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF000000 | col);
+							if (cur == col) Ice.frame(g, getX() - 1, getY() - 1, getX() + getWidth() + 1, getY() + getHeight() + 1, 0xFFFFFFFF, 1);
+							else if (isHoveredOrFocused()) g.outline(getX(), getY(), getWidth(), getHeight(), 0xC0FFFFFF);
+						}
+					});
+				}
+			int used = bh + 4 + sw * PALETTE.length + 6;
+			preview = new int[]{leftFree[0], leftFree[1] + used, leftFree[2], leftFree[3] - used};
+		}
 	}
 
 	// ------------------------------------------------------------------ start page: one card per mod
@@ -631,6 +662,48 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 		}
 		o.save();
+	}
+
+	/** Which colour the palette changes (1 = main, 2 = second). */
+	private static int colorSlot = 1;
+	private static final int[][] PALETTE = palette();
+
+	private static int[][] palette() {
+		int n = 12;
+		int[][] p = new int[4][n];
+		for (int i = 0; i < n; i++) {
+			float h = i / (float) n;
+			p[0][i] = HitEffects.fromHsv(h, 0.85f, 1f);
+			p[1][i] = HitEffects.fromHsv(h, 0.45f, 1f);
+			p[2][i] = HitEffects.fromHsv(h, 0.9f, 0.6f);
+			int g = 255 - i * 255 / (n - 1);
+			p[3][i] = g << 16 | g << 8 | g;
+		}
+		p[0][9] = 0xB48CFF; // the purple from the reference
+		return p;
+	}
+
+	/** "Colour 1 #B48CFF" / "Colour 2 auto" button: chooses what the palette changes; on colour 2 a second click goes back to auto. */
+	private Ui.FlatButton colorTarget(int x, int y, int w, int h, int slot, PackMixerConfig.HitFx fx) {
+		return new Ui.FlatButton(x, y, w, h, Component.literal("colour " + slot), () -> {
+			if (slot == 2 && colorSlot == 2 && fx.color2 >= 0) {
+				fx.color2 = -1;
+				saved();
+			}
+			colorSlot = slot;
+			rebuildWidgets();
+		}) {
+			@Override
+			protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+				boolean on = colorSlot == slot;
+				Ice.pill(g, getX(), getY(), getX() + getWidth(), getY() + getHeight(), on ? 1f : isHoveredOrFocused() ? 0.5f : 0f, true, slot * 13);
+				int col = slot == 2 ? HitEffects.second(fx) : fx.color & 0xFFFFFF;
+				g.fill(getX() + 3, getY() + 3, getX() + 11, getY() + getHeight() - 3, 0xFF000000 | col);
+				String t = Component.translatable("packmixer.fx.color" + slot).getString()
+						+ (slot == 2 && fx.color2 < 0 ? " · " + Component.translatable("packmixer.fx.auto").getString() : " #" + String.format("%06X", col));
+				Ui.small(g, t, getX() + 14, getY() + (getHeight() - 6) / 2, on ? 0xFFFFFFFF : 0xFFC9D4E6);
+			}
+		};
 	}
 
 	private int durabilityItemsY = -1;

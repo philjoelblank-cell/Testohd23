@@ -151,6 +151,8 @@ public final class PackMixerConfig {
 		public String type = "SHOCKWAVE";                // SHOCKWAVE, BURST, PILLAR, NOVA
 		public double size = 1.0, density = 1.0, speed = 1.0; // 0.25 .. 2
 		public int color = 0xB48CFF;
+		/** Second colour (bright lines, inner ring); -1 = a light version of the first colour. */
+		public int color2 = -1;
 		public boolean rainbow = false;
 
 		public HitFx() {
