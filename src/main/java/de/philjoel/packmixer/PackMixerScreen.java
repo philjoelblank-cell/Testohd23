@@ -114,7 +114,7 @@ public class PackMixerScreen extends Screen {
 		// narrow window / big GUI scale: buttons only show their symbol, so nothing runs into the title
 		String favT = Component.translatable("packmixer.favorites").getString(), cosT = Component.translatable("packmixer.cosmetics").getString(),
 				prevT = Component.translatable("packmixer.preview").getString(), myT = Component.translatable("packmixer.mypacks").getString();
-		int brandEnd = x0 + 28 + this.font.width(Component.literal("TESTOHD").withStyle(ChatFormatting.BOLD)) + 10
+		int brandEnd = x0 + 28 + this.font.width(Component.literal(Ui.BRAND).withStyle(ChatFormatting.BOLD)) + 10
 				+ Ui.smallWidth(Component.translatable("packmixer.subtitle.textures").getString().toUpperCase()) + 8;
 		int full = this.font.width("★ " + favT + "♟ " + cosT + "◉ " + prevT + "☰ " + myT) + 40 + 12;
 		boolean compact = x1 - 8 - searchW - 6 - full < brandEnd;
