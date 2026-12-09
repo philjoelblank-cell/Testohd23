@@ -1,29 +1,30 @@
 {
-	"required": true,
-	"package": "de.philjoel.packmixer.mixin",
-	"compatibilityLevel": "JAVA_21",
-	"client": [
-		"GameRendererMixin",
-		"LightTextureMixin",
-		"ScreenEffectRendererMixin",
-		"ItemInHandRendererMixin",
-		"LevelMixin",
-		"ClientPacketListenerMixin",
-		"SkyRendererMixin",
-		"ExplosionSoundMixin",
-		"ItemStackFoilMixin",
-		"ParticleSizeMixin",
-		"AvatarCapeMixin",
-		"PlayerModelEmoteMixin",
-		"TabBadgeMixin",
-		"ItemEntityRendererMixin",
-		"KeyMappingAccessor",
-		"ContainerScreenAccessor"
-	],
-	"injectors": {
-		"defaultRequire": 0
-	},
-	"overwrites": {
-		"requireAnnotations": true
-	}
+  "required": true,
+  "package": "de.philjoel.packmixer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererMixin",
+    "LightTextureMixin",
+    "ScreenEffectRendererMixin",
+    "ItemInHandRendererMixin",
+    "LevelMixin",
+    "ClientPacketListenerMixin",
+    "SkyRendererMixin",
+    "ExplosionSoundMixin",
+    "ItemStackFoilMixin",
+    "ParticleSizeMixin",
+    "AvatarCapeMixin",
+    "PlayerModelEmoteMixin",
+    "TabBadgeMixin",
+    "ItemEntityRendererMixin",
+    "KeyMappingAccessor",
+    "ContainerScreenAccessor",
+    "ItemClusterStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
 }

@@ -12,7 +12,7 @@ import net.minecraft.world.item.Items;
  */
 public final class TrailerScreen extends Screen {
 	/** Scene starts in seconds; the last value is the end. */
-	private static final float[] AT = {0f, 2.6f, 5.4f, 9.2f, 13.4f, 16.2f, 19.0f, 21.8f};
+	private static final float[] AT = {0f, 2.6f, 5.4f, 9.2f, 15.8f, 18.6f, 21.4f, 24.2f};
 	static final float LENGTH = AT[AT.length - 1];
 	/** Tests: draw this moment instead of the clock. */
 	static float testTime = -1;
@@ -198,11 +198,11 @@ public final class TrailerScreen extends Screen {
 
 	private void sceneEffects(GuiGraphics g, float t, float p, float f, int W, int H) {
 		title(g, tr("packmixer.trailer.effects"), p, f, W, H);
-		String[] types = {"SHOCKWAVE", "BURST", "NOVA", "HALO"};
+		String[] types = {"SHOCKWAVE", "PORTAL", "LIGHTNING", "SHATTER", "GALAXY", "SUPERNOVA"};
 		int k = Math.min(types.length - 1, (int) (p * types.length));
 		fx.type = types[k];
 		fx.rainbow = k == types.length - 1;
-		fx.color = new int[]{0xB48CFF, 0xFF6FD8, 0x6FE3F2, 0xFFD86B}[k];
+		fx.color = new int[]{0xB48CFF, 0xFF6FD8, 0x6FE3F2, 0x8FE3FF, 0xC77DFF, 0xFFD86B}[k];
 		int bw = (int) Math.min(W * 0.55f, 440), bh = (int) Math.min(H * 0.6f, 250);
 		int x = W / 2 - bw / 2, y = (int) (H * 0.24f);
 		if (f < 0.05f) return;

@@ -628,5 +628,20 @@
   "packmixer.trailer.loot": "Items am Boden & Totem Pop",
   "packmixer.trailer.sky": "Neue Himmel",
   "packmixer.trailer.outro": "Viel Spaß!",
-  "packmixer.trailer.skip": "Überspringen"
+  "packmixer.trailer.skip": "Überspringen",
+  "packmixer.fx.type.portal": "Form: Magischer Kreis",
+  "packmixer.fx.type.lightning": "Form: Blitz",
+  "packmixer.fx.type.souls": "Form: Seelen",
+  "packmixer.fx.type.shatter": "Form: Splitter",
+  "packmixer.fx.type.galaxy": "Form: Galaxie",
+  "packmixer.fx.type.supernova": "Form: Supernova",
+  "packmixer.picker.open": "Items... (%s)",
+  "packmixer.picker.search": "Items suchen...",
+  "packmixer.picker.only_chosen": "Nur gewählte",
+  "packmixer.picker.clear": "Leeren",
+  "packmixer.picker.done": "Fertig",
+  "packmixer.picker.count": "%s gewählt · %s angezeigt",
+  "packmixer.picker.none": "Kein Item gefunden",
+  "packmixer.loot.all_items": "Für alle Items (auswählen...)",
+  "packmixer.loot.some_items": "Nur für %s gewählte Items"
 }

@@ -27,6 +27,7 @@ final class FxParticle extends SingleQuadParticle {
 	private final float size0, size1, peak;
 	private final int fadeIn;
 	private float turn;
+	private boolean flicker;
 
 	private FxParticle(ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite, Face face,
 			float size0, float size1, float peak, int life, int fadeIn) {
@@ -75,6 +76,18 @@ final class FxParticle extends SingleQuadParticle {
 		return this;
 	}
 
+	/** Pulled down like a falling piece (0.5 = light, 1 = normal). */
+	FxParticle falling(float g) {
+		this.gravity = g;
+		return this;
+	}
+
+	/** Flashes on and off (lightning). */
+	FxParticle flickering() {
+		this.flicker = true;
+		return this;
+	}
+
 	FxParticle turning(float perTick) {
 		this.turn = perTick;
 		return this;
@@ -106,6 +119,7 @@ final class FxParticle extends SingleQuadParticle {
 			float p = (t - fadeIn) / Math.max(1f, this.lifetime - fadeIn);
 			a = 1 - p * p; // stays bright, then fades out
 		}
+		if (flicker && (this.age % 3 == 1)) a *= 0.35f;
 		this.alpha = Math.max(0, Math.min(1, a)) * peak;
 	}
 

@@ -24,6 +24,29 @@ public final class LootStyle {
 		return !"VANILLA".equals(s.lootMode) || Math.abs(s.lootScale - 1) > 0.001;
 	}
 
+	/** Item of each dropped-item picture this frame (filled while the game collects what to draw). */
+	private static final java.util.Map<Object, String> ITEM = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	public static void remember(Object state, net.minecraft.world.item.ItemStack stack) {
+		if (stack == null || stack.isEmpty()) return;
+		ITEM.put(state, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+	}
+
+	/** False when only some items should get the look and this is not one of them. */
+	private static boolean chosen(Object state) {
+		java.util.List<String> only = PackMixerConfig.settings().lootItems;
+		if (only == null || only.isEmpty()) return true;
+		String id = ITEM.get(state);
+		if (id == null) return true;
+		for (String raw : only) {
+			String p = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+			if (p.isEmpty()) continue;
+			if (!p.contains(":")) p = "minecraft:" + p;
+			if (DurabilityGuard.matches(id, p)) return true;
+		}
+		return false;
+	}
+
 	public static void begin(ItemEntityRenderState s, CameraRenderState c) {
 		state = s;
 		camera = c;
@@ -34,7 +57,7 @@ public final class LootStyle {
 	 * Called right before the item is drawn, inside Minecraft's own push / pop.
 	 */
 	public static void apply(PoseStack pose, AABB box) {
-		if (state == null || !changed()) return;
+		if (state == null || !changed() || !chosen(state)) return;
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		float scale = (float) Mth.clamp(s.lootScale, 0.25, 3.0);
 		float lift = -(float) box.minY + 0.0625F;

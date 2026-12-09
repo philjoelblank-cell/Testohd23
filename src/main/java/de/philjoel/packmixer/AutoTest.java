@@ -242,7 +242,14 @@ final class AutoTest {
 			});
 			shot("loot_" + mode.toLowerCase());
 		}
+		step("loot only sword", 30, () -> {
+			PackMixerConfig.settings().lootMode = "FLAT";
+			PackMixerConfig.settings().lootScale = 1.6;
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>(java.util.List.of("netherite_sword"));
+		});
+		shot("loot_only_sword");
 		step("loot reset", 2, () -> {
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>();
 			PackMixerConfig.settings().lootMode = "VANILLA";
 			PackMixerConfig.settings().lootScale = 1.0;
 		});
@@ -307,6 +314,10 @@ final class AutoTest {
 			shot("preview_" + type.toLowerCase() + "_b");
 		}
 		step("preview reset", 2, () -> PackMixerConfig.settings().killFx.type = "SHOCKWAVE");
+		// the item picker (Drop Protection)
+		step("picker open", 25, () -> mc.setScreen(new ItemPickerScreen(null, net.minecraft.network.chat.Component.translatable("packmixer.feature.drop_protection"),
+				java.util.List.of("golden_apple", "totem_of_undying", "*_sword"), list -> PackMixerClient.LOGGER.info("autotest: PICKER {}", list))));
+		shot("picker");
 		step("close pages", 5, () -> mc.setScreen(null));
 	}
 

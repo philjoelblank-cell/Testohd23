@@ -22,7 +22,8 @@ import java.util.Map;
  * NOVA (a ring that rises and opens like a cone).
  */
 public final class HitEffects {
-	public static final String[] TYPES = {"SHOCKWAVE", "BURST", "PILLAR", "NOVA", "VORTEX", "HALO"};
+	public static final String[] TYPES = {"SHOCKWAVE", "BURST", "PILLAR", "NOVA", "VORTEX", "HALO",
+			"PORTAL", "LIGHTNING", "SOULS", "SHATTER", "GALAXY", "SUPERNOVA"};
 
 	/** Entities you hit, and when: a death within a few seconds counts as your kill. */
 	private static final Map<Integer, Long> HIT = new HashMap<>();
@@ -200,6 +201,83 @@ public final class HitEffects {
 					});
 				}
 				later(6 / speed, () -> flat("ring_glow", x, y, z, c, 0.4f * s, 1.6f * s, 0.6f, life(16, speed), 0));
+			}
+			case "PORTAL" -> { // a magic circle opens on the ground and turns, light rises out of it
+				flat("rune", x, y, z, c, 0.4f * s, 2.0f * s, 1f, life(30, speed), 4).turning(0.09f);
+				flat("rune", x, y + 0.02, z, hot, 0.3f * s, 1.25f * s, 0.8f, life(26, speed), 6).turning(-0.14f);
+				flat("glow", x, y, z, c, 1.2f * s, 2.2f * s, 0.55f, life(24, speed), 4);
+				later(5 / speed, () -> {
+					FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.5 * s, z, c, 1.0f * s, 1.6f * s, 0.7f, life(18, speed), 3);
+					int n = (int) Math.round(12 * dens);
+					for (int i = 0; i < n; i++) {
+						double a = i * 2.399963, r = 1.4 * s * Math.sqrt(jitter(i, 30));
+						star(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, color(fx, i / (double) n), 0.15f * s, life(22 + 8 * jitter(i, 31), speed))
+								.velocity(0, (0.05 + 0.06 * jitter(i, 32)) * speed, 0, 0.97F);
+					}
+				});
+			}
+			case "LIGHTNING" -> { // a lightning bolt strikes down, flash, a ring on the ground and sparks
+				glow(x, y + 1.0, z, light(c, 0.8), 1.4f * s, 3.0f * s, 0.9f, life(6, speed));
+				for (int k = 0; k < 3; k++) {
+					final int kk = k;
+					later(kk * 2 / speed, () -> FxParticle.spawn("bolt", FxParticle.Face.UPRIGHT, x + (kk - 1) * 0.15 * s, y + 2.6 * s, z,
+							kk == 1 ? light(c, 0.7) : c, 2.6f * s, 2.6f * s, 1f, life(7, speed), 0).flickering());
+				}
+				flat("ring_core", x, y, z, hot, 0.3f * s, 2.0f * s, 1f, life(12, speed), 0);
+				flat("ring_glow", x, y, z, c, 0.3f * s, 2.2f * s, 0.9f, life(14, speed), 0);
+				int n = (int) Math.round(12 * dens);
+				for (int i = 0; i < n; i++) {
+					double a = i * 2.399963, v = (0.18 + 0.12 * jitter(i, 33)) * s * speed;
+					star(x, y + 0.2, z, hot, (0.14f + 0.08f * (float) jitter(i, 34)) * s, life(14, speed))
+							.velocity(Math.cos(a) * v, (0.12 + 0.12 * jitter(i, 35)) * speed, Math.sin(a) * v, 0.9F).falling(0.6f);
+				}
+			}
+			case "SOULS" -> { // ghostly lights leave the body and spiral upwards
+				flat("glow", x, y, z, c, 0.8f * s, 1.6f * s, 0.5f, life(20, speed), 3);
+				int n = (int) Math.round(9 * dens);
+				for (int i = 0; i < n; i++) {
+					final int ii = i;
+					later(jitter(i, 36) * 8 / speed, () -> {
+						double a = ii * 2.399963, r = 0.35 * s;
+						FxParticle.spawn("wisp", FxParticle.Face.CAMERA, x + Math.cos(a) * r, y + 0.6 + jitter(ii, 37) * 0.8, z + Math.sin(a) * r,
+								ii % 3 == 0 ? hot : color(fx, ii / (double) n), 0.35f * s, 0.15f * s, 0.95f, life(30, speed), 3)
+								.velocity(Math.cos(a + 1.4) * 0.05 * speed, (0.07 + 0.04 * jitter(ii, 38)) * speed, Math.sin(a + 1.4) * 0.05 * speed, 0.99F);
+					});
+				}
+			}
+			case "SHATTER" -> { // the body bursts into glowing crystal shards
+				glow(x, y + 1.0, z, hot, 0.6f * s, 1.8f * s, 0.85f, life(7, speed));
+				face("ring_core", x, y + 1.0, z, hot, 0.3f * s, 1.6f * s, 1f, life(9, speed));
+				int n = (int) Math.round(16 * dens);
+				for (int i = 0; i < n; i++) {
+					double u = (i + 0.5) / n, yy = 0.2 + 0.8 * (1 - u), r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
+					double v = (0.2 + 0.14 * jitter(i, 39)) * s * speed;
+					FxParticle.spawn("shard", FxParticle.Face.CAMERA, x, y + 1.0, z, jitter(i, 40) < 0.35 ? hot : color(fx, u),
+							(0.22f + 0.14f * (float) jitter(i, 41)) * s, 0.12f * s, 1f, life(22 + 8 * jitter(i, 42), speed), 0)
+							.velocity(Math.cos(a) * r * v, yy * v * 1.2, Math.sin(a) * r * v, 0.94F).falling(0.9f)
+							.turning((float) ((jitter(i, 43) - 0.5) * 0.6));
+				}
+			}
+			case "GALAXY" -> { // a spinning galaxy opens on the ground, stars circle around it
+				flat("swirl", x, y, z, c, 0.4f * s, 2.4f * s, 1f, life(30, speed), 4).turning(0.22f);
+				flat("swirl", x, y + 0.02, z, hot, 0.3f * s, 1.4f * s, 0.7f, life(26, speed), 6).turning(0.3f);
+				glow(x, y + 0.4, z, hot, 0.5f * s, 1.2f * s, 0.6f, life(16, speed));
+				int n = (int) Math.round(14 * dens);
+				for (int i = 0; i < n; i++) {
+					double a = i * 2.399963, r = (0.6 + 1.4 * jitter(i, 44)) * s;
+					star(x + Math.cos(a) * r, y + 0.15 + jitter(i, 45) * 0.4, z + Math.sin(a) * r, color(fx, i / (double) n), 0.14f * s, life(24, speed))
+							.velocity(-Math.sin(a) * 0.08 * speed, 0.01, Math.cos(a) * 0.08 * speed, 0.96F);
+				}
+			}
+			case "SUPERNOVA" -> { // a huge star bursts: rays, a flash, two rings and a wave on the ground
+				glow(x, y + 1.0, z, light(c, 0.85), 0.8f * s, 3.2f * s, 1f, life(9, speed));
+				face("rays", x, y + 1.0, z, hot, 0.6f * s, 3.4f * s, 1f, life(14, speed)).turning(0.05f);
+				face("rays", x, y + 1.0, z, c, 0.4f * s, 2.6f * s, 0.8f, life(16, speed)).turning(-0.07f);
+				face("ring_glow", x, y + 1.0, z, c, 0.3f * s, 3.0f * s, 0.9f, life(14, speed));
+				later(2 / speed, () -> {
+					flat("ring_glow", x, y, z, c, 0.6f * s, 3.0f * s, 0.95f, life(18, speed), 0);
+					flat("ring_core", x, y, z, hot, 0.6f * s, 2.8f * s, 1f, life(16, speed), 0);
+				});
 			}
 			default -> { // SHOCKWAVE: two glowing rings on the ground (like in the video), the inner one follows
 				glow(x, y + 0.05, z, hot, 0.8f * s, 1.6f * s, 0.55f, life(7, speed), true);
