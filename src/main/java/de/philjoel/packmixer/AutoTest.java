@@ -48,6 +48,78 @@ final class AutoTest {
 		});
 	}
 
+	/** Moves the real mouse cursor (GUI coordinates). */
+	private static void cursor(Minecraft mc, double guiX, double guiY) {
+		try {
+			long handle = 0;
+			for (var m : mc.getWindow().getClass().getMethods())
+				if (m.getParameterCount() == 0 && m.getReturnType() == long.class && (m.getName().equals("handle") || m.getName().equals("getWindow")))
+					handle = (long) m.invoke(mc.getWindow());
+			double s = mc.getWindow().getGuiScale();
+			org.lwjgl.glfw.GLFW.glfwSetCursorPos(handle, guiX * s, guiY * s);
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("autotest: cursor", e);
+		}
+	}
+
+	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
+	private static void perfTour(Minecraft mc) {
+		step("perf open", 60, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("perf idle", 1, () -> FrameStats.start("pack menu idle"));
+		step("perf idle end", 60, () -> { });
+		step("perf idle stop", 1, FrameStats::stop);
+		step("perf cats start", 1, () -> FrameStats.start("pack menu fast category switching"));
+		for (int r = 0; r < 3; r++)
+			for (int i = 0; i < 26; i++) {
+				int index = i;
+				step("perf cat " + i, 2, () -> {
+					if (mc.screen instanceof PackMixerScreen s) s.testSelect(index % s.categoryCount());
+				});
+			}
+		step("perf cats stop", 1, FrameStats::stop);
+		step("perf scroll start", 1, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testSelect(1);
+			FrameStats.start("pack menu fast scrolling");
+		});
+		for (int i = 0; i < 80; i++) {
+			int k = i;
+			step("perf scroll " + i, 1, () -> {
+				if (mc.screen != null) mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, (k / 10) % 2 == 0 ? -1 : 1);
+			});
+		}
+		step("perf scroll stop", 1, FrameStats::stop);
+		step("perf mouse start", 1, () -> FrameStats.start("pack menu fast mouse movement"));
+		for (int i = 0; i < 100; i++) {
+			int k = i;
+			step("perf mouse " + i, 1, () -> {
+				if (mc.screen == null) return;
+				double w = mc.screen.width, h = mc.screen.height;
+				double t = k * 0.37;
+				cursor(mc, w / 2 + Math.cos(t) * w * 0.4, h / 2 + Math.sin(t * 1.3) * h * 0.35);
+			});
+		}
+		step("perf mouse stop", 1, FrameStats::stop);
+		step("perf settings start", 1, () -> FrameStats.start("settings fast switching"));
+		String[] entries = {"item_position", "glint", "durability", "zoom", "fullbright", "weather", "particles", "low_fire", "badges",
+				"low_shield", "crystal_fx", "tt", "packmixer", "background", "profiles"};
+		for (int r = 0; r < 3; r++)
+			for (String e : entries)
+				step("perf settings " + e, 2, () -> {
+					PackMixerSettingsScreen.lastSelected = e;
+					mc.setScreen(new PackMixerSettingsScreen(null));
+				});
+		step("perf settings stop", 1, FrameStats::stop);
+		step("perf cosm start", 1, () -> FrameStats.start("cosmetics fast tab switching"));
+		for (int r = 0; r < 4; r++)
+			for (Cosmetics.Slot slot : Cosmetics.Slot.values())
+				step("perf cosm " + slot, 3, () -> {
+					CosmeticsScreen.lastSlot = slot;
+					mc.setScreen(new CosmeticsScreen(null));
+				});
+		step("perf cosm stop", 1, FrameStats::stop);
+		step("perf close", 10, () -> mc.setScreen(null));
+	}
+
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
@@ -126,6 +198,7 @@ final class AutoTest {
 			Cosmetics.Slot.EFFECT.set("fx_lightwings");
 		});
 		step("settle", 200, () -> { });
+		perfTour(mc);
 		// regression: left click on a pack card must choose it (a player could only add favourites)
 		step("click test open", 20, () -> {
 			mc.setScreen(new PackMixerScreen(null));
