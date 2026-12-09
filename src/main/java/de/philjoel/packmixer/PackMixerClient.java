@@ -26,6 +26,9 @@ public class PackMixerClient implements ClientModInitializer {
 		PackMixerConfig.ensureDirs();
 		PackMixerConfig.loadCategories(); // writes categories.json on first start
 		DurabilityGuard.register();
+		DropProtection.register();
+		HitEffects.register();
+		ClientTickEvents.START_CLIENT_TICK.register(DropProtection::tick);
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -59,6 +62,8 @@ public class PackMixerClient implements ClientModInitializer {
 		}));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			PreviewCache.pump(6_000_000L); // finished menu pictures, at most 6 ms per tick
+			HitEffects.tick(client);
 			Features.tick(client);
 			CosmeticEffects.tick(client);
 			Capes.tick(client);

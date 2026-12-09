@@ -15,6 +15,7 @@ public final class TotemTracker {
 	private static final Map<UUID, Integer> POPS = new HashMap<>();
 
 	public static void onEntityEvent(Entity entity, byte event) {
+		HitEffects.onEntityEvent(entity, event);
 		if (!(entity instanceof Player player)) return;
 		if (event == 3) { // death -> reset
 			Integer n = POPS.remove(player.getUUID());
