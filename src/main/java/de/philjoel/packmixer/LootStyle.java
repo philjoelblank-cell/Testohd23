@@ -70,7 +70,8 @@ public final class LootStyle {
 		if (!look && !big) return;
 		String mode = look ? s.lootMode : "VANILLA";
 		float scale = (look ? (float) Mth.clamp(s.lootScale, 0.25, 3.0) : 1f) * (big ? (float) Mth.clamp(s.lootBigScale, 1.0, 4.0) : 1f);
-		float lift = -(float) box.minY + 0.0625F;
+		// the bottom of the (scaled) item stays on the ground; the bobbing is not made bigger
+		float lift = -(float) box.minY * scale + 0.0625F;
 		float bob = Mth.sin(state.ageInTicks / 10.0F + state.bobOffset) * 0.1F + 0.1F;
 		boolean thin = box.maxZ - box.minZ < 0.2; // a normal item, not a block
 		// back to where the entity is (Minecraft pushed once before moving it)
@@ -78,15 +79,15 @@ public final class LootStyle {
 		pose.pushPose();
 		switch (mode) {
 			case "STILL" -> {
-				pose.translate(0.0F, lift * scale, 0.0F);
+				pose.translate(0.0F, lift, 0.0F);
 				pose.rotate(Axis.YP, state.bobOffset);
 			}
 			case "FACE" -> {
-				pose.translate(0.0F, (bob + lift) * scale, 0.0F);
+				pose.translate(0.0F, bob + lift, 0.0F);
 				pose.rotate(Axis.YP, towardsCamera());
 			}
 			case "FACE_2D" -> {
-				pose.translate(0.0F, (0.15F + lift) * scale, 0.0F);
+				pose.translate(0.0F, 0.15F + lift, 0.0F);
 				if (camera != null) pose.rotate(new Quaternionf(camera.orientation));
 				pose.rotateDegrees(Axis.YP, 180.0F);
 				pose.scale(1.0F, 1.0F, 0.02F); // paper thin
@@ -97,12 +98,12 @@ public final class LootStyle {
 					pose.rotate(Axis.YP, state.bobOffset);
 					pose.rotateDegrees(Axis.XP, 90.0F);
 				} else { // blocks stand on the ground, without bobbing
-					pose.translate(0.0F, lift * scale, 0.0F);
+					pose.translate(0.0F, lift, 0.0F);
 					pose.rotate(Axis.YP, state.bobOffset);
 				}
 			}
 			default -> { // vanilla movement, only the size changes
-				pose.translate(0.0F, (bob + lift) * scale, 0.0F);
+				pose.translate(0.0F, bob + lift, 0.0F);
 				pose.rotate(Axis.YP, net.minecraft.world.entity.item.ItemEntity.getSpin(state.ageInTicks, state.bobOffset));
 			}
 		}
