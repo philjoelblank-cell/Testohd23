@@ -175,6 +175,9 @@ public class PackMixerSettingsScreen extends Screen {
 		int visible = Math.max(1, (listY1 - listY0) / rowH);
 		maxListOffset = Math.max(0, rows.size() - visible);
 		listOffset = Math.max(0, Math.min(listOffset, maxListOffset));
+		// free room under the list (used for a preview when the settings on the right fill the whole height)
+		int freeY = listY0 + Math.min(visible, rows.size() - listOffset) * rowH + 8;
+		int[] leftFree = {x0 + 8, freeY, listX1 - x0 - 12, Math.min(110, listY1 - freeY)};
 		for (int i = 0; i < visible && listOffset + i < rows.size(); i++) {
 			Object row = rows.get(listOffset + i);
 			int y = listY0 + i * rowH;
@@ -451,6 +454,8 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 		}
 		boxY1 = y + 2;
+		if (preview == null && leftFree[3] >= 40 && (selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot")))
+			preview = leftFree;
 
 		// footer: Save
 		int saveW = 58;

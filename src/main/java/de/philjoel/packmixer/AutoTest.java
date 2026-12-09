@@ -44,7 +44,9 @@ final class AutoTest {
 	private static void command(String cmd) {
 		step("cmd " + cmd, 2, () -> {
 			MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
-			if (server != null) server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd));
+			if (server != null) server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+					// run at the player, so ~ and ^ mean "here" and commands without a target hit the player
+					cmd.startsWith("execute ") || server.getPlayerList().getPlayers().isEmpty() ? cmd : "execute as @p at @p run " + cmd));
 		});
 	}
 
