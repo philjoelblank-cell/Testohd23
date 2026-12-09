@@ -102,6 +102,7 @@ final class SettingsPreviews {
 		}
 		g.fill(x + 1, ground + 4, x + w - 1, ground + 5, 0x40000000);
 		if (!ready) return;
+		g.nextStratum(); // items of a layer end up under its plain shapes: new layer, so they show over the background
 		ItemStack[] items = {SWORD, TOTEM, PEARL};
 		for (int i = 0; i < items.length; i++) {
 			float cx = x + w * (i + 1) / 4f;
@@ -152,6 +153,7 @@ final class SettingsPreviews {
 			}
 		}
 		if (p > 1 || !ready) return; // short pause between two pops
+		g.nextStratum(); // the totem must be drawn over the background
 		// roughly Minecraft's curve: comes close fast, turns, flies back
 		float k = 10.25f * p * p * p * p * p - 24.95f * p * p * p * p + 25.5f * p * p * p - 13.8f * p * p + 4.0f * p;
 		float near = (float) Math.sin(k * Math.PI);
