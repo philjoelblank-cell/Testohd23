@@ -62,6 +62,128 @@ final class AutoTest {
 		}
 	}
 
+	/** Writes a sky pack like many OptiFine sky packs (TXN style) into the resourcepacks folder. */
+	private static void writeTestSkyPack() throws Exception {
+		java.nio.file.Path root = mc().gameDirectory.toPath().resolve("resourcepacks/testohd_testsky");
+		java.nio.file.Path sky = root.resolve("assets/minecraft/optifine/sky");
+		java.nio.file.Files.createDirectories(sky.resolve("world0"));
+		java.nio.file.Files.createDirectories(sky.resolve("world1"));
+		java.nio.file.Files.writeString(root.resolve("pack.mcmeta"),
+				"{\"pack\":{\"pack_format\":46,\"supported_formats\":[1,999],\"min_format\":1,\"max_format\":999,\"description\":\"Testohd sky test\"}}");
+		// day: light blue with a white grid; night: dark violet with dots; dawn / dusk: orange / pink, half see-through
+		box(sky.resolve("world0/day.png"), 0xFF4FA8FF, 0xFFFFFFFF, true);
+		box(sky.resolve("world0/night.png"), 0xFF120A2A, 0xFFE0D0FF, false);
+		box(sky.resolve("world0/dawn.png"), 0x90FF8A2A, 0xC0FFE0A0, true);
+		box(sky.resolve("world0/dusk.png"), 0x90FF3A9A, 0xC0FFC0E0, true);
+		box(sky.resolve("world1/1.png"), 0xFF0A3A2A, 0xFF7AFFB0, false);
+		String[][] w0 = {
+				{"5:00", "5:00", "19:00", "19:00", "replace", "axis=0 -1 0\n", "./day.png"},
+				{"19:00", "19:00", "5:00", "5:00", "replace", "axis=0 -1 0\n", "./night.png"},
+				{"4:00", "4:50", "5:10", "6:30", "alpha", "rotate=false\n", "./dawn.png"},
+				{"17:45", "18:35", "19:10", "20:00", "alpha", "rotate=false\n", "./dusk.png"}};
+		for (int i = 0; i < w0.length; i++) {
+			String[] l = w0[i];
+			java.nio.file.Files.writeString(sky.resolve("world0/sky" + (i + 1) + ".properties"), "startFadeIn=" + l[0] + "\nendFadeIn=" + l[1]
+					+ "\nstartFadeOut=" + l[2] + "\nendFadeOut=" + l[3] + "\nblend=" + l[4] + "\n" + l[5] + "source=" + l[6] + "\n");
+		}
+		java.nio.file.Files.writeString(sky.resolve("world1/sky1.properties"), "blend=replace\naxis=0 -1 0\nsource=./1.png\n");
+	}
+
+	private static Minecraft mc() {
+		return Minecraft.getInstance();
+	}
+
+	/** A 3x2 sky picture: one colour, with grid lines or dots in a second colour, each face numbered by its brightness. */
+	private static void box(java.nio.file.Path file, int bg, int fg, boolean grid) throws Exception {
+		int w = 768, h = 512, face = 256;
+		try (com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(w, h, true)) {
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++) {
+					boolean line = grid ? (x % 32 < 2 || y % 32 < 2) : ((x * 7 + y * 13) % 97 == 0);
+					int f = (y / face) * 3 + x / face; // face number: a band at the top of each face, 1 to 6 marks long
+					boolean mark = y % face < 12 && x % face < 20 * (f + 1) && x % 20 < 14;
+					int c = line || mark ? fg : bg;
+					img.setPixel(x, y, c);
+				}
+			img.writeToFile(file);
+		}
+	}
+
+	/**
+	 * Custom skies from the resourcepacks folder: a TXN-like pack on top of a Testohd sky chosen in the menu.
+	 * The pack on top must win completely (no layers of the other mixed in), at day, night, dawn and dusk.
+	 */
+	private static void skyPackTest(Minecraft mc) {
+		step("sky pack write", 2, () -> {
+			try {
+				writeTestSkyPack();
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.error("autotest: SKY could not write the test pack", e);
+			}
+		});
+		// a Testohd sky chosen in the menu
+		step("sky testohd", 5, () -> {
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.put("sky", "Testohd23 V1 Purple");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("sky testohd wait", 40, () -> { });
+		when("sky testohd reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("time set 6000");
+		step("sky look", 20, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(45);
+			mc.player.setXRot(-40);
+		});
+		shot("skypack_0_testohd_only");
+		// the other pack in the resourcepacks folder, switched on on top
+		step("sky enable pack", 5, () -> {
+			var repo = mc.getResourcePackRepository();
+			repo.reload();
+			String id = null;
+			for (String i : repo.getAvailableIds()) if (i.contains("testohd_testsky")) id = i;
+			PackMixerClient.LOGGER.info("autotest: SKY test pack id={}", id);
+			if (id == null) return;
+			java.util.List<String> on = new java.util.ArrayList<>(repo.getSelectedIds());
+			on.remove(id);
+			on.add(id); // on top
+			repo.setSelected(on);
+			mc.reloadResourcePacks();
+		});
+		step("sky enable wait", 40, () -> { });
+		when("sky enable reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("sky settle", 20, () -> { });
+		for (Object[] t : new Object[][]{{6000, "day"}, {18000, "night"}, {23300, "dawn"}, {12600, "dusk"}, {13500, "evening"}}) {
+			command("time set " + t[0]);
+			step("sky wait " + t[1], 10, () -> { });
+			shot("skypack_" + t[1]);
+		}
+		command("time set 6000");
+		step("sky up", 10, () -> mc.player.setXRot(-89));
+		shot("skypack_day_up");
+		// switched off again: the Testohd sky is back
+		step("sky disable pack", 5, () -> {
+			var repo = mc.getResourcePackRepository();
+			java.util.List<String> on = new java.util.ArrayList<>(repo.getSelectedIds());
+			on.removeIf(i -> i.contains("testohd_testsky"));
+			repo.setSelected(on);
+			mc.reloadResourcePacks();
+		});
+		step("sky disable wait", 40, () -> { });
+		when("sky disable reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("sky look again", 20, () -> mc.player.setXRot(-40));
+		shot("skypack_9_testohd_again");
+		step("sky reset", 5, () -> {
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.remove("sky");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("sky reset wait", 40, () -> { });
+		when("sky reset reloaded", () -> mc.getOverlay() == null, () -> { });
+	}
+
 	/** 1.13: drop protection, dropped item styles, hit effects, totem pop size. */
 	private static void newFeatures(Minecraft mc) {
 		// --- drop protection: first press keeps the sword, the second (after letting go) drops it
@@ -515,6 +637,7 @@ final class AutoTest {
 		command("gamemode creative");
 		command("item replace entity @p weapon.mainhand with air");
 		newFeatures(mc);
+		skyPackTest(mc);
 		// sky by day, looking at a corner of the sky box (seams between the faces)
 		command("time set 6000");
 		command("weather clear");

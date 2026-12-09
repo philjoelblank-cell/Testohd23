@@ -70,28 +70,55 @@ public final class SkyboxRenderer {
 		loadedTextures.clear();
 		List<Layer> w0 = new ArrayList<>(), w1 = new ArrayList<>();
 		try {
-			for (String root : new String[]{"optifine/sky", "mcpatcher/sky"}) {
-				Map<Identifier, Resource> found = mc.getResourceManager().listResources(root,
-						id -> id.getNamespace().equals("minecraft") && id.getPath().endsWith(".properties"));
-				List<Identifier> ids = new ArrayList<>(found.keySet());
+			// Only the highest pack that has a sky decides it (per world). Files of several sky packs are never mixed:
+			// otherwise layers a lower pack has more of would stay in between the ones of the pack on top.
+			List<String> order = new ArrayList<>();
+			mc.getResourceManager().listPacks().forEach(p -> order.add(p.packId())); // lowest first
+			for (int world = 0; world <= 1; world++) {
+				String folder = "/world" + world + "/";
+				Map<Identifier, List<Resource>> stacks = new java.util.HashMap<>();
+				for (String root : new String[]{"optifine/sky", "mcpatcher/sky"})
+					stacks.putAll(mc.getResourceManager().listResourceStacks(root, id -> id.getNamespace().equals("minecraft")
+							&& id.getPath().contains(folder) && id.getPath().endsWith(".properties")
+							&& id.getPath().substring(id.getPath().lastIndexOf('/') + 1).startsWith("sky")));
+				String top = null;
+				int topIndex = -1;
+				for (List<Resource> stack : stacks.values())
+					for (Resource r : stack) {
+						int i = order.indexOf(r.sourcePackId());
+						if (i > topIndex) { topIndex = i; top = r.sourcePackId(); }
+					}
+				if (top == null) continue;
+				List<Identifier> ids = new ArrayList<>(stacks.keySet());
+				// OptiFine folder first; the old MCPatcher folder only if the pack has nothing in the OptiFine one
+				boolean hasOptifine = false;
+				for (Identifier id : ids)
+					if (id.getPath().startsWith("optifine/") && fromPack(stacks.get(id), top) != null) hasOptifine = true;
 				ids.sort(Comparator.comparingInt(SkyboxRenderer::number));
 				for (Identifier id : ids) {
-					String path = id.getPath();
-					boolean world0 = path.contains("/world0/"), world1 = path.contains("/world1/");
-					if (!world0 && !world1) continue;
-					String file = path.substring(path.lastIndexOf('/') + 1);
-					if (!file.startsWith("sky")) continue; // sun.properties / moon_phases.properties are not boxes
-					Layer layer = parse(mc, id, found.get(id));
-					if (layer == null) continue;
-					(world0 ? w0 : w1).add(layer);
+					if (hasOptifine && id.getPath().startsWith("mcpatcher/")) continue;
+					Resource res = fromPack(stacks.get(id), top);
+					if (res == null) continue;
+					Layer layer = parse(mc, id, res);
+					if (layer != null) (world == 0 ? w0 : w1).add(layer);
 				}
 			}
+			// load the (often big) pictures now, not the first time they fade in (that would make the game stutter at dusk)
+			for (Layer l : w0) mc.getTextureManager().getTexture(l.texture);
+			for (Layer l : w1) mc.getTextureManager().getTexture(l.texture);
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("Could not load custom skies: {}", e.toString());
 		}
 		overworld = w0;
 		end = w1;
-		if (!w0.isEmpty() || !w1.isEmpty()) PackMixerClient.LOGGER.info("Custom sky: {} overworld / {} end layers", w0.size(), w1.size());
+		if (!w0.isEmpty() || !w1.isEmpty()) PackMixerClient.LOGGER.info("Custom sky: {} overworld / {} end layers ({})", w0.size(), w1.size(),
+				w0.isEmpty() ? w1.get(0).texture : w0.get(0).texture);
+	}
+
+	private static Resource fromPack(List<Resource> stack, String pack) {
+		if (stack == null) return null;
+		for (Resource r : stack) if (r.sourcePackId().equals(pack)) return r;
+		return null;
 	}
 
 	private static int number(Identifier id) {

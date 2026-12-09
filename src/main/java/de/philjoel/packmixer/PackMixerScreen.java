@@ -32,7 +32,7 @@ public class PackMixerScreen extends Screen {
 	private boolean dirty;
 
 	private int category = lastCategory;
-	private int barOffset;
+	private int barRows = 1, barIcon = ICON;
 	private int rowOffset;
 	private int maxRowOffset;
 	private boolean favoritesOnly;
@@ -143,25 +143,32 @@ public class PackMixerScreen extends Screen {
 				}));
 		int barX0 = x0 + 10;
 		int barX1 = x1 - 8 - settingsW - 6;
-		int visibleIcons = Math.max(1, (barX1 - barX0) / (ICON + 3));
-		int maxBar = Math.max(0, categories.size() - visibleIcons);
-		if (category < barOffset) barOffset = category;
-		if (category >= barOffset + visibleIcons) barOffset = category - visibleIcons + 1;
-		barOffset = Math.max(0, Math.min(barOffset, maxBar));
-		for (int i = 0; i < visibleIcons && barOffset + i < categories.size(); i++) {
-			int index = barOffset + i;
+		// every category always visible, no scrolling: the icons get smaller, and if needed there are two rows
+		int n = Math.max(1, categories.size());
+		int barW = barX1 - barX0;
+		barRows = 1;
+		barIcon = Math.min(ICON, (barW + 3) / n - 3);
+		if (barIcon < 14) {
+			barRows = 2;
+			barIcon = Math.min(ICON, (barW + 3) / ((n + 1) / 2) - 3);
+		}
+		barIcon = Math.max(10, barIcon);
+		int perRow = (n + barRows - 1) / barRows;
+		for (int index = 0; index < categories.size(); index++) {
 			Category c = categories.get(index);
 			int count = library.packsFor(c).size();
 			String chosen = selection.get(c.id);
-			Ui.IconButton b = new Ui.IconButton(barX0 + i * (ICON + 3), barY, ICON, previews, c, index == category, chosen != null,
-					() -> selectCategory(index));
+			final int idx = index;
+			int col = index % perRow, row = index / perRow;
+			Ui.IconButton b = new Ui.IconButton(barX0 + col * (barIcon + 3), barY + row * (barIcon + 3), barIcon, previews, c, index == category, chosen != null,
+					() -> selectCategory(idx));
 			b.setTooltip(Tooltip.create(Component.literal(c.displayName() + " (" + count + ")  -  ")
 					.append(chosen == null ? Component.translatable("packmixer.default") : Component.literal(Ui.packDisplay(chosen)))));
 			addRenderableWidget(b);
 		}
 
 		// ---------------------------------------------------------------- section row (<  >)
-		sectionY = barY + ICON + 9;
+		sectionY = barY + barRows * (barIcon + 3) - 3 + 9;
 		addRenderableWidget(new Ui.TextButton(x1 - 30, sectionY - 2, 10, 11, Component.literal("<"), false, Ui.TEXT,
 				() -> selectCategory(Math.floorMod(category - 1, Math.max(1, categories.size())))));
 		addRenderableWidget(new Ui.TextButton(x1 - 18, sectionY - 2, 10, 11, Component.literal(">"), false, Ui.TEXT,
@@ -382,8 +389,7 @@ public class PackMixerScreen extends Screen {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		int dir = scrollY > 0 ? -1 : (scrollY < 0 ? 1 : 0);
 		if (dir == 0) return false;
-		if (mouseY >= barY && mouseY < barY + ICON) barOffset += dir;
-		else rowOffset += dir;
+		rowOffset += dir;
 		rebuildWidgets();
 		return true;
 	}
