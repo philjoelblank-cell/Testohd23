@@ -236,7 +236,7 @@ final class AutoTest {
 			if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
 				var menu = cs.getMenu();
 				int hotbar0 = menu.slots.size() - 9 + mc.player.getInventory().getSelectedSlot();
-				mc.gameMode.handleInventoryMouseClick(menu.containerId, hotbar0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+				mc.gameMode.handleContainerInput(menu.containerId, hotbar0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
 			}
 		});
 		step("ender check", 5, () -> {
