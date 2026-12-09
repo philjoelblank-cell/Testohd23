@@ -37,6 +37,12 @@ public final class DropProtection {
 			if (!(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)) return;
 			var acc = (de.philjoel.packmixer.mixin.ContainerScreenAccessor) cs;
 			net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen).register((sc, event) -> {
+				// closing the inventory with a protected item on the cursor would throw it out: not allowed
+				boolean closing = event.key() == 256 || client.options.keyInventory.matches(event);
+				if (closing && isProtectedForInventory(cs.getMenu().getCarried())) {
+					Ui.actionBar(Component.translatable("packmixer.drop.put_down", cs.getMenu().getCarried().getHoverName()).withStyle(ChatFormatting.GOLD));
+					return false;
+				}
 				if (!client.options.keyDrop.matches(event)) return true;
 				var slot = acc.packmixer$hoveredSlot();
 				return slot == null || !slot.hasItem() || allow(slot.getItem());
@@ -82,6 +88,11 @@ public final class DropProtection {
 					mc.options.keyDrop.getTranslatedKeyMessage()).withStyle(ChatFormatting.GOLD));
 		}
 		return false;
+	}
+
+	/** True for items that may not leave your inventory by throwing (chests, ender chests and shulkers are fine). */
+	static boolean isProtectedForInventory(ItemStack stack) {
+		return stack != null && !stack.isEmpty() && isProtected(stack);
 	}
 
 	/** Lock icon on the item: kept by Drop Protection (only where you could drop it, not in creative). */
