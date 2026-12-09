@@ -1,17 +1,11 @@
 set +e
 f(){ find . -name "$1.java" | head -1; }
-echo "### ITEMENTITYRENDERER"; sed -n '/public void submit\|public void render(/,/^\t}/p' $(f ItemEntityRenderer) | head -60
-grep -n "static void submitMultipleFromCount\|public static void render\|renderMultipleFromCount\|submitMultiple" $(f ItemEntityRenderer)
-echo "### IERS"; cat $(f ItemEntityRenderState) | grep -v "^import" | head -30
-echo "### ICRS"; cat $(f ItemClusterRenderState) | grep -v "^import" | head -40
-echo "### ACTIVATION"; grep -n "itemActivation\|ItemActivation" $(f GameRenderer) | head -20
-sed -n '/private void renderItemActivation\|private void submitItemActivation\|void extractItemActivation/,/^\t}/p' $(f GameRenderer) | head -50
-echo "### DROP"; grep -n "public boolean drop(\|boolean drop(" $(f LocalPlayer) $(f Player); sed -n '/public boolean drop(final boolean/,/^\t}/p' $(f LocalPlayer)
-echo "### DROPKEY"; grep -n "keyDrop" $(f Minecraft) | head
-echo "### THROW"; grep -n "ClickType.THROW" $(f AbstractContainerScreen) | head
-grep -n "protected void slotClicked\|public void slotClicked" $(f AbstractContainerScreen) $(f CreativeModeInventoryScreen)
-echo "### ENTITYEVENT"; grep -n "public void handleEntityEvent" $(f LivingEntity) $(f ClientPacketListener); sed -n '/public void handleEntityEvent(final ClientboundEntityEventPacket/,/^\t}/p' $(f ClientPacketListener) | head -30
-echo "### PARTICLE"; grep -n "public DustParticleOptions(\|record DustParticleOptions\|class DustParticleOptions" -A3 $(f DustParticleOptions) | head
-grep -n "public void addParticle(" $(f ClientLevel) $(f Level) | head
-echo "### MACE"; grep -n "canSmashAttack\|SMASH\|fallDistance" $(f MaceItem) | head
-echo "### WORLDRENDER"; find . -path "*fabric*" -name "WorldRenderEvents.java" | head -2
+echo "### SER"; grep -n "itemActivation\|ItemActivation\|public void render\|public void submit\|private void render\|private void submit\|public void extract" $(f ScreenEffectRenderer) | head -30
+sed -n '/private void renderItemActivation\|private void submitItemActivation\|private void extractItemActivation/,/^\t}/p' $(f ScreenEffectRenderer) | head -60
+echo "### DROP263"; grep -n "drop(" $(f LocalPlayer) | head; sed -n '/keyDrop.consumeClick/,+6p' $(f Minecraft)
+echo "### CPL"; sed -n '/public void handleEntityEvent(/,/^\t}/p' $(f ClientPacketListener) | head -30
+echo "### CAMSTATE"; grep -v "^import" $(f CameraRenderState) | head -30
+echo "### TRAIL"; grep -n "record TrailParticleOption\|public TrailParticleOption" $(f TrailParticleOption)
+echo "### PT"; grep -n "TRAIL\b\|TRAIL =" $(f ParticleTypes) | head -3
+echo "### CLICKTYPE"; ls $(dirname $(f AbstractContainerMenu)) | grep -i "ClickType\|ContainerInput"
+echo "### EXISTINGMIXINS"; grep -n "PICKUP\|-999\|clickSlotOutside\|hasClickedOutside" $(f AbstractContainerScreen) | head -8
