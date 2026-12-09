@@ -411,7 +411,7 @@ final class SettingsPreviews {
 					int ga = (int) (alpha * depth * 0x22);
 					g.fill(ix - 2, iy - 2, ix + 2, iy + 2, ga << 24 | c);
 				} else { // bright line
-					g.fill(ix, iy, ix + 1, iy + 1, (int) (alpha * depth * 0xF0) << 24 | HitEffects.light(c, 0.55));
+					g.fill(ix, iy, ix + 1, iy + 1, (int) (alpha * depth * 0xF0) << 24 | (fx.rainbow ? HitEffects.light(c, 0.55) : HitEffects.second(fx)));
 				}
 			}
 	}
