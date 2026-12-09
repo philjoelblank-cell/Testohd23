@@ -534,7 +534,7 @@
   "packmixer.drop.mode.block": "Gar nicht droppen",
   "packmixer.drop.valuable": "Wertvolle Items",
   "packmixer.drop.enchanted": "Verzauberte Items",
-  "packmixer.drop.items": "Weitere Items (IDs, mit Komma getrennt, * als Platzhalter)",
+  "packmixer.drop.items": "Items, die man gar nicht droppen kann (Items... zum Auswählen)",
   "packmixer.drop.confirm": "%s geschützt – drück nochmal %s zum Droppen",
   "packmixer.drop.blocked": "%s ist geschützt und wird nicht gedroppt",
   "packmixer.feature.hit_effects": "Effekte",
@@ -644,8 +644,9 @@
   "packmixer.picker.none": "Kein Item gefunden",
   "packmixer.loot.all_items": "Für alle Items (auswählen...)",
   "packmixer.loot.some_items": "Nur für %s gewählte Items",
-  "packmixer.changelog.1.14.0": "Neu in 1.14.0\n• Item-Auswahl: Items per Klick wählen, mit Suche und Scrollen (Drop-Schutz, Haltbarkeits-Schutz, Gedroppte Items)\n• Gedroppte Items: der Look kann nur für gewählte Items gelten\n• 6 neue Custom-Kill-Effekte: Magischer Kreis, Blitz, Seelen, Splitter, Galaxie, Supernova\n• Der Trailer zeigt die neuen Effekte\n• Effekte: Farb-Palette mit zwei Farben (Hauptfarbe + helle Linien / innerer Ring)",
+  "packmixer.changelog.1.14.0": "Neu in 1.14.0\n• Item-Auswahl: Items per Klick wählen, mit Suche und Scrollen (Drop-Schutz, Haltbarkeits-Schutz, Gedroppte Items)\n• Gedroppte Items: der Look kann nur für gewählte Items gelten\n• 6 neue Custom-Kill-Effekte: Magischer Kreis, Blitz, Seelen, Splitter, Galaxie, Supernova\n• Der Trailer zeigt die neuen Effekte\n• Effekte: Farb-Palette mit zwei Farben (Hauptfarbe + helle Linien / innerer Ring)\n• Drop-Schutz: ausgewählte Items kann man gar nicht mehr droppen",
   "packmixer.fx.color1": "Farbe 1",
   "packmixer.fx.color2": "Farbe 2",
-  "packmixer.fx.auto": "auto"
+  "packmixer.fx.auto": "auto",
+  "packmixer.drop.picker_title": "Items, die man nicht droppen kann"
 }
