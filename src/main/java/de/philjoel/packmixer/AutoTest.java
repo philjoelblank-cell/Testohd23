@@ -228,6 +228,29 @@ final class AutoTest {
 		command("item replace entity @s weapon.mainhand with dirt");
 		step("drop picked 1", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
 		step("drop picked 2", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		// protected items can still go into an ender chest (only throwing them out is blocked)
+		command("item replace entity @s weapon.mainhand with netherite_sword");
+		command("setblock ~ ~ ~2 ender_chest");
+		step("ender open", 10, () -> {
+			net.minecraft.core.BlockPos pos = mc.player.blockPosition().offset(0, 0, 2);
+			mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+					new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+		});
+		step("ender store", 10, () -> {
+			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
+				var menu = cs.getMenu();
+				int hotbar0 = menu.slots.size() - 9 + mc.player.getInventory().getSelectedSlot();
+				mc.gameMode.handleInventoryMouseClick(menu.containerId, hotbar0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+			}
+		});
+		step("ender check", 5, () -> {
+			boolean stored = false;
+			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+				for (int i = 0; i < 27; i++) if (cs.getMenu().slots.get(i).getItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD)) stored = true;
+			PackMixerClient.LOGGER.info("autotest: DROP protected item stored in ender chest={}", stored);
+			mc.setScreen(null);
+		});
+		command("setblock ~ ~ ~2 air");
 		step("drop picked check", 2, () -> {
 			PackMixerClient.LOGGER.info("autotest: DROP picked item kept after two presses={}", !mc.player.getMainHandItem().isEmpty());
 			PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>();
@@ -301,7 +324,7 @@ final class AutoTest {
 		shot("fx_kill_zombie");
 		step("kill reset", 30, () -> PackMixerConfig.settings().killFxMobs = false);
 		// --- mace: the effect only for a smash that really does damage
-		for (String tag : new String[]{"real", "blocked", "kill"}) { // kill: the smash kills it -> only the kill effect
+		for (String tag : new String[]{"real", "blocked", "kill", "swap"}) { // kill: the smash kills it -> only the kill effect
 			boolean invulnerable = tag.equals("blocked");
 			command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
 			if (tag.equals("kill")) step("mace kill fx on", 1, () -> PackMixerConfig.settings().killFxMobs = true);
@@ -309,6 +332,11 @@ final class AutoTest {
 					+ ",Attributes:[{id:\"minecraft:max_health\",base:200}]"
 					+ (invulnerable ? ",Invulnerable:1b" : "") + ",Tags:[\"macetest\"]}");
 			command("item replace entity @s weapon.mainhand with mace");
+			if (tag.equals("swap")) { // hit with the sword, switch to the mace right after the click
+				command("item replace entity @s hotbar.0 with netherite_sword");
+				command("item replace entity @s hotbar.1 with mace");
+				step("swap select sword", 2, () -> mc.player.getInventory().setSelectedSlot(0));
+			}
 			command("gamemode survival");
 			command("tp @s ~ ~7 ~");
 			step("mace fall " + tag, 2, () -> mc.player.setXRot(70));
@@ -317,6 +345,7 @@ final class AutoTest {
 				var z = nearestZombie(mc);
 				PackMixerClient.LOGGER.info("autotest: MACE {} attack fall={} onGround={}", tag, mc.player.fallDistance, mc.player.onGround());
 				if (z != null) mc.gameMode.attack(mc.player, z);
+				if (tag.equals("swap")) mc.player.getInventory().setSelectedSlot(1);
 			});
 			step("mace wait " + tag, 15, () -> { });
 			step("mace health " + tag, 2, () -> {
@@ -446,7 +475,7 @@ final class AutoTest {
 			step("trailer start", 30, () -> {
 				TrailerScreen.testTime = 0;
 				TrailerScreen.wantFrame = 0;
-				mc.setScreen(new TrailerScreen(null, "1.15.0"));
+				mc.setScreen(new TrailerScreen(null, "1.15.1"));
 			});
 			step("trailer record", 10, () -> {
 				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
@@ -469,7 +498,7 @@ final class AutoTest {
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.setScreen(new TrailerScreen(null, "1.15.0"));
+			mc.setScreen(new TrailerScreen(null, "1.15.1"));
 		});
 		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 9.9f, 11.0f, 12.3f, 14.8f, 17.6f, 20.4f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);

@@ -654,5 +654,7 @@
   "packmixer.loot.big_title": "Items, die größer angezeigt werden",
   "packmixer.loot.big_size": "Größe",
   "packmixer.drop.lock_icon": "Schloss auf geschützten Items",
-  "packmixer.changelog.1.15.0": "Neu in 1.15.0\n• Mace: der Effekt kommt nur bei einem echten Mace-Smash (vom Server bestätigt, auch mit Swap) und ist auch hoch in der Luft sichtbar\n• Effekte überlappen nicht: Kill > Totem Pop > Mace\n• Mods-Menü: ausgeschaltete Mods zeigen \"Deaktiviert\"\n• Drop-Schutz: kleines Schloss auf geschützten Items\n• Gedroppte Items: Items wählen, die größer angezeigt werden (z. B. Elytra)"
+  "packmixer.changelog.1.15.0": "Neu in 1.15.0\n• Mace: der Effekt kommt nur bei einem echten Mace-Smash (vom Server bestätigt, auch mit Swap) und ist auch hoch in der Luft sichtbar\n• Effekte überlappen nicht: Kill > Totem Pop > Mace\n• Mods-Menü: ausgeschaltete Mods zeigen \"Deaktiviert\"\n• Drop-Schutz: kleines Schloss auf geschützten Items\n• Gedroppte Items: Items wählen, die größer angezeigt werden (z. B. Elytra)",
+  "packmixer.drop.put_down": "Leg %s erst ab – es ist vor dem Rauswerfen geschützt",
+  "packmixer.changelog.1.15.1": "Neu in 1.15.1\n• Mace-Effekt auch, wenn du für den Treffer zwischen Schwert / Axt und Mace swappst (der Treffer muss Schaden machen)\n• Drop-Schutz: geschützte Items kann man nicht aus dem Inventar werfen (auch nicht durch Schließen mit dem Item am Mauszeiger), in Kisten und Enderkisten legen geht weiter"
 }

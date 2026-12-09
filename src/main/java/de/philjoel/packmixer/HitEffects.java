@@ -44,7 +44,15 @@ public final class HitEffects {
 		HIT.put(target.getId(), System.currentTimeMillis());
 		// how hard the mace smash will look (from how far you fell); the smash itself is confirmed by the server
 		MACE_POWER.put(target.getId(), Math.min(2.0, 1.0 + Math.max(0, player.fallDistance) / 10.0));
+		// for swaps: was this hit made while falling, and when
+		boolean falling = player.fallDistance > 1.5 && !player.onGround();
+		SWING.put(target.getId(), new int[]{falling ? 1 : 0, ticks});
 	}
+
+	/** Ticks since start, and the last tick a mace was in the main hand. */
+	private static int ticks, lastMaceTick = -100;
+	/** Last hit per target: {made while falling (1/0), tick}. */
+	private static final Map<Integer, int[]> SWING = new HashMap<>();
 
 	/** Power of the last hit per target (from the fall), for the mace effect. */
 	private static final Map<Integer, Double> MACE_POWER = new HashMap<>();
@@ -57,8 +65,16 @@ public final class HitEffects {
 	public static void onDamage(int entityId, net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> type, int causeId) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || causeId != mc.player.getId()) return;
-		if (!type.is(net.minecraft.world.damagesource.DamageTypes.MACE_SMASH)) return;
-		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed by the server");
+		boolean smash = type.is(net.minecraft.world.damagesource.DamageTypes.MACE_SMASH);
+		if (!smash) {
+			// a swap (sword / axe and mace switched around the click): the server may count it as a normal hit.
+			// It still counts when you were falling, the hit did damage, and the mace was in your hand within 3 ticks.
+			int[] sw = SWING.get(entityId);
+			if (sw == null || sw[0] == 0 || ticks - sw[1] > 6) return;
+			boolean maceNow = mc.player.getMainHandItem().is(Items.MACE);
+			if (!maceNow && Math.abs(lastMaceTick - sw[1]) > 3) return;
+		}
+		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed by the server ({})", smash ? "mace_smash" : "swap");
 		Double power = MACE_POWER.get(entityId);
 		MACE.put(entityId, new double[]{3, power == null ? 1.0 : power});
 	}
@@ -119,7 +135,10 @@ public final class HitEffects {
 			MACE.clear();
 			return;
 		}
+		ticks++;
+		if (mc.player != null && mc.player.getMainHandItem().is(Items.MACE)) lastMaceTick = ticks;
 		MACE_POWER.keySet().retainAll(HIT.keySet());
+		SWING.keySet().retainAll(HIT.keySet());
 		checkMace(mc);
 		checkKills(mc);
 		List<Runnable> due = new ArrayList<>();
