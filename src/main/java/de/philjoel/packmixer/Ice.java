@@ -100,7 +100,7 @@ final class Ice {
 	static void pill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float hover, boolean active, int seed) {
 		Ui.glow(g, x0, y0, x1 - x0, y1 - y0, 0xA9D2F2, hover * 0.8f);
 		body(g, x0, y0, x1, y1, Ui.mix(0x9A10141F, 0xB01C2436, hover), Ui.mix(0xA80B0E18, 0xB8141A28, hover));
-		if (y1 - y0 >= 9) icicles(g, x0 + 2, x1 - 2, y0 + 1, Math.max(2, (y1 - y0) / 3), seed, active ? 0.8f : 0.4f);
+		if (y1 - y0 >= 9) icicles(g, x0 + 2, x1 - 2, y0 + 1, 2, seed, active ? 0.55f : 0.3f);
 		frame(g, x0, y0, x1, y1, active ? Ui.mix(FRAME_DIM, FRAME, 0.4f + 0.6f * hover) : 0xFF4A5468, 1);
 	}
 
