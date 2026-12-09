@@ -153,12 +153,12 @@ final class SettingsPreviews {
 			}
 		}
 		if (p > 1 || !ready) return; // short pause between two pops
-		g.nextStratum(); // the totem must be drawn over the background
 		// roughly Minecraft's curve: comes close fast, turns, flies back
 		float k = 10.25f * p * p * p * p * p - 24.95f * p * p * p * p + 25.5f * p * p * p - 13.8f * p * p + 4.0f * p;
 		float near = (float) Math.sin(k * Math.PI);
 		float size = Math.max(2, (h * 0.75f) * near * scale * 0.8f);
 		softLight(g, cx, cy, size * 0.75f, 0xF2E15C, 0.5f * near);
+		g.nextStratum(); // the totem must be drawn over the background and its light
 		float spin = (float) Math.cos(Math.abs(Math.sin(k * Math.PI)) * 15.7);
 		if (Math.abs(spin) < 0.15f) spin = Math.copySign(0.15f, spin);
 		g.pose().pushMatrix();
