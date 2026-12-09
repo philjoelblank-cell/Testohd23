@@ -372,6 +372,12 @@ final class AutoTest {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
 		if (TRAILER) {
+			step("trailer german", 5, () -> { // the video in German, like the players see it
+				mc.getLanguageManager().setSelected("de_de");
+				mc.options.languageCode = "de_de";
+				mc.reloadResourcePacks();
+			});
+			when("trailer german loaded", () -> mc.getOverlay() == null, () -> { });
 			step("trailer gui", 20, () -> mc.options.guiScale().set(0));
 			step("trailer start", 30, () -> {
 				TrailerScreen.testTime = 0;
