@@ -628,5 +628,21 @@
   "packmixer.trailer.loot": "Dropped items & totem pop",
   "packmixer.trailer.sky": "New skies",
   "packmixer.trailer.outro": "Have fun!",
-  "packmixer.trailer.skip": "Skip"
+  "packmixer.trailer.skip": "Skip",
+  "packmixer.fx.type.portal": "Shape: Magic Circle",
+  "packmixer.fx.type.lightning": "Shape: Lightning",
+  "packmixer.fx.type.souls": "Shape: Souls",
+  "packmixer.fx.type.shatter": "Shape: Shatter",
+  "packmixer.fx.type.galaxy": "Shape: Galaxy",
+  "packmixer.fx.type.supernova": "Shape: Supernova",
+  "packmixer.picker.open": "Items... (%s)",
+  "packmixer.picker.search": "Search items...",
+  "packmixer.picker.only_chosen": "Only chosen",
+  "packmixer.picker.clear": "Clear",
+  "packmixer.picker.done": "Done",
+  "packmixer.picker.count": "%s chosen · %s shown",
+  "packmixer.picker.none": "No item found",
+  "packmixer.loot.all_items": "For all items (choose...)",
+  "packmixer.loot.some_items": "Only for %s chosen items",
+  "packmixer.changelog.1.14.0": "New in 1.14.0\n• Item picker: choose items by clicking, with search and scrolling (Drop Protection, Durability Protection, Dropped Items)\n• Dropped Items: the look can be only for chosen items\n• 6 new custom kill effects: Magic Circle, Lightning, Souls, Shatter, Galaxy, Supernova\n• Trailer shows the new effects"
 }

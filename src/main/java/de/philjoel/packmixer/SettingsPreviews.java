@@ -309,6 +309,81 @@ final class SettingsPreviews {
 					groundWave(g, fx, 2.0 * ease(q * 1.3f), n, fade);
 				}
 			}
+			case "PORTAL" -> { // turning magic circle on the ground, light rising
+				float e = ease(p * 1.6f), rot = p * 5f;
+				glowRing(g, fx, 1.6 * e, fade);
+				glowRing(g, fx, 1.35 * e, fade * 0.8f);
+				for (int k = 0; k < 2; k++) // two triangles = a star
+					for (int i = 0; i < 3; i++) {
+						double a0 = rot + k * Math.PI / 3 + i * Math.PI * 2 / 3, a1 = a0 + Math.PI * 2 / 3;
+						for (int j = 0; j <= 14; j++) {
+							double q = j / 14.0, ax = Math.cos(a0) * (1 - q) + Math.cos(a1) * q, az = Math.sin(a0) * (1 - q) + Math.sin(a1) * q;
+							p3(g, ax * 1.25 * e, 0.06, az * 1.25 * e, HitEffects.light(base, 0.4), fade * 0.8f, 1);
+						}
+					}
+				if (p > 0.3f) for (int i = 0; i < n / 2; i++) {
+					double a = i * 2.399963, r = 1.3 * Math.sqrt(((i * 53) % 17) / 16.0);
+					p3(g, Math.cos(a) * r, (p - 0.3f) * 3.5 * (0.6 + 0.4 * ((i * 13) % 7) / 6.0), Math.sin(a) * r, 0xFFFFFF, fade, 1);
+				}
+			}
+			case "LIGHTNING" -> { // a bolt strikes down
+				boolean on = ((int) (p * 30)) % 3 != 1;
+				if (p < 0.35f && on) {
+					java.util.Random r = new java.util.Random(7);
+					double bx = 0, by = 4.2;
+					while (by > 0.1) {
+						double nx = bx + (r.nextDouble() - 0.5) * 0.5, ny = by - 0.25;
+						ray(g, bx, by, 0, nx, ny, 0, 1f, HitEffects.light(base, 0.7), 1);
+						bx = nx;
+						by = ny;
+					}
+					softLight(g, cx, sy(1.0, 0), unit * 1.6f, HitEffects.light(base, 0.8), (0.35f - p) * 2.5f);
+				}
+				glowRing(g, fx, 2.0 * ease(p * 1.4f), fade);
+				if (p > 0.1f) for (int i = 0; i < n / 2; i++) {
+					double a = i * 2.399963, q = (p - 0.1f) * 1.4;
+					p3(g, Math.cos(a) * q * 1.8, 0.2 + q * (1.6 - q * 1.6), Math.sin(a) * q * 1.8, 0xFFFFFF, fade, 1);
+				}
+			}
+			case "SOULS" -> { // ghost lights spiral upwards
+				for (int i = 0; i < Math.max(5, n / 4); i++) {
+					float q = Math.max(0, p * 1.2f - ((i * 37) % 10) / 30f);
+					double a = i * 2.399963 + q * 4, r = 0.35 + q * 0.4;
+					double hx = Math.cos(a) * r, hz = Math.sin(a) * r, hy = 0.6 + q * 3.0;
+					ray(g, Math.cos(a - 0.6) * r, hy - 0.5, Math.sin(a - 0.6) * r, hx, hy, hz, 1f, i % 3 == 0 ? HitEffects.light(base, 0.5) : HitEffects.color(fx, i / 8.0), fade);
+					softLight(g, sx(hx, hz), sy(hy, hz), unit * 0.3f, HitEffects.light(base, 0.6), fade * 0.6f);
+				}
+			}
+			case "SHATTER" -> { // crystal shards fly out and fall
+				if (p < 0.25f) softLight(g, cx, sy(1.0, 0), unit * 1.2f, HitEffects.light(base, 0.7), (0.25f - p) * 4);
+				for (int i = 0; i < n / 2; i++) {
+					double u = (i + 0.5) / (n / 2.0), yy = 0.2 + 0.8 * (1 - u), r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
+					double v = 2.0 + ((i * 37) % 11) / 10.0, q = p;
+					double X = Math.cos(a) * r * v * q, Z = Math.sin(a) * r * v * q, Y = 1.0 + yy * v * q - 3.5 * q * q;
+					if (Y < 0.05) Y = 0.05;
+					double tx = X + Math.cos(a + p * 9) * 0.12, ty = Y + Math.sin(a + p * 9) * 0.12;
+					ray(g, X, Y, Z, tx, ty, Z, 1f, i % 3 == 0 ? HitEffects.light(base, 0.5) : HitEffects.color(fx, u), fade);
+				}
+			}
+			case "GALAXY" -> { // spinning spiral on the ground
+				float e = ease(p * 1.5f), rot = p * 7f;
+				softLight(g, cx, gy, unit * 0.7f * e, HitEffects.light(base, 0.6), fade * 0.7f);
+				for (int arm = 0; arm < 2; arm++)
+					for (int i = 0; i < 40; i++) {
+						double q = i / 40.0, r = (0.1 + q * 2.2) * e, a = rot + arm * Math.PI + q * 4.5;
+						p3(g, Math.cos(a) * r, 0.06, Math.sin(a) * r, q < 0.3 ? HitEffects.light(base, 0.6) : HitEffects.color(fx, q), fade * (float) (1 - q * 0.6), 1);
+					}
+			}
+			case "SUPERNOVA" -> { // a star bursts: rays, flash, rings
+				float e = ease(p * 1.4f);
+				if (p < 0.3f) softLight(g, cx, sy(1.0, 0), unit * (1 + 2 * p), HitEffects.light(base, 0.85), (0.3f - p) * 3.3f);
+				for (int i = 0; i < 16; i++) {
+					double a = i * Math.PI / 8 + p * 0.8, len = (1.2 + ((i * 37) % 11) / 12.0) * e;
+					float x0 = sx(0, 0), y0 = sy(1.0, 0);
+					streak(g, x0, y0, x0 + (float) (Math.cos(a) * len * unit), y0 + (float) (Math.sin(a) * len * unit), i % 2 == 0 ? HitEffects.light(base, 0.6) : base, fade);
+				}
+				if (p > 0.12f) glowRing(g, fx, 2.6 * ease((p - 0.12f) * 1.5f), fade);
+			}
 			default -> { // SHOCKWAVE: two glowing rings on the ground, like in game
 				float a1 = 1 - p * p;
 				if (p < 0.4f) softLight(g, cx, gy, unit * (0.8f + 1.2f * p), HitEffects.light(base, 0.55), (0.4f - p) * 1.4f);

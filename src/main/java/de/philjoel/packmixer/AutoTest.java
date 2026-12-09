@@ -238,7 +238,14 @@ final class AutoTest {
 			});
 			shot("loot_" + mode.toLowerCase());
 		}
+		step("loot only sword", 30, () -> {
+			PackMixerConfig.settings().lootMode = "FLAT";
+			PackMixerConfig.settings().lootScale = 1.6;
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>(java.util.List.of("netherite_sword"));
+		});
+		shot("loot_only_sword");
 		step("loot reset", 2, () -> {
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>();
 			PackMixerConfig.settings().lootMode = "VANILLA";
 			PackMixerConfig.settings().lootScale = 1.0;
 		});
@@ -303,6 +310,10 @@ final class AutoTest {
 			shot("preview_" + type.toLowerCase() + "_b");
 		}
 		step("preview reset", 2, () -> PackMixerConfig.settings().killFx.type = "SHOCKWAVE");
+		// the item picker (Drop Protection)
+		step("picker open", 25, () -> mc.gui.setScreen(new ItemPickerScreen(null, net.minecraft.network.chat.Component.translatable("packmixer.feature.drop_protection"),
+				java.util.List.of("golden_apple", "totem_of_undying", "*_sword"), list -> PackMixerClient.LOGGER.info("autotest: PICKER {}", list))));
+		shot("picker");
 		step("close pages", 5, () -> mc.gui.setScreen(null));
 	}
 
@@ -380,7 +391,7 @@ final class AutoTest {
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.gui.setScreen(new TrailerScreen(null, "1.13.0"));
+			mc.gui.setScreen(new TrailerScreen(null, "1.14.0"));
 		});
 		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 9.9f, 11.0f, 12.3f, 14.8f, 17.6f, 20.4f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
