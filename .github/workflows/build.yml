@@ -19,6 +19,7 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
+          cache: 'gradle'
       - run: chmod +x ./gradlew
       - name: build
         run: |
