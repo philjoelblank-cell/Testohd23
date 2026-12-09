@@ -20,7 +20,7 @@ import java.util.Map;
 public final class PackMixerConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-	public static final String OUTPUT_PACK_NAME = "Testohd Styles Output";
+	public static final String OUTPUT_PACK_NAME = "Testo Styles Output";
 	public static final String OUTPUT_PACK_ID = "file/" + OUTPUT_PACK_NAME;
 
 	public static Path rootDir() {
@@ -119,6 +119,7 @@ public final class PackMixerConfig {
 							saveSelection(map);
 						}
 					}
+					map.replaceAll((k, v) -> newName(v));
 					return map;
 				}
 			} catch (Exception e) {
