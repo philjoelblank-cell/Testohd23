@@ -45,7 +45,7 @@ public final class ChangelogScreen extends Screen {
 		PackMixerConfig.saveSettings();
 		if (!net.minecraft.locale.Language.getInstance().has("packmixer.changelog." + v)) return;
 		Minecraft mc = Minecraft.getInstance();
-		mc.execute(() -> mc.gui.setScreen(new ChangelogScreen(screen, v)));
+		mc.execute(() -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v)));
 	}
 
 	@Override

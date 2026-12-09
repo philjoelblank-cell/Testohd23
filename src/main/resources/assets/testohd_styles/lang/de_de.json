@@ -620,5 +620,13 @@
   "packmixer.feature.controls.short": "Tasten",
   "packmixer.feature.packmixer.short": "Textur-Menü",
   "packmixer.feature.background.short": "Menü-Bild",
-  "packmixer.feature.profiles.short": "Speichern & laden"
+  "packmixer.feature.profiles.short": "Speichern & laden",
+  "packmixer.trailer.intro": "Introducing...",
+  "packmixer.trailer.update": "Update %s",
+  "packmixer.trailer.mods": "Das neue Mods-Menü",
+  "packmixer.trailer.effects": "Custom Effekte",
+  "packmixer.trailer.loot": "Items am Boden & Totem Pop",
+  "packmixer.trailer.sky": "Neue Himmel",
+  "packmixer.trailer.outro": "Viel Spaß!",
+  "packmixer.trailer.skip": "Überspringen"
 }
