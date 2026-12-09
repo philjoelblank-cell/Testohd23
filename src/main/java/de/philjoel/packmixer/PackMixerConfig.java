@@ -205,8 +205,13 @@ public final class PackMixerConfig {
 		public boolean dropProtectEnchanted = true;
 		public boolean dropProtectValuable = true;       // netherite / diamond gear, totems, mace, elytra, shulker boxes ...
 		public java.util.List<String> dropProtectedItems = new java.util.ArrayList<>();
+		/** Small lock on protected items in the hotbar and inventories. */
+		public boolean dropLockIcon = true;
 		/** Dropped Items: only these items get the chosen look (empty = all). */
 		public java.util.List<String> lootItems = new java.util.ArrayList<>();
+		/** Dropped Items: these items are drawn bigger (e.g. an elytra), by lootBigScale. */
+		public java.util.List<String> lootBigItems = new java.util.ArrayList<>();
+		public double lootBigScale = 1.8;
 		// dropped items on the ground
 		public String lootMode = "VANILLA";              // VANILLA, STILL, FACE, FACE_2D, FLAT
 		public double lootScale = 1.0;                   // 0.25 .. 3

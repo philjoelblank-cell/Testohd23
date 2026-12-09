@@ -266,18 +266,26 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 			case "dropped_loot" -> {
 				String[] modes = {"VANILLA", "STILL", "FACE", "FACE_2D", "FLAT"};
-				int bw = Math.max(90, cw / 2 - 2);
-				for (String m : modes) {
-					addRenderableWidget(new Ui.TextButton(x, y, bw, 14, Component.translatable("packmixer.loot." + m.toLowerCase(java.util.Locale.ROOT)),
+				int bw = (cw - 4) / 2; // two columns, so the page fits on small screens too
+				for (int i = 0; i < modes.length; i++) {
+					String m = modes[i];
+					addRenderableWidget(new Ui.TextButton(x + (i % 2) * (bw + 4), y + (i / 2) * 16, bw, 14,
+							Component.translatable("packmixer.loot." + m.toLowerCase(java.util.Locale.ROOT)),
 							m.equals(s.lootMode), Ui.TEXT, () -> { s.lootMode = m; saved(); rebuildWidgets(); }));
-					y += 16;
 				}
-				preview = new int[]{x + bw + 6, y - 16 * modes.length, cw - bw - 6, 16 * modes.length - 2};
+				y += 16 * ((modes.length + 1) / 2) + 2;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), s.lootScale, 0.25, 3, v -> s.lootScale = v, v -> Math.round(v * 100) + "%")); y += 18;
 				// which items get the look (none chosen = all items)
 				Ui.GlassButton only = pickerButton(x, y, cw, "packmixer.feature.dropped_loot", s.lootItems, list -> s.lootItems = list);
 				only.setMessage(Component.translatable(s.lootItems.isEmpty() ? "packmixer.loot.all_items" : "packmixer.loot.some_items", s.lootItems.size()));
 				addRenderableWidget(only); y += 18;
+				// some items bigger than the others (an elytra, a totem ...)
+				int half = (cw - 4) / 2;
+				Ui.GlassButton bigBtn = pickerButton(x, y, half, "packmixer.loot.big_title", s.lootBigItems, list -> s.lootBigItems = list);
+				bigBtn.setMessage(Component.translatable("packmixer.loot.big", s.lootBigItems.size()));
+				addRenderableWidget(bigBtn);
+				addRenderableWidget(slider(x + half + 4, y, half, tr("packmixer.loot.big_size"), s.lootBigScale, 1.0, 4.0, v -> s.lootBigScale = v,
+						v -> Math.round(v * 100) + "%")); y += 18;
 			}
 			case "drop_protection" -> {
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.drop.mode").append(": ").append(Component.translatable(
@@ -288,6 +296,7 @@ public class PackMixerSettingsScreen extends Screen {
 				}).bounds(x, y, cw, 14).build()); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.valuable", () -> s.dropProtectValuable, v -> s.dropProtectValuable = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.enchanted", () -> s.dropProtectEnchanted, v -> s.dropProtectEnchanted = v)); y += 18;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.lock_icon", () -> s.dropLockIcon, v -> s.dropLockIcon = v)); y += 18;
 				addRenderableWidget(itemList(x, y + 10, cw - 74, s.dropProtectedItems, list -> s.dropProtectedItems = list, "minecraft:golden_apple, *_sword"));
 				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.drop.picker_title", s.dropProtectedItems,
 						list -> s.dropProtectedItems = list));
@@ -569,9 +578,21 @@ public class PackMixerSettingsScreen extends Screen {
 			t = fit(t, w - 6);
 			d = fit(d, w - 6);
 			g.drawString(this.font, t, cx + w / 2 - this.font.width(t) / 2, cy + h - 21, 0xFFFFFFFF, true);
-			g.drawString(this.font, d, cx + w / 2 - this.font.width(d) / 2, cy + h - 11, 0xFFC9D4E6, true);
+			boolean off = isOff(e);
+			if (off) d = fit(tr("packmixer.disabled"), w - 6); // switched off: say so instead of the description
+			g.drawString(this.font, d, cx + w / 2 - this.font.width(d) / 2, cy + h - 11, off ? 0xFFFF6B6B : 0xFFC9D4E6, true);
 			if (e.toggle != null) Ice.toggle(g, cx + w - 17, cy + 6, e.toggle.getAsBoolean(), "card" + e.id);
 		}
+	}
+
+	/** True when the mod is switched off (its switch, or all three effects). */
+	private boolean isOff(Entry e) {
+		if (e.toggle != null) return !e.toggle.getAsBoolean();
+		if (e.id.equals("hit_effects")) {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			return !s.killFx.enabled && !s.maceFx.enabled && !s.totemFx.enabled;
+		}
+		return false;
 	}
 
 	private String fit(String t, int w) {
@@ -632,10 +653,11 @@ public class PackMixerSettingsScreen extends Screen {
 				s.durabilityIgnoreUnenchanted = false; s.durabilityWhitelist = false; s.durabilityIgnoredItems = new ArrayList<>();
 			}
 			case "ancient_debris" -> { s.ancientDebris = false; PackBuilder.rebuildAndApply(); }
-			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; s.lootItems = new ArrayList<>(); }
+			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; s.lootItems = new ArrayList<>(); s.lootBigItems = new ArrayList<>(); s.lootBigScale = 1.8; }
 			case "drop_protection" -> {
 				s.dropProtection = true; s.dropMode = "CONFIRM"; s.dropProtectValuable = true; s.dropProtectEnchanted = true;
 				s.dropProtectedItems = new ArrayList<>();
+				s.dropLockIcon = true;
 			}
 			case "totem_pop" -> s.totemPopScale = 1.0;
 			case "hit_effects" -> {
@@ -925,8 +947,13 @@ public class PackMixerSettingsScreen extends Screen {
 			// header: icon + name, one line about it
 			Ui.item(g, e.icon, x0 + 12, y0 + 8, 14);
 			g.drawString(this.font, title(e), x0 + 30, y0 + 9, 0xFFFFFFFF, true);
+			if (isOff(e)) { // a red "switched off" right next to the name
+				String off = "· " + tr("packmixer.disabled");
+				int ox = x0 + 34 + this.font.width(title(e));
+				g.drawString(this.font, off, ox, y0 + 9, 0xFFFF6B6B, true);
+			}
 			String desc = e.id.startsWith("sound.") ? tr("packmixer.sound.desc") : tr("packmixer.feature." + e.id + ".desc");
-			int tx = x0 + 34 + this.font.width(title(e));
+			int tx = x0 + 34 + this.font.width(title(e)) + (isOff(e) ? this.font.width("· " + tr("packmixer.disabled")) + 6 : 0);
 			Ui.smallWrapped(g, desc, tx, y0 + 11, x1 - 14 - tx, 1, 0xFFC9D4E6);
 			if (System.currentTimeMillis() - savedAt < 2500) {
 				String t = "✓ " + tr("packmixer.saved");

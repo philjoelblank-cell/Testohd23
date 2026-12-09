@@ -257,6 +257,14 @@ final class AutoTest {
 			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>(java.util.List.of("netherite_sword"));
 		});
 		shot("loot_only_sword");
+		step("loot big totem", 30, () -> {
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>();
+			PackMixerConfig.settings().lootMode = "VANILLA";
+			PackMixerConfig.settings().lootScale = 1.0;
+			PackMixerConfig.settings().lootBigItems = new java.util.ArrayList<>(java.util.List.of("totem_of_undying"));
+		});
+		shot("loot_big_totem");
+		step("loot big reset", 2, () -> PackMixerConfig.settings().lootBigItems = new java.util.ArrayList<>());
 		step("loot reset", 2, () -> {
 			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>();
 			PackMixerConfig.settings().lootMode = "VANILLA";
@@ -436,7 +444,7 @@ final class AutoTest {
 			step("trailer start", 30, () -> {
 				TrailerScreen.testTime = 0;
 				TrailerScreen.wantFrame = 0;
-				mc.setScreen(new TrailerScreen(null, "1.14.0"));
+				mc.setScreen(new TrailerScreen(null, "1.15.0"));
 			});
 			step("trailer record", 10, () -> {
 				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
@@ -459,7 +467,7 @@ final class AutoTest {
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.setScreen(new TrailerScreen(null, "1.14.0"));
+			mc.setScreen(new TrailerScreen(null, "1.15.0"));
 		});
 		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 9.9f, 11.0f, 12.3f, 14.8f, 17.6f, 20.4f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);

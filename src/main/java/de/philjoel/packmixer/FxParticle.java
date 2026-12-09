@@ -136,7 +136,13 @@ final class FxParticle extends SingleQuadParticle {
 				this.extractRotatedQuad(state, camera, new Quaternionf().rotationY(r).mul(FLAT_DOWN), partial);
 				return;
 			}
-			case UPRIGHT -> SingleQuadParticle.FacingCameraMode.LOOKAT_Y.setRotation(q, camera, partial);
+			case UPRIGHT -> {
+				// standing upright like a column; looking down from high above (after a mace jump) it would be
+				// seen edge-on and vanish, so then it faces the camera fully
+				org.joml.Vector3f look = new org.joml.Vector3f(0, 0, -1).rotate(camera.rotation());
+				if (Math.abs(look.y) > 0.7f) SingleQuadParticle.FacingCameraMode.LOOKAT_XYZ.setRotation(q, camera, partial);
+				else SingleQuadParticle.FacingCameraMode.LOOKAT_Y.setRotation(q, camera, partial);
+			}
 			default -> {
 				SingleQuadParticle.FacingCameraMode.LOOKAT_XYZ.setRotation(q, camera, partial);
 				if (r != 0) q.rotateZ(r);

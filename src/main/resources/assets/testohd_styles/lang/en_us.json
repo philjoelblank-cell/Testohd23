@@ -648,5 +648,11 @@
   "packmixer.fx.color1": "Colour 1",
   "packmixer.fx.color2": "Colour 2",
   "packmixer.fx.auto": "auto",
-  "packmixer.drop.picker_title": "Items you can't drop"
+  "packmixer.drop.picker_title": "Items you can't drop",
+  "packmixer.disabled": "Disabled",
+  "packmixer.loot.big": "Bigger items (%s)",
+  "packmixer.loot.big_title": "Items that are drawn bigger",
+  "packmixer.loot.big_size": "Bigger by",
+  "packmixer.drop.lock_icon": "Lock icon on protected items",
+  "packmixer.changelog.1.15.0": "New in 1.15.0\n• Mace: the effect also works when you swap to the mace for the hit, and you see it from high up in the air\n• Mods menu: switched-off mods say \"Disabled\"\n• Drop Protection: a small lock on protected items\n• Dropped Items: choose items that are drawn bigger (e.g. an elytra)"
 }
