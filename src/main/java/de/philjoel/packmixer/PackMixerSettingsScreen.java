@@ -42,6 +42,15 @@ public class PackMixerSettingsScreen extends Screen {
 	private final List<Entry> settingsEntries = new ArrayList<>();
 	private final List<Entry> soundEntries = new ArrayList<>();
 	private String tab = lastTab;
+	/** Start page with the cards (false = one mod's page). Tests open a page directly. */
+	private boolean grid = !openDetail;
+	public static boolean openDetail;
+
+	/** Tests: which tab the start page shows. */
+	static void lastTabForTest(String t) {
+		lastTab = t;
+		lastSelected = "";
+	}
 	private String selected = lastSelected;
 	private int listOffset, maxListOffset;
 	private KeyMapping listening;
@@ -148,73 +157,35 @@ public class PackMixerSettingsScreen extends Screen {
 		sectionTitles.clear();
 		rowDecor.clear();
 
-		// header: < Back
-		backW = this.font.width(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
-		addRenderableWidget(new Ui.TextButton(x0 + 10, y0 + 4, backW, 12, Component.literal("< ").append(Component.translatable("packmixer.settings.back")),
-				false, Ui.TEXT, this::onClose));
-
-		// tabs across the whole window
-		int tabY = y0 + 24;
-		int tabW = (x1 - x0 - 16 - 2 * (TABS.length - 1)) / TABS.length;
-		for (int i = 0; i < TABS.length; i++) {
-			String t = TABS[i];
-			int count = t.equals("sounds") ? soundEntries.size() : (int) settingsEntries.stream().filter(en -> en.section.equals(t)).count();
-			addRenderableWidget(tab(x0 + 8 + i * (tabW + 2), tabY, tabW, tr("packmixer.tab." + t), count, t.equals(tab), () -> switchTab(t)));
+		// the grid of mods (start page)
+		if (grid) {
+			initGrid();
+			return;
 		}
-
-		// list
-		int listY0 = tabY + 17;
-		int listY1 = y1 - 18;
-		// rows get a little lower when the window is small, so the whole list fits without scrolling
-		int rowH = Math.max(11, Math.min(15, (listY1 - listY0) / Math.max(1, entries().size())));
-		List<Object> rows = new ArrayList<>();
-		String section = null;
-		for (Entry e : entries()) {
-			rows.add(e);
-		}
-		int visible = Math.max(1, (listY1 - listY0) / rowH);
-		maxListOffset = Math.max(0, rows.size() - visible);
-		listOffset = Math.max(0, Math.min(listOffset, maxListOffset));
-		// free room under the list (used for a preview when the settings on the right fill the whole height)
-		int freeY = listY0 + Math.min(visible, rows.size() - listOffset) * rowH + 8;
-		int[] leftFree = {x0 + 8, freeY, listX1 - x0 - 12, Math.min(110, listY1 - freeY)};
-		for (int i = 0; i < visible && listOffset + i < rows.size(); i++) {
-			Object row = rows.get(listOffset + i);
-			int y = listY0 + i * rowH;
-			if (row instanceof String sec) {
-				long count = entries().stream().filter(en -> en.section.equals(sec)).count();
-				sectionRows.add(new int[]{y, (int) count});
-				sectionTitles.add(tr("packmixer.section." + sec));
-				continue;
-			}
-			Entry e = (Entry) row;
-			int reserve = e.toggle != null ? 28 : e.value != null && !e.value.get().isEmpty() ? Ui.smallWidth(e.value.get()) + 12 : 6;
-			int room = listX1 - x0 - 12 - font.width("     ") - reserve;
-			String name = title(e).getString();
-			if (font.width(name) > room) name = font.plainSubstrByWidth(name, room - font.width("...")).trim() + "...";
-			addRenderableWidget(new Ui.TextButton(x0 + 8, y, listX1 - x0 - 12, rowH - 1, Component.literal("     " + name),
-					e.id.equals(selected), Ui.TEXT, () -> {
-				selected = e.id;
-				lastSelected = e.id;
-				listening = null;
-				rebuildWidgets();
-			}));
-			rowDecor.add(new Object[]{e, y});
-		}
-
+		// a mod's own page: settings on the left, preview (if it has one) on the right
+		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot");
+		int innerW = x1 - x0 - 28;
+		int[] leftFree = {x0 + 14 + (int) (innerW * 0.56) + 10, y0 + 40, innerW - (int) (innerW * 0.56) - 10, y1 - 28 - (y0 + 40)};
 		// details (right)
-		int x = detailX0 + 8;
-		int cw = Math.min(250, x1 - 12 - x);
-		boxY = y0 + 60;
+		int x = x0 + 14;
+		int cw = hasPreview ? (int) (innerW * 0.56) : Math.min(innerW, 340);
+		if (!hasPreview) x = (x0 + x1) / 2 - cw / 2;
+		boxY = y0 + 26;
 		preview = null;
 		int y = boxY + 16;
 		Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		var options = this.minecraft.options;
 
-		// "Reset" in the box header
-		addRenderableWidget(new Ui.TextButton(x1 - 12 - 30, boxY + 2, 28, 11, Component.translatable("packmixer.reset_short"), false, Ui.FAINT,
-				() -> { resetEntry(e); saved(); rebuildWidgets(); }));
+		// Back (to the grid) and Reset to default at the bottom
+		int backBtnW = Math.max(60, this.font.width(Component.translatable("packmixer.settings.back")) + 24);
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> {
+			grid = true;
+			rebuildWidgets();
+		}).bounds(x0 + 10, y1 - 22, backBtnW, 15).build());
+		int rw = this.font.width(Component.translatable("packmixer.reset_default")) + 24;
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.reset_default"), b -> { resetEntry(e); saved(); rebuildWidgets(); })
+				.bounds(x1 - 10 - rw, y1 - 22, rw, 15).build());
 
 		if (e.toggle != null) {
 			addRenderableWidget(toggleButton(x, y, cw, e));
@@ -317,7 +288,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "totem_pop" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), s.totemPopScale, 0.2, 2.5, v -> s.totemPopScale = v, v -> Math.round(v * 100) + "%")); y += 18;
 				Ui.GlassButton test = Ui.glass(Component.translatable("packmixer.test_ingame"), b -> {
-					onClose();
+					closeAll();
 					this.minecraft.player.displayItemActivation(new net.minecraft.world.item.ItemStack(Items.TOTEM_OF_UNDYING));
 				}).bounds(x, y, cw, 14).build();
 				test.active = this.minecraft.player != null;
@@ -361,7 +332,7 @@ public class PackMixerSettingsScreen extends Screen {
 							v -> { hsv[2] = (float) v; fx.color = HitEffects.fromHsv(hsv[0], hsv[1], hsv[2]); }, v -> Math.round(v * 100) + "%"));
 				}
 				Ui.GlassButton test = Ui.glass(Component.translatable("packmixer.test_ingame"), b -> {
-					onClose();
+					closeAll();
 					var pl = this.minecraft.player;
 					if (pl != null) HitEffects.play(fx, pl.position().add(pl.getLookAngle().multiply(1, 0, 1).normalize().scale(4)), 1.0);
 				}).bounds(fx.rainbow ? x : x2, y, fx.rainbow ? cw : hw, 14).build();
@@ -454,12 +425,114 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 		}
 		boxY1 = y + 2;
-		if (preview == null && leftFree[3] >= 40 && (selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot")))
-			preview = leftFree;
+		if (hasPreview) preview = leftFree;
+	}
 
-		// footer: Save
-		int saveW = 58;
-		addRenderableWidget(Ui.glass(Component.translatable("packmixer.save"), b -> onClose()).bounds(x1 - 12 - saveW, y1 - 17, saveW, 13).light().build());
+	// ------------------------------------------------------------------ start page: one card per mod
+
+	private final List<Object[]> cards = new ArrayList<>(); // {Entry, x, y, w, h}
+
+	private void initGrid() {
+		cards.clear();
+		// tabs (Items, PvP, Display, Menu, Sounds) as icy buttons under the title
+		int tabY = y0 + 40;
+		int tabW = (x1 - x0 - 24 - 4 * (TABS.length - 1)) / TABS.length;
+		for (int i = 0; i < TABS.length; i++) {
+			String t = TABS[i];
+			addRenderableWidget(new Ui.TextButton(x0 + 12 + i * (tabW + 4), tabY, tabW, 14, Component.literal(tr("packmixer.tab." + t)),
+					t.equals(tab), Ui.TEXT, () -> switchTab(t)));
+		}
+		// cards
+		List<Entry> list = entries();
+		int n = list.size();
+		int gx0 = x0 + 12, gx1 = x1 - 12, gy0 = tabY + 20, gy1 = y1 - 28;
+		int cols = n <= 6 ? 3 : 4;
+		int rows = (n + cols - 1) / cols;
+		int gap = 6;
+		int cwid = (gx1 - gx0 - gap * (cols - 1)) / cols;
+		int chei = Math.min(78, (gy1 - gy0 - gap * (rows - 1)) / Math.max(1, rows));
+		int used = rows * chei + gap * (rows - 1);
+		int top = gy0 + Math.max(0, (gy1 - gy0 - used) / 2);
+		for (int i = 0; i < n; i++) {
+			Entry e = list.get(i);
+			int r = i / cols, c = i % cols;
+			int inRow = Math.min(cols, n - r * cols);
+			int rowX = gx0 + (gx1 - gx0 - (inRow * cwid + (inRow - 1) * gap)) / 2; // last row centred
+			int cx = rowX + c * (cwid + gap), cy = top + r * (chei + gap);
+			cards.add(new Object[]{e, cx, cy, cwid, chei});
+			addRenderableWidget(new Ui.FlatButton(cx, cy, cwid, chei, title(e), () -> {
+				selected = e.id;
+				lastSelected = e.id;
+				grid = false;
+				rebuildWidgets();
+			}) {
+				@Override
+				protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+				}
+			});
+		}
+		// bottom: Texture Styles | Profiles | Design
+		int bw = (x1 - x0 - 24 - 12) / 3, by = y1 - 22;
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.mods.textures"), b -> closeAll()).bounds(x0 + 12, by, bw, 15).build());
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.feature.profiles"), b -> openEntry("profiles")).bounds(x0 + 18 + bw, by, bw, 15).build());
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.mods.design"), b -> openEntry("background")).bounds(x0 + 24 + 2 * bw, by, bw, 15).build());
+		// close
+		addRenderableWidget(new Ui.TextButton(x1 - 22, y0 + 6, 14, 14, Component.literal("✕"), false, Ui.TEXT, this::closeAll));
+	}
+
+	private void openEntry(String id) {
+		for (Entry e : settingsEntries)
+			if (e.id.equals(id)) {
+				tab = e.section;
+				lastTab = tab;
+			}
+		selected = id;
+		lastSelected = id;
+		grid = false;
+		rebuildWidgets();
+	}
+
+	private void renderGrid(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		// title: big "Testo" in the brand colours + "Mods", credits under it
+		String a = "Testo", b = " Mods";
+		float sc = 2f;
+		int tw = (int) ((this.font.width(a) + this.font.width(b)) * sc);
+		g.pose().pushMatrix();
+		g.pose().translate((x0 + x1) / 2f - tw / 2f, y0 + 9);
+		g.pose().scale(sc, sc);
+		Ui.gradientText(g, a, 0, 0);
+		g.text(this.font, b, this.font.width(a), 0, 0xFFFFFFFF, true);
+		g.pose().popMatrix();
+		String credit = tr("packmixer.mods.credits");
+		int cwd = this.font.width(credit);
+		g.text(this.font, credit, (x0 + x1) / 2 - cwd / 2, y0 + 28, 0xFFE8EEF8, true);
+		// cards
+		for (Object[] c : cards) {
+			Entry e = (Entry) c[0];
+			int cx = (int) c[1], cy = (int) c[2], w = (int) c[3], h = (int) c[4];
+			boolean hover = mouseX >= cx && mouseX < cx + w && mouseY >= cy && mouseY < cy + h;
+			float hv = Ui.anim("card" + e.id, hover, 9f);
+			Ice.card(g, cx, cy, cx + w, cy + h, hv, e.id.hashCode());
+			int icon = Math.max(12, Math.min(32, h - 30));
+			float lift = hv * 2;
+			g.pose().pushMatrix();
+			g.pose().translate(0, -lift);
+			Ui.item(g, e.icon, cx + w / 2 - icon / 2, cy + 6 + (h - 30 - icon) / 2 + 4, icon);
+			g.pose().popMatrix();
+			String t = title(e).getString();
+			String d = e.id.startsWith("sound.") ? (e.value != null ? e.value.get() : "") : tr("packmixer.feature." + e.id + ".short");
+			if (d.startsWith("packmixer.")) d = e.value != null ? e.value.get() : "";
+			t = fit(t, w - 6);
+			d = fit(d, w - 6);
+			g.text(this.font, t, cx + w / 2 - this.font.width(t) / 2, cy + h - 21, 0xFFFFFFFF, true);
+			g.text(this.font, d, cx + w / 2 - this.font.width(d) / 2, cy + h - 11, 0xFFC9D4E6, true);
+			if (e.toggle != null) Ice.toggle(g, cx + w - 17, cy + 6, e.toggle.getAsBoolean(), "card" + e.id);
+		}
+	}
+
+	private String fit(String t, int w) {
+		if (this.font.width(t) <= w) return t;
+		return this.font.plainSubstrByWidth(t, w - this.font.width("...")).trim() + "...";
 	}
 
 	private AbstractWidget tab(int x, int y, int w, String label, int count, boolean on, Runnable action) {
@@ -615,11 +688,14 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	private Ui.GlassButton simpleToggle(int x, int y, int w, String key, BooleanSupplier get, Consumer<Boolean> set) {
-		return Ui.glass(onOff(Component.translatable(key), get.getAsBoolean()), b -> {
+		Ui.GlassButton b = Ui.glass(onOff(Component.translatable(key), get.getAsBoolean()), btn -> {
 			set.accept(!get.getAsBoolean());
 			saved();
 			rebuildWidgets();
 		}).bounds(x, y, w, 14).build();
+		b.switchState = get;
+		b.plainLabel = Component.translatable(key);
+		return b;
 	}
 
 	private static Component onOff(Component label, boolean on) {
@@ -666,6 +742,19 @@ public class PackMixerSettingsScreen extends Screen {
 			public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 				int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 				float hv = Ui.anim("slider" + x + "," + y, isHoveredOrFocused(), 9f);
+				if (Ice.on) { // like the reference: name left, value right, thin line with a white knob under it
+					String msg = getMessage().getString();
+					int colon = msg.lastIndexOf(": ");
+					String name = colon > 0 ? msg.substring(0, colon) : msg, val = colon > 0 ? msg.substring(colon + 2) : "";
+					g.text(font, name, x + 2, y, 0xFFF4F8FF, true);
+					g.text(font, val, x + w - 2 - font.width(val), y, 0xFFF4F8FF, true);
+					int ty = y + h - 3, kx = x + 2 + (int) ((w - 8) * this.value);
+					g.fill(x + 2, ty, x + w - 2, ty + 1, 0x80A9D2F2);
+					g.fill(x + 2, ty, kx, ty + 1, 0xFFDCE8FA);
+					Ui.glow(g, kx, ty - 3, 5, 7, 0xFFFFFF, 0.5f + 0.5f * hv);
+					g.fill(kx, ty - 3, kx + 5, ty + 4, 0xFFFFFFFF);
+					return;
+				}
 				g.fill(x, y, x + w, y + h, 0x30000000);
 				int fill = (int) (w * this.value);
 				g.fillGradient(x, y, x + fill, y + h, Ui.mix(0xC0E6E4F0, 0xE0F4F3FA, hv), Ui.mix(0xA0C4C1D6, 0xC0D2D0E0, hv));
@@ -711,11 +800,6 @@ public class PackMixerSettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		if (mouseX < listX1 && scrollY != 0) {
-			listOffset += scrollY > 0 ? -1 : 1;
-			rebuildWidgets();
-			return true;
-		}
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
@@ -731,55 +815,50 @@ public class PackMixerSettingsScreen extends Screen {
 
 	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ui.header(g, this.width, null);
-		Ui.window(g, x0, y0, x1, y1);
-		Ui.headerBar(g, x0, y0, x1);
-		Ui.brand(g, x0 + 18 + backW, y0 + 6, tr("packmixer.settings"));
-		g.fill(x0 + 8, y0 + 38, x1 - 8, y0 + 39, Ui.LINE);
-		if (System.currentTimeMillis() - savedAt < 2500) {
-			String t = "✓ " + tr("packmixer.saved");
-			Ui.small(g, t, x1 - 10 - Ui.smallWidth(t), y0 + 7, Ui.DIM);
-		}
-		// list separator
-		g.fill(listX1 + 2, y0 + 42, listX1 + 3, y1 - 20, Ui.LINE);
-
-		// detail header + box (behind the widgets)
-		Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
-		int x = detailX0 + 8;
-		Ui.item(g, e.icon, x, y0 + 43, 10);
-		g.text(this.font, title(e), x + 14, y0 + 43, Ui.TEXT, false);
-		String desc = e.id.startsWith("sound.") ? tr("packmixer.sound.desc") : tr("packmixer.feature." + e.id + ".desc");
-		Ui.smallWrapped(g, desc, x + 14, y0 + 52, x1 - 14 - (x + 14), 1, Ui.FAINT);
-		g.fill(x - 4, boxY, x1 - 10, boxY1, 0x38000000);
-		Ui.section(g, title(e).getString(), null, x, boxY + 4);
-		g.fill(x, boxY + 14, x1 - 14, boxY + 15, Ui.LINE);
-		if (preview != null) drawPreview(g, e.id, preview[0], preview[1], preview[2], preview[3]);
-
-		if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), x, durabilityItemsY + 2, Ui.FAINT);
-		super.extractRenderState(g, mouseX, mouseY, delta);
-
-		// list decorations: icons, values, switches
-		for (int i = 0; i < sectionRows.size(); i++) {
-			int[] sr = sectionRows.get(i);
-			g.fill(x0 + 9, sr[0] + 3, x0 + 10, sr[0] + 10, Ui.TEXT);
-			Ui.small(g, sectionTitles.get(i).toUpperCase(), x0 + 13, sr[0] + 4, Ui.TEXT);
-			Ui.small(g, String.valueOf(sr[1]), x0 + 15 + Ui.smallWidth(sectionTitles.get(i).toUpperCase()), sr[0] + 4, Ui.FAINT);
-		}
-		for (Object[] rd : rowDecor) {
-			Entry en = (Entry) rd[0];
-			int y = (int) rd[1];
-			Ui.item(g, en.icon, x0 + 13, y + 2, 10);
-			if (en.toggle != null) {
-				Ui.drawSwitch(g, listX1 - 22, y + 3, en.toggle.getAsBoolean());
-			} else if (en.value != null) {
-				String v = en.value.get();
-				if (!v.isEmpty()) Ui.small(g, v, listX1 - 8 - Ui.smallWidth(v), y + 4, Ui.FAINT);
+		Ice.on = true;
+		try {
+			Ice.window(g, x0, y0, x1, y1);
+			if (grid) {
+				renderGrid(g, mouseX, mouseY, delta);
+				super.extractRenderState(g, mouseX, mouseY, delta);
+				return;
 			}
+			Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
+			// header: icon + name, one line about it
+			Ui.item(g, e.icon, x0 + 12, y0 + 8, 14);
+			g.text(this.font, title(e), x0 + 30, y0 + 9, 0xFFFFFFFF, true);
+			String desc = e.id.startsWith("sound.") ? tr("packmixer.sound.desc") : tr("packmixer.feature." + e.id + ".desc");
+			int tx = x0 + 34 + this.font.width(title(e));
+			Ui.smallWrapped(g, desc, tx, y0 + 11, x1 - 14 - tx, 1, 0xFFC9D4E6);
+			if (System.currentTimeMillis() - savedAt < 2500) {
+				String t = "✓ " + tr("packmixer.saved");
+				Ui.small(g, t, (x0 + x1) / 2 - Ui.smallWidth(t) / 2, y1 - 17, 0xFFC9D4E6);
+			}
+			if (preview != null) {
+				Ice.card(g, preview[0] - 2, preview[1] - 2, preview[0] + preview[2] + 2, preview[1] + preview[3] + 2, 0, 5);
+				drawPreview(g, e.id, preview[0], preview[1] + 12, preview[2], preview[3] - 12);
+				g.text(this.font, tr("packmixer.preview_label"), preview[0] + 4, preview[1] + 2, 0xFFFFFFFF, true);
+			}
+			if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), x0 + 14, durabilityItemsY + 2, 0xFFC9D4E6);
+			super.extractRenderState(g, mouseX, mouseY, delta);
+		} finally {
+			Ice.on = false;
 		}
-		Ui.smallWrapped(g, tr("packmixer.settings.footer"), x0 + 10, y1 - 13, x1 - 12 - 58 - 8 - (x0 + 10), 1, Ui.FAINT);
 	}
 
 	@Override
 	public void onClose() {
+		if (!grid && !openDetail) { // Esc on a mod's page: back to the cards
+			grid = true;
+			listening = null;
+			rebuildWidgets();
+			return;
+		}
+		closeAll();
+	}
+
+	/** Leaves the Mods menu (saves first). */
+	private void closeAll() {
 		PackMixerConfig.saveSettings();
 		this.minecraft.options.save();
 		this.minecraft.gui.setScreen(parent);
