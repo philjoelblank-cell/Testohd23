@@ -648,5 +648,11 @@
   "packmixer.fx.color1": "Farbe 1",
   "packmixer.fx.color2": "Farbe 2",
   "packmixer.fx.auto": "auto",
-  "packmixer.drop.picker_title": "Items, die man nicht droppen kann"
+  "packmixer.drop.picker_title": "Items, die man nicht droppen kann",
+  "packmixer.disabled": "Deaktiviert",
+  "packmixer.loot.big": "Größere Items (%s)",
+  "packmixer.loot.big_title": "Items, die größer angezeigt werden",
+  "packmixer.loot.big_size": "Größe",
+  "packmixer.drop.lock_icon": "Schloss auf geschützten Items",
+  "packmixer.changelog.1.15.0": "Neu in 1.15.0\n• Mace: der Effekt kommt auch, wenn du für den Treffer auf die Mace swappst, und du siehst ihn auch hoch in der Luft\n• Mods-Menü: ausgeschaltete Mods zeigen \"Deaktiviert\"\n• Drop-Schutz: kleines Schloss auf geschützten Items\n• Gedroppte Items: Items wählen, die größer angezeigt werden (z. B. Elytra)"
 }

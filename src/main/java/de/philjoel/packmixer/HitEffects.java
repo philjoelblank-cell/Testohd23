@@ -45,12 +45,20 @@ public final class HitEffects {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		// mace smash: falling far enough with a mace in the hand. The effect only comes when the hit really did
 		// damage (the target flinches or dies within a moment), not for a blocked hit or one that did nothing.
-		if (s.maceFx.enabled && player.getMainHandItem().is(Items.MACE) && player.fallDistance > 1.5 && !player.onGround()
-				&& target instanceof LivingEntity le)
-			MACE.put(target.getId(), new double[]{10, le.hurtTime, Math.min(2.0, 1.0 + player.fallDistance / 10.0), le.getHealth()});
+		// Swapping to the mace right before or after the click counts too (attribute swap): the mace has to be in the
+		// hand within a few ticks of the hit.
+		if (s.maceFx.enabled && player.fallDistance > 1.5 && !player.onGround() && target instanceof LivingEntity le) {
+			boolean mace = player.getMainHandItem().is(Items.MACE) || ticks - lastMaceTick <= 3;
+			MACE.put(target.getId(), new double[]{10, le.hurtTime, Math.min(2.0, 1.0 + player.fallDistance / 10.0), le.getHealth(),
+					mace ? 1 : 0, ticks});
+		}
 	}
 
-	/** Mace smashes waiting for proof that they did damage: id -> {ticks left, hurt time before, power, health before}. */
+	/** Ticks since start, and the last tick a mace was in the main hand (for swaps). */
+	private static int ticks, lastMaceTick = -100;
+
+	/** Mace smashes waiting for proof that they did damage: id -> {ticks left, hurt time before, power, health before,
+	 * mace seen (1/0), tick of the hit}. */
 	private static final Map<Integer, double[]> MACE = new HashMap<>();
 
 	private static void checkMace(Minecraft mc) {
@@ -62,9 +70,11 @@ public final class HitEffects {
 				it.remove();
 				continue;
 			}
+			if (m[4] == 0 && mc.player != null && mc.player.getMainHandItem().is(Items.MACE) && ticks - m[5] <= 3) m[4] = 1; // swapped right after
 			// it lost health, flinched (new damage) or died: a real smash
 			if (le.getHealth() < m[3] - 0.01 || le.hurtTime > m[1] || le.isDeadOrDying()) {
 				it.remove();
+				if (m[4] == 0) continue; // a hit, but not with the mace
 				PackMixerConfig.Settings s = PackMixerConfig.settings();
 				if (s.maceFx.enabled) play(s.maceFx, le.position(), m[2]);
 				continue;
@@ -107,6 +117,8 @@ public final class HitEffects {
 			MACE.clear();
 			return;
 		}
+		ticks++;
+		if (mc.player != null && mc.player.getMainHandItem().is(Items.MACE)) lastMaceTick = ticks;
 		checkMace(mc);
 		checkKills(mc);
 		List<Runnable> due = new ArrayList<>();

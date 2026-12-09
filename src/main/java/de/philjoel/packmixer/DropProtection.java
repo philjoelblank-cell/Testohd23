@@ -84,6 +84,12 @@ public final class DropProtection {
 		return false;
 	}
 
+	/** Lock icon on the item: kept by Drop Protection (only where you could drop it, not in creative). */
+	public static boolean showLock(ItemStack stack) {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null && PackMixerConfig.settings().dropLockIcon && isProtected(stack);
+	}
+
 	public static boolean isProtected(ItemStack stack) {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (!s.dropProtection || stack == null || stack.isEmpty()) return false;
