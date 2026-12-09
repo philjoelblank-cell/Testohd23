@@ -47,10 +47,10 @@ public final class HitEffects {
 		// damage (the target flinches or dies within a moment), not for a blocked hit or one that did nothing.
 		if (s.maceFx.enabled && player.getMainHandItem().is(Items.MACE) && player.fallDistance > 1.5 && !player.onGround()
 				&& target instanceof LivingEntity le)
-			MACE.put(target.getId(), new double[]{8, le.hurtTime, Math.min(2.0, 1.0 + player.fallDistance / 10.0)});
+			MACE.put(target.getId(), new double[]{10, le.hurtTime, Math.min(2.0, 1.0 + player.fallDistance / 10.0), le.getHealth()});
 	}
 
-	/** Mace smashes waiting for proof that they did damage: id -> {ticks left, hurt time before, power}. */
+	/** Mace smashes waiting for proof that they did damage: id -> {ticks left, hurt time before, power, health before}. */
 	private static final Map<Integer, double[]> MACE = new HashMap<>();
 
 	private static void checkMace(Minecraft mc) {
@@ -62,7 +62,8 @@ public final class HitEffects {
 				it.remove();
 				continue;
 			}
-			if (le.hurtTime > m[1] || le.isDeadOrDying()) { // it flinched (new damage) or died: a real smash
+			// it lost health, flinched (new damage) or died: a real smash
+			if (le.getHealth() < m[3] - 0.01 || le.hurtTime > m[1] || le.isDeadOrDying()) {
 				it.remove();
 				PackMixerConfig.Settings s = PackMixerConfig.settings();
 				if (s.maceFx.enabled) play(s.maceFx, le.position(), m[2]);
