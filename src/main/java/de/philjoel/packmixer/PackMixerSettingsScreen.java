@@ -185,7 +185,11 @@ public class PackMixerSettingsScreen extends Screen {
 				continue;
 			}
 			Entry e = (Entry) row;
-			addRenderableWidget(new Ui.TextButton(x0 + 8, y, listX1 - x0 - 12, rowH - 1, Component.literal("     ").append(title(e)),
+			int reserve = e.toggle != null ? 28 : e.value != null && !e.value.get().isEmpty() ? Ui.smallWidth(e.value.get()) + 12 : 6;
+			int room = listX1 - x0 - 12 - font.width("     ") - reserve;
+			String name = title(e).getString();
+			if (font.width(name) > room) name = font.plainSubstrByWidth(name, room - font.width("...")).trim() + "...";
+			addRenderableWidget(new Ui.TextButton(x0 + 8, y, listX1 - x0 - 12, rowH - 1, Component.literal("     " + name),
 					e.id.equals(selected), Ui.TEXT, () -> {
 				selected = e.id;
 				lastSelected = e.id;
@@ -657,7 +661,8 @@ public class PackMixerSettingsScreen extends Screen {
 				g.fill(x + fill - 1, y - 1, x + fill + 2, y + h + 1, 0xFFFFFFFF);
 				g.renderOutline(x, y, w, h, isHoveredOrFocused() ? 0x80FFFFFF : 0x40FFFFFF);
 				int tw = font.width(getMessage());
-				int tx = x + Math.max(4, Math.min(w - tw - 4, fill + 6));
+				int tx = x + fill + 6;
+				if (fill + 6 + tw > w - 4) tx = fill - 6 - tw >= 4 ? x + fill - 6 - tw : x + (w - tw) / 2;
 				g.drawString(font, getMessage(), tx, y + 3, Ui.TEXT, true);
 			}
 
@@ -757,7 +762,7 @@ public class PackMixerSettingsScreen extends Screen {
 				if (!v.isEmpty()) Ui.small(g, v, listX1 - 8 - Ui.smallWidth(v), y + 4, Ui.FAINT);
 			}
 		}
-		Ui.small(g, tr("packmixer.settings.footer"), x0 + 10, y1 - 13, Ui.FAINT);
+		Ui.smallWrapped(g, tr("packmixer.settings.footer"), x0 + 10, y1 - 13, x1 - 12 - 58 - 8 - (x0 + 10), 1, Ui.FAINT);
 	}
 
 	@Override

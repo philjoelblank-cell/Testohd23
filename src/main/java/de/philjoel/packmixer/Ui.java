@@ -116,6 +116,7 @@ public final class Ui {
 	public static void brand(GuiGraphics g, int x, int y, String subtitle) {
 		Component b = Component.literal("TESTOHD").withStyle(net.minecraft.ChatFormatting.BOLD);
 		g.drawString(font(), b, x, y, TEXT, false);
+		if (subtitle.isEmpty()) return;
 		int bx = x + font().width(b) + 5;
 		g.fill(bx, y - 1, bx + 1, y + 8, LINE);
 		small(g, subtitle.toUpperCase(), bx + 5, y + 1, DIM);

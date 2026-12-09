@@ -532,7 +532,7 @@
   "packmixer.drop.mode": "Mode",
   "packmixer.drop.mode.confirm": "Press twice",
   "packmixer.drop.mode.block": "Never drop",
-  "packmixer.drop.valuable": "Valuable items (netherite, diamond, totem, mace ...)",
+  "packmixer.drop.valuable": "Valuable items",
   "packmixer.drop.enchanted": "Enchanted items",
   "packmixer.drop.items": "More items (ids, comma separated, * as placeholder)",
   "packmixer.drop.confirm": "%s is protected – press %s again to drop",
