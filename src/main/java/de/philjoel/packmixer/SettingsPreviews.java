@@ -133,6 +133,45 @@ final class SettingsPreviews {
 		}
 	}
 
+	// ------------------------------------------------------------------ low shield
+
+	private static ItemStack SHIELD;
+
+	/** First person view: an opponent in front of you and your shield at the bottom left, lower when it is lowered. */
+	static void shield(GuiGraphics g, int x, int y, int w, int h, float offset, float t) {
+		boolean ready = items();
+		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
+		int horizon = y + h * 3 / 5;
+		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
+		// the opponent
+		int ox = x + w / 2, oy = horizon + 2;
+		g.fill(ox - 3, oy - 22, ox + 3, oy - 16, 0xFFC9A27E);
+		g.fill(ox - 3, oy - 16, ox + 3, oy - 7, 0xFF3FA7A2);
+		g.fill(ox - 3, oy - 7, ox + 3, oy, 0xFF3E5B8C);
+		g.fill(ox - 5, oy - 16, ox - 3, oy - 9, 0xFFB8936F);
+		g.fill(ox + 3, oy - 16, ox + 5, oy - 9, 0xFFB8936F);
+		// crosshair
+		g.fill(x + w / 2 - 3, y + h / 2, x + w / 2 + 4, y + h / 2 + 1, 0xC0FFFFFF);
+		g.fill(x + w / 2, y + h / 2 - 3, x + w / 2 + 1, y + h / 2 + 4, 0xC0FFFFFF);
+		if (!ready) return;
+		if (SHIELD == null) SHIELD = new ItemStack(Items.SHIELD);
+		float size = Math.min(w * 0.55f, h * 0.9f);
+		float bob = (float) Math.sin(t * 2) * 1.5f;
+		// where the shield sits normally (dotted frame) and where it is now
+		int nx = (int) (x + w * 0.04f), ny = (int) (y + h - size * 0.82f);
+		int drop = (int) (offset / 0.5f * size * 0.55f);
+		if (drop > 2) for (int i = 0; i < (int) size; i += 4) {
+			g.fill(nx + i, ny, nx + i + 2, ny + 1, 0x90FFFFFF);
+			g.fill(nx, ny + i, nx + 1, ny + i + 2, 0x90FFFFFF);
+		}
+		g.nextStratum(); // the shield over the picture
+		g.pose().pushMatrix();
+		g.pose().translate(nx, ny + drop + bob);
+		g.pose().scale(size / 16f, size / 16f);
+		g.renderItem(SHIELD, 0, 0);
+		g.pose().popMatrix();
+	}
+
 	// ------------------------------------------------------------------ totem pop
 
 	/** The totem flying in front of a little "screen", at the chosen size, with the green and yellow pop particles. */
