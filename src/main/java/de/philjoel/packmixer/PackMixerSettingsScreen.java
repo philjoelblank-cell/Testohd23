@@ -178,11 +178,11 @@ public class PackMixerSettingsScreen extends Screen {
 		var options = this.minecraft.options;
 
 		// Back (to the grid) and Reset to default at the bottom
-		int bw = Math.max(60, this.font.width(Component.translatable("packmixer.settings.back")) + 24);
+		int backBtnW = Math.max(60, this.font.width(Component.translatable("packmixer.settings.back")) + 24);
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> {
 			grid = true;
 			rebuildWidgets();
-		}).bounds(x0 + 10, y1 - 22, bw, 15).build());
+		}).bounds(x0 + 10, y1 - 22, backBtnW, 15).build());
 		int rw = this.font.width(Component.translatable("packmixer.reset_default")) + 24;
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.reset_default"), b -> { resetEntry(e); saved(); rebuildWidgets(); })
 				.bounds(x1 - 10 - rw, y1 - 22, rw, 15).build());
