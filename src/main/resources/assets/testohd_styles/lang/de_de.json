@@ -644,5 +644,8 @@
   "packmixer.picker.none": "Kein Item gefunden",
   "packmixer.loot.all_items": "Für alle Items (auswählen...)",
   "packmixer.loot.some_items": "Nur für %s gewählte Items",
-  "packmixer.changelog.1.14.0": "Neu in 1.14.0\n• Item-Auswahl: Items per Klick wählen, mit Suche und Scrollen (Drop-Schutz, Haltbarkeits-Schutz, Gedroppte Items)\n• Gedroppte Items: der Look kann nur für gewählte Items gelten\n• 6 neue Custom-Kill-Effekte: Magischer Kreis, Blitz, Seelen, Splitter, Galaxie, Supernova\n• Der Trailer zeigt die neuen Effekte"
+  "packmixer.changelog.1.14.0": "Neu in 1.14.0\n• Item-Auswahl: Items per Klick wählen, mit Suche und Scrollen (Drop-Schutz, Haltbarkeits-Schutz, Gedroppte Items)\n• Gedroppte Items: der Look kann nur für gewählte Items gelten\n• 6 neue Custom-Kill-Effekte: Magischer Kreis, Blitz, Seelen, Splitter, Galaxie, Supernova\n• Der Trailer zeigt die neuen Effekte",
+  "packmixer.fx.color1": "Farbe 1",
+  "packmixer.fx.color2": "Farbe 2",
+  "packmixer.fx.auto": "auto"
 }

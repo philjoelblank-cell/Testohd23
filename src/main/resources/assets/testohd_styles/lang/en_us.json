@@ -644,5 +644,8 @@
   "packmixer.picker.none": "No item found",
   "packmixer.loot.all_items": "For all items (choose...)",
   "packmixer.loot.some_items": "Only for %s chosen items",
-  "packmixer.changelog.1.14.0": "New in 1.14.0\n• Item picker: choose items by clicking, with search and scrolling (Drop Protection, Durability Protection, Dropped Items)\n• Dropped Items: the look can be only for chosen items\n• 6 new custom kill effects: Magic Circle, Lightning, Souls, Shatter, Galaxy, Supernova\n• Trailer shows the new effects"
+  "packmixer.changelog.1.14.0": "New in 1.14.0\n• Item picker: choose items by clicking, with search and scrolling (Drop Protection, Durability Protection, Dropped Items)\n• Dropped Items: the look can be only for chosen items\n• 6 new custom kill effects: Magic Circle, Lightning, Souls, Shatter, Galaxy, Supernova\n• Trailer shows the new effects",
+  "packmixer.fx.color1": "Colour 1",
+  "packmixer.fx.color2": "Colour 2",
+  "packmixer.fx.auto": "auto"
 }
