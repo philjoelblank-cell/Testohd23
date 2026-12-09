@@ -44,7 +44,7 @@ public final class Updater {
 		if (REPO.startsWith("OWNER/") || !PackMixerConfig.settings().autoUpdate) return;
 		if (FabricLoader.getInstance().isDevelopmentEnvironment()) return;
 		retryPendingInstall();
-		Thread t = new Thread(Updater::check, "Testohd Styles updater");
+		Thread t = new Thread(Updater::check, "Testo Styles updater");
 		t.setDaemon(true);
 		t.start();
 	}
@@ -119,9 +119,9 @@ public final class Updater {
 			Files.move(tmp, update, StandardCopyOption.REPLACE_EXISTING);
 			installOnExit(ownJar, update, newJar);
 			status = "update " + latest + " ready";
-			PackMixerClient.LOGGER.info("Testohd Styles {} downloaded, will be installed when the game closes", latest);
+			PackMixerClient.LOGGER.info("Testo Styles {} downloaded, will be installed when the game closes", latest);
 			boolean de = Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase(Locale.ROOT).startsWith("de");
-			pendingMessage = Component.literal("[Testohd Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
+			pendingMessage = Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
 					.append(Component.literal(de
 							? "Update " + latest + " wurde geladen – starte Minecraft neu, dann ist es aktiv."
 							: "Update " + latest + " downloaded – restart Minecraft to use it.").withStyle(ChatFormatting.WHITE));
@@ -174,7 +174,7 @@ public final class Updater {
 			} catch (Exception e) {
 				// keep the old version; the update is tried again next time
 			}
-		}, "Testohd Styles update installer"));
+		}, "Testo Styles update installer"));
 	}
 
 	/** Compares versions like 1.2.10 numerically. */
