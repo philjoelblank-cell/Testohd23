@@ -307,17 +307,36 @@ final class SettingsPreviews {
 					groundWave(g, fx, 2.0 * ease(q * 1.3f), n, fade);
 				}
 			}
-			default -> { // SHOCKWAVE
-				groundWave(g, fx, 3.2 * ease(p * 1.4f), n * 3 / 2, fade);
-				if (p > 0.12f) groundWave(g, fx, 2.3 * ease((p - 0.12f) * 1.5f), n, fade * 0.9f);
-				if (p > 0.24f) groundWave(g, fx, 1.5 * ease((p - 0.24f) * 1.6f), n * 2 / 3, fade * 0.8f);
-				if (p > 0.3f) for (int i = 0; i < n / 2; i++) { // sparks jumping up at the edge
-					double a = i * Math.PI * 2 / (n / 2.0), r = 2.6 + 0.6 * ((i * 37) % 11) / 10.0;
-					float q = (p - 0.3f) / 0.7f;
-					p3(g, Math.cos(a) * r, q * (1 - q) * 3.2, Math.sin(a) * r, 0xFFFFFF, fade, 1);
+			default -> { // SHOCKWAVE: two glowing rings on the ground, like in game
+				float a1 = 1 - p * p;
+				if (p < 0.4f) softLight(g, cx, gy, unit * (0.8f + 1.2f * p), HitEffects.light(base, 0.55), (0.4f - p) * 1.4f);
+				glowRing(g, fx, (1.25 + 0.5 * ease(p)) * 0.82, a1);
+				if (p > 0.1f) {
+					float q = (p - 0.1f) / 0.9f;
+					glowRing(g, fx, (0.55 + 0.9 * ease(q)) * 0.82, 1 - q * q);
 				}
 			}
 		}
+	}
+
+	/** A smooth glowing ring lying on the ground: soft wide light, then a thin bright line. */
+	private static void glowRing(GuiGraphics g, PackMixerConfig.HitFx fx, double r, float alpha) {
+		if (alpha <= 0.02f || r < 0.05) return;
+		int m = Math.max(40, (int) (r * unit * 7));
+		for (int pass = 0; pass < 2; pass++)
+			for (int i = 0; i < m; i++) {
+				double u = i / (double) m, a = u * Math.PI * 2;
+				int c = HitEffects.color(fx, u);
+				float px = sx(Math.cos(a) * r, Math.sin(a) * r), py = sy(0.05, Math.sin(a) * r);
+				float depth = Math.sin(a) < 0 ? 0.75f : 1f;
+				int ix = Math.round(px), iy = Math.round(py);
+				if (pass == 0) { // glow
+					int ga = (int) (alpha * depth * 0x22);
+					g.fill(ix - 2, iy - 2, ix + 2, iy + 2, ga << 24 | c);
+				} else { // bright line
+					g.fill(ix, iy, ix + 1, iy + 1, (int) (alpha * depth * 0xF0) << 24 | HitEffects.light(c, 0.55));
+				}
+			}
 	}
 
 	/** A ring on the ground at radius r, with a bright edge. */

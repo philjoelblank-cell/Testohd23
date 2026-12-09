@@ -1,0 +1,148 @@
+package de.philjoel.packmixer;
+
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.state.QuadParticleRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
+import org.joml.Quaternionf;
+
+/**
+ * Our own effect pieces: a picture (ring, glow, star, beam) from the mod's textures that grows and fades, lying flat
+ * on the ground, standing upright or facing the camera. Always fully lit, no Minecraft particle textures.
+ */
+final class FxParticle extends SingleQuadParticle {
+	enum Face { FLAT, CAMERA, UPRIGHT }
+
+	private static final SingleQuadParticle.Layer LAYER = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_ITEMS, RenderPipelines.TRANSLUCENT_PARTICLE);
+	private static final Quaternionf FLAT_UP = new Quaternionf().rotationX((float) Math.toRadians(-90));
+	private static final Quaternionf FLAT_DOWN = new Quaternionf().rotationX((float) Math.toRadians(90));
+
+	private final Face face;
+	private final float size0, size1, peak;
+	private final int fadeIn;
+	private float turn;
+
+	private FxParticle(ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite, Face face,
+			float size0, float size1, float peak, int life, int fadeIn) {
+		super(level, x, y, z, sprite);
+		this.face = face;
+		this.size0 = size0;
+		this.size1 = size1;
+		this.peak = peak;
+		this.fadeIn = Math.max(0, fadeIn);
+		this.lifetime = Math.max(2, life);
+		this.hasPhysics = false;
+		this.gravity = 0;
+		this.friction = 0.9F;
+		this.xd = 0;
+		this.yd = 0;
+		this.zd = 0;
+		this.quadSize = size0;
+		this.alpha = fadeIn > 0 ? 0 : peak;
+	}
+
+	/** Picture from assets/testohd_styles/textures/item/fx/&lt;name&gt;.png (items atlas). */
+	static TextureAtlasSprite sprite(String name) {
+		var tex = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_ITEMS);
+		if (!(tex instanceof TextureAtlas atlas)) return null;
+		return atlas.getSprite(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "item/fx/" + name));
+	}
+
+	/** Adds one piece; returns it so speed / turning can be set. */
+	static FxParticle spawn(String texture, Face face, double x, double y, double z, int rgb, float size0, float size1,
+			float peak, int life, int fadeIn) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return null;
+		TextureAtlasSprite sp = sprite(texture);
+		if (sp == null) return null;
+		FxParticle p = new FxParticle(mc.level, x, y, z, sp, face, size0, size1, peak, life, fadeIn);
+		p.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+		mc.particleEngine.add(p);
+		return p;
+	}
+
+	FxParticle velocity(double vx, double vy, double vz, float friction) {
+		this.xd = vx;
+		this.yd = vy;
+		this.zd = vz;
+		this.friction = friction;
+		return this;
+	}
+
+	FxParticle turning(float perTick) {
+		this.turn = perTick;
+		return this;
+	}
+
+	private float progress(float partial) {
+		return Math.min(1f, (this.age + partial) / (float) this.lifetime);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		this.oRoll = this.roll;
+		this.roll += turn;
+	}
+
+	@Override
+	public float getQuadSize(float partial) {
+		float p = progress(partial);
+		float e = 1 - (1 - p) * (1 - p) * (1 - p); // fast at first, then slower
+		return size0 + (size1 - size0) * e;
+	}
+
+	private void updateAlpha(float partial) {
+		float t = this.age + partial;
+		float a;
+		if (fadeIn > 0 && t < fadeIn) a = t / fadeIn;
+		else {
+			float p = (t - fadeIn) / Math.max(1f, this.lifetime - fadeIn);
+			a = 1 - p * p; // stays bright, then fades out
+		}
+		this.alpha = Math.max(0, Math.min(1, a)) * peak;
+	}
+
+	@Override
+	public void extract(QuadParticleRenderState state, Camera camera, float partial) {
+		updateAlpha(partial);
+		if (this.alpha <= 0.003f) return;
+		Quaternionf q = new Quaternionf();
+		float r = this.oRoll + (this.roll - this.oRoll) * partial;
+		switch (face) {
+			case FLAT -> {
+				// both sides, so it shows from above and below whatever the culling does
+				this.extractRotatedQuad(state, camera, new Quaternionf().rotationY(r).mul(FLAT_UP), partial);
+				this.extractRotatedQuad(state, camera, new Quaternionf().rotationY(r).mul(FLAT_DOWN), partial);
+				return;
+			}
+			case UPRIGHT -> SingleQuadParticle.FacingCameraMode.LOOKAT_Y.setRotation(q, camera, partial);
+			default -> {
+				SingleQuadParticle.FacingCameraMode.LOOKAT_XYZ.setRotation(q, camera, partial);
+				if (r != 0) q.rotateZ(r);
+			}
+		}
+		this.extractRotatedQuad(state, camera, q, partial);
+	}
+
+	@Override
+	protected int getLightColor(float partial) {
+		return 15728880; // full bright
+	}
+
+	@Override
+	protected SingleQuadParticle.Layer getLayer() {
+		return LAYER;
+	}
+
+	@Override
+	public ParticleRenderType getGroup() {
+		return ParticleRenderType.SINGLE_QUADS;
+	}
+}
