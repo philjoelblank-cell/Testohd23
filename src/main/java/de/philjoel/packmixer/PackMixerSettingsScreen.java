@@ -701,6 +701,8 @@ public class PackMixerSettingsScreen extends Screen {
 				g.fill(getX() + 3, getY() + 3, getX() + 11, getY() + getHeight() - 3, 0xFF000000 | col);
 				String t = Component.translatable("packmixer.fx.color" + slot).getString()
 						+ (slot == 2 && fx.color2 < 0 ? " · " + Component.translatable("packmixer.fx.auto").getString() : " #" + String.format("%06X", col));
+				if (Ui.smallWidth(t) > getWidth() - 17) t = Component.translatable("packmixer.fx.color" + slot).getString()
+						+ (slot == 2 && fx.color2 < 0 ? " · " + Component.translatable("packmixer.fx.auto").getString() : "");
 				Ui.small(g, t, getX() + 14, getY() + (getHeight() - 6) / 2, on ? 0xFFFFFFFF : 0xFFC9D4E6);
 			}
 		};

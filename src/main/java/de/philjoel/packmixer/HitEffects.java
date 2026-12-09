@@ -77,11 +77,24 @@ public final class HitEffects {
 	public static void onEntityEvent(Entity entity, byte event) {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (event == 35 && s.totemFx.enabled) play(s.totemFx, entity.position(), 1.0);
-		if (event == 3 && s.killFx.enabled && entity instanceof LivingEntity) {
-			Long at = HIT.remove(entity.getId());
-			if (at == null || System.currentTimeMillis() - at > 5000) return;
-			boolean isPlayer = entity instanceof Player;
-			if (isPlayer ? s.killFxPlayers : s.killFxMobs) play(s.killFx, entity.position(), 1.0);
+		if (event == 3 && entity instanceof LivingEntity) killed(entity);
+	}
+
+	/** Something you hit died: the kill effect (once). */
+	private static void killed(Entity entity) {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		Long at = HIT.remove(entity.getId());
+		if (at == null || System.currentTimeMillis() - at > 5000 || !s.killFx.enabled) return;
+		boolean isPlayer = entity instanceof Player;
+		if (isPlayer ? s.killFxPlayers : s.killFxMobs) play(s.killFx, entity.position(), 1.0);
+	}
+
+	/** Also catches deaths without the death message from the server: whatever you hit that is now dying. */
+	private static void checkKills(Minecraft mc) {
+		if (HIT.isEmpty()) return;
+		for (Integer id : new ArrayList<>(HIT.keySet())) {
+			Entity e = mc.level.getEntity(id);
+			if (e instanceof LivingEntity le && le.isDeadOrDying()) killed(e);
 		}
 	}
 
@@ -94,6 +107,7 @@ public final class HitEffects {
 			return;
 		}
 		checkMace(mc);
+		checkKills(mc);
 		List<Runnable> due = new ArrayList<>();
 		for (Iterator<Object[]> it = LATER.iterator(); it.hasNext(); ) {
 			Object[] l = it.next();
