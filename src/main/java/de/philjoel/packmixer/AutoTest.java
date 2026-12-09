@@ -365,6 +365,8 @@ final class AutoTest {
 	}
 
 	private static void plan(Minecraft mc) {
+		when("game ready", () -> mc.gui.overlay() == null && mc.gui.screen() != null
+				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
 		PackMixerSettingsScreen.openDetail = true; // the tests open the mods' pages directly
 		// the new Mods start page: every tab as a grid of cards, then one mod page with the icy look
 		for (String t : new String[]{"items", "pvp", "screen", "menu"}) {
@@ -379,8 +381,6 @@ final class AutoTest {
 			PackMixerSettingsScreen.openDetail = true;
 			mc.gui.setScreen(null);
 		});
-		when("game ready", () -> mc.gui.overlay() == null && mc.gui.screen() != null
-				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
 		for (int scale : new int[]{2, 3, 4}) {
 			step("gui scale " + scale, 5, () -> {
 				mc.options.guiScale().set(scale);
