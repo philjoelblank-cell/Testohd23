@@ -21,6 +21,16 @@ public final class PackMixerConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
 	public static final String OUTPUT_PACK_NAME = "Testo Styles Output";
+	/** Name of the output pack before 1.13 (removed when found). */
+	public static final String OLD_OUTPUT_PACK_NAME = "Testohd Styles" + " Output";
+
+	/** Pack names from before 1.13 ("Testohd23 V1 Purple", "Testohd Christmas …") to the new "Testo …" names. */
+	public static String newName(String name) {
+		if (name == null) return null;
+		if (name.startsWith("Testohd23 ")) return "Testo " + name.substring(10);
+		if (name.startsWith("Testohd ")) return "Testo " + name.substring(8);
+		return name;
+	}
 	public static final String OUTPUT_PACK_ID = "file/" + OUTPUT_PACK_NAME;
 
 	public static Path rootDir() {
