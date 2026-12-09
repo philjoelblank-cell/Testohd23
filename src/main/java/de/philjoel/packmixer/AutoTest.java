@@ -301,10 +301,12 @@ final class AutoTest {
 		shot("fx_kill_zombie");
 		step("kill reset", 30, () -> PackMixerConfig.settings().killFxMobs = false);
 		// --- mace: the effect only for a smash that really does damage
-		for (boolean invulnerable : new boolean[]{false, true}) {
-			String tag = invulnerable ? "blocked" : "real";
+		for (String tag : new String[]{"real", "blocked", "kill"}) { // kill: the smash kills it -> only the kill effect
+			boolean invulnerable = tag.equals("blocked");
 			command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
-			command("summon zombie ~ ~ ~2 {NoAI:1b,PersistenceRequired:1b,Health:200f,Attributes:[{id:\"minecraft:max_health\",base:200}]"
+			if (tag.equals("kill")) step("mace kill fx on", 1, () -> PackMixerConfig.settings().killFxMobs = true);
+			command("summon zombie ~ ~ ~2 {NoAI:1b,PersistenceRequired:1b,Health:" + (tag.equals("kill") ? "2f" : "200f")
+					+ ",Attributes:[{id:\"minecraft:max_health\",base:200}]"
 					+ (invulnerable ? ",Invulnerable:1b" : "") + ",Tags:[\"macetest\"]}");
 			command("item replace entity @s weapon.mainhand with mace");
 			command("gamemode survival");
