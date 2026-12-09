@@ -31,12 +31,17 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	static String lastSelected = "item_position";
-	private static boolean lastSoundsTab = false;
+	/** Tabs across the top: one per group, so the list stays short and never has to scroll. */
+	static final String[] TABS = {"items", "pvp", "screen", "menu", "sounds"};
+	private static String lastTab = "items";
+	private static final java.util.Map<String, String> LAST_PER_TAB = new java.util.HashMap<>();
+	/** Effects page: which effect is shown (kill / mace / totem). */
+	private static String fxPage = "kill";
 
 	private final Screen parent;
 	private final List<Entry> settingsEntries = new ArrayList<>();
 	private final List<Entry> soundEntries = new ArrayList<>();
-	private boolean soundsTab = lastSoundsTab;
+	private String tab = lastTab;
 	private String selected = lastSelected;
 	private int listOffset, maxListOffset;
 	private KeyMapping listening;
@@ -58,8 +63,17 @@ public class PackMixerSettingsScreen extends Screen {
 				() -> tr(s.itemPositionEnabled ? "packmixer.changed" : "packmixer.default")));
 		settingsEntries.add(new Entry("glint", "items", Ui.icon(Items.ENCHANTED_BOOK), null, null,
 				() -> Math.round(o.glintStrength().get() * 100) + "%"));
+		settingsEntries.add(new Entry("dropped_loot", "items", Ui.icon(Items.DIAMOND), null, null,
+				() -> tr("packmixer.loot." + s.lootMode.toLowerCase(java.util.Locale.ROOT)) + (Math.abs(s.lootScale - 1) > 0.01 ? " · " + Math.round(s.lootScale * 100) + "%" : "")));
 		settingsEntries.add(new Entry("durability", "items", Ui.icon(Items.DIAMOND_PICKAXE), () -> s.durabilityActive,
 				v -> s.durabilityActive = v, () -> s.durabilityActive ? limitText(s) : ""));
+		settingsEntries.add(new Entry("drop_protection", "items", Ui.icon(Items.TRIPWIRE_HOOK), () -> s.dropProtection,
+				v -> s.dropProtection = v, null));
+		settingsEntries.add(new Entry("hit_effects", "pvp", Ui.icon(Items.NETHER_STAR), null, null, () -> {
+			int n = (s.killFx.enabled ? 1 : 0) + (s.maceFx.enabled ? 1 : 0) + (s.totemFx.enabled ? 1 : 0);
+			return n + " / 3";
+		}));
+		settingsEntries.add(new Entry("totem_pop", "pvp", Ui.icon(Items.TOTEM_OF_UNDYING), null, null, () -> Math.round(s.totemPopScale * 100) + "%"));
 		settingsEntries.add(new Entry("zoom", "screen", Ui.icon(Items.SPYGLASS), () -> s.zoomEnabled, v -> s.zoomEnabled = v, null));
 		settingsEntries.add(new Entry("fullbright", "screen", Ui.icon(Items.TORCH), () -> s.fullbright, v -> s.fullbright = v, null));
 		settingsEntries.add(new Entry("weather", "screen", Ui.icon(Items.CLOCK), () -> s.clearWeather, v -> s.clearWeather = v, null));
@@ -67,18 +81,18 @@ public class PackMixerSettingsScreen extends Screen {
 				() -> o.particles().get().caption().getString() + (s.particleSize < 0.999 ? " · " + Math.round(s.particleSize * 100) + "%" : "")));
 		settingsEntries.add(new Entry("low_fire", "screen", Ui.icon(Items.FIRE_CHARGE), () -> s.lowFire, v -> s.lowFire = v, null));
 		settingsEntries.add(new Entry("badges", "screen", Ui.icon(Items.NAME_TAG), () -> s.showBadges, v -> s.showBadges = v, null));
-		settingsEntries.add(new Entry("low_shield", "screen", Ui.icon(Items.SHIELD), () -> s.lowShield, v -> s.lowShield = v, null));
+		settingsEntries.add(new Entry("low_shield", "pvp", Ui.icon(Items.SHIELD), () -> s.lowShield, v -> s.lowShield = v, null));
 		settingsEntries.add(new Entry("ancient_debris", "screen", Ui.icon(Items.ANCIENT_DEBRIS), () -> s.ancientDebris, v -> {
 			s.ancientDebris = v;
 			PackMixerConfig.saveSettings();
 			PackBuilder.rebuildAndApply();
 		}, null));
-		settingsEntries.add(new Entry("crystal_fx", "screen", Ui.icon(Items.END_CRYSTAL), () -> s.crystalFx, v -> {
+		settingsEntries.add(new Entry("crystal_fx", "pvp", Ui.icon(Items.END_CRYSTAL), () -> s.crystalFx, v -> {
 			s.crystalFx = v;
 			PackMixerConfig.saveSettings();
 			PackBuilder.rebuildAndApply();
 		}, null));
-		settingsEntries.add(new Entry("tt", "screen", Ui.icon(Items.TOTEM_OF_UNDYING), () -> s.totemTracker, v -> s.totemTracker = v, null));
+		settingsEntries.add(new Entry("tt", "pvp", Ui.icon(Items.CLOCK), () -> s.totemTracker, v -> s.totemTracker = v, null));
 		settingsEntries.add(new Entry("language", "menu", Ui.icon(Items.BOOK), null, null,
 				() -> net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected()));
 		settingsEntries.add(new Entry("controls", "menu", Ui.icon(Items.COMPASS), null, null,
@@ -95,11 +109,16 @@ public class PackMixerSettingsScreen extends Screen {
 			soundEntries.add(new Entry("sound." + src.getName(), "sounds", Ui.icon(Items.NOTE_BLOCK), null, null,
 					() -> Math.round(o.getSoundSourceOptionInstance(src).get() * 100) + "%"));
 		}
+		// the tab of the entry that was open last
+		if (!tab.equals("sounds")) for (Entry e : settingsEntries) if (e.id.equals(selected)) tab = e.section;
 		if (entries().stream().noneMatch(e -> e.id.equals(selected))) selected = entries().get(0).id;
 	}
 
 	private List<Entry> entries() {
-		return soundsTab ? soundEntries : settingsEntries;
+		if (tab.equals("sounds")) return soundEntries;
+		List<Entry> list = new ArrayList<>();
+		for (Entry e : settingsEntries) if (e.section.equals(tab)) list.add(e);
+		return list;
 	}
 
 	private static String tr(String key) {
@@ -134,11 +153,14 @@ public class PackMixerSettingsScreen extends Screen {
 		addRenderableWidget(new Ui.TextButton(x0 + 10, y0 + 4, backW, 12, Component.literal("< ").append(Component.translatable("packmixer.settings.back")),
 				false, Ui.TEXT, this::onClose));
 
-		// tabs
+		// tabs across the whole window
 		int tabY = y0 + 24;
-		int tabW = (listX1 - x0 - 14) / 2;
-		addRenderableWidget(tab(x0 + 8, tabY, tabW, tr("packmixer.tab.settings"), settingsEntries.size(), !soundsTab, () -> switchTab(false)));
-		addRenderableWidget(tab(x0 + 10 + tabW, tabY, tabW, tr("packmixer.tab.sounds"), soundEntries.size(), soundsTab, () -> switchTab(true)));
+		int tabW = (x1 - x0 - 16 - 2 * (TABS.length - 1)) / TABS.length;
+		for (int i = 0; i < TABS.length; i++) {
+			String t = TABS[i];
+			int count = t.equals("sounds") ? soundEntries.size() : (int) settingsEntries.stream().filter(en -> en.section.equals(t)).count();
+			addRenderableWidget(tab(x0 + 8 + i * (tabW + 2), tabY, tabW, tr("packmixer.tab." + t), count, t.equals(tab), () -> switchTab(t)));
+		}
 
 		// list
 		int rowH = 15;
@@ -147,10 +169,6 @@ public class PackMixerSettingsScreen extends Screen {
 		List<Object> rows = new ArrayList<>();
 		String section = null;
 		for (Entry e : entries()) {
-			if (!soundsTab && !e.section.equals(section)) {
-				section = e.section;
-				rows.add(section);
-			}
 			rows.add(e);
 		}
 		int visible = Math.max(1, (listY1 - listY0) / rowH);
@@ -179,7 +197,8 @@ public class PackMixerSettingsScreen extends Screen {
 		// details (right)
 		int x = detailX0 + 8;
 		int cw = Math.min(250, x1 - 12 - x);
-		boxY = y0 + 52;
+		boxY = y0 + 60;
+		preview = null;
 		int y = boxY + 16;
 		Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
@@ -256,20 +275,92 @@ public class PackMixerSettingsScreen extends Screen {
 						v -> s.durabilityIgnoreUnenchanted = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.durability.whitelist", () -> s.durabilityWhitelist,
 						v -> s.durabilityWhitelist = v)); y += 18;
-				net.minecraft.client.gui.components.EditBox box = new net.minecraft.client.gui.components.EditBox(this.font, x, y + 10, cw, 14,
-						Component.translatable("packmixer.durability.items"));
-				box.setMaxLength(2000);
-				box.setValue(String.join(", ", s.durabilityIgnoredItems));
-				box.setHint(Component.literal("minecraft:elytra, minecraft:stone_*").withStyle(ChatFormatting.DARK_GRAY));
-				box.setResponder(text -> {
-					List<String> list = new ArrayList<>();
-					for (String p : text.split("[,;\\s]+")) if (!p.isBlank()) list.add(p.trim());
-					s.durabilityIgnoredItems = list;
-					saved();
-				});
-				addRenderableWidget(box);
+				addRenderableWidget(itemList(x, y + 10, cw, s.durabilityIgnoredItems, list -> s.durabilityIgnoredItems = list,
+						"minecraft:elytra, minecraft:stone_*"));
+				itemsLabel = "packmixer.durability.items";
 				durabilityItemsY = y;
 				y += 30;
+			}
+			case "dropped_loot" -> {
+				String[] modes = {"VANILLA", "STILL", "FACE", "FACE_2D", "FLAT"};
+				int bw = Math.max(90, cw / 2 - 2);
+				for (String m : modes) {
+					addRenderableWidget(new Ui.TextButton(x, y, bw, 14, Component.translatable("packmixer.loot." + m.toLowerCase(java.util.Locale.ROOT)),
+							m.equals(s.lootMode), Ui.TEXT, () -> { s.lootMode = m; saved(); rebuildWidgets(); }));
+					y += 16;
+				}
+				preview = new int[]{x + bw + 6, y - 16 * modes.length, cw - bw - 6, 16 * modes.length - 2};
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), s.lootScale, 0.25, 3, v -> s.lootScale = v, v -> Math.round(v * 100) + "%")); y += 18;
+			}
+			case "drop_protection" -> {
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.drop.mode").append(": ").append(Component.translatable(
+						"BLOCK".equals(s.dropMode) ? "packmixer.drop.mode.block" : "packmixer.drop.mode.confirm").withStyle(ChatFormatting.AQUA)), b -> {
+					s.dropMode = "BLOCK".equals(s.dropMode) ? "CONFIRM" : "BLOCK";
+					saved();
+					rebuildWidgets();
+				}).bounds(x, y, cw, 14).build()); y += 18;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.valuable", () -> s.dropProtectValuable, v -> s.dropProtectValuable = v)); y += 18;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.enchanted", () -> s.dropProtectEnchanted, v -> s.dropProtectEnchanted = v)); y += 18;
+				addRenderableWidget(itemList(x, y + 10, cw, s.dropProtectedItems, list -> s.dropProtectedItems = list, "minecraft:golden_apple, *_sword"));
+				itemsLabel = "packmixer.drop.items";
+				durabilityItemsY = y;
+				y += 30;
+			}
+			case "totem_pop" -> {
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), s.totemPopScale, 0.2, 2.5, v -> s.totemPopScale = v, v -> Math.round(v * 100) + "%")); y += 18;
+				Ui.GlassButton test = Ui.glass(Component.translatable("packmixer.test_ingame"), b -> {
+					onClose();
+					this.minecraft.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(Items.TOTEM_OF_UNDYING));
+				}).bounds(x, y, cw, 14).build();
+				test.active = this.minecraft.player != null;
+				addRenderableWidget(test); y += 18;
+				int ph = Math.max(0, y1 - 24 - y);
+				if (ph >= 30) { preview = new int[]{x, y, cw, ph}; y += ph; }
+			}
+			case "hit_effects" -> {
+				String[] pages = {"kill", "mace", "totem"};
+				int pw = (cw - 4) / 3;
+				for (int i = 0; i < pages.length; i++) {
+					String p = pages[i];
+					addRenderableWidget(new Ui.TextButton(x + i * (pw + 2), y, pw, 13, Component.translatable("packmixer.fx.page." + p),
+							p.equals(fxPage), Ui.TEXT, () -> { fxPage = p; rebuildWidgets(); }));
+				}
+				y += 16;
+				PackMixerConfig.HitFx fx = fx(s);
+				int hw = (cw - 4) / 2, x2 = x + hw + 4;
+				float[] hsv = HitEffects.toHsv(fx.color);
+				addRenderableWidget(simpleToggle(x, y, hw, "packmixer.enabled", () -> fx.enabled, v -> fx.enabled = v));
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.fx.type." + fx.type.toLowerCase(java.util.Locale.ROOT)), b -> {
+					int i = java.util.Arrays.asList(HitEffects.TYPES).indexOf(fx.type);
+					fx.type = HitEffects.TYPES[(i + 1) % HitEffects.TYPES.length];
+					saved();
+					rebuildWidgets();
+				}).bounds(x2, y, hw, 14).build()); y += 16;
+				if (fxPage.equals("kill")) {
+					addRenderableWidget(simpleToggle(x, y, hw, "packmixer.fx.players", () -> s.killFxPlayers, v -> s.killFxPlayers = v));
+					addRenderableWidget(simpleToggle(x2, y, hw, "packmixer.fx.mobs", () -> s.killFxMobs, v -> s.killFxMobs = v)); y += 16;
+				}
+				addRenderableWidget(slider(x, y, hw, tr("packmixer.size"), fx.size, 0.25, 2, v -> fx.size = v, v -> Math.round(v * 100) + "%"));
+				addRenderableWidget(slider(x2, y, hw, tr("packmixer.fx.density"), fx.density, 0.25, 2, v -> fx.density = v, v -> Math.round(v * 100) + "%")); y += 16;
+				addRenderableWidget(slider(x, y, hw, tr("packmixer.fx.speed"), fx.speed, 0.25, 2, v -> fx.speed = v, v -> Math.round(v * 100) + "%"));
+				addRenderableWidget(simpleToggle(x2, y, hw, "packmixer.fx.rainbow", () -> fx.rainbow, v -> fx.rainbow = v)); y += 16;
+				if (!fx.rainbow) {
+					addRenderableWidget(slider(x, y, hw, tr("packmixer.fx.hue"), hsv[0], 0, 1,
+							v -> { hsv[0] = (float) v; fx.color = HitEffects.fromHsv(hsv[0], hsv[1], hsv[2]); }, v -> Math.round(v * 360) + "°"));
+					addRenderableWidget(slider(x2, y, hw, tr("packmixer.fx.saturation"), hsv[1], 0, 1,
+							v -> { hsv[1] = (float) v; fx.color = HitEffects.fromHsv(hsv[0], hsv[1], hsv[2]); }, v -> Math.round(v * 100) + "%")); y += 16;
+					addRenderableWidget(slider(x, y, hw, tr("packmixer.fx.brightness"), hsv[2], 0.2, 1,
+							v -> { hsv[2] = (float) v; fx.color = HitEffects.fromHsv(hsv[0], hsv[1], hsv[2]); }, v -> Math.round(v * 100) + "%"));
+				}
+				Ui.GlassButton test = Ui.glass(Component.translatable("packmixer.test_ingame"), b -> {
+					onClose();
+					var pl = this.minecraft.player;
+					if (pl != null) HitEffects.play(fx, pl.position().add(pl.getLookAngle().multiply(1, 0, 1).normalize().scale(4)), 1.0);
+				}).bounds(fx.rainbow ? x : x2, y, fx.rainbow ? cw : hw, 14).build();
+				test.active = this.minecraft.player != null;
+				addRenderableWidget(test); y += 18;
+				int ph = Math.max(0, y1 - 24 - y);
+				if (ph >= 26) { preview = new int[]{x, y, cw, ph}; y += ph; }
 			}
 			case "low_shield" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.shield_height"), s.shieldOffset, 0, 0.5, v -> s.shieldOffset = v,
@@ -377,12 +468,15 @@ public class PackMixerSettingsScreen extends Screen {
 		};
 	}
 
-	private void switchTab(boolean sounds) {
-		soundsTab = sounds;
-		lastSoundsTab = sounds;
+	private void switchTab(String t) {
+		LAST_PER_TAB.put(tab, selected);
+		tab = t;
+		lastTab = t;
 		listOffset = 0;
-		selected = entries().get(0).id;
+		String remembered = LAST_PER_TAB.get(t);
+		selected = remembered != null && entries().stream().anyMatch(e -> e.id.equals(remembered)) ? remembered : entries().get(0).id;
 		lastSelected = selected;
+		listening = null;
 		rebuildWidgets();
 	}
 
@@ -406,6 +500,20 @@ public class PackMixerSettingsScreen extends Screen {
 				s.durabilityIgnoreUnenchanted = false; s.durabilityWhitelist = false; s.durabilityIgnoredItems = new ArrayList<>();
 			}
 			case "ancient_debris" -> { s.ancientDebris = false; PackBuilder.rebuildAndApply(); }
+			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; }
+			case "drop_protection" -> {
+				s.dropProtection = true; s.dropMode = "CONFIRM"; s.dropProtectValuable = true; s.dropProtectEnchanted = true;
+				s.dropProtectedItems = new ArrayList<>();
+			}
+			case "totem_pop" -> s.totemPopScale = 1.0;
+			case "hit_effects" -> {
+				PackMixerConfig.Settings d = new PackMixerConfig.Settings();
+				switch (fxPage) {
+					case "mace" -> s.maceFx = d.maceFx;
+					case "totem" -> s.totemFx = d.totemFx;
+					default -> { s.killFx = d.killFx; s.killFxPlayers = d.killFxPlayers; s.killFxMobs = d.killFxMobs; }
+				}
+			}
 			case "crystal_fx" -> { s.crystalFx = false; PackBuilder.rebuildAndApply(); }
 			case "tt" -> { s.totemTracker = true; TotemTracker.reset(); }
 			case "controls" -> {
@@ -425,6 +533,49 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	private int durabilityItemsY = -1;
+	private String itemsLabel = "packmixer.durability.items";
+	/** Area of the live preview on the current page (x, y, w, h), or null. */
+	private int[] preview;
+
+	private static PackMixerConfig.HitFx fx(PackMixerConfig.Settings s) {
+		return switch (fxPage) {
+			case "mace" -> s.maceFx;
+			case "totem" -> s.totemFx;
+			default -> s.killFx;
+		};
+	}
+
+	/** Text field for item ids ("minecraft:" may be left out, * as placeholder), saved while typing. */
+	private net.minecraft.client.gui.components.EditBox itemList(int x, int y, int w, List<String> current, Consumer<List<String>> set, String hint) {
+		var box = new net.minecraft.client.gui.components.EditBox(this.font, x, y, w, 14, Component.empty());
+		box.setMaxLength(2000);
+		box.setValue(String.join(", ", current));
+		box.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
+		box.setResponder(text -> {
+			List<String> list = new ArrayList<>();
+			for (String p : text.split("[,;\\s]+")) if (!p.isBlank()) list.add(p.trim());
+			set.accept(list);
+			saved();
+		});
+		return box;
+	}
+
+	/** Live previews: dropped items, the totem pop, the hit effects. */
+	private void drawPreview(GuiGraphicsExtractor g, String id, int px, int py, int pw, int ph) {
+		g.fill(px, py, px + pw, py + ph, 0x40000000);
+		g.outline(px, py, pw, ph, 0x30FFFFFF);
+		g.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		float t = (System.currentTimeMillis() % 100000) / 1000f;
+		switch (id) {
+			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
+			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
+			case "hit_effects" -> SettingsPreviews.effect(g, px, py, pw, ph, fx(s), t);
+			default -> {
+			}
+		}
+		g.disableScissor();
+	}
 
 	private static String limitText(PackMixerConfig.Settings s) {
 		return switch (s.durabilityLimitType) {
@@ -551,6 +702,7 @@ public class PackMixerSettingsScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		FrameStats.frame();
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -563,35 +715,27 @@ public class PackMixerSettingsScreen extends Screen {
 		Ui.window(g, x0, y0, x1, y1);
 		Ui.headerBar(g, x0, y0, x1);
 		Ui.brand(g, x0 + 18 + backW, y0 + 6, tr("packmixer.settings"));
+		g.fill(x0 + 8, y0 + 38, x1 - 8, y0 + 39, Ui.LINE);
 		if (System.currentTimeMillis() - savedAt < 2500) {
 			String t = "✓ " + tr("packmixer.saved");
 			Ui.small(g, t, x1 - 10 - Ui.smallWidth(t), y0 + 7, Ui.DIM);
 		}
-		// player in the background of the detail area (as in the reference)
-		if (this.minecraft.player != null) {
-			int cx = (detailX0 + x1) / 2;
-			int top = Math.max(boxY1 + 6, y0 + (y1 - y0) / 2 - 10);
-			int bottom = y1 - 20;
-			if (bottom - top > 40) {
-				InventoryScreen.extractEntityInInventoryFollowsMouse(g, cx - 30, top, cx + 30, bottom,
-						Math.max(20, Math.min(45, (bottom - top) / 2 - 4)), 0.0625f, mouseX, mouseY, this.minecraft.player);
-			}
-		}
 		// list separator
-		g.fill(listX1 + 2, y0 + 24, listX1 + 3, y1 - 20, Ui.LINE);
+		g.fill(listX1 + 2, y0 + 42, listX1 + 3, y1 - 20, Ui.LINE);
 
 		// detail header + box (behind the widgets)
 		Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
 		int x = detailX0 + 8;
-		Ui.item(g, e.icon, x, y0 + 25, 10);
-		g.text(this.font, title(e), x + 14, y0 + 24, Ui.TEXT, false);
+		Ui.item(g, e.icon, x, y0 + 43, 10);
+		g.text(this.font, title(e), x + 14, y0 + 43, Ui.TEXT, false);
 		String desc = e.id.startsWith("sound.") ? tr("packmixer.sound.desc") : tr("packmixer.feature." + e.id + ".desc");
-		Ui.small(g, desc, x + 14, y0 + 34, Ui.FAINT);
+		Ui.smallWrapped(g, desc, x + 14, y0 + 52, x1 - 14 - (x + 14), 1, Ui.FAINT);
 		g.fill(x - 4, boxY, x1 - 10, boxY1, 0x38000000);
 		Ui.section(g, title(e).getString(), null, x, boxY + 4);
 		g.fill(x, boxY + 14, x1 - 14, boxY + 15, Ui.LINE);
+		if (preview != null) drawPreview(g, e.id, preview[0], preview[1], preview[2], preview[3]);
 
-		if (durabilityItemsY >= 0) Ui.small(g, tr("packmixer.durability.items"), x, durabilityItemsY + 2, Ui.FAINT);
+		if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), x, durabilityItemsY + 2, Ui.FAINT);
 		super.extractRenderState(g, mouseX, mouseY, delta);
 
 		// list decorations: icons, values, switches

@@ -15,7 +15,10 @@
 		"ParticleSizeMixin",
 		"AvatarCapeMixin",
 		"PlayerModelEmoteMixin",
-		"TabBadgeMixin"
+		"TabBadgeMixin",
+		"ItemEntityRendererMixin",
+		"KeyMappingAccessor",
+		"ContainerScreenAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 0

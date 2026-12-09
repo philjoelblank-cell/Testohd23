@@ -130,6 +130,23 @@ public final class Ui {
 		g.fill(x0, y, x1, y + 1, LINE);
 	}
 
+	/** Small text cut to a width (with "..."), at most {@code lines} lines, broken at spaces. */
+	public static void smallWrapped(GuiGraphicsExtractor g, String text, int x, int y, int width, int lines, int color) {
+		String rest = text;
+		for (int l = 0; l < lines && !rest.isEmpty(); l++) {
+			String line = rest;
+			if (smallWidth(line) > width) {
+				int cut = line.length();
+				while (cut > 1 && smallWidth(line.substring(0, cut) + (l == lines - 1 ? "..." : "")) > width) cut--;
+				int space = line.lastIndexOf(' ', cut);
+				if (l < lines - 1 && space > 0) cut = space;
+				line = line.substring(0, cut).trim() + (l == lines - 1 && cut < rest.length() ? "..." : "");
+				rest = rest.substring(Math.min(rest.length(), cut)).trim();
+			} else rest = "";
+			small(g, line, x, y + l * 8, color);
+		}
+	}
+
 	/** Small text (75 %). */
 	public static void small(GuiGraphicsExtractor g, String text, int x, int y, int color) {
 		g.pose().pushMatrix();
@@ -187,23 +204,30 @@ public final class Ui {
 		private PreviewCache.Preview fallback;
 		private boolean resolved;
 
-		/** Call outside of drawing (screen init): newer versions can't create textures while a frame is drawn. */
+		private String[] candidates;
+
+		/** Call in screen init: finds the item, or starts loading its texture (newer versions draw no items in the main menu). */
 		public void preload() {
 			if (stack == null || stack.isEmpty()) stack = stack(item);
 			if (!stack.isEmpty() || resolved) return;
 			resolved = true;
 			String name = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
-			for (String p : new String[]{"textures/item/" + name + ".png", "textures/block/" + name + ".png",
-					"textures/block/" + name + "_side.png", "textures/block/" + name + "_front.png"}) {
-				fallback = ICONS.texture(null, p);
-				if (fallback != null) return;
-			}
+			candidates = new String[]{"textures/item/" + name + ".png", "textures/block/" + name + ".png",
+					"textures/block/" + name + "_side.png", "textures/block/" + name + "_front.png"};
+			for (String p : candidates) ICONS.texture(null, p); // loads in the background
 		}
 
 		void draw(GuiGraphicsExtractor g, int x, int y, int size) {
 			if (stack != null && !stack.isEmpty()) {
 				item(g, stack, x, y, size);
 				return;
+			}
+			if (fallback == null && candidates != null) {
+				for (String p : candidates) {
+					PreviewCache.Preview pv = ICONS.texture(null, p);
+					if (pv != null) { fallback = pv; break; }
+					if (ICONS.pending) break; // the better candidate isn't ready yet
+				}
 			}
 			if (fallback != null) drawIcon(g, fallback, x, y, size, 0xFFFFFFFF);
 		}
@@ -218,7 +242,7 @@ public final class Ui {
 		for (Cosmetics.Slot slot : Cosmetics.Slot.values())
 			for (String id : slot.items) {
 				String tex = cosmeticTexture(id);
-				if (tex != null) PRELOADED.computeIfAbsent(tex, ICONS::modTexture);
+				if (tex != null) ICONS.modTexture(tex); // loads in the background
 			}
 	}
 
@@ -241,7 +265,7 @@ public final class Ui {
 			return;
 		}
 		String tex = cosmeticTexture(id);
-		PreviewCache.Preview pv = tex == null ? null : PRELOADED.get(tex);
+		PreviewCache.Preview pv = tex == null ? null : ICONS.modTexture(tex);
 		if (pv == null) return;
 		if (Cosmetics.WINGS.contains(id)) { // both wings side by side
 			int fw = pv.width(), fh = fw * 4 / 3, frames = Math.max(1, pv.height() / fh);
@@ -296,6 +320,19 @@ public final class Ui {
 	public static void selectedFrame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		g.outline(x, y, w, h, 0xFFFFFFFF);
 		for (int i = 0; i < 7; i++) g.fill(x + 1, y + 1 + i, x + 8 - i, y + 2 + i, 0xFFFFFFFF);
+	}
+
+	/** Short message above the hotbar. */
+	public static void actionBar(Component text) {
+		var p = Minecraft.getInstance().player;
+		if (p != null) p.sendOverlayMessage(text);
+	}
+
+	/** Placeholder while a preview is loading: a soft square that breathes. */
+	static void loading(GuiGraphicsExtractor g, int x, int y, int size) {
+		int a = 0x10 + (int) (0x10 * (0.5 + 0.5 * Math.sin(time() * 5)));
+		int m = size / 5;
+		g.fill(x + m, y + m, x + size - m, y + size - m, a << 24 | 0xFFFFFF);
 	}
 
 	/** Intro: 0 -> 1 in 150 ms. */
@@ -378,7 +415,13 @@ public final class Ui {
 		float bob = animate ? (float) Math.sin(t * 2.0 + phase) * size * 0.04f : 0f;
 		if (cat.isCube()) {
 			PreviewCache.Preview top = cache.texture(pack, cat.cube.get(0));
+			boolean waiting = cache.pending;
 			PreviewCache.Preview side = cache.texture(pack, cat.cube.get(1));
+			waiting |= cache.pending;
+			if (waiting) {
+				loading(g, x, y, size);
+				return;
+			}
 			if (top != null && side != null) {
 				float yaw;
 				if (!animate) yaw = 45f;
@@ -390,6 +433,10 @@ public final class Ui {
 		}
 		if (cat.id.equals("end_crystal") || cat.id.equals(DefaultCategories.FULL_PACK)) {
 			PreviewCache.Preview c = cache.crystal3d(pack);
+			if (cache.pending) {
+				loading(g, x, y, size);
+				return;
+			}
 			if (c != null) { // placed crystal in 3D: floats and turns like in the world (faster on hover)
 				int n = PreviewCache.CRYSTAL_FRAMES, fw = c.width();
 				int f = animate ? Math.floorMod((int) (t * (hover ? 24 : 14) + phase * 9), n) : 6;
@@ -398,7 +445,10 @@ public final class Ui {
 			}
 		}
 		PreviewCache.Preview p = cache.icon(cat, pack);
-		if (p == null) return; // nothing to show -> leave the card empty instead of a "?"
+		if (p == null) { // still loading: soft placeholder; nothing to show: leave the card empty instead of a "?"
+			if (cache.pending) loading(g, x, y, size);
+			return;
+		}
 		if (!animate) {
 			drawIcon(g, p, x, y, size, 0xFFFFFFFF);
 			return;

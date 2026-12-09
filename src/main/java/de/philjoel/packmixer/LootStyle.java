@@ -1,0 +1,85 @@
+package de.philjoel.packmixer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import org.joml.Quaternionf;
+
+/**
+ * How dropped items look on the ground. Modes: VANILLA (bobbing and turning), STILL (no movement), FACE (turned
+ * towards you), FACE_2D (a flat picture that always faces you), FLAT (lying flat on the ground). Plus a size.
+ */
+public final class LootStyle {
+	private static ItemEntityRenderState state;
+	private static CameraRenderState camera;
+
+	private LootStyle() {
+	}
+
+	static boolean changed() {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		return !"VANILLA".equals(s.lootMode) || Math.abs(s.lootScale - 1) > 0.001;
+	}
+
+	public static void begin(ItemEntityRenderState s, CameraRenderState c) {
+		state = s;
+		camera = c;
+	}
+
+	/**
+	 * Replaces the bob / spin that Minecraft has just put on the pose (only when something is changed).
+	 * Called right before the item is drawn, inside Minecraft's own push / pop.
+	 */
+	public static void apply(PoseStack pose, AABB box) {
+		if (state == null || !changed()) return;
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		float scale = (float) Mth.clamp(s.lootScale, 0.25, 3.0);
+		float lift = -(float) box.minY + 0.0625F;
+		float bob = Mth.sin(state.ageInTicks / 10.0F + state.bobOffset) * 0.1F + 0.1F;
+		boolean thin = box.maxZ - box.minZ < 0.2; // a normal item, not a block
+		// back to where the entity is (Minecraft pushed once before moving it)
+		pose.popPose();
+		pose.pushPose();
+		switch (s.lootMode) {
+			case "STILL" -> {
+				pose.translate(0.0F, lift * scale, 0.0F);
+				pose.rotate(Axis.YP, state.bobOffset);
+			}
+			case "FACE" -> {
+				pose.translate(0.0F, (bob + lift) * scale, 0.0F);
+				pose.rotate(Axis.YP, towardsCamera());
+			}
+			case "FACE_2D" -> {
+				pose.translate(0.0F, (0.15F + lift) * scale, 0.0F);
+				if (camera != null) pose.mulPose(new Quaternionf(camera.orientation));
+				pose.rotateDegrees(Axis.YP, 180.0F);
+				pose.scale(1.0F, 1.0F, 0.02F); // paper thin
+			}
+			case "FLAT" -> {
+				if (thin) {
+					pose.translate(0.0F, 0.02F * scale, 0.0F);
+					pose.rotate(Axis.YP, state.bobOffset);
+					pose.rotateDegrees(Axis.XP, 90.0F);
+				} else { // blocks stand on the ground, without bobbing
+					pose.translate(0.0F, lift * scale, 0.0F);
+					pose.rotate(Axis.YP, state.bobOffset);
+				}
+			}
+			default -> { // vanilla movement, only the size changes
+				pose.translate(0.0F, (bob + lift) * scale, 0.0F);
+				pose.rotate(Axis.YP, net.minecraft.world.entity.item.ItemEntity.getSpin(state.ageInTicks, state.bobOffset));
+			}
+		}
+		pose.scale(scale, scale, scale);
+	}
+
+	/** Turn (around the up axis) that points the item's face at the camera. */
+	private static float towardsCamera() {
+		if (camera == null) return 0;
+		double dx = camera.pos.x - state.x, dz = camera.pos.z - state.z;
+		return (float) Math.atan2(dx, dz);
+	}
+}

@@ -134,6 +134,23 @@ public final class PackMixerConfig {
 
 	// ---------------------------------------------------------------- settings
 
+	/** One effect (kill / mace / totem pop). */
+	public static final class HitFx {
+		public boolean enabled = true;
+		public String type = "SHOCKWAVE";                // SHOCKWAVE, BURST, PILLAR, NOVA
+		public double size = 1.0, density = 1.0, speed = 1.0; // 0.25 .. 2
+		public int color = 0xB48CFF;
+		public boolean rainbow = false;
+
+		public HitFx() {
+		}
+
+		HitFx(String type, int color) {
+			this.type = type;
+			this.color = color;
+		}
+	}
+
 	public static final class Settings {
 		/** Also list packs from the normal resourcepacks folder. */
 		public boolean includeResourcePacksFolder = true;
@@ -169,6 +186,23 @@ public final class PackMixerConfig {
 		public boolean durabilityIgnoreUnenchanted = false;
 		public boolean durabilityWhitelist = false;
 		public java.util.List<String> durabilityIgnoredItems = new java.util.ArrayList<>();
+		// drop protection: valuable items need a second press of the drop key (or can't be dropped at all)
+		public boolean dropProtection = true;
+		public String dropMode = "CONFIRM";              // CONFIRM or BLOCK
+		public boolean dropProtectEnchanted = true;
+		public boolean dropProtectValuable = true;       // netherite / diamond gear, totems, mace, elytra, shulker boxes ...
+		public java.util.List<String> dropProtectedItems = new java.util.ArrayList<>();
+		// dropped items on the ground
+		public String lootMode = "VANILLA";              // VANILLA, STILL, FACE, FACE_2D, FLAT
+		public double lootScale = 1.0;                   // 0.25 .. 3
+		// totem pop animation on the screen
+		public double totemPopScale = 1.0;               // 0.2 .. 2.5
+		// effects when you kill, hit with a mace (smash) or someone pops a totem
+		public HitFx killFx = new HitFx("SHOCKWAVE", 0xB48CFF);
+		public HitFx maceFx = new HitFx("PILLAR", 0x7AD9FF);
+		public HitFx totemFx = new HitFx("BURST", 0xFFC94A);
+		public boolean killFxPlayers = true;
+		public boolean killFxMobs = false;
 
 		// Cosmetics
 		public String hat = "";                        // "" = none

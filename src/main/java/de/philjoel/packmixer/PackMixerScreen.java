@@ -286,7 +286,7 @@ public class PackMixerScreen extends Screen {
 	}
 
 	private void selectCategory(int index) {
-		if (index != category) previews.clear(); // the pictures of the other category are not needed any more
+		// the pictures of other categories stay loaded (up to a budget), so switching back is instant
 		category = index;
 		lastCategory = index;
 		rowOffset = 0;
@@ -298,7 +298,12 @@ public class PackMixerScreen extends Screen {
 	}
 
 	private void rescan() {
-		previews.clear();
+		rescan(true);
+	}
+
+	/** @param clearPreviews false while new packs are only being added (nothing that is shown changes) */
+	private void rescan(boolean clearPreviews) {
+		if (clearPreviews) previews.clear();
 		categories = PackMixerConfig.loadCategories();
 		library = PackLibrary.scan();
 		if (category >= categories.size()) category = 0;
@@ -385,6 +390,7 @@ public class PackMixerScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		FrameStats.frame();
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -403,7 +409,7 @@ public class PackMixerScreen extends Screen {
 			setStatus(Component.translatable("packmixer.generating").getString() + " " + done + "/" + BuiltinPacks.genTotal);
 			if (done != seenPacks) { // every finished pack shows up right away
 				seenPacks = done;
-				rescan();
+				rescan(false);
 				rebuildWidgets();
 			}
 		} else if (waitedForPacks) {
