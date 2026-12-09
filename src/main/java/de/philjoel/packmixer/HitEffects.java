@@ -42,23 +42,28 @@ public final class HitEffects {
 
 	private static void onAttack(Player player, Entity target) {
 		HIT.put(target.getId(), System.currentTimeMillis());
-		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		// mace smash: falling far enough with a mace in the hand. The effect only comes when the hit really did
-		// damage (the target flinches or dies within a moment), not for a blocked hit or one that did nothing.
-		// Swapping to the mace right before or after the click counts too (attribute swap): the mace has to be in the
-		// hand within a few ticks of the hit.
-		if (s.maceFx.enabled && player.fallDistance > 1.5 && !player.onGround() && target instanceof LivingEntity le) {
-			boolean mace = player.getMainHandItem().is(Items.MACE) || ticks - lastMaceTick <= 3;
-			MACE.put(target.getId(), new double[]{10, le.hurtTime, Math.min(2.0, 1.0 + player.fallDistance / 10.0), le.getHealth(),
-					mace ? 1 : 0, ticks});
-		}
+		// how hard the mace smash will look (from how far you fell); the smash itself is confirmed by the server
+		MACE_POWER.put(target.getId(), Math.min(2.0, 1.0 + Math.max(0, player.fallDistance) / 10.0));
 	}
 
-	/** Ticks since start, and the last tick a mace was in the main hand (for swaps). */
-	private static int ticks, lastMaceTick = -100;
+	/** Power of the last hit per target (from the fall), for the mace effect. */
+	private static final Map<Integer, Double> MACE_POWER = new HashMap<>();
 
-	/** Mace smashes waiting for proof that they did damage: id -> {ticks left, hurt time before, power, health before,
-	 * mace seen (1/0), tick of the hit}. */
+	/**
+	 * From the server's damage message: only a real mace smash by you (damage type "mace_smash", so it really hit
+	 * and did damage, also with a swap to the mace) gives the mace effect. It waits 3 ticks: if the target pops a
+	 * totem or dies in that time, only that effect is shown (kill > totem pop > mace, never two at once).
+	 */
+	public static void onDamage(int entityId, net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> type, int causeId) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || causeId != mc.player.getId()) return;
+		if (!type.is(net.minecraft.world.damagesource.DamageTypes.MACE_SMASH)) return;
+		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed by the server");
+		Double power = MACE_POWER.get(entityId);
+		MACE.put(entityId, new double[]{3, power == null ? 1.0 : power});
+	}
+
+	/** Confirmed mace smashes waiting a moment (a totem pop or kill wins): id -> {ticks left, power}. */
 	private static final Map<Integer, double[]> MACE = new HashMap<>();
 
 	private static void checkMace(Minecraft mc) {
@@ -66,33 +71,30 @@ public final class HitEffects {
 			Map.Entry<Integer, double[]> e = it.next();
 			double[] m = e.getValue();
 			Entity en = mc.level.getEntity(e.getKey());
-			if (!(en instanceof LivingEntity le)) {
+			if (!(en instanceof LivingEntity le) || le.isDeadOrDying()) { // gone or dying: the kill effect shows instead
 				it.remove();
 				continue;
 			}
-			if (m[4] == 0 && mc.player != null && mc.player.getMainHandItem().is(Items.MACE) && ticks - m[5] <= 3) m[4] = 1; // swapped right after
-			// it lost health, flinched (new damage) or died: a real smash
-			if (le.getHealth() < m[3] - 0.01 || le.hurtTime > m[1] || le.isDeadOrDying()) {
-				it.remove();
-				if (m[4] == 0) continue; // a hit, but not with the mace
-				PackMixerConfig.Settings s = PackMixerConfig.settings();
-				if (s.maceFx.enabled) play(s.maceFx, le.position(), m[2]);
-				continue;
-			}
-			m[1] = le.hurtTime;
-			if (--m[0] <= 0) it.remove(); // nothing happened: no effect
+			if (--m[0] > 0) continue;
+			it.remove();
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			if (s.maceFx.enabled) play(s.maceFx, le.position(), m[1]);
 		}
 	}
 
 	/** From the entity event packet: 3 = death, 35 = totem pop. */
 	public static void onEntityEvent(Entity entity, byte event) {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		if (event == 35 && s.totemFx.enabled) play(s.totemFx, entity.position(), 1.0);
+		if (event == 35) {
+			MACE.remove(entity.getId()); // the totem pop is shown, not the mace hit
+			if (s.totemFx.enabled) play(s.totemFx, entity.position(), 1.0);
+		}
 		if (event == 3 && entity instanceof LivingEntity) killed(entity);
 	}
 
 	/** Something you hit died: the kill effect (once). */
 	private static void killed(Entity entity) {
+		MACE.remove(entity.getId()); // only the kill is shown
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		Long at = HIT.remove(entity.getId());
 		if (at == null || System.currentTimeMillis() - at > 5000 || !s.killFx.enabled) return;
@@ -117,8 +119,7 @@ public final class HitEffects {
 			MACE.clear();
 			return;
 		}
-		ticks++;
-		if (mc.player != null && mc.player.getMainHandItem().is(Items.MACE)) lastMaceTick = ticks;
+		MACE_POWER.keySet().retainAll(HIT.keySet());
 		checkMace(mc);
 		checkKills(mc);
 		List<Runnable> due = new ArrayList<>();

@@ -654,5 +654,5 @@
   "packmixer.loot.big_title": "Items that are drawn bigger",
   "packmixer.loot.big_size": "Bigger by",
   "packmixer.drop.lock_icon": "Lock icon on protected items",
-  "packmixer.changelog.1.15.0": "New in 1.15.0\n• Mace: the effect also works when you swap to the mace for the hit, and you see it from high up in the air\n• Mods menu: switched-off mods say \"Disabled\"\n• Drop Protection: a small lock on protected items\n• Dropped Items: choose items that are drawn bigger (e.g. an elytra)"
+  "packmixer.changelog.1.15.0": "New in 1.15.0\n• Mace: the effect comes only for a real mace smash (confirmed by the server, also with a swap) and you see it from high up in the air\n• Effects never overlap: kill > totem pop > mace\n• Mods menu: switched-off mods say \"Disabled\"\n• Drop Protection: a small lock on protected items\n• Dropped Items: choose items that are drawn bigger (e.g. an elytra)"
 }
