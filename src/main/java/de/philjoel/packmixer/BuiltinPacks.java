@@ -21,7 +21,7 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 20;
+	public static final int VERSION = 21;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;
@@ -220,117 +220,117 @@ public final class BuiltinPacks {
 
 	/** Every pack design (also older ones, so they can be cleaned up). */
 	static final List<Theme> ALL_THEMES = List.of(
-			new Theme("Testohd Neon Lila", "neon", Style.NORMAL,
+			new Theme("Testo Neon Lila", "neon", Style.NORMAL,
 					new int[]{0x1A0033, 0x4B0082, 0x8A2BE2, 0xC77DFF, 0xF3E1FF}, new int[]{0x111118, 0x2A2A35, 0x45455A},
 					0xB04CFF, "ring_dot", new int[]{0x2A0050, 0x8A2BE2, 0xE0B0FF}),
-			new Theme("Testohd Blutrot", "blood", Style.NORMAL,
+			new Theme("Testo Blutrot", "blood", Style.NORMAL,
 					new int[]{0x120000, 0x4D0000, 0xA00000, 0xFF3030, 0xFFC0C0}, new int[]{0x0A0A0A, 0x1C1C1C, 0x333333},
 					0xFF2020, "small_plus", new int[]{0x300000, 0xC00000, 0xFF6060}),
-			new Theme("Testohd Ozean", "ocean", Style.NORMAL,
+			new Theme("Testo Ozean", "ocean", Style.NORMAL,
 					new int[]{0x001A1F, 0x005F73, 0x0A9396, 0x94D2BD, 0xE9FFFB}, new int[]{0x1B263B, 0x2E3F5C, 0x415A77},
 					0x30E0FF, "circle", new int[]{0x003040, 0x0A9396, 0x9FF5FF}),
-			new Theme("Testohd Weihnachten Zuckerstange", "candy", Style.CANDY,
+			new Theme("Testo Weihnachten Zuckerstange", "candy", Style.CANDY,
 					new int[]{0x5C0000, 0xB00010, 0xE01020, 0xFF6070, 0xFFE0E0}, new int[]{0x0B3D0B, 0x146B14, 0x2E9E2E},
 					0xFF3040, "star", new int[]{0x500000, 0xE01020, 0xFFFFFF}),
-			new Theme("Testohd Weihnachten Frost", "frost", Style.FROST,
+			new Theme("Testo Weihnachten Frost", "frost", Style.FROST,
 					new int[]{0x0B2545, 0x13315C, 0x5DA9E9, 0xB9E3FF, 0xFFFFFF}, new int[]{0x8D99AE, 0xB8C4D6, 0xEDF2F4},
 					0x9AD8FF, "snowflake", new int[]{0x13315C, 0x5DA9E9, 0xE8F7FF}),
-			new Theme("Testohd Weihnachten Tannenbaum", "tree", Style.TREE,
+			new Theme("Testo Weihnachten Tannenbaum", "tree", Style.TREE,
 					new int[]{0x04250F, 0x0B4F1C, 0x1E7B34, 0x52B05F, 0xC9F2C7}, new int[]{0x5C0A0A, 0x9E1B1B, 0xD43A3A},
 					0xFFD24A, "tree", new int[]{0x5C0A0A, 0xD43A3A, 0xFFD24A}),
 			// ---- more colours
-			hue("Testohd Sonnengold", "gold", 0.13f, 0.85f, "small_plus"),
-			hue("Testohd Orange Glut", "orange", 0.07f, 0.9f, "circle"),
-			hue("Testohd Limette", "lime", 0.24f, 0.85f, "ring_dot"),
-			hue("Testohd Smaragd", "emerald", 0.38f, 0.8f, "small_plus"),
-			hue("Testohd Mint", "mint", 0.45f, 0.5f, "circle"),
-			hue("Testohd Himmelblau", "sky", 0.56f, 0.7f, "ring_dot"),
-			hue("Testohd Saphir", "sapphire", 0.62f, 0.9f, "small_plus"),
-			hue("Testohd Indigo", "indigo", 0.70f, 0.8f, "circle"),
-			hue("Testohd Magenta", "magenta", 0.85f, 0.85f, "ring_dot"),
-			hue("Testohd Pink", "pink", 0.92f, 0.65f, "star"),
-			hue("Testohd Pastell", "pastel", 0.80f, 0.35f, "circle"),
-			hue("Testohd Schneeweiss", "snow", 0.6f, 0.04f, "small_plus"),
-			hue("Testohd Stahlgrau", "steel", 0.6f, 0.12f, "ring_dot"),
-			custom("Testohd Void", "void", Style.NORMAL, new int[]{0x050308, 0x120A1C, 0x24123A, 0x3E2066, 0x7A4CC0},
+			hue("Testo Sonnengold", "gold", 0.13f, 0.85f, "small_plus"),
+			hue("Testo Orange Glut", "orange", 0.07f, 0.9f, "circle"),
+			hue("Testo Limette", "lime", 0.24f, 0.85f, "ring_dot"),
+			hue("Testo Smaragd", "emerald", 0.38f, 0.8f, "small_plus"),
+			hue("Testo Mint", "mint", 0.45f, 0.5f, "circle"),
+			hue("Testo Himmelblau", "sky", 0.56f, 0.7f, "ring_dot"),
+			hue("Testo Saphir", "sapphire", 0.62f, 0.9f, "small_plus"),
+			hue("Testo Indigo", "indigo", 0.70f, 0.8f, "circle"),
+			hue("Testo Magenta", "magenta", 0.85f, 0.85f, "ring_dot"),
+			hue("Testo Pink", "pink", 0.92f, 0.65f, "star"),
+			hue("Testo Pastell", "pastel", 0.80f, 0.35f, "circle"),
+			hue("Testo Schneeweiss", "snow", 0.6f, 0.04f, "small_plus"),
+			hue("Testo Stahlgrau", "steel", 0.6f, 0.12f, "ring_dot"),
+			custom("Testo Void", "void", Style.NORMAL, new int[]{0x050308, 0x120A1C, 0x24123A, 0x3E2066, 0x7A4CC0},
 					new int[]{0x000000, 0x0A0A0A, 0x1A1A1A}, "small_plus"),
-			custom("Testohd Lava", "lava", Style.NORMAL, new int[]{0x1A0500, 0x6B0F00, 0xD43A00, 0xFF8A00, 0xFFE070},
+			custom("Testo Lava", "lava", Style.NORMAL, new int[]{0x1A0500, 0x6B0F00, 0xD43A00, 0xFF8A00, 0xFFE070},
 					new int[]{0x111111, 0x262626, 0x3A3A3A}, "circle"),
-			custom("Testohd Toxic", "toxic", Style.NORMAL, new int[]{0x031203, 0x0A3A0A, 0x1FA81F, 0x7CFF3A, 0xE8FFC0},
+			custom("Testo Toxic", "toxic", Style.NORMAL, new int[]{0x031203, 0x0A3A0A, 0x1FA81F, 0x7CFF3A, 0xE8FFC0},
 					new int[]{0x111118, 0x2A2A35, 0x45455A}, "ring_dot"),
-			custom("Testohd Regenbogen", "rainbow", Style.RAINBOW, new int[]{0x202020, 0x505050, 0x909090, 0xC8C8C8, 0xFFFFFF},
+			custom("Testo Regenbogen", "rainbow", Style.RAINBOW, new int[]{0x202020, 0x505050, 0x909090, 0xC8C8C8, 0xFFFFFF},
 					new int[]{0x111118, 0x2A2A35, 0x45455A}, "star"),
-			custom("Testohd Galaxie", "galaxy", Style.GALAXY, new int[]{0x07051A, 0x1B1150, 0x3B2A9A, 0x8A6CFF, 0xE6DCFF},
+			custom("Testo Galaxie", "galaxy", Style.GALAXY, new int[]{0x07051A, 0x1B1150, 0x3B2A9A, 0x8A6CFF, 0xE6DCFF},
 					new int[]{0x0A0A14, 0x1A1A2A, 0x2E2E44}, "ring_dot"),
-			custom("Testohd Weihnachten Lebkuchen", "gingerbread", Style.TREE, new int[]{0x2A1406, 0x5C3010, 0x9A5A22, 0xD08C48, 0xFFF4E6},
+			custom("Testo Weihnachten Lebkuchen", "gingerbread", Style.TREE, new int[]{0x2A1406, 0x5C3010, 0x9A5A22, 0xD08C48, 0xFFF4E6},
 					new int[]{0xE8E8E8, 0xF6F6F6, 0xFFFFFF}, "star"),
-			custom("Testohd Weihnachten Gold", "xmasgold", Style.TREE, new int[]{0x3A2400, 0x8A5A00, 0xD9A400, 0xFFD24A, 0xFFF6CC},
+			custom("Testo Weihnachten Gold", "xmasgold", Style.TREE, new int[]{0x3A2400, 0x8A5A00, 0xD9A400, 0xFFD24A, 0xFFF6CC},
 					new int[]{0x5C0A0A, 0x9E1B1B, 0xD43A3A}, "tree"),
 			// ---- colour gradients (Farbverläufe)
-			gradient("Testohd Verlauf Signature", "g_signature", "ring_dot", 0xFF4FD8, 0xB26BFF, 0x4FE3FF),
-			gradient("Testohd Verlauf Sonnenuntergang", "g_sunset", "circle", 0x7B2FF7, 0xF107A3, 0xFF8C00),
-			gradient("Testohd Verlauf Ozean", "g_ocean", "small_plus", 0x0A1F8F, 0x0072FF, 0x00E5FF),
-			gradient("Testohd Verlauf Aurora", "g_aurora", "ring_dot", 0x7B5CFF, 0x00D9F5, 0x00F5A0),
-			gradient("Testohd Verlauf Feuer", "g_fire", "circle", 0xB00000, 0xFF5A00, 0xFFE600),
-			gradient("Testohd Verlauf Candy", "g_candy", "star", 0x6A82FB, 0xC77DFF, 0xFF6FD8),
-			gradient("Testohd Verlauf Vaporwave", "g_vapor", "ring_dot", 0xFF71CE, 0x01CDFE, 0x05FFA1),
-			gradient("Testohd Verlauf Eis", "g_ice", "small_plus", 0x3A47D5, 0x5DA9E9, 0xE0F7FF),
-			gradient("Testohd Verlauf Gift", "g_poison", "circle", 0x006B3C, 0x2EE86B, 0xD4FF00),
-			gradient("Testohd Verlauf Kirsche", "g_cherry", "star", 0x8A0030, 0xFF0844, 0xFFB199),
-			gradient("Testohd Verlauf Mitternacht", "g_midnight", "small_plus", 0x0F0C29, 0x302B63, 0x8C7BFF),
-			gradient("Testohd Verlauf Pfirsich", "g_peach", "circle", 0xFD6585, 0xFF9A8B, 0xFFD3A5),
-			gradient("Testohd Verlauf Lila Gold", "g_purplegold", "ring_dot", 0x5B0FB5, 0xB34BE0, 0xFFD700),
-			gradient("Testohd Verlauf Smaragd Gold", "g_emeraldgold", "small_plus", 0x0B6E4F, 0x3CCB7F, 0xF7D046),
-			gradient("Testohd Verlauf Weihnachten", "g_xmas", "tree", 0xE0102A, 0xFFD24A, 0x1EB846),
+			gradient("Testo Verlauf Signature", "g_signature", "ring_dot", 0xFF4FD8, 0xB26BFF, 0x4FE3FF),
+			gradient("Testo Verlauf Sonnenuntergang", "g_sunset", "circle", 0x7B2FF7, 0xF107A3, 0xFF8C00),
+			gradient("Testo Verlauf Ozean", "g_ocean", "small_plus", 0x0A1F8F, 0x0072FF, 0x00E5FF),
+			gradient("Testo Verlauf Aurora", "g_aurora", "ring_dot", 0x7B5CFF, 0x00D9F5, 0x00F5A0),
+			gradient("Testo Verlauf Feuer", "g_fire", "circle", 0xB00000, 0xFF5A00, 0xFFE600),
+			gradient("Testo Verlauf Candy", "g_candy", "star", 0x6A82FB, 0xC77DFF, 0xFF6FD8),
+			gradient("Testo Verlauf Vaporwave", "g_vapor", "ring_dot", 0xFF71CE, 0x01CDFE, 0x05FFA1),
+			gradient("Testo Verlauf Eis", "g_ice", "small_plus", 0x3A47D5, 0x5DA9E9, 0xE0F7FF),
+			gradient("Testo Verlauf Gift", "g_poison", "circle", 0x006B3C, 0x2EE86B, 0xD4FF00),
+			gradient("Testo Verlauf Kirsche", "g_cherry", "star", 0x8A0030, 0xFF0844, 0xFFB199),
+			gradient("Testo Verlauf Mitternacht", "g_midnight", "small_plus", 0x0F0C29, 0x302B63, 0x8C7BFF),
+			gradient("Testo Verlauf Pfirsich", "g_peach", "circle", 0xFD6585, 0xFF9A8B, 0xFFD3A5),
+			gradient("Testo Verlauf Lila Gold", "g_purplegold", "ring_dot", 0x5B0FB5, 0xB34BE0, 0xFFD700),
+			gradient("Testo Verlauf Smaragd Gold", "g_emeraldgold", "small_plus", 0x0B6E4F, 0x3CCB7F, 0xF7D046),
+			gradient("Testo Verlauf Weihnachten", "g_xmas", "tree", 0xE0102A, 0xFFD24A, 0x1EB846),
 			// ---- energy: dark / turquoise with a running light on mace and spears
-			duo("Testohd Energie Schwarz", "e_black", "ring_dot", 0x1A1D22, 0x2FD9C6),
-			duo("Testohd Energie Tuerkis", "e_teal", "circle", 0x0E9C92, 0xB8FFF6),
+			duo("Testo Energie Schwarz", "e_black", "ring_dot", 0x1A1D22, 0x2FD9C6),
+			duo("Testo Energie Tuerkis", "e_teal", "circle", 0x0E9C92, 0xB8FFF6),
 			// ---- Testohd23 V1: element animations + animated crystals
-			v1("Testohd23 V1 Purple", "v1_purple", "ring_dot", Style.DUO, 0x6A22D0, 0xFF6FE0),
-			v1("Testohd23 V1 Orange", "v1_orange", "circle", Style.DUO, 0xC2360C, 0xFFC23A),
-			v1("Testohd23 V1 Black", "v1_black", "small_plus", Style.DUO, 0x22202A, 0x9B4DFF),
-			v1("Testohd23 V1 Turquoise", "v1_turquoise", "circle", Style.DUO, 0x0E9C92, 0xB8FFF6),
-			v1("Testohd Christmas V1 Turquoise", "v1_xmas", "snowflake", Style.V1XMAS, 0x18A8A4, 0xE6FFFC),
-			v1("Testohd23 V1 White", "v1_white", "circle", Style.DUO, 0xE2DCCB, 0xFFE27A),
-			v1("Testohd23 V2 Mono", "v2_mono", "circle", Style.DUO, 0x5A5A60, 0xF2F2F2),
-			v1("Testohd23 V2 Graphite", "v2_graphite", "circle", Style.DUO, 0x4B5059, 0xC9CDD3),
-			v1("Testohd23 V2 Navy", "v2_navy", "circle", Style.DUO, 0x2E4A7A, 0xB8C8E0),
-			v1("Testohd23 V2 Sage", "v2_sage", "circle", Style.DUO, 0x6F8466, 0xDCE6D2),
-			v1("Testohd23 V2 Sand", "v2_sand", "circle", Style.DUO, 0xB49A74, 0xF1E6D0),
-			v1("Testohd23 V2 Bordeaux", "v2_bordeaux", "circle", Style.DUO, 0x6E1A28, 0xE6C3C8),
-			v1("Testohd23 V2 Silver", "v2_silver", "circle", Style.DUO, 0xC8CCD2, 0xFFFFFF),
-			v1("Testohd23 V3 Aurora", "v3_aurora", "circle", Style.DUO, 0x34D8B4, 0x8B7CF6),
-			v1("Testohd23 V3 Vortex", "v3_vortex", "circle", Style.DUO, 0x7C6CF2, 0xE59CF5),
-			v1("Testohd23 V3 Ember", "v3_ember", "circle", Style.DUO, 0xF2704F, 0xFFB35C),
-			v1("Testohd23 V3 Tide", "v3_tide", "circle", Style.DUO, 0x1487A8, 0x6FE3F2),
-			v1("Testohd23 V3 Prism", "v3_prism", "circle", Style.DUO, 0x3CCB9B, 0xB5F5DC),
-			v1("Testohd23 V3 Rose", "v3_rose", "circle", Style.DUO, 0xEE7BAE, 0xFFC9DE),
-			v1("Testohd23 V3 Warp", "v3_warp", "circle", Style.DUO, 0x5B9DF5, 0xB9D8FF),
+			v1("Testo V1 Purple", "v1_purple", "ring_dot", Style.DUO, 0x6A22D0, 0xFF6FE0),
+			v1("Testo V1 Orange", "v1_orange", "circle", Style.DUO, 0xC2360C, 0xFFC23A),
+			v1("Testo V1 Black", "v1_black", "small_plus", Style.DUO, 0x22202A, 0x9B4DFF),
+			v1("Testo V1 Turquoise", "v1_turquoise", "circle", Style.DUO, 0x0E9C92, 0xB8FFF6),
+			v1("Testo Christmas V1 Turquoise", "v1_xmas", "snowflake", Style.V1XMAS, 0x18A8A4, 0xE6FFFC),
+			v1("Testo V1 White", "v1_white", "circle", Style.DUO, 0xE2DCCB, 0xFFE27A),
+			v1("Testo V2 Mono", "v2_mono", "circle", Style.DUO, 0x5A5A60, 0xF2F2F2),
+			v1("Testo V2 Graphite", "v2_graphite", "circle", Style.DUO, 0x4B5059, 0xC9CDD3),
+			v1("Testo V2 Navy", "v2_navy", "circle", Style.DUO, 0x2E4A7A, 0xB8C8E0),
+			v1("Testo V2 Sage", "v2_sage", "circle", Style.DUO, 0x6F8466, 0xDCE6D2),
+			v1("Testo V2 Sand", "v2_sand", "circle", Style.DUO, 0xB49A74, 0xF1E6D0),
+			v1("Testo V2 Bordeaux", "v2_bordeaux", "circle", Style.DUO, 0x6E1A28, 0xE6C3C8),
+			v1("Testo V2 Silver", "v2_silver", "circle", Style.DUO, 0xC8CCD2, 0xFFFFFF),
+			v1("Testo V3 Aurora", "v3_aurora", "circle", Style.DUO, 0x34D8B4, 0x8B7CF6),
+			v1("Testo V3 Vortex", "v3_vortex", "circle", Style.DUO, 0x7C6CF2, 0xE59CF5),
+			v1("Testo V3 Ember", "v3_ember", "circle", Style.DUO, 0xF2704F, 0xFFB35C),
+			v1("Testo V3 Tide", "v3_tide", "circle", Style.DUO, 0x1487A8, 0x6FE3F2),
+			v1("Testo V3 Prism", "v3_prism", "circle", Style.DUO, 0x3CCB9B, 0xB5F5DC),
+			v1("Testo V3 Rose", "v3_rose", "circle", Style.DUO, 0xEE7BAE, 0xFFC9DE),
+			v1("Testo V3 Warp", "v3_warp", "circle", Style.DUO, 0x5B9DF5, 0xB9D8FF),
 			// ---- duo: clean colour + matching colour shift in the highlights
-			duo("Testohd Duo Lila Pink", "d_purplepink", "ring_dot", 0x7B2FE0, 0xFF7AD9),
-			duo("Testohd Duo Blau Cyan", "d_bluecyan", "small_plus", 0x1F4FE0, 0x5CF0FF),
-			duo("Testohd Duo Rot Orange", "d_redorange", "circle", 0xC0141E, 0xFF9A3C),
-			duo("Testohd Duo Gruen Gelb", "d_greenyellow", "small_plus", 0x1E9E3C, 0xE8F04A),
-			duo("Testohd Duo Schwarz Gold", "d_blackgold", "ring_dot", 0x2A2A30, 0xFFCC33),
-			duo("Testohd Duo Weiss Blau", "d_whiteblue", "circle", 0xB8C4D6, 0x8FD3FF),
-			duo("Testohd Duo Tuerkis Mint", "d_tealmint", "ring_dot", 0x0E8A8A, 0x9CFFD6),
-			duo("Testohd Duo Pink Pfirsich", "d_pinkpeach", "star", 0xE0457B, 0xFFC6A0),
+			duo("Testo Duo Lila Pink", "d_purplepink", "ring_dot", 0x7B2FE0, 0xFF7AD9),
+			duo("Testo Duo Blau Cyan", "d_bluecyan", "small_plus", 0x1F4FE0, 0x5CF0FF),
+			duo("Testo Duo Rot Orange", "d_redorange", "circle", 0xC0141E, 0xFF9A3C),
+			duo("Testo Duo Gruen Gelb", "d_greenyellow", "small_plus", 0x1E9E3C, 0xE8F04A),
+			duo("Testo Duo Schwarz Gold", "d_blackgold", "ring_dot", 0x2A2A30, 0xFFCC33),
+			duo("Testo Duo Weiss Blau", "d_whiteblue", "circle", 0xB8C4D6, 0x8FD3FF),
+			duo("Testo Duo Tuerkis Mint", "d_tealmint", "ring_dot", 0x0E8A8A, 0x9CFFD6),
+			duo("Testo Duo Pink Pfirsich", "d_pinkpeach", "star", 0xE0457B, 0xFFC6A0),
 			// ---- mixed styles: neon outlines, stripes, two-tone, camo, checker, glitter, chrome
-			pattern("Testohd Neon Gruen", "p_neongreen", "ring_dot", "neon", 0x39FF14),
-			pattern("Testohd Neon Pink", "p_neonpink", "circle", "neon", 0xFF2BD6),
-			pattern("Testohd Neon Cyan", "p_neoncyan", "small_plus", "neon", 0x00F0FF),
-			pattern("Testohd Streifen Biene", "p_bee", "small_plus", "stripes", 0xFFD000, 0x1A1A1A),
-			pattern("Testohd Streifen Zebra", "p_zebra", "circle", "stripes", 0xF2F2F2, 0x151515),
-			pattern("Testohd Streifen Blau Weiss", "p_bluewhite", "star", "stripes", 0x2E6BFF, 0xF4F8FF),
-			pattern("Testohd Zweifarbig Rot Blau", "p_redblue", "ring_dot", "split", 0x2E5BFF, 0xFF2E3C),
-			pattern("Testohd Zweifarbig Lila Gruen", "p_purplegreen", "circle", "split", 0x9B30FF, 0x3CFF6B),
-			pattern("Testohd Camo Wald", "p_camoforest", "small_plus", "camo", 0x2F4F1F, 0x5B7B2A, 0x8A6B3D, 0x1F2A14),
-			pattern("Testohd Camo Schnee", "p_camosnow", "circle", "camo", 0xF2F4F7, 0xB8C0CC, 0x7D8794),
-			pattern("Testohd Camo Pink", "p_camopink", "star", "camo", 0xFF8AD8, 0xD94FB0, 0xFFC8EE, 0x8E2A74),
-			pattern("Testohd Schachbrett", "p_checker", "small_plus", "checker", 0xF0F0F0, 0x202020),
-			pattern("Testohd Glitzer Gold", "p_glittergold", "star", "glitter", 0x8A5A00, 0xFFC400, 0xFFF1A8),
-			pattern("Testohd Glitzer Lila", "p_glitterpurple", "star", "glitter", 0x3A0CA3, 0xB517FF, 0xF2B5FF),
-			pattern("Testohd Chrom", "p_chrome", "ring_dot", "chrome", 0x2A2E35, 0x8A93A3, 0xF4F7FB, 0x8A93A3)
+			pattern("Testo Neon Gruen", "p_neongreen", "ring_dot", "neon", 0x39FF14),
+			pattern("Testo Neon Pink", "p_neonpink", "circle", "neon", 0xFF2BD6),
+			pattern("Testo Neon Cyan", "p_neoncyan", "small_plus", "neon", 0x00F0FF),
+			pattern("Testo Streifen Biene", "p_bee", "small_plus", "stripes", 0xFFD000, 0x1A1A1A),
+			pattern("Testo Streifen Zebra", "p_zebra", "circle", "stripes", 0xF2F2F2, 0x151515),
+			pattern("Testo Streifen Blau Weiss", "p_bluewhite", "star", "stripes", 0x2E6BFF, 0xF4F8FF),
+			pattern("Testo Zweifarbig Rot Blau", "p_redblue", "ring_dot", "split", 0x2E5BFF, 0xFF2E3C),
+			pattern("Testo Zweifarbig Lila Gruen", "p_purplegreen", "circle", "split", 0x9B30FF, 0x3CFF6B),
+			pattern("Testo Camo Wald", "p_camoforest", "small_plus", "camo", 0x2F4F1F, 0x5B7B2A, 0x8A6B3D, 0x1F2A14),
+			pattern("Testo Camo Schnee", "p_camosnow", "circle", "camo", 0xF2F4F7, 0xB8C0CC, 0x7D8794),
+			pattern("Testo Camo Pink", "p_camopink", "star", "camo", 0xFF8AD8, 0xD94FB0, 0xFFC8EE, 0x8E2A74),
+			pattern("Testo Schachbrett", "p_checker", "small_plus", "checker", 0xF0F0F0, 0x202020),
+			pattern("Testo Glitzer Gold", "p_glittergold", "star", "glitter", 0x8A5A00, 0xFFC400, 0xFFF1A8),
+			pattern("Testo Glitzer Lila", "p_glitterpurple", "star", "glitter", 0x3A0CA3, 0xB517FF, 0xF2B5FF),
+			pattern("Testo Chrom", "p_chrome", "ring_dot", "chrome", 0x2A2E35, 0x8A93A3, 0xF4F7FB, 0x8A93A3)
 	);
 
 	/** Shipped packs: everything clean. The busy pattern packs (stripes, camo, ...) are only listed so old copies get removed. */
@@ -476,7 +476,7 @@ public final class BuiltinPacks {
 	/** Folder / display name of a built-in pack: without the "Testohd" in front. */
 	public static String folder(Theme th) {
 		if (V1Packs.isV1(th.name)) return th.name; // the V1 packs keep their full name
-		return th.name.startsWith("Testohd ") ? th.name.substring(8) : th.name;
+		return th.name.startsWith("Testo ") ? th.name.substring(6) : th.name;
 	}
 
 	private static java.util.Set<String> builtinNames;
@@ -522,9 +522,25 @@ public final class BuiltinPacks {
 		java.util.Map<String, String> sel = PackMixerConfig.loadSelection();
 		List<String> favs = PackMixerConfig.settings().favorites;
 		boolean selChanged = false;
+		// 1.13: the packs are called "Testo …" now (were "Testohd23 …" / "Testohd …")
+		for (Map.Entry<String, String> e : sel.entrySet()) {
+			String fixed = PackMixerConfig.newName(e.getValue());
+			if (!fixed.equals(e.getValue())) {
+				e.setValue(fixed);
+				selChanged = true;
+			}
+		}
+		favs.replaceAll(PackMixerConfig::newName);
+		try (var list = Files.list(PackMixerConfig.packsDir())) {
+			for (Path p : list.toList()) {
+				String n = p.getFileName().toString();
+				if (n.startsWith("Testohd23 ") || n.startsWith("Testohd ")) deleteDir(p);
+			}
+		} catch (Exception ignored) {
+		}
 		for (Theme old : ALL_THEMES) {
 			String newName = old.style() == Style.PATTERN ? null
-					: old.description().equals("frost") ? "Testohd Christmas V1 Turquoise" // Frost became the V1 christmas pack
+					: old.description().equals("frost") ? "Testo Christmas V1 Turquoise" // Frost became the V1 christmas pack
 					: folder(old);
 			if (!old.name().equals(newName)) deleteDir(PackMixerConfig.packsDir().resolve(old.name()));
 			if (newName == null || !newName.equals(folder(old))) deleteDir(PackMixerConfig.packsDir().resolve(folder(old)));
@@ -1017,7 +1033,7 @@ public final class BuiltinPacks {
 
 	/** Energy packs: theme name -> colour of the running light on mace and spears. */
 	static final java.util.Map<String, Integer> ENERGY = java.util.Map.of(
-			"Testohd Energie Schwarz", 0x35F2DD, "Testohd Energie Tuerkis", 0xE6FFFC);
+			"Testo Energie Schwarz", 0x35F2DD, "Testo Energie Tuerkis", 0xE6FFFC);
 
 	/** Galaxy colours: deep space -> indigo -> purple -> pink nebula -> cyan glow. */
 	static final int[] GALAXY = {0x070720, 0x1A1260, 0x4B1FA8, 0x9B3BD6, 0xF062C8, 0x7FE8FF};
