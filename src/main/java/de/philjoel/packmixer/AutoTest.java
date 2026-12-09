@@ -228,6 +228,10 @@ final class AutoTest {
 		command("item replace entity @s weapon.mainhand with dirt");
 		step("drop picked 1", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
 		step("drop picked 2", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop picked check", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: DROP picked item kept after two presses={}", !mc.player.getMainHandItem().isEmpty());
+			PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>();
+		});
 		// protected items can still go into an ender chest (only throwing them out is blocked)
 		command("item replace entity @s weapon.mainhand with netherite_sword");
 		command("setblock ~ ~ ~2 ender_chest");
@@ -251,10 +255,6 @@ final class AutoTest {
 			mc.setScreen(null);
 		});
 		command("setblock ~ ~ ~2 air");
-		step("drop picked check", 2, () -> {
-			PackMixerClient.LOGGER.info("autotest: DROP picked item kept after two presses={}", !mc.player.getMainHandItem().isEmpty());
-			PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>();
-		});
 		command("gamemode creative");
 		command("kill @e[type=item]");
 		// --- dropped items: a row of items in front of the player, one shot per style
