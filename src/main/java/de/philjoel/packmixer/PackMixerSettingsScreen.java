@@ -256,8 +256,10 @@ public class PackMixerSettingsScreen extends Screen {
 						v -> s.durabilityIgnoreUnenchanted = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.durability.whitelist", () -> s.durabilityWhitelist,
 						v -> s.durabilityWhitelist = v)); y += 18;
-				addRenderableWidget(itemList(x, y + 10, cw, s.durabilityIgnoredItems, list -> s.durabilityIgnoredItems = list,
+				addRenderableWidget(itemList(x, y + 10, cw - 74, s.durabilityIgnoredItems, list -> s.durabilityIgnoredItems = list,
 						"minecraft:elytra, minecraft:stone_*"));
+				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.feature.durability", s.durabilityIgnoredItems,
+						list -> s.durabilityIgnoredItems = list));
 				itemsLabel = "packmixer.durability.items";
 				durabilityItemsY = y;
 				y += 30;
@@ -272,6 +274,10 @@ public class PackMixerSettingsScreen extends Screen {
 				}
 				preview = new int[]{x + bw + 6, y - 16 * modes.length, cw - bw - 6, 16 * modes.length - 2};
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), s.lootScale, 0.25, 3, v -> s.lootScale = v, v -> Math.round(v * 100) + "%")); y += 18;
+				// which items get the look (none chosen = all items)
+				Ui.GlassButton only = pickerButton(x, y, cw, "packmixer.feature.dropped_loot", s.lootItems, list -> s.lootItems = list);
+				only.setMessage(Component.translatable(s.lootItems.isEmpty() ? "packmixer.loot.all_items" : "packmixer.loot.some_items", s.lootItems.size()));
+				addRenderableWidget(only); y += 18;
 			}
 			case "drop_protection" -> {
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.drop.mode").append(": ").append(Component.translatable(
@@ -282,7 +288,9 @@ public class PackMixerSettingsScreen extends Screen {
 				}).bounds(x, y, cw, 14).build()); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.valuable", () -> s.dropProtectValuable, v -> s.dropProtectValuable = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.enchanted", () -> s.dropProtectEnchanted, v -> s.dropProtectEnchanted = v)); y += 18;
-				addRenderableWidget(itemList(x, y + 10, cw, s.dropProtectedItems, list -> s.dropProtectedItems = list, "minecraft:golden_apple, *_sword"));
+				addRenderableWidget(itemList(x, y + 10, cw - 74, s.dropProtectedItems, list -> s.dropProtectedItems = list, "minecraft:golden_apple, *_sword"));
+				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.feature.drop_protection", s.dropProtectedItems,
+						list -> s.dropProtectedItems = list));
 				itemsLabel = "packmixer.drop.items";
 				durabilityItemsY = y;
 				y += 30;
@@ -593,7 +601,7 @@ public class PackMixerSettingsScreen extends Screen {
 				s.durabilityIgnoreUnenchanted = false; s.durabilityWhitelist = false; s.durabilityIgnoredItems = new ArrayList<>();
 			}
 			case "ancient_debris" -> { s.ancientDebris = false; PackBuilder.rebuildAndApply(); }
-			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; }
+			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; s.lootItems = new ArrayList<>(); }
 			case "drop_protection" -> {
 				s.dropProtection = true; s.dropMode = "CONFIRM"; s.dropProtectValuable = true; s.dropProtectEnchanted = true;
 				s.dropProtectedItems = new ArrayList<>();
@@ -639,6 +647,15 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	/** Text field for item ids ("minecraft:" may be left out, * as placeholder), saved while typing. */
+	/** Opens the item picker; the button shows how many items are chosen. */
+	private Ui.GlassButton pickerButton(int x, int y, int w, String headingKey, List<String> current, Consumer<List<String>> set) {
+		return Ui.glass(Component.translatable("packmixer.picker.open", current.size()), b -> this.minecraft.gui.setScreen(
+				new ItemPickerScreen(this, Component.translatable(headingKey), current, list -> {
+					set.accept(list);
+					saved();
+				}))).bounds(x, y, w, 14).build();
+	}
+
 	private net.minecraft.client.gui.components.EditBox itemList(int x, int y, int w, List<String> current, Consumer<List<String>> set, String hint) {
 		var box = new net.minecraft.client.gui.components.EditBox(this.font, x, y, w, 14, Component.empty());
 		box.setMaxLength(2000);
