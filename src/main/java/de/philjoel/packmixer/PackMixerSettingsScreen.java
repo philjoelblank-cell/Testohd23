@@ -310,7 +310,7 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), s.totemPopScale, 0.2, 2.5, v -> s.totemPopScale = v, v -> Math.round(v * 100) + "%")); y += 18;
 				Ui.GlassButton test = Ui.glass(Component.translatable("packmixer.test_ingame"), b -> {
 					onClose();
-					this.minecraft.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(Items.TOTEM_OF_UNDYING));
+					this.minecraft.player.displayItemActivation(new net.minecraft.world.item.ItemStack(Items.TOTEM_OF_UNDYING));
 				}).bounds(x, y, cw, 14).build();
 				test.active = this.minecraft.player != null;
 				addRenderableWidget(test); y += 18;

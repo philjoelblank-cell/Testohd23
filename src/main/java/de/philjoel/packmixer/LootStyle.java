@@ -54,7 +54,7 @@ public final class LootStyle {
 			}
 			case "FACE_2D" -> {
 				pose.translate(0.0F, (0.15F + lift) * scale, 0.0F);
-				if (camera != null) pose.mulPose(new Quaternionf(camera.orientation));
+				if (camera != null) pose.rotate(new Quaternionf(camera.orientation));
 				pose.rotateDegrees(Axis.YP, 180.0F);
 				pose.scale(1.0F, 1.0F, 0.02F); // paper thin
 			}
