@@ -534,7 +534,7 @@
   "packmixer.drop.mode.block": "Never drop",
   "packmixer.drop.valuable": "Valuable items",
   "packmixer.drop.enchanted": "Enchanted items",
-  "packmixer.drop.items": "More items (ids, comma separated, * as placeholder)",
+  "packmixer.drop.items": "Items you can't drop at all (click Items... to choose)",
   "packmixer.drop.confirm": "%s is protected – press %s again to drop",
   "packmixer.drop.blocked": "%s is protected and won't be dropped",
   "packmixer.feature.hit_effects": "Effects",
@@ -644,8 +644,9 @@
   "packmixer.picker.none": "No item found",
   "packmixer.loot.all_items": "For all items (choose...)",
   "packmixer.loot.some_items": "Only for %s chosen items",
-  "packmixer.changelog.1.14.0": "New in 1.14.0\n• Item picker: choose items by clicking, with search and scrolling (Drop Protection, Durability Protection, Dropped Items)\n• Dropped Items: the look can be only for chosen items\n• 6 new custom kill effects: Magic Circle, Lightning, Souls, Shatter, Galaxy, Supernova\n• Trailer shows the new effects\n• Effects: colour palette with two colours (main colour + bright lines / inner ring)",
+  "packmixer.changelog.1.14.0": "New in 1.14.0\n• Item picker: choose items by clicking, with search and scrolling (Drop Protection, Durability Protection, Dropped Items)\n• Dropped Items: the look can be only for chosen items\n• 6 new custom kill effects: Magic Circle, Lightning, Souls, Shatter, Galaxy, Supernova\n• Trailer shows the new effects\n• Effects: colour palette with two colours (main colour + bright lines / inner ring)\n• Drop Protection: items you pick can't be dropped at all",
   "packmixer.fx.color1": "Colour 1",
   "packmixer.fx.color2": "Colour 2",
-  "packmixer.fx.auto": "auto"
+  "packmixer.fx.auto": "auto",
+  "packmixer.drop.picker_title": "Items you can't drop"
 }

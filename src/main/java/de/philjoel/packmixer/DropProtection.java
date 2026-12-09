@@ -65,7 +65,9 @@ public final class DropProtection {
 		Minecraft mc = Minecraft.getInstance();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		long now = System.currentTimeMillis();
-		if (!"BLOCK".equals(s.dropMode) && releasedSinceArm && now - armedAt < 1000 && ItemStack.isSameItemSameComponents(armedFor, stack)) {
+		// items you picked yourself can't be dropped at all; the valuable / enchanted ones follow the mode
+		boolean block = "BLOCK".equals(s.dropMode) || DurabilityGuard.listed(stack, s.dropProtectedItems);
+		if (!block && releasedSinceArm && now - armedAt < 1000 && ItemStack.isSameItemSameComponents(armedFor, stack)) {
 			armedAt = 0;
 			armedFor = ItemStack.EMPTY;
 			return true;
@@ -75,7 +77,7 @@ public final class DropProtection {
 		releasedSinceArm = false;
 		if (now - lastNotice > 400 && mc.player != null) {
 			lastNotice = now;
-			String key = "BLOCK".equals(s.dropMode) ? "packmixer.drop.blocked" : "packmixer.drop.confirm";
+			String key = block ? "packmixer.drop.blocked" : "packmixer.drop.confirm";
 			Ui.actionBar(Component.translatable(key, stack.getHoverName(),
 					mc.options.keyDrop.getTranslatedKeyMessage()).withStyle(ChatFormatting.GOLD));
 		}

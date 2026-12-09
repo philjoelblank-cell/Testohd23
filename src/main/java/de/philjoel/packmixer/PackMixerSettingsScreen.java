@@ -289,7 +289,7 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.valuable", () -> s.dropProtectValuable, v -> s.dropProtectValuable = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.enchanted", () -> s.dropProtectEnchanted, v -> s.dropProtectEnchanted = v)); y += 18;
 				addRenderableWidget(itemList(x, y + 10, cw - 74, s.dropProtectedItems, list -> s.dropProtectedItems = list, "minecraft:golden_apple, *_sword"));
-				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.feature.drop_protection", s.dropProtectedItems,
+				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.drop.picker_title", s.dropProtectedItems,
 						list -> s.dropProtectedItems = list));
 				itemsLabel = "packmixer.drop.items";
 				durabilityItemsY = y;
