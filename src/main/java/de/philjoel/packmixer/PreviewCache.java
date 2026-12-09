@@ -14,35 +14,155 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Loads preview textures from packs (or vanilla) into GPU textures. Render thread only. */
+/**
+ * Loads preview textures from packs (or vanilla) into GPU textures.
+ * <p>
+ * Everything slow (reading a zip, decoding a PNG, drawing a glint strip or the 3D crystal) happens on a background
+ * thread; the render thread only uploads finished pictures, a few milliseconds' worth per tick. While a picture is not
+ * ready the accessors return null and {@link #pending} is set, so menus never stop to wait for a file.
+ * Newest requests are loaded first, so the cards you are looking at come before the ones you scrolled past.
+ */
 public final class PreviewCache {
 	public record Preview(Identifier id, int width, int height, String path) {
 	}
 
 	private static final Preview MISSING = new Preview(null, 0, 0, null);
+	private static final Preview PENDING = new Preview(null, 0, 0, "<pending>");
+
+	/** A picture made on the worker thread, waiting to be uploaded. */
+	private record Done(PreviewCache owner, int epoch, String key, NativeImage image, String path) {
+	}
+
+	private interface Builder {
+		/** @return the picture and the texture path it shows (path may be null), or null if there is none */
+		Object[] build() throws Exception;
+	}
+
+	private static final java.util.concurrent.LinkedBlockingDeque<Runnable> JOBS = new java.util.concurrent.LinkedBlockingDeque<>();
+	private static final java.util.concurrent.ConcurrentLinkedQueue<Done> READY = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	private static final java.util.Set<PreviewCache> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+	static {
+		Thread t = new Thread(() -> {
+			while (true) {
+				try {
+					JOBS.takeLast().run(); // newest first
+				} catch (InterruptedException e) {
+					return;
+				} catch (Throwable e) {
+					PackMixerClient.LOGGER.debug("Preview job failed", e);
+				}
+			}
+		}, "Testohd preview loader");
+		t.setDaemon(true);
+		t.setPriority(Thread.NORM_PRIORITY - 1);
+		t.start();
+	}
+
+	/**
+	 * Uploads finished pictures (render thread, outside of drawing: call it from the client tick).
+	 * @param budgetNanos stop after this much time, the rest comes next tick
+	 */
+	public static void pump(long budgetNanos) {
+		long end = System.nanoTime() + budgetNanos;
+		Done d;
+		while ((d = READY.poll()) != null) {
+			d.owner.finish(d);
+			if (System.nanoTime() > end) break;
+		}
+		synchronized (LIVE) {
+			for (PreviewCache c : LIVE) c.evict();
+		}
+	}
+
+	/** For the memory test: preview textures on the graphics card, over all caches. */
+	static int liveTextures;
+	static long liveBytes;
+
+	/** True if the last lookup is still loading (not missing). */
+	public boolean pending;
 
 	private final Map<String, Preview> cache = new HashMap<>();
+	private final Map<String, Long> lastUsed = new HashMap<>();
 	private final List<Identifier> registered = new ArrayList<>();
+	private final Map<Identifier, Long> bytes = new HashMap<>();
+	private long totalBytes;
+	private int epoch;
+
+	public PreviewCache() {
+		synchronized (LIVE) {
+			LIVE.add(this);
+		}
+	}
+
+	/** Pictures kept on the graphics card per cache before the least recently shown ones are let go. */
+	private static final long BUDGET = 48L << 20;
+
+	/** Cached entry, or starts loading it. */
+	private Preview get(String key, Builder builder) {
+		lastUsed.put(key, System.nanoTime());
+		Preview cached = cache.get(key);
+		if (cached == PENDING) {
+			pending = true;
+			return null;
+		}
+		if (cached != null) {
+			pending = false;
+			return cached == MISSING ? null : cached;
+		}
+		cache.put(key, PENDING);
+		pending = true;
+		int ep = epoch;
+		JOBS.addLast(() -> {
+			Object[] r = null;
+			try {
+				r = builder.build();
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.debug("No preview for {}: {}", key, e.toString());
+			}
+			NativeImage img = r == null ? null : (NativeImage) r[0];
+			READY.add(new Done(this, ep, key, img == null ? null : shrink(img), r == null ? null : (String) r[1]));
+		});
+		return null;
+	}
+
+	private void finish(Done d) {
+		if (d.epoch != epoch || cache.get(d.key) != PENDING) { // cleared meanwhile
+			if (d.image != null) d.image.close();
+			return;
+		}
+		cache.put(d.key, d.image == null ? MISSING : register(d.image, d.path));
+	}
+
+	/** Lets go of the pictures that were not shown for a while once the budget is used up. */
+	private void evict() {
+		if (totalBytes <= BUDGET) return;
+		long old = System.nanoTime() - 2_000_000_000L;
+		List<Map.Entry<String, Long>> byAge = new ArrayList<>(lastUsed.entrySet());
+		byAge.sort(Map.Entry.comparingByValue());
+		var tm = Minecraft.getInstance().getTextureManager();
+		for (Map.Entry<String, Long> e : byAge) {
+			if (totalBytes <= BUDGET * 3 / 4 || e.getValue() > old) break;
+			Preview p = cache.get(e.getKey());
+			if (p == null || p == PENDING || p == MISSING || p.id() == null) continue;
+			tm.release(p.id());
+			registered.remove(p.id());
+			Long b = bytes.remove(p.id());
+			if (b != null) { totalBytes -= b; liveBytes -= b; liveTextures--; }
+			cache.remove(e.getKey());
+			lastUsed.remove(e.getKey());
+		}
+	}
 	private static int counter; // shared by all caches, so two caches never use the same texture id
 
 	/** Flat icon of a category. @param pack null = vanilla */
 	public Preview icon(Category category, SourcePack pack) {
-		String key = name(pack) + "|icon|" + category.id;
-		Preview cached = cache.get(key);
-		if (cached != null) return cached == MISSING ? null : cached;
-		Preview loaded = null;
-		try {
-			if (category.id.equals("enchant_glint") || category.id.equals(DefaultCategories.ENCHANTED_APPLE)) {
-				loaded = category.id.equals("enchant_glint") ? glint(pack, null, false) : glint(null, pack, true);
-				cache.put(key, loaded == null ? MISSING : loaded);
-				return loaded;
-			}
+		return get(name(pack) + "|icon|" + category.id, () -> {
+			if (category.id.equals("enchant_glint") || category.id.equals(DefaultCategories.ENCHANTED_APPLE))
+				return category.id.equals("enchant_glint") ? glint(pack, null, false) : glint(null, pack, true);
 			if (category.id.equals("potions")) {
-				loaded = potion(pack);
-				if (loaded != null) {
-					cache.put(key, loaded);
-					return loaded;
-				}
+				Object[] r = potion(pack);
+				if (r != null) return r;
 			}
 			byte[] png = null;
 			String path = null;
@@ -67,47 +187,26 @@ public final class PreviewCache {
 					if (png != null) { path = icon; break; }
 				}
 			}
-			if (png != null) loaded = upload(png, path);
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.debug("No preview for {}: {}", key, e.toString());
-		}
-		cache.put(key, loaded == null ? MISSING : loaded);
-		return loaded;
+			return png == null ? null : new Object[]{NativeImage.read(new ByteArrayInputStream(png)), path};
+		});
 	}
 
 	/** A single texture; falls back to vanilla if the pack doesn't have it. */
 	public Preview texture(SourcePack pack, String path) {
-		String key = name(pack) + "|tex|" + path;
-		Preview cached = cache.get(key);
-		if (cached != null) return cached == MISSING ? null : cached;
-		Preview loaded = null;
-		try {
+		return get(name(pack) + "|tex|" + path, () -> {
 			byte[] png = pack != null && pack.has(path) ? pack.read(path) : null;
-			if (png == null) {
-				if (pack != null) return texture(null, path);
-				png = readVanilla(path);
-			}
-			if (png != null) loaded = upload(png, path);
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.debug("No texture {}: {}", key, e.toString());
-		}
-		cache.put(key, loaded == null ? MISSING : loaded);
-		return loaded;
+			if (png == null) png = readVanilla(path);
+			return png == null ? null : new Object[]{NativeImage.read(new ByteArrayInputStream(png)), path};
+		});
 	}
 
 	/** Loads a texture shipped inside this mod (assets/packmixer/...). */
 	public Preview modTexture(String path) {
-		String key = "<mod>|" + path;
-		Preview cached = cache.get(key);
-		if (cached != null) return cached == MISSING ? null : cached;
-		Preview loaded = null;
-		try (InputStream in = PreviewCache.class.getResourceAsStream("/assets/testohd_styles/" + path)) {
-			if (in != null) loaded = upload(in.readAllBytes(), path);
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.debug("No mod texture {}: {}", path, e.toString());
-		}
-		cache.put(key, loaded == null ? MISSING : loaded);
-		return loaded;
+		return get("<mod>|" + path, () -> {
+			try (InputStream in = PreviewCache.class.getResourceAsStream("/assets/testohd_styles/" + path)) {
+				return in == null ? null : new Object[]{NativeImage.read(new ByteArrayInputStream(in.readAllBytes())), path};
+			}
+		});
 	}
 
 	private static NativeImage readImage(SourcePack pack, String path) throws Exception {
@@ -124,32 +223,26 @@ public final class PreviewCache {
 	 * once around themselves (software 3D, one strip with {@link #CRYSTAL_FRAMES} frames).
 	 */
 	public Preview crystal3d(SourcePack pack) {
-		String key = name(pack) + "|crystal3d";
-		Preview cached = cache.get(key);
-		if (cached != null) return cached == MISSING ? null : cached;
-		Preview loaded = null;
-		try {
+		return get(name(pack) + "|crystal3d", () -> {
 			NativeImage tex = readImage(pack, "textures/entity/end_crystal/end_crystal.png");
 			NativeImage anim = pack != null && pack.has("textures/entity/end_crystal/" + CrystalPacks.STRIP_NAME)
 					? readImage(pack, "textures/entity/end_crystal/" + CrystalPacks.STRIP_NAME) : null;
-			if (tex != null) {
-				NativeImage strip = Crystal3D.render(tex, anim, CRYSTAL_FRAMES, 96);
-				tex.close();
+			if (tex == null) {
 				if (anim != null) anim.close();
-				loaded = register(strip, "crystal3d");
+				return null;
 			}
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.debug("No crystal preview for {}: {}", key, e.toString());
-		}
-		cache.put(key, loaded == null ? MISSING : loaded);
-		return loaded;
+			NativeImage strip = Crystal3D.render(tex, anim, CRYSTAL_FRAMES, 96);
+			tex.close();
+			if (anim != null) anim.close();
+			return new Object[]{strip, "crystal3d"};
+		});
 	}
 
 	/**
 	 * Enchant glint preview (16 frame strip): a diamond sword with the pack's glint running over it, or – for OP gaps –
 	 * the apple of {@code applePack} with the normal glint.
 	 */
-	private Preview glint(SourcePack pack, SourcePack applePack, boolean apple) throws Exception {
+	private static Object[] glint(SourcePack pack, SourcePack applePack, boolean apple) throws Exception {
 		NativeImage glint = readImage(pack, "textures/misc/enchanted_glint_item.png");
 		NativeImage sword;
 		if (!apple) sword = readImage(null, "textures/item/diamond_sword.png");
@@ -191,11 +284,11 @@ public final class PreviewCache {
 				}
 		glint.close();
 		sword.close();
-		return register(strip, "glint");
+		return new Object[]{strip, "glint"};
 	}
 
 	/** Potion preview: bottle + coloured liquid (in game the liquid is tinted, the file itself is grey). */
-	private Preview potion(SourcePack pack) throws Exception {
+	private static Object[] potion(SourcePack pack) throws Exception {
 		NativeImage bottle = readImage(pack, "textures/item/splash_potion.png");
 		if (bottle == null) bottle = readImage(pack, "textures/item/potion.png");
 		NativeImage overlay = readImage(pack, "textures/item/potion_overlay.png");
@@ -222,7 +315,7 @@ public final class PreviewCache {
 			}
 		bottle.close();
 		overlay.close();
-		return register(out, "potion");
+		return new Object[]{out, "potion"};
 	}
 
 	private static int over(int dst, int src) {
@@ -240,6 +333,11 @@ public final class PreviewCache {
 		DynamicTexture texture = new DynamicTexture(() -> "packmixer preview " + id, image);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
 		registered.add(id);
+		long b = (long) image.getWidth() * image.getHeight() * 4;
+		bytes.put(id, b);
+		totalBytes += b;
+		liveTextures++;
+		liveBytes += b;
 		return new Preview(id, image.getWidth(), image.getHeight(), path);
 	}
 
@@ -282,21 +380,17 @@ public final class PreviewCache {
 		return small;
 	}
 
-	private Preview upload(byte[] png, String path) throws Exception {
-		NativeImage image = shrink(NativeImage.read(new ByteArrayInputStream(png)));
-		int w = image.getWidth();
-		int h = image.getHeight();
-		Identifier id = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "preview/" + (counter++));
-		DynamicTexture texture = new DynamicTexture(() -> "packmixer preview " + id, image);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		registered.add(id);
-		return new Preview(id, w, h, path);
-	}
-
+	/** Lets go of every picture; pictures still being made are thrown away when they arrive. */
 	public void clear() {
 		var tm = Minecraft.getInstance().getTextureManager();
 		for (Identifier id : registered) tm.release(id);
 		registered.clear();
+		liveTextures -= bytes.size();
+		for (long b : bytes.values()) liveBytes -= b;
+		bytes.clear();
+		totalBytes = 0;
 		cache.clear();
+		lastUsed.clear();
+		epoch++;
 	}
 }
