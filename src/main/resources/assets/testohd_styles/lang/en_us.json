@@ -620,5 +620,13 @@
   "packmixer.feature.controls.short": "Keys",
   "packmixer.feature.packmixer.short": "Texture menu",
   "packmixer.feature.background.short": "Menu picture",
-  "packmixer.feature.profiles.short": "Save & load"
+  "packmixer.feature.profiles.short": "Save & load",
+  "packmixer.trailer.intro": "Introducing...",
+  "packmixer.trailer.update": "Update %s",
+  "packmixer.trailer.mods": "The new Mods menu",
+  "packmixer.trailer.effects": "Custom effects",
+  "packmixer.trailer.loot": "Dropped items & totem pop",
+  "packmixer.trailer.sky": "New skies",
+  "packmixer.trailer.outro": "Have fun!",
+  "packmixer.trailer.skip": "Skip"
 }

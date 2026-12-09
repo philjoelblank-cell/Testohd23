@@ -45,6 +45,8 @@ public class PackMixerSettingsScreen extends Screen {
 	/** Start page with the cards (false = one mod's page). Tests open a page directly. */
 	private boolean grid = !openDetail;
 	public static boolean openDetail;
+	static final java.util.function.Consumer<PackMixerSettingsScreen> TRAILER = scr -> net.minecraft.client.Minecraft.getInstance()
+			.setScreen(new TrailerScreen(scr, ChangelogScreen.modVersion()));
 
 	/** Tests: which tab the start page shows. */
 	static void lastTabForTest(String t) {
@@ -478,6 +480,9 @@ public class PackMixerSettingsScreen extends Screen {
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.mods.design"), b -> openEntry("background")).bounds(x0 + 24 + 2 * bw, by, bw, 15).build());
 		// close
 		addRenderableWidget(new Ui.TextButton(x1 - 22, y0 + 6, 14, 14, Component.literal("✕"), false, Ui.TEXT, this::closeAll));
+		// play the trailer of this version again
+		addRenderableWidget(new Ui.TextButton(x1 - 40, y0 + 6, 14, 14, Component.literal("▶"), false, Ui.TEXT,
+				() -> TRAILER.accept(this)));
 	}
 
 	private void openEntry(String id) {

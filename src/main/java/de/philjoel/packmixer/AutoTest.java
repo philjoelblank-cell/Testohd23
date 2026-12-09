@@ -377,6 +377,16 @@ final class AutoTest {
 			});
 			shot("mods_grid_" + t);
 		}
+		// the trailer, at a few moments
+		step("trailer open", 10, () -> {
+			TrailerScreen.testTime = 0.5f;
+			mc.setScreen(new TrailerScreen(null, "1.13.0"));
+		});
+		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 9.9f, 11.0f, 12.3f, 14.8f, 17.6f, 20.4f}) {
+			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
+			shot("trailer_" + String.format(java.util.Locale.ROOT, "%04.1f", tt));
+		}
+		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
 		step("mods grid done", 2, () -> {
 			PackMixerSettingsScreen.openDetail = true;
 			mc.setScreen(null);
