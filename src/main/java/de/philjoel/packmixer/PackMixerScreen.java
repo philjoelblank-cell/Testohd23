@@ -145,9 +145,9 @@ public class PackMixerScreen extends Screen {
 
 		// ---------------------------------------------------------------- icon bar + Settings button
 		barY = y0 + 25;
-		int settingsW = this.font.width(Component.translatable("packmixer.settings")) + 26;
+		int settingsW = this.font.width(Component.translatable("packmixer.mods")) + 26;
 		addRenderableWidget(new Ui.SettingsButton(x1 - 8 - settingsW, barY - 1, settingsW, ICON + 2,
-				Component.translatable("packmixer.settings"), () -> {
+				Component.translatable("packmixer.mods"), () -> {
 					rescanOnReturn = true;
 					this.minecraft.setScreen(new PackMixerSettingsScreen(this));
 				}));
@@ -435,9 +435,9 @@ public class PackMixerScreen extends Screen {
 			rebuildWidgets();
 		}
 		Ui.header(g, this.width, null);
-		Ui.window(g, x0, y0, x1, y1);
-		Ui.headerBar(g, x0, y0, x1);
-		Ui.brand(g, x0 + 28, y0 + 6, hideSubtitle ? "" : Component.translatable("packmixer.subtitle.textures").getString());
+		Ice.window(g, x0, y0, x1, y1, 4); // the frosty frame of the Mods menu, with short icicles over the header
+		g.fill(x0 + 3, y0 + 20, x1 - 3, y0 + 21, 0x50A9D2F2);
+		Ui.brand(g, x0 + 28, y0 + 7, hideSubtitle ? "" : Component.translatable("packmixer.subtitle.textures").getString());
 		g.fill(x1 - 8 - 76, y0 + 15, x1 - 8, y0 + 16, Ui.LINE); // search underline
 
 		super.render(g, mouseX, mouseY, delta);
