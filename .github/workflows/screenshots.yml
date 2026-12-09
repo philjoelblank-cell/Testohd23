@@ -49,4 +49,4 @@ jobs:
           cp run/logs/latest.log /tmp/shots/ 2>/dev/null || true
           cd /tmp/shots && git init -q -b ci-screens && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "screenshots ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens:ci-screens-${GITHUB_REF_NAME//\//-}

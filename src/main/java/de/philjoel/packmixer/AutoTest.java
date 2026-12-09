@@ -137,6 +137,26 @@ final class AutoTest {
 			mc.player.setXRot(-40);
 		});
 		shot("skypack_0_testohd_only");
+		// the Testohd sky over the whole day, looking east (sunrise side) and west (sunset side)
+		for (int time : new int[]{6000, 11600, 12300, 12900, 13600, 18000, 22700, 23400}) {
+			command("time set " + time);
+			for (int side = 0; side < 2; side++) {
+				final int sd = side;
+				step("tsky " + time + " " + side, 12, () -> {
+					mc.player.setYRot(sd == 0 ? -90 : 90);
+					mc.player.setXRot(-12);
+				});
+				shot("tsky_" + time + "_" + (side == 0 ? "east" : "west"));
+			}
+		}
+		command("time set 18000");
+		step("tsky night up", 12, () -> mc.player.setXRot(-75));
+		shot("tsky_18000_up");
+		command("time set 6000");
+		step("tsky back", 10, () -> {
+			mc.player.setYRot(45);
+			mc.player.setXRot(-40);
+		});
 		// the other pack in the resourcepacks folder, switched on on top
 		step("sky enable pack", 5, () -> {
 			var repo = mc.getResourcePackRepository();

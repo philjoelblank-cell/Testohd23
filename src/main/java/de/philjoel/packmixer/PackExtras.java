@@ -414,6 +414,32 @@ final class PackExtras {
 		}
 	}
 
+	/** Like {@link #dot} but mixed over what is already there (soft halos around bright stars). */
+	static void glowDot(NativeImage img, double x, double y, double z, int rgb, double alpha, int size) {
+		for (int side = 0; side < 6; side++) {
+			double[] ax = faceToBox(side, 1, 0, 0), ay = faceToBox(side, 0, 1, 0), az = faceToBox(side, 0, 0, 1);
+			double lx = x * ax[0] + y * ax[1] + z * ax[2];
+			double ly = x * ay[0] + y * ay[1] + z * ay[2];
+			double lz = x * az[0] + y * az[1] + z * az[2];
+			if (ly >= -1e-6) continue;
+			double u = lx / -ly, v = lz / -ly;
+			if (Math.abs(u) > 1 || Math.abs(v) > 1) continue;
+			int px = (int) ((u + 1) / 2 * FACE), py = (int) ((v + 1) / 2 * FACE);
+			int cx = (side % 3) * FACE, cy = (side / 3) * FACE;
+			double r = size / 2.0;
+			for (int dx = -size; dx <= size; dx++)
+				for (int dy = -size; dy <= size; dy++) {
+					double d = Math.sqrt(dx * dx + dy * dy) / Math.max(0.5, r);
+					double k = alpha * Math.exp(-d * d * 1.2);
+					if (k < 0.02) continue;
+					int qx = Math.max(0, Math.min(FACE - 1, px + dx)), qy = Math.max(0, Math.min(FACE - 1, py + dy));
+					int old = img.getPixel(cx + qx, cy + qy);
+					img.setPixel(cx + qx, cy + qy, 0xFF000000 | mix(old & 0xFFFFFF, rgb, Math.min(1, k)));
+				}
+			return;
+		}
+	}
+
 	private static double noise(double x, double y, double z) {
 		int ix = (int) Math.floor(x), iy = (int) Math.floor(y), iz = (int) Math.floor(z);
 		double fx = x - ix, fy = y - iy, fz = z - iz;
@@ -500,6 +526,11 @@ final class PackExtras {
 					""", StandardCharsets.UTF_8);
 			Files.deleteIfExists(dir.resolve("sky2.png"));
 			Files.deleteIfExists(dir.resolve("sky2.properties"));
+			for (String old : new String[]{"sky3", "sky4"}) {
+				Files.deleteIfExists(dir.resolve(old + ".png"));
+				Files.deleteIfExists(dir.resolve(old + ".png.mcmeta"));
+				Files.deleteIfExists(dir.resolve(old + ".properties"));
+			}
 			return;
 		}
 
@@ -508,6 +539,7 @@ final class PackExtras {
 		int v = seed % 2, sv = 100 + v;
 		float[] dayD = field("day" + v, (x, y, z) -> cloud(x, y, z, sv));
 		float[] dayUp = field("dayUp" + v, (x, y, z) -> cloud(x, y - 0.05, z, sv));
+		float[] cirrus = field("cirrus" + v, (x, y, z) -> fbm(x * 1.2 + 3, y * 1.2, z * 7.0, sv + 21, 5));
 		NativeImage day = skyImageIdx((i, x, y, z) -> {
 			double e = y;
 			int sky = e >= 0 ? (e < 0.25 ? mix(horizon, mid, e / 0.25) : mix(mid, zenith, Math.min(1, (e - 0.25) / 0.75)))
@@ -521,9 +553,17 @@ final class PackExtras {
 					int shadow = mix(mix(mid, 0x8090A0, 0.4), 0xFFFFFF, 0.25);
 					int cl = mix(shadow, 0xFFFFFF, lit);
 					cl = mix(cl, horizon, Math.max(0, 0.25 - e)); // haze near the horizon
+					double rim = cover * (1 - cover) * 4; // bright silver edges
+					cl = mix(cl, 0xFFFFFF, rim * 0.35 * lit);
 					sky = mix(sky, cl, Math.min(1, cover));
 				}
 			}
+			if (e > 0.25) { // thin high streaks (cirrus)
+				double ci = smooth(0.55, 0.75, cirrus[i]) * Math.min(1, (e - 0.25) * 3) * 0.35;
+				sky = mix(sky, 0xFFFFFF, ci);
+			}
+			// soft brightening towards the horizon all around (air glow)
+			if (e > -0.05 && e < 0.3) sky = mix(sky, 0xFFFFFF, (0.3 - Math.abs(e - 0.02)) * 0.25);
 			return 0xFF000000 | sky;
 		});
 		BuiltinPacks.ctx().current = null; // no item post effects on the sky
@@ -532,10 +572,10 @@ final class PackExtras {
 		Files.writeString(dir.resolve("sky1.properties"), """
 				# Made by Testohd23 – day sky
 				source=./sky1.png
-				startFadeIn=5:00
-				endFadeIn=6:00
-				startFadeOut=17:50
-				endFadeOut=18:40
+				startFadeIn=5:20
+				endFadeIn=6:40
+				startFadeOut=17:20
+				endFadeOut=18:45
 				blend=replace
 				rotate=false
 				""", StandardCharsets.UTF_8);
@@ -548,7 +588,12 @@ final class PackExtras {
 			double az = Math.atan2(z, x);
 			return 0.04 + 0.16 * fbm(Math.cos(az) * 3, Math.sin(az) * 3, 0.3, sv + 9) + 0.05 * fbm(Math.cos(az) * 9, Math.sin(az) * 9, 0.7, sv + 2);
 		});
-		float[] aurora = xmas ? field("aurora" + v, (x, y, z) -> fbm(x * 2, 0, z * 2, sv)) : null;
+		float[] aurora = field("aurora" + v, (x, y, z) -> fbm(x * 2, 0, z * 2, sv));
+		float[] milky = field("milky" + v, (x, y, z) -> fbm(x * 5, y * 5, z * 5, sv + 31, 6));
+		// the milky way: a tilted band across the sky
+		double mnx = 0.42, mny = 0.32, mnz = 0.85, ml = Math.sqrt(mnx * mnx + mny * mny + mnz * mnz);
+		final double bx = mnx / ml, by = mny / ml, bz = mnz / ml;
+		int auroraCol = xmas ? 0x2EFF8A : mix(mix(c[2], c[1], 0.3), 0x7AFFD8, 0.35);
 		NativeImage night = skyImageIdx((i, x, y, z) -> {
 			double e = y;
 			int sky = e >= 0 ? mix(mix(glow, 0x000000, 0.15), mix(c[0], 0x000000, 0.85), Math.min(1, Math.pow(e / 0.6, 0.7)))
@@ -561,9 +606,17 @@ final class PackExtras {
 				int cl = mix(dark, mix(glow, 0xFFFFFF, 0.35), Math.min(1, rim * 0.95 * (0.45 + Math.max(0, 0.45 - e) * 1.5)));
 				sky = mix(sky, cl, Math.min(1, cover * 1.2));
 			}
-			if (xmas) { // aurora curtains
-				double au = Math.max(0, Math.sin(x * 9 + aurora[i] * 6)) * Math.max(0, e - 0.2) * 1.2;
-				sky = mix(sky, 0x2EFF8A, Math.min(0.45, au * 0.5));
+			if (e > 0) { // milky way: soft glow with dark dust lanes
+				double band = Math.exp(-Math.pow((x * bx + y * by + z * bz) / 0.16, 2));
+				double mw = band * (0.35 + 0.9 * milky[i]) * Math.min(1, e * 4);
+				double lane = smooth(0.55, 0.7, milky[i]) * band;
+				sky = mix(sky, mix(c[2], 0xFFFFFF, 0.55), Math.min(0.42, mw * 0.32));
+				sky = mix(sky, 0x000000, lane * 0.25);
+			}
+			{ // aurora curtains (stronger at christmas)
+				double curtain = Math.pow(Math.max(0, Math.sin(x * 9 + aurora[i] * 6)), 2);
+				double au = curtain * Math.max(0, e - 0.15) * Math.max(0, 1 - (e - 0.15) * 1.4) * 2.2;
+				sky = mix(sky, auroraCol, Math.min(xmas ? 0.5 : 0.28, au * (xmas ? 0.6 : 0.35)));
 			}
 			// mountains
 			double m = mount[i];
@@ -577,24 +630,109 @@ final class PackExtras {
 			int tint = rnd.nextInt(4) == 0 ? mix(0xFFFFFF, c[2], 0.5) : 0xFFFFFF;
 			int col = 0xFF000000 | mix(0x000000, tint, b / 255.0);
 			double nx = x / len, ny = y / len, nz = z / len;
-			if (cloud(nx * 0.9, ny * 1.2, nz * 0.9, sv + 5) < 0.47) dot(night, nx, ny, nz, col, 1 + (rnd.nextInt(3) == 0 ? 1 : 0) + (rnd.nextInt(25) == 0 ? 1 : 0));
+			if (cloud(nx * 0.9, ny * 1.2, nz * 0.9, sv + 5) < 0.47) {
+				boolean bright = rnd.nextInt(30) == 0;
+				if (bright) glowDot(night, nx, ny, nz, mix(tint, c[2], 0.3), 0.45, 3);
+				dot(night, nx, ny, nz, col, 1 + (rnd.nextInt(3) == 0 ? 1 : 0) + (bright ? 1 : 0));
+			}
+		}
+		for (int i = 0; i < 2600; i++) { // many small, faint stars inside the milky way
+			double x = rnd.nextGaussian(), y = rnd.nextGaussian(), z = rnd.nextGaussian();
+			double len = Math.sqrt(x * x + y * y + z * z);
+			double nx = x / len, ny = y / len, nz = z / len;
+			double d = nx * bx + ny * by + nz * bz;
+			nx -= bx * d * 0.85; ny -= by * d * 0.85; nz -= bz * d * 0.85; // pull towards the band
+			len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+			nx /= len; ny /= len; nz /= len;
+			if (ny < 0.05 || cloud(nx * 0.9, ny * 1.2, nz * 0.9, sv + 5) > 0.47) continue;
+			dot(night, nx, ny, nz, 0xFF000000 | mix(0x000000, mix(0xFFFFFF, c[2], 0.25), 0.35 + rnd.nextDouble() * 0.4), 1);
 		}
 		save(night, dir.resolve("sky2.png"));
 		smoothTexture(dir.resolve("sky2.png"));
 		Files.writeString(dir.resolve("sky2.properties"), """
 				# Made by Testohd23 – night sky
 				source=./sky2.png
-				startFadeIn=18:30
-				endFadeIn=18:45
-				startFadeOut=5:00
-				endFadeOut=5:25
+				startFadeIn=18:40
+				endFadeIn=19:35
+				startFadeOut=4:20
+				endFadeOut=5:20
 				blend=replace
 				rotate=false
 				""", StandardCharsets.UTF_8);
+		// ---- golden hour: a warm sky with the glow on the side of the sun and lit cloud edges
+		float[] eveD = field("eve" + v, (x, y, z) -> cloud(x * 1.1, y * 1.6, z * 1.1, sv + 40));
+		for (int k = 0; k < 2; k++) {
+			double sunSide = k == 0 ? -1 : 1; // 0 = sunset (west), 1 = sunrise (east)
+			final boolean morning = k == 1;
+			NativeImage gold = skyImageIdx((i, x, y, z) -> golden(c, x * sunSide, y, z, eveD[i], morning));
+			String name = k == 0 ? "sky3" : "sky4";
+			save(gold, dir.resolve(name + ".png"));
+			smoothTexture(dir.resolve(name + ".png"));
+			Files.writeString(dir.resolve(name + ".properties"), k == 0 ? """
+					# Made by Testohd23 – sunset
+					source=./sky3.png
+					startFadeIn=16:50
+					endFadeIn=17:55
+					startFadeOut=18:35
+					endFadeOut=19:30
+					blend=replace
+					rotate=false
+					""" : """
+					# Made by Testohd23 – sunrise
+					source=./sky4.png
+					startFadeIn=4:10
+					endFadeIn=5:00
+					startFadeOut=6:05
+					endFadeOut=7:10
+					blend=replace
+					rotate=false
+					""", StandardCharsets.UTF_8);
+		}
 		// the sky box has its own clouds: switch the blocky vanilla clouds off
 		NativeImage none = new NativeImage(1, 1, true);
 		none.setPixel(0, 0, 0);
 		save(none, root.resolve("assets/minecraft/textures/environment/clouds.png"));
+	}
+
+	/**
+	 * Golden-hour sky for one direction: the sun is low on the +x side. Warm glow around the sun, the theme colour
+	 * higher up, a pink band on the far side, clouds dark against the light with glowing edges.
+	 */
+	private static int golden(int[] c, double x, double y, double z, double d, boolean morning) {
+		double e = y;
+		int warm = morning ? 0xFFB070 : 0xFF8A3D, hot = morning ? 0xFFE6B0 : 0xFFD08A, pink = morning ? 0xF2A8C8 : 0xE07AA8;
+		int top = mix(mix(c[0], 0x140C2E, 0.55), c[1], 0.25);
+		int horizon = mix(warm, c[2], 0.25);
+		double toSun = Math.max(0, x); // 1 = straight at the sun
+		int sky;
+		if (e >= 0) {
+			double h = Math.pow(Math.min(1, e / 0.75), 0.55);
+			sky = mix(mix(horizon, pink, 0.35), top, h);
+			// glow around the sun: wide and soft, plus a tight bright core
+			double wide = Math.pow(toSun, 3) * Math.exp(-e * 3.2);
+			double core = Math.pow(toSun, 40) * Math.exp(-e * 9);
+			sky = mix(sky, warm, Math.min(1, wide * 0.85));
+			sky = mix(sky, hot, Math.min(1, core * 1.1));
+			// belt of Venus: pink band low on the side away from the sun
+			double belt = Math.max(0, -x) * Math.exp(-Math.pow((e - 0.12) / 0.09, 2));
+			sky = mix(sky, pink, belt * 0.45);
+		} else {
+			sky = mix(mix(horizon, 0x1A0F24, 0.3), 0x07040C, Math.min(1, -e * 3.5));
+		}
+		// clouds: a layer a bit above the horizon, dark undersides, edges lit by the sun
+		if (e > -0.06) {
+			double band = Math.max(0, 1 - Math.abs(e - 0.14) * 2.6);
+			double cover = smooth(0.52 - band * 0.08, 0.66 - band * 0.06, d) * Math.min(1, (e + 0.06) * 9);
+			if (cover > 0) {
+				int body = mix(mix(c[0], 0x2A1636, 0.5), pink, 0.25 + 0.35 * Math.pow(toSun, 2));
+				double rim = Math.min(1, cover * (1 - cover) * 4.2);
+				int edge = mix(warm, hot, Math.pow(toSun, 4));
+				int cl = mix(body, edge, Math.min(1, rim * (0.45 + 0.9 * Math.pow(toSun, 2))));
+				cl = mix(cl, horizon, Math.max(0, 0.2 - e) * 1.6); // haze low down
+				sky = mix(sky, cl, Math.min(1, cover * 1.1));
+			}
+		}
+		return 0xFF000000 | sky;
 	}
 
 	/** Smooth (linear) filtering for the sky boxes instead of hard pixels. */
