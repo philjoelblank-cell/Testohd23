@@ -126,7 +126,7 @@ final class AutoTest {
 		// a Testohd sky chosen in the menu
 		step("sky testohd", 5, () -> {
 			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
-			sel.put("sky", "Testohd23 V1 Purple");
+			sel.put("sky", "Testo V1 Purple");
 			PackMixerConfig.saveSelection(sel);
 			PackBuilder.rebuildAndApply();
 		});
@@ -473,7 +473,7 @@ final class AutoTest {
 		shot("click_test");
 		step("click close", 5, () -> mc.gui.setScreen(null));
 		// regression: switching whole packs (White -> Purple crashed for a player)
-		for (String pk : new String[]{"Testohd23 V1 White", "Testohd23 V1 Purple", "Testohd23 V1 White", "Testohd23 V1 Purple"}) {
+		for (String pk : new String[]{"Testo V1 White", "Testo V1 Purple", "Testo V1 White", "Testo V1 Purple"}) {
 			step("switch " + pk, 5, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();
 				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, pk);
@@ -731,8 +731,8 @@ final class AutoTest {
 		// OP gaps and normal gaps from different packs
 		step("opgap select", 5, () -> {
 			Map<String, String> sel = new LinkedHashMap<>();
-			sel.put("golden_apple", "Testohd23 V1 Purple");
-			sel.put(DefaultCategories.ENCHANTED_APPLE, "Testohd23 V1 Orange");
+			sel.put("golden_apple", "Testo V1 Purple");
+			sel.put(DefaultCategories.ENCHANTED_APPLE, "Testo V1 Orange");
 			PackMixerConfig.saveSelection(sel);
 			mc.gui.setScreen(new PackMixerScreen(null));
 		});
@@ -894,7 +894,7 @@ final class AutoTest {
 			startVideo(mc, "v1_video");
 		});
 		for (V1Packs.V1 v : V1Packs.PACKS) {
-			String tag = v.name().replace("Testohd23 V1 ", "v1_").replace("Testohd23 V2 ", "v2_").replace("Testohd23 V3 ", "v3_").replace("Testohd Christmas V1 ", "xmas_").toLowerCase().replace(' ', '_');
+			String tag = v.name().replace("Testo V1 ", "v1_").replace("Testo V2 ", "v2_").replace("Testo V3 ", "v3_").replace("Testo Christmas V1 ", "xmas_").toLowerCase().replace(' ', '_');
 			step("v1 " + tag, 2, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();
 				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, v.name());
@@ -983,7 +983,7 @@ final class AutoTest {
 			PackMixerClient.LOGGER.info("autotest: code {} chars, roundtrip ok = {}", Mixes.code(mix).length(),
 					back != null && back.selection.equals(mix.selection));
 			Mixes.add(mix);
-			Mixes.add(new Mixes.Mix("Weihnachten", Map.of("swords", "Testohd Christmas V1 Turquoise", "totem", "Fremdes Pack XY")));
+			Mixes.add(new Mixes.Mix("Weihnachten", Map.of("swords", "Testo Christmas V1 Turquoise", "totem", "Fremdes Pack XY")));
 			mc.gui.setScreen(new MyPacksScreen(new PackMixerScreen(null), sel, PackLibrary.scan()));
 		});
 		shot("mypacks");
@@ -992,7 +992,7 @@ final class AutoTest {
 			Cosmetics.Slot.HEAD.set("plasma_crown");
 			Cosmetics.Slot.EFFECT.set("fx_plasma");
 			Map<String, String> sel = new LinkedHashMap<>();
-			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testohd23 V1 Purple");
+			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testo V1 Purple");
 			mc.gui.setScreen(new PackPreviewScreen(new PackMixerScreen(null), sel, PackLibrary.scan(), new PreviewCache()));
 		});
 		shot("preview_a");

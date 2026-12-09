@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 
 public class PackMixerClient implements ClientModInitializer {
 	public static final String MOD_ID = "testohd_styles";
-	public static final Logger LOGGER = LoggerFactory.getLogger("Testohd Styles");
+	public static final Logger LOGGER = LoggerFactory.getLogger("Testo Styles");
 	public static final String CREDIT = "Made by Testo";
 
 	private static KeyMapping openKey;

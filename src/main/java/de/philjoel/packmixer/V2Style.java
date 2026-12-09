@@ -3,7 +3,7 @@ package de.philjoel.packmixer;
 import com.mojang.blaze3d.platform.NativeImage;
 
 /**
- * "Testohd23 V2" packs: every pack has its own animation that never stops (lightning, liquid, glitch,
+ * "Testo V2" packs: every pack has its own animation that never stops (lightning, liquid, glitch,
  * stars, code rain, heartbeat, hologram). Weapons, tools and armor keep their normal colours (only the effect
  * is coloured); golden apples and pearls stay completely inside their pixels.
  */

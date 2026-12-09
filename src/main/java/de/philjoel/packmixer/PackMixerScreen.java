@@ -488,15 +488,15 @@ public class PackMixerScreen extends Screen {
 			PackMixerConfig.saveSelection(selection);
 			try {
 				int files = PackBuilder.build(categories, selection, library);
-				PackMixerClient.LOGGER.info("Testohd Styles: {} files written", files);
+				PackMixerClient.LOGGER.info("Testo Styles: {} files written", files);
 			} catch (Exception e) {
-				PackMixerClient.LOGGER.error("Testohd Styles: building the pack failed", e);
+				PackMixerClient.LOGGER.error("Testo Styles: building the pack failed", e);
 			}
 			this.minecraft.gui.setScreen(parent);
 			PackBuilder.applyInGame(!selection.isEmpty());
 			dirty = false;
 			if (PackMixerConfig.settings().chatMessageOnApply && this.minecraft.player != null) {
-				this.minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("[Testohd Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
+				this.minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
 						.append(Component.translatable("packmixer.applied", selection.size()).withStyle(ChatFormatting.WHITE)));
 			}
 		} else {

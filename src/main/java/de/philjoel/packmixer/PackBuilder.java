@@ -30,6 +30,13 @@ public final class PackBuilder {
 
 	public static int build(List<Category> categories, Map<String, String> selection, PackLibrary library) throws IOException {
 		Path out = Minecraft.getInstance().getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME);
+		Path oldOut = Minecraft.getInstance().getResourcePackDirectory().resolve(PackMixerConfig.OLD_OUTPUT_PACK_NAME);
+		if (Files.isDirectory(oldOut)) { // the pack was renamed: the old folder goes away
+			try (var walk = Files.walk(oldOut)) {
+				for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(p);
+			} catch (Exception ignored) {
+			}
+		}
 		deleteRecursively(out);
 		Path assets = out.resolve("assets").resolve("minecraft");
 		Files.createDirectories(assets);
@@ -70,7 +77,7 @@ public final class PackBuilder {
 		Files.writeString(out.resolve("pack.mcmeta"), """
 				{
 				  "pack": {
-				    "description": {"translate": "packmixer.pack.desc.output", "fallback": "Testohd Styles"},
+				    "description": {"translate": "packmixer.pack.desc.output", "fallback": "Testo Styles"},
 				    "min_format": %d,
 				    "max_format": %d
 				  }
@@ -186,6 +193,7 @@ public final class PackBuilder {
 		List<String> before = new ArrayList<>(mc.options.resourcePacks);
 		String id = PackMixerConfig.OUTPUT_PACK_ID;
 		repo.removePack(id);
+		repo.removePack("file/" + PackMixerConfig.OLD_OUTPUT_PACK_NAME); // renamed in 1.13
 		if (enabled && repo.isAvailable(id)) {
 			repo.addPack(id); // added last = highest priority
 		}
