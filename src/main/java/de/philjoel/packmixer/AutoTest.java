@@ -56,7 +56,7 @@ final class AutoTest {
 				if (m.getParameterCount() == 0 && m.getReturnType() == long.class && (m.getName().equals("handle") || m.getName().equals("getWindow")))
 					handle = (long) m.invoke(mc.getWindow());
 			double s = mc.getWindow().getGuiScale();
-			org.lwjgl.glfw.GLFW.glfwSetCursorPos(handle, guiX * s, guiY * s);
+			Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwSetCursorPos", long.class, double.class, double.class).invoke(null, handle, guiX * s, guiY * s);
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("autotest: cursor", e);
 		}
@@ -119,7 +119,7 @@ final class AutoTest {
 		});
 		step("kill hit", 4, () -> {
 			for (var e : mc.level.entitiesForRendering())
-				if (e.getType() == net.minecraft.world.entity.EntityType.ZOMBIE && e.distanceTo(mc.player) < 5) {
+				if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("zombie") && e.distanceTo(mc.player) < 5) {
 					mc.gameMode.attack(mc.player, e);
 					break;
 				}
