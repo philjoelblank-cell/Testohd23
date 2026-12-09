@@ -112,9 +112,12 @@ public final class Ui {
 		g.fill(x0 + 1, y0 + 19, x1 - 1, y0 + 20, LINE);
 	}
 
-	/** "TESTOHD | SUBTITLE" brand text in the header. */
+	/** Brand name in the headers. */
+	public static final String BRAND = "TESTO STYLES";
+
+	/** "TESTO STYLES | SUBTITLE" brand text in the header. */
 	public static void brand(GuiGraphicsExtractor g, int x, int y, String subtitle) {
-		Component b = Component.literal("TESTOHD").withStyle(net.minecraft.ChatFormatting.BOLD);
+		Component b = Component.literal(BRAND).withStyle(net.minecraft.ChatFormatting.BOLD);
 		g.text(font(), b, x, y, TEXT, false);
 		if (subtitle.isEmpty()) return;
 		int bx = x + font().width(b) + 5;
