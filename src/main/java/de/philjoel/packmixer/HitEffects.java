@@ -50,7 +50,7 @@ public final class HitEffects {
 	}
 
 	/** Ticks since start, and the last tick a mace was in the main hand. */
-	private static int ticks, lastMaceTick = -100;
+	private static int ticks, lastMaceTick = -100, lastFallTick = -100;
 	/** Last hit per target: {made while falling (1/0), tick}. */
 	private static final Map<Integer, int[]> SWING = new HashMap<>();
 
@@ -69,10 +69,10 @@ public final class HitEffects {
 		if (!smash) {
 			// a swap (sword / axe and mace switched around the click): the server may count it as a normal hit.
 			// It still counts when you were falling, the hit did damage, and the mace was in your hand within 3 ticks.
-			int[] sw = SWING.get(entityId);
-			if (sw == null || sw[0] == 0 || ticks - sw[1] > 6) return;
+			// (checked by time, not by the click, so it works however the game version sends the hit)
+			if (ticks - lastFallTick > 6) return; // you were not falling just now
 			boolean maceNow = mc.player.getMainHandItem().is(Items.MACE);
-			if (!maceNow && Math.abs(lastMaceTick - sw[1]) > 3) return;
+			if (!maceNow && ticks - lastMaceTick > 4) return; // no mace in the hand around the hit
 		}
 		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed by the server ({})", smash ? "mace_smash" : "swap");
 		Double power = MACE_POWER.get(entityId);
@@ -137,6 +137,7 @@ public final class HitEffects {
 		}
 		ticks++;
 		if (mc.player != null && mc.player.getMainHandItem().is(Items.MACE)) lastMaceTick = ticks;
+		if (mc.player != null && mc.player.fallDistance > 1.5 && !mc.player.onGround()) lastFallTick = ticks;
 		MACE_POWER.keySet().retainAll(HIT.keySet());
 		SWING.keySet().retainAll(HIT.keySet());
 		checkMace(mc);
