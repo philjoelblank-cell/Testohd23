@@ -130,6 +130,23 @@ public final class Ui {
 		g.fill(x0, y, x1, y + 1, LINE);
 	}
 
+	/** Small text cut to a width (with "..."), at most {@code lines} lines, broken at spaces. */
+	public static void smallWrapped(GuiGraphics g, String text, int x, int y, int width, int lines, int color) {
+		String rest = text;
+		for (int l = 0; l < lines && !rest.isEmpty(); l++) {
+			String line = rest;
+			if (smallWidth(line) > width) {
+				int cut = line.length();
+				while (cut > 1 && smallWidth(line.substring(0, cut) + (l == lines - 1 ? "..." : "")) > width) cut--;
+				int space = line.lastIndexOf(' ', cut);
+				if (l < lines - 1 && space > 0) cut = space;
+				line = line.substring(0, cut).trim() + (l == lines - 1 && cut < rest.length() ? "..." : "");
+				rest = rest.substring(Math.min(rest.length(), cut)).trim();
+			} else rest = "";
+			small(g, line, x, y + l * 8, color);
+		}
+	}
+
 	/** Small text (75 %). */
 	public static void small(GuiGraphics g, String text, int x, int y, int color) {
 		g.pose().pushMatrix();
@@ -303,6 +320,12 @@ public final class Ui {
 	public static void selectedFrame(GuiGraphics g, int x, int y, int w, int h) {
 		g.renderOutline(x, y, w, h, 0xFFFFFFFF);
 		for (int i = 0; i < 7; i++) g.fill(x + 1, y + 1 + i, x + 8 - i, y + 2 + i, 0xFFFFFFFF);
+	}
+
+	/** Short message above the hotbar. */
+	public static void actionBar(Component text) {
+		var p = Minecraft.getInstance().player;
+		if (p != null) p.displayClientMessage(text, true);
 	}
 
 	/** Placeholder while a preview is loading: a soft square that breathes. */

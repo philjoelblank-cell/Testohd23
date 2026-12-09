@@ -62,6 +62,92 @@ final class AutoTest {
 		}
 	}
 
+	/** 1.13: drop protection, dropped item styles, hit effects, totem pop size. */
+	private static void newFeatures(Minecraft mc) {
+		// --- drop protection: first press keeps the sword, the second (after letting go) drops it
+		command("gamemode survival");
+		command("item replace entity @p weapon.mainhand with netherite_sword");
+		step("drop 1", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop 1 check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP first press kept={}", mc.player.getMainHandItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD)));
+		shot("drop_protect_message");
+		step("drop 2", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop 2 check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP second press dropped={}", mc.player.getMainHandItem().isEmpty()));
+		command("item replace entity @p weapon.mainhand with dirt");
+		step("drop dirt", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop dirt check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP unprotected dropped at once={}", mc.player.getMainHandItem().isEmpty()));
+		command("gamemode creative");
+		command("kill @e[type=item]");
+		// --- dropped items: a row of items in front of the player, one shot per style
+		step("loot look", 10, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(35);
+		});
+		String[] loot = {"netherite_sword", "totem_of_undying", "ender_pearl", "obsidian", "golden_apple"};
+		for (int i = 0; i < loot.length; i++)
+			command("summon item ~" + (i - 2) * 0.8 + " ~ ~2.5 {Item:{id:\"minecraft:" + loot[i] + "\",count:1},PickupDelay:32767s}");
+		for (String mode : new String[]{"VANILLA", "STILL", "FACE", "FACE_2D", "FLAT"}) {
+			step("loot " + mode, 30, () -> {
+				PackMixerConfig.settings().lootMode = mode;
+				PackMixerConfig.settings().lootScale = mode.equals("FLAT") ? 1.6 : 1.0;
+			});
+			shot("loot_" + mode.toLowerCase());
+		}
+		step("loot reset", 2, () -> {
+			PackMixerConfig.settings().lootMode = "VANILLA";
+			PackMixerConfig.settings().lootScale = 1.0;
+		});
+		command("kill @e[type=item]");
+		// --- hit effects: every shape, in front of the player
+		step("fx look", 10, () -> mc.player.setXRot(20));
+		for (String type : HitEffects.TYPES) {
+			step("fx " + type, 1, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = type;
+				fx.color = 0xB48CFF;
+				HitEffects.play(fx, mc.player.position().add(0, 0, 5), 1.0);
+			});
+			step("fx wait " + type, 5, () -> { });
+			shot("fx_" + type.toLowerCase());
+			step("fx settle " + type, 30, () -> { });
+		}
+		// --- kill effect: a zombie with half a heart, hit once
+		command("summon zombie ~ ~ ~2.2 {Health:0.5f,NoAI:1b,PersistenceRequired:1b}");
+		step("kill aim", 15, () -> {
+			PackMixerConfig.settings().killFxMobs = true;
+			mc.player.setXRot(25);
+		});
+		step("kill hit", 4, () -> {
+			for (var e : mc.level.entitiesForRendering())
+				if (e.getType() == net.minecraft.world.entity.EntityType.ZOMBIE && e.distanceTo(mc.player) < 5) {
+					mc.gameMode.attack(mc.player, e);
+					break;
+				}
+		});
+		shot("fx_kill_zombie");
+		step("kill reset", 30, () -> PackMixerConfig.settings().killFxMobs = false);
+		// --- totem pop size: small and big
+		for (double size : new double[]{0.5, 2.0}) {
+			step("totem " + size, 1, () -> {
+				PackMixerConfig.settings().totemPopScale = size;
+				mc.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+			});
+			step("totem wait " + size, 9, () -> { });
+			shot("totem_pop_" + (int) (size * 100));
+			step("totem settle " + size, 40, () -> { });
+		}
+		step("totem reset", 2, () -> PackMixerConfig.settings().totemPopScale = 1.0);
+		// --- settings pages with their previews, all tabs
+		for (String entry : new String[]{"hit_effects", "dropped_loot", "totem_pop", "drop_protection"}) {
+			step("page " + entry, 25, () -> {
+				PackMixerSettingsScreen.lastSelected = entry;
+				mc.setScreen(new PackMixerSettingsScreen(null));
+			});
+			shot("page_" + entry);
+		}
+		step("close pages", 5, () -> mc.setScreen(null));
+	}
+
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
 	private static void perfTour(Minecraft mc) {
 		step("perf open", 60, () -> mc.setScreen(new PackMixerScreen(null)));
@@ -138,7 +224,7 @@ final class AutoTest {
 				shot("menu_s" + scale + "_" + String.format("%02d", i));
 				if (scale != 3) break; // all categories once, the other scales only the first one
 			}
-			for (String entry : new String[]{"item_position", "durability", "packmixer", "tt", "background"}) {
+			for (String entry : new String[]{"item_position", "durability", "dropped_loot", "drop_protection", "hit_effects", "totem_pop", "low_shield", "zoom", "packmixer", "background"}) {
 				step("settings " + entry, 20, () -> {
 					PackMixerSettingsScreen.lastSelected = entry;
 					mc.setScreen(new PackMixerSettingsScreen(null));
@@ -428,6 +514,7 @@ final class AutoTest {
 		});
 		command("gamemode creative");
 		command("item replace entity @p weapon.mainhand with air");
+		newFeatures(mc);
 		// sky by day, looking at a corner of the sky box (seams between the faces)
 		command("time set 6000");
 		command("weather clear");
