@@ -19,7 +19,8 @@
     "ItemEntityRendererMixin",
     "KeyMappingAccessor",
     "ContainerScreenAccessor",
-    "ItemClusterStateMixin"
+    "ItemClusterStateMixin",
+    "ItemLockMixin"
   ],
   "injectors": {
     "defaultRequire": 0

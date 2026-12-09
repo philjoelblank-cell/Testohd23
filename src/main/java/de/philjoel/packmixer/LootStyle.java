@@ -36,8 +36,14 @@ public final class LootStyle {
 	private static boolean chosen(Object state) {
 		java.util.List<String> only = PackMixerConfig.settings().lootItems;
 		if (only == null || only.isEmpty()) return true;
+		return listed(state, only);
+	}
+
+	/** True when this dropped item is in the list (ids, * allowed). */
+	private static boolean listed(Object state, java.util.List<String> only) {
+		if (only == null || only.isEmpty()) return false;
 		String id = ITEM.get(state);
-		if (id == null) return true;
+		if (id == null) return only == PackMixerConfig.settings().lootItems; // unknown: the look yes, bigger no
 		for (String raw : only) {
 			String p = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
 			if (p.isEmpty()) continue;
@@ -57,16 +63,20 @@ public final class LootStyle {
 	 * Called right before the item is drawn, inside Minecraft's own push / pop.
 	 */
 	public static void apply(PoseStack pose, AABB box) {
-		if (state == null || !changed() || !chosen(state)) return;
+		if (state == null) return;
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		float scale = (float) Mth.clamp(s.lootScale, 0.25, 3.0);
+		boolean look = changed() && chosen(state);
+		boolean big = listed(state, s.lootBigItems); // items that are drawn bigger (an elytra, a totem ...)
+		if (!look && !big) return;
+		String mode = look ? s.lootMode : "VANILLA";
+		float scale = (look ? (float) Mth.clamp(s.lootScale, 0.25, 3.0) : 1f) * (big ? (float) Mth.clamp(s.lootBigScale, 1.0, 4.0) : 1f);
 		float lift = -(float) box.minY + 0.0625F;
 		float bob = Mth.sin(state.ageInTicks / 10.0F + state.bobOffset) * 0.1F + 0.1F;
 		boolean thin = box.maxZ - box.minZ < 0.2; // a normal item, not a block
 		// back to where the entity is (Minecraft pushed once before moving it)
 		pose.popPose();
 		pose.pushPose();
-		switch (s.lootMode) {
+		switch (mode) {
 			case "STILL" -> {
 				pose.translate(0.0F, lift * scale, 0.0F);
 				pose.rotate(Axis.YP, state.bobOffset);

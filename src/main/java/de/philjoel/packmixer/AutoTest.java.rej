@@ -1,0 +1,11 @@
+--- src/main/java/de/philjoel/packmixer/AutoTest.java
++++ src/main/java/de/philjoel/packmixer/AutoTest.java
+@@ -444,7 +452,7 @@ final class AutoTest {
+ 			step("trailer start", 30, () -> {
+ 				TrailerScreen.testTime = 0;
+ 				TrailerScreen.wantFrame = 0;
+-				mc.gui.setScreen(new TrailerScreen(null, "1.14.0"));
++				mc.gui.setScreen(new TrailerScreen(null, "1.15.0"));
+ 			});
+ 			step("trailer record", 10, () -> {
+ 				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
