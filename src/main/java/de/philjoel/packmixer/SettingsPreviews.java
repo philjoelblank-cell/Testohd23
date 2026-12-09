@@ -127,7 +127,7 @@ final class SettingsPreviews {
 			ellipse(g, cx, ground + 1, sw * 0.6f, 1.3f, 0x30000000);
 			g.pose().pushMatrix();
 			g.pose().translate(cx, cy);
-			g.pose().scale(size / 16f * turn, size / 16f * squash);
+			g.pose().scale(size / 16f * Math.abs(turn), size / 16f * squash); // never mirrored: a flipped item is not drawn
 			g.renderItem(items[i], -8, -8);
 			g.pose().popMatrix();
 		}
@@ -163,7 +163,7 @@ final class SettingsPreviews {
 		if (Math.abs(spin) < 0.15f) spin = Math.copySign(0.15f, spin);
 		g.pose().pushMatrix();
 		g.pose().translate(cx, cy);
-		g.pose().scale(size / 16f * spin, size / 16f);
+		g.pose().scale(size / 16f * Math.abs(spin), size / 16f); // never mirrored: a flipped item is not drawn
 		g.renderItem(TOTEM, -8, -8);
 		g.pose().popMatrix();
 	}
