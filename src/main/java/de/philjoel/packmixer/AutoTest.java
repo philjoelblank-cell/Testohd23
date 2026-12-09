@@ -309,6 +309,11 @@ final class AutoTest {
 				if (z != null) mc.gameMode.attack(mc.player, z);
 			});
 			step("mace wait " + tag, 15, () -> { });
+			step("mace health " + tag, 2, () -> {
+				var z = nearestZombie(mc);
+				PackMixerClient.LOGGER.info("autotest: MACE {} zombie health after={}", tag,
+						z instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1);
+			});
 			command("kill @e[tag=macetest]");
 			command("kill @e[type=zombie]");
 			command("gamemode creative");
