@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 public class PackMixerClient implements ClientModInitializer {
 	public static final String MOD_ID = "testohd_styles";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Testohd Styles");
-	public static final String CREDIT = "Made by Testohd23";
+	public static final String CREDIT = "Made by Testo";
 
 	private static KeyMapping openKey;
 
@@ -41,7 +41,7 @@ public class PackMixerClient implements ClientModInitializer {
 
 		Cosmetics.init();
 
-		// create the built-in "Made by Testohd23" packs once the game has loaded its textures
+		// create the built-in "Made by Testo" packs once the game has loaded its textures
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Updater.checkAsync());
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> ChangelogScreen.maybeShow(screen));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> PackLibrary.warmUp()); // the menu opens without reading every pack first

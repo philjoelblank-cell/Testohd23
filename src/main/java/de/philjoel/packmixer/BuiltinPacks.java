@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Built-in texture packs "Made by Testohd23". They are generated on the player's PC from the
+ * Built-in texture packs "Made by Testo". They are generated on the player's PC from the
  * player's own vanilla textures (recoloured + hand-drawn pixel art), so no textures of other
  * people are shipped with the mod.
  */
@@ -707,7 +707,7 @@ public final class BuiltinPacks {
 		Files.writeString(root.resolve("pack.mcmeta"), """
 				{
 				  "pack": {
-				    "description": {"translate": "packmixer.pack.desc.%s", "fallback": "Made by Testohd23"},
+				    "description": {"translate": "packmixer.pack.desc.%s", "fallback": "Made by Testo"},
 				    "min_format": 75,
 				    "max_format": 75
 				  }
