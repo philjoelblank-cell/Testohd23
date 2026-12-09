@@ -13,11 +13,82 @@ final class SettingsPreviews {
 	private SettingsPreviews() {
 	}
 
+	// ------------------------------------------------------------------ shared drawing
+
+	/** Soft background: a dark sky that gets lighter towards the horizon, a vignette at the edges. */
+	private static void backdrop(GuiGraphicsExtractor g, int x, int y, int w, int h, int top, int bottom) {
+		g.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, top, bottom);
+		for (int i = 0; i < 4; i++) { // vignette
+			int a = 0x18 - i * 5;
+			g.fill(x + 1 + i, y + 1 + i, x + w - 1 - i, y + 2 + i, a << 24);
+			g.fill(x + 1 + i, y + h - 2 - i, x + w - 1 - i, y + h - 1 - i, a << 24);
+			g.fill(x + 1 + i, y + 1 + i, x + 2 + i, y + h - 1 - i, a << 24);
+			g.fill(x + w - 2 - i, y + 1 + i, x + w - 1 - i, y + h - 1 - i, a << 24);
+		}
+	}
+
+	/** Filled ellipse (rows of pixels), used for shadows and glows. */
+	private static void ellipse(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, int argb) {
+		if (rx < 0.5f || ry < 0.5f) return;
+		int r = (int) Math.ceil(ry);
+		for (int dy = -r; dy <= r; dy++) {
+			float k = 1 - (dy * dy) / (ry * ry);
+			if (k <= 0) continue;
+			int half = Math.round(rx * (float) Math.sqrt(k));
+			g.fill(Math.round(cx) - half, Math.round(cy) + dy, Math.round(cx) + half, Math.round(cy) + dy + 1, argb);
+		}
+	}
+
+	/** A soft round light: several ellipses from big and faint to small and bright. */
+	private static void softLight(GuiGraphicsExtractor g, float cx, float cy, float radius, int rgb, float strength) {
+		if (strength <= 0.01f || radius < 1) return;
+		for (int i = 4; i >= 1; i--) {
+			float r = radius * i / 4f;
+			int a = (int) (strength * (0x20 + (4 - i) * 0x10));
+			ellipse(g, cx, cy, r, r * 0.8f, Math.min(255, a) << 24 | rgb);
+		}
+	}
+
+	/** One glowing particle: faint halo, coloured body, light core. */
+	private static void glowDot(GuiGraphicsExtractor g, float x, float y, int rgb, float alpha, float size) {
+		if (alpha <= 0.02f) return;
+		int ix = Math.round(x), iy = Math.round(y);
+		int s = Math.max(1, Math.round(size));
+		int halo = (int) (alpha * 0x30);
+		g.fill(ix - s - 1, iy - s - 1, ix + s + 1, iy + s + 1, halo << 24 | rgb);
+		g.fill(ix - s, iy - s, ix + s, iy + s, (int) (alpha * 0xC0) << 24 | rgb);
+		g.fill(ix - Math.max(1, s / 2), iy - Math.max(1, s / 2), ix + Math.max(1, s / 2), iy + Math.max(1, s / 2),
+				(int) (alpha * 0xF0) << 24 | HitEffects.light(rgb, 0.65));
+	}
+
+	/** A short streak from one point to another (motion blur), brighter at the head. */
+	private static void streak(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, int rgb, float alpha) {
+		float len = (float) Math.hypot(x1 - x0, y1 - y0);
+		int steps = Math.max(1, Math.round(len));
+		for (int i = 0; i <= steps; i++) {
+			float k = i / (float) steps;
+			int px = Math.round(x0 + (x1 - x0) * k), py = Math.round(y0 + (y1 - y0) * k);
+			int a = (int) (alpha * (0x30 + 0xC0 * k));
+			g.fill(px, py, px + 1, py + 1, Math.min(255, a) << 24 | (k > 0.8f ? HitEffects.light(rgb, 0.5) : rgb));
+		}
+	}
+
+	// ------------------------------------------------------------------ dropped items
+
 	/** Dropped items over a strip of ground, moving like the chosen mode. */
 	static void loot(GuiGraphicsExtractor g, int x, int y, int w, int h, String mode, float scale, float t) {
-		int ground = y + h - 12;
-		g.fill(x + 1, ground, x + w - 1, y + h - 1, 0xFF3B6B2A);
-		g.fill(x + 1, ground, x + w - 1, ground + 2, 0xFF5FA545);
+		int ground = y + h - 14;
+		backdrop(g, x, y, w, ground - y + 1, 0xFF2A2440, 0xFF6C5F95);
+		// grass: top edge with little pixel blades, dirt below
+		g.fill(x + 1, ground, x + w - 1, y + h - 1, 0xFF6B4A2E);
+		g.fill(x + 1, ground, x + w - 1, ground + 4, 0xFF5FA545);
+		for (int px = x + 1; px < x + w - 1; px += 2) {
+			int n = (px * 7 + 3) % 5;
+			if (n < 2) g.fill(px, ground - 1, px + 1, ground, 0xFF6DBB51);
+			if (n == 3) g.fill(px, ground + 2, px + 2, ground + 3, 0xFF4E8F39);
+			if (n == 1) g.fill(px, ground + 6 + (px % 3), px + 1, ground + 7 + (px % 3), 0xFF5A3D25);
+		}
+		g.fill(x + 1, ground + 4, x + w - 1, ground + 5, 0x40000000);
 		ItemStack[] items = {SWORD, TOTEM, PEARL};
 		for (int i = 0; i < items.length; i++) {
 			float cx = x + w * (i + 1) / 4f;
@@ -35,9 +106,11 @@ final class SettingsPreviews {
 				}
 			}
 			float cy = ground - size * squash / 2 - (squash < 1 ? 0 : 3) + bob;
-			// shadow
-			int sw = (int) (size * 0.45f * Math.abs(turn) + 3);
-			g.fill((int) cx - sw, ground - 1, (int) cx + sw, ground, 0x50000000);
+			// soft shadow that gets smaller when the item is higher up
+			float lift = Math.max(0, -bob) / 6f;
+			float sw = (size * 0.42f * Math.max(0.35f, Math.abs(turn)) + 3) * (1 - lift * 0.3f);
+			ellipse(g, cx, ground + 1, sw, 2.2f, 0x38000000);
+			ellipse(g, cx, ground + 1, sw * 0.6f, 1.3f, 0x30000000);
 			g.pose().pushMatrix();
 			g.pose().translate(cx, cy);
 			g.pose().scale(size / 16f * turn, size / 16f * squash);
@@ -46,83 +119,219 @@ final class SettingsPreviews {
 		}
 	}
 
-	/** The totem flying in front of a little "screen", at the chosen size. */
+	// ------------------------------------------------------------------ totem pop
+
+	/** The totem flying in front of a little "screen", at the chosen size, with the green and yellow pop particles. */
 	static void totem(GuiGraphicsExtractor g, int x, int y, int w, int h, float scale, float t) {
-		float p = (t % 2.2f) / 2.0f;
+		backdrop(g, x, y, w, h, 0xFF1F1A30, 0xFF3A2F55);
+		float cycle = t % 2.2f;
+		float p = cycle / 2.0f;
+		float cx = x + w / 2f, cy = y + h / 2f;
+		// particles: burst out at the start, slowly falling and fading
+		if (p <= 1) {
+			for (int i = 0; i < 46; i++) {
+				double a = i * 2.399963, sp = 0.4 + 0.6 * ((i * 37) % 11) / 10.0;
+				float d = (float) (sp * Math.min(1, p * 2.2) * Math.min(w, h) * 0.55);
+				float px = cx + (float) Math.cos(a) * d * 1.3f, py = cy + (float) Math.sin(a) * d * 0.8f + p * p * 14;
+				int rgb = i % 3 == 0 ? 0xF2E15C : i % 3 == 1 ? 0x7BD33F : 0xC8F26B;
+				glowDot(g, px, py, rgb, Math.max(0, 1 - p * 1.1f), 1);
+			}
+		}
 		if (p > 1) return; // short pause between two pops
 		// roughly Minecraft's curve: comes close fast, turns, flies back
 		float k = 10.25f * p * p * p * p * p - 24.95f * p * p * p * p + 25.5f * p * p * p - 13.8f * p * p + 4.0f * p;
 		float near = (float) Math.sin(k * Math.PI);
 		float size = Math.max(2, (h * 0.75f) * near * scale * 0.8f);
+		softLight(g, cx, cy, size * 0.75f, 0xF2E15C, 0.5f * near);
 		float spin = (float) Math.cos(Math.abs(Math.sin(k * Math.PI)) * 15.7);
 		if (Math.abs(spin) < 0.15f) spin = Math.copySign(0.15f, spin);
 		g.pose().pushMatrix();
-		g.pose().translate(x + w / 2f, y + h / 2f);
+		g.pose().translate(cx, cy);
 		g.pose().scale(size / 16f * spin, size / 16f);
 		g.item(TOTEM, -8, -8);
 		g.pose().popMatrix();
 	}
 
-	/** The effect from a little above, looping. */
+	// ------------------------------------------------------------------ hit effects
+
+	private static float cx, gy, unit;
+
+	private static float sx(double X, double Z) {
+		return cx + (float) X * unit;
+	}
+
+	private static float sy(double Y, double Z) {
+		return gy - (float) Y * unit + (float) Z * unit * 0.35f;
+	}
+
+	/** Particle at (X, Y, Z) in blocks around the feet; further back = darker. */
+	private static void p3(GuiGraphicsExtractor g, double X, double Y, double Z, int rgb, float alpha, float size) {
+		glowDot(g, sx(X, Z), sy(Y, Z), Z < 0 ? HitEffects.dark(rgb, 0.3) : rgb, Z < 0 ? alpha * 0.75f : alpha, size);
+	}
+
+	/** Streak along a ray: head at k (0..1) of the way from A to B, tail a bit behind. */
+	private static void ray(GuiGraphicsExtractor g, double ax, double ay, double az, double bx, double by, double bz, float k, int rgb, float alpha) {
+		float tail = Math.max(0, k - 0.22f);
+		float x0 = sx(ax + (bx - ax) * tail, az + (bz - az) * tail), y0 = sy(ay + (by - ay) * tail, az + (bz - az) * tail);
+		float x1 = sx(ax + (bx - ax) * k, az + (bz - az) * k), y1 = sy(ay + (by - ay) * k, az + (bz - az) * k);
+		streak(g, x0, y0, x1, y1, az + (bz - az) * k < 0 ? HitEffects.dark(rgb, 0.3) : rgb, alpha);
+		glowDot(g, x1, y1, rgb, alpha * 0.9f, 1);
+	}
+
+	private static float ease(float p) {
+		p = Math.max(0, Math.min(1, p));
+		return 1 - (1 - p) * (1 - p) * (1 - p);
+	}
+
+	/** The effect seen from a little above, looping. */
 	static void effect(GuiGraphicsExtractor g, int x, int y, int w, int h, PackMixerConfig.HitFx fx, float t) {
-		float cx = x + w / 2f, ground = y + h - 8;
-		float unit = Math.min(w / 8f, h / 3.2f) * (float) fx.size;
+		backdrop(g, x, y, w, h, 0xFF15121F, 0xFF2B2440);
+		cx = x + w / 2f;
+		gy = y + h - 12;
+		unit = Math.min(w / 8.5f, h / 4.2f) * (float) Math.max(0.5, Math.min(1.4, fx.size));
 		float speed = (float) fx.speed;
-		float p = (t * speed % 1.4f) / 1.0f; // 0..1 effect, then a short pause
-		if (p > 1) p = 1.01f;
-		int n = (int) Math.round(32 * fx.density);
-		// the "player": a little figure
-		g.fill((int) cx - 2, (int) ground - 12, (int) cx + 2, (int) ground, 0xA0FFFFFF);
-		g.fill((int) cx - 3, (int) ground - 17, (int) cx + 3, (int) ground - 12, 0xC0FFFFFF);
+		float p = (t * speed % 1.6f); // 0..1 effect, then a short pause
+		int n = (int) Math.round(30 * fx.density);
+		int base = HitEffects.color(fx, 0);
+		// floor: soft disc with a light grid feel
+		ellipse(g, cx, gy, unit * 3.6f, unit * 1.25f, 0x22FFFFFF);
+		ellipse(g, cx, gy, unit * 2.2f, unit * 0.78f, 0x14FFFFFF);
+		// the "player"
+		ellipse(g, cx, gy + 1, 6, 2, 0x50000000);
+		g.fill((int) cx - 2, (int) gy - 8, (int) cx, (int) gy, 0xFF3E5B8C);
+		g.fill((int) cx, (int) gy - 8, (int) cx + 2, (int) gy, 0xFF34507D);
+		g.fill((int) cx - 3, (int) gy - 15, (int) cx + 3, (int) gy - 8, 0xFF3FA7A2);
+		g.fill((int) cx - 5, (int) gy - 15, (int) cx - 3, (int) gy - 9, 0xFFC9A27E);
+		g.fill((int) cx + 3, (int) gy - 15, (int) cx + 5, (int) gy - 9, 0xFFB8936F);
+		g.fill((int) cx - 3, (int) gy - 21, (int) cx + 3, (int) gy - 15, 0xFFC9A27E);
+		g.fill((int) cx - 3, (int) gy - 21, (int) cx + 3, (int) gy - 19, 0xFF4A3426);
 		if (p > 1) return;
-		float ease = 1 - (1 - p) * (1 - p);
-		int alpha = (int) (255 * Math.min(1, (1 - p) * 2.5));
+		float fade = Math.min(1, (1 - p) * 2.8f);
+		// flash at the very start
+		if (p < 0.18f && !"PILLAR".equals(fx.type) && !"VORTEX".equals(fx.type) && !"HALO".equals(fx.type)) {
+			float f = 1 - p / 0.18f;
+			softLight(g, cx, sy("SHOCKWAVE".equals(fx.type) || "NOVA".equals(fx.type) ? 0.4 : 1.0, 0), unit * (0.8f + 1.2f * (1 - f)),
+					HitEffects.light(base, 0.6), f);
+		}
 		switch (fx.type) {
 			case "BURST" -> {
+				float e = ease(p * 1.3f);
 				for (int i = 0; i < n * 2; i++) {
 					double u = i / (double) (n * 2), yy = 1 - 2 * u, r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
-					float px = (float) (Math.cos(a) * r) * 2 * unit * ease, py = (float) yy * 2 * unit * ease, pz = (float) (Math.sin(a) * r) * 2 * unit * ease;
-					dot(g, cx + px, ground - unit - py + pz * 0.35f, fx, u, alpha, pz);
+					double len = 1.6 + 0.8 * ((i * 37) % 11) / 10.0;
+					int c = HitEffects.color(fx, u);
+					ray(g, 0, 1, 0, Math.cos(a) * r * len, 1 + yy * len, Math.sin(a) * r * len, e, i % 4 == 0 ? HitEffects.light(c, 0.5) : c, fade);
+				}
+				if (p > 0.35f) for (int i = 0; i < n / 2; i++) { // embers drifting up
+					double a = i * 2.399963, r = 1.3 * Math.sqrt(((i * 53) % 17) / 16.0);
+					p3(g, Math.cos(a) * r, 1 + (p - 0.35f) * 1.2 + Math.sin(i) * 0.6, Math.sin(a) * r, 0xFFFFFF, fade * 0.8f, 1);
 				}
 			}
 			case "PILLAR" -> {
+				float e = ease(p * 1.25f);
+				groundRing(g, fx, 1.3, n, fade * 0.7f);
 				for (int i = 0; i < n; i++) {
-					double u = i / (double) n, a = u * Math.PI * 2;
-					float px = (float) Math.cos(a) * 0.7f * unit, pz = (float) Math.sin(a) * 0.7f * unit;
-					float rise = (2.5f + 1.5f * ((i * 7) % 5) / 5f) * unit * ease;
-					dot(g, cx + px, ground - rise + pz * 0.35f, fx, u, alpha, pz);
+					double u = i / (double) n, a = u * Math.PI * 2, hh = 2.6 + 1.6 * ((i * 37) % 11) / 10.0;
+					int c = HitEffects.color(fx, u);
+					ray(g, Math.cos(a) * 0.7, 0.05, Math.sin(a) * 0.7, Math.cos(a + 0.6) * 0.38, hh, Math.sin(a + 0.6) * 0.38, e,
+							(i & 1) == 0 ? c : HitEffects.light(c, 0.45), fade);
 				}
-				ring(g, cx, ground, 1.2f * unit * ease, n, fx, alpha);
+				for (int i = 0; i < 8; i++) { // beam
+					float k = (p * 1.6f + i / 8f) % 1f;
+					p3(g, 0, k * 3.6, 0, 0xFFFFFF, fade * (1 - k), 1);
+				}
+				if (p > 0.55f) crown(g, fx, 3.4, 0.9, n / 2, (p - 0.55f) / 0.45f, fade);
 			}
 			case "NOVA" -> {
+				float e = ease(p * 1.3f);
 				for (int i = 0; i < n; i++) {
 					double u = i / (double) n, a = u * Math.PI * 2;
-					float r = (0.4f + 1.8f * ease) * unit;
-					float px = (float) Math.cos(a) * r, pz = (float) Math.sin(a) * r;
-					dot(g, cx + px, ground - 0.2f * unit - 2 * unit * ease + pz * 0.35f, fx, u, alpha, pz);
+					int c = HitEffects.color(fx, u);
+					ray(g, Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4, Math.cos(a) * 2.3, 2.1, Math.sin(a) * 2.3, e, c, fade);
+					if ((i & 1) == 0)
+						ray(g, Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4, Math.cos(a + 0.2) * 1.4, 2.7, Math.sin(a + 0.2) * 1.4, ease(p * 1.1f), HitEffects.light(c, 0.55), fade);
+				}
+				if (p > 0.15f) groundWave(g, fx, 2.2 * ease((p - 0.15f) * 1.4f), n, fade);
+			}
+			case "VORTEX" -> {
+				groundRing(g, fx, 1.6, n, fade * 0.7f);
+				float built = Math.min(1, p * 1.5f);
+				int pts = 42;
+				for (int s = 0; s < 3; s++) {
+					for (int k = 0; k < pts; k++) {
+						double hgt = k / (double) pts;
+						if (hgt > built) break;
+						double a = hgt * Math.PI * 4 + s * Math.PI * 2 / 3 + p * 2.5;
+						double r = 1.1 - 0.6 * hgt;
+						int c = HitEffects.color(fx, (hgt + s / 3.0) % 1);
+						float head = (float) Math.max(0, 1 - (built - hgt) * 3);
+						p3(g, Math.cos(a) * r, 0.1 + hgt * 3.0, Math.sin(a) * r, head > 0.6f ? HitEffects.light(c, 0.6) : c, fade * (0.45f + 0.55f * head), 1);
+					}
+				}
+				if (p > 0.66f) crown(g, fx, 3.1, 0.6, n / 2, (p - 0.66f) / 0.34f, fade);
+			}
+			case "HALO" -> {
+				float e = ease(p * 2.0f);
+				for (int i = 0; i < n; i++) {
+					double u = i / (double) n, a = u * Math.PI * 2;
+					int c = HitEffects.color(fx, u);
+					if (p < 0.55f)
+						ray(g, Math.cos(a) * 1.8, 0.1, Math.sin(a) * 1.8, Math.cos(a) * 0.7, 2.4, Math.sin(a) * 0.7, e, c, 1);
+				}
+				if (p > 0.45f) {
+					float q = (p - 0.45f) / 0.55f;
+					softLight(g, cx, sy(2.4, 0), unit * 1.1f, HitEffects.light(base, 0.5), (1 - q) * 0.8f);
+					for (int i = 0; i < n * 2; i++) {
+						double u = i / (double) (n * 2), a = u * Math.PI * 2;
+						double r = 0.7 + 0.15 * ease(q);
+						p3(g, Math.cos(a) * r, 2.4, Math.sin(a) * r, i % 3 == 0 ? HitEffects.light(HitEffects.color(fx, u), 0.6) : HitEffects.color(fx, u), fade, 1);
+					}
+					for (int i = 0; i < n / 2; i++) { // sparks falling
+						double a = i * 2.399963, r = 0.3 + 0.6 * ((i * 37) % 11) / 10.0;
+						p3(g, Math.cos(a) * r, 2.4 - q * 2.2 * (0.6 + 0.4 * ((i * 13) % 7) / 6.0), Math.sin(a) * r, 0xFFFFFF, fade, 1);
+					}
+					groundWave(g, fx, 2.0 * ease(q * 1.3f), n, fade);
 				}
 			}
-			default -> {
-				ring(g, cx, ground, 3 * unit * ease, n * 3 / 2, fx, alpha);
-				float p2 = Math.max(0, p - 0.25f) / 0.75f;
-				if (p2 > 0) ring(g, cx, ground, 2 * unit * (1 - (1 - p2) * (1 - p2)), n, fx, alpha);
+			default -> { // SHOCKWAVE
+				groundWave(g, fx, 3.2 * ease(p * 1.4f), n * 3 / 2, fade);
+				if (p > 0.12f) groundWave(g, fx, 2.3 * ease((p - 0.12f) * 1.5f), n, fade * 0.9f);
+				if (p > 0.24f) groundWave(g, fx, 1.5 * ease((p - 0.24f) * 1.6f), n * 2 / 3, fade * 0.8f);
+				if (p > 0.3f) for (int i = 0; i < n / 2; i++) { // sparks jumping up at the edge
+					double a = i * Math.PI * 2 / (n / 2.0), r = 2.6 + 0.6 * ((i * 37) % 11) / 10.0;
+					float q = (p - 0.3f) / 0.7f;
+					p3(g, Math.cos(a) * r, q * (1 - q) * 3.2, Math.sin(a) * r, 0xFFFFFF, fade, 1);
+				}
 			}
 		}
 	}
 
-	private static void ring(GuiGraphicsExtractor g, float cx, float ground, float r, int n, PackMixerConfig.HitFx fx, int alpha) {
-		for (int i = 0; i < n; i++) {
-			double u = i / (double) n, a = u * Math.PI * 2;
-			float pz = (float) Math.sin(a) * r;
-			dot(g, cx + (float) Math.cos(a) * r, ground + pz * 0.35f, fx, u, alpha, pz);
+	/** A ring on the ground at radius r, with a bright edge. */
+	private static void groundWave(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double r, int n, float alpha) {
+		if (r < 0.05) return;
+		int m = Math.max(12, (int) (n * Math.max(0.6, r / 2.5)));
+		for (int i = 0; i < m; i++) {
+			double u = i / (double) m, a = u * Math.PI * 2;
+			int c = HitEffects.color(fx, u);
+			p3(g, Math.cos(a) * r, 0.08, Math.sin(a) * r, i % 3 == 0 ? HitEffects.light(c, 0.55) : c, alpha, 1);
+			// faint inner trail
+			p3(g, Math.cos(a) * r * 0.82, 0.08, Math.sin(a) * r * 0.82, c, alpha * 0.35f, 1);
 		}
 	}
 
-	/** One particle; the ones further away are a little darker. */
-	private static void dot(GuiGraphicsExtractor g, float x, float y, PackMixerConfig.HitFx fx, double along, int alpha, float depth) {
-		int rgb = HitEffects.color(fx, along);
-		int a = Math.max(0, Math.min(255, (int) (alpha * (depth < 0 ? 0.7f : 1f))));
-		int ix = Math.round(x), iy = Math.round(y);
-		g.fill(ix - 1, iy - 1, ix + 1, iy + 1, a << 24 | rgb);
+	private static void groundRing(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double r, int n, float alpha) {
+		for (int i = 0; i < n; i++) {
+			double u = i / (double) n, a = u * Math.PI * 2;
+			p3(g, Math.cos(a) * r, 0.08, Math.sin(a) * r, HitEffects.dark(HitEffects.color(fx, u), 0.2), alpha, 1);
+		}
+	}
+
+	private static void crown(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double y, double r, int n, float q, float alpha) {
+		float e = ease(q * 1.4f);
+		for (int i = 0; i < n; i++) {
+			double u = i / (double) n, a = u * Math.PI * 2, up = 0.3 + 0.5 * ((i * 37) % 11) / 10.0;
+			int c = HitEffects.color(fx, u);
+			ray(g, 0, y, 0, Math.cos(a) * r * 1.6, y + up * r, Math.sin(a) * r * 1.6, e, (i & 1) == 0 ? HitEffects.light(c, 0.5) : c, alpha);
+		}
 	}
 }

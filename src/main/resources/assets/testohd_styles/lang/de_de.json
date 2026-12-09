@@ -546,6 +546,8 @@
   "packmixer.fx.type.burst": "Form: Explosion",
   "packmixer.fx.type.pillar": "Form: Lichtsäule",
   "packmixer.fx.type.nova": "Form: Nova",
+  "packmixer.fx.type.vortex": "Form: Wirbel",
+  "packmixer.fx.type.halo": "Form: Heiligenschein",
   "packmixer.fx.players": "Spieler-Kills",
   "packmixer.fx.mobs": "Mob-Kills",
   "packmixer.fx.density": "Dichte",

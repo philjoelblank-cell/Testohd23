@@ -546,6 +546,8 @@
   "packmixer.fx.type.burst": "Shape: Burst",
   "packmixer.fx.type.pillar": "Shape: Pillar",
   "packmixer.fx.type.nova": "Shape: Nova",
+  "packmixer.fx.type.vortex": "Shape: Vortex",
+  "packmixer.fx.type.halo": "Shape: Halo",
   "packmixer.fx.players": "Player kills",
   "packmixer.fx.mobs": "Mob kills",
   "packmixer.fx.density": "Density",
