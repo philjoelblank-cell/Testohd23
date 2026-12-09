@@ -19,6 +19,10 @@ import java.util.function.BooleanSupplier;
  */
 final class AutoTest {
 	static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
+	/** Only record the trailer as a 1080p 60 fps video (frame by frame, nothing skipped). */
+	static final boolean TRAILER = Boolean.getBoolean("testohd.trailer");
+	private static int trailerFrame = -1;
+	private static int vdiv = 2;
 
 	private record Step(String name, BooleanSupplier ready, Runnable action, int delay) {
 	}
@@ -367,6 +371,21 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
+		if (TRAILER) {
+			step("trailer gui", 20, () -> mc.options.guiScale().set(0));
+			step("trailer start", 30, () -> {
+				TrailerScreen.testTime = 0;
+				TrailerScreen.wantFrame = 0;
+				mc.setScreen(new TrailerScreen(null, "1.13.0"));
+			});
+			step("trailer record", 10, () -> {
+				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
+				trailerFrame = 0;
+			});
+			when("trailer done", () -> trailerFrame < 0, () -> { });
+			step("trailer quit", 200, mc::stop);
+			return;
+		}
 		PackMixerSettingsScreen.openDetail = true; // the tests open the mods' pages directly
 		// the new Mods start page: every tab as a grid of cards, then one mod page with the icy look
 		for (String t : new String[]{"items", "pvp", "screen", "menu"}) {
@@ -1021,15 +1040,20 @@ final class AutoTest {
 	private static int vw, vh;
 
 	private static void startVideo(Minecraft mc, String name) {
+		startVideo(mc, name, 2, 20, 22);
+	}
+
+	private static void startVideo(Minecraft mc, String name, int div, int fps, int crf) {
 		try {
-			vw = mc.getMainRenderTarget().width / 2;
-			vh = mc.getMainRenderTarget().height / 2;
+			vdiv = div;
+			vw = mc.getMainRenderTarget().width / div;
+			vh = mc.getMainRenderTarget().height / div;
 			vw -= vw % 2;
 			vh -= vh % 2;
 			java.nio.file.Path out = mc.gameDirectory.toPath().resolve("screenshots").resolve(name + ".mp4");
 			java.nio.file.Files.createDirectories(out.getParent());
 			video = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "warning", "-f", "rawvideo", "-pix_fmt", "rgba",
-					"-s", vw + "x" + vh, "-r", "20", "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+					"-s", vw + "x" + vh, "-r", String.valueOf(fps), "-i", "-", "-c:v", "libx264", "-preset", fps >= 60 ? "slow" : "veryfast", "-crf", String.valueOf(crf),
 					"-pix_fmt", "yuv420p", out.toString()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start();
 			videoIn = new java.io.BufferedOutputStream(video.getOutputStream(), 1 << 20);
 			Thread t = new Thread(() -> {
@@ -1054,7 +1078,7 @@ final class AutoTest {
 	}
 
 	private static void captureFrame(Minecraft mc) {
-		Screenshot.takeScreenshot(mc.getMainRenderTarget(), 2, img -> {
+		Screenshot.takeScreenshot(mc.getMainRenderTarget(), vdiv, img -> {
 			try {
 				if (video == null) return;
 				byte[] buf = new byte[vw * vh * 4];
@@ -1067,7 +1091,10 @@ final class AutoTest {
 						buf[i + 2] = (byte) p;
 						buf[i + 3] = (byte) 255;
 					}
-				videoFrames.offer(buf);
+				if (trailerFrame >= 0) videoFrames.put(buf); // the trailer: every frame counts
+				else videoFrames.offer(buf);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
 			} finally {
 				img.close();
 			}
@@ -1088,6 +1115,21 @@ final class AutoTest {
 
 	static void tick(Minecraft mc) {
 		if (!ENABLED) return;
+		if (trailerFrame >= 0) { // recording the trailer: one picture per 1/60 s of trailer time
+			if (mc.screen instanceof TrailerScreen && TrailerScreen.renderedFrame == trailerFrame) {
+				captureFrame(mc);
+				trailerFrame++;
+				if (trailerFrame > TrailerScreen.LENGTH * 60) {
+					trailerFrame = -1;
+					stopVideo();
+					PackMixerClient.LOGGER.info("autotest: trailer recorded");
+				} else {
+					TrailerScreen.testTime = trailerFrame / 60f;
+					TrailerScreen.wantFrame = trailerFrame;
+				}
+			}
+			return;
+		}
 		if (video != null && mc.level != null && mc.getOverlay() == null) { // loading screens are left out
 			try {
 				mc.getToastManager().clear(); // no "recipe unlocked" popups in the video

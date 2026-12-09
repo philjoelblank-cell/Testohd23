@@ -16,6 +16,8 @@ public final class TrailerScreen extends Screen {
 	static final float LENGTH = AT[AT.length - 1];
 	/** Tests: draw this moment instead of the clock. */
 	static float testTime = -1;
+	/** Tests: the frame number that should be drawn now, and the one that was drawn last. */
+	static int wantFrame = -1, renderedFrame = -2;
 
 	private final Screen next;
 	private final String version;
@@ -93,7 +95,8 @@ public final class TrailerScreen extends Screen {
 		}
 		// progress line at the bottom
 		g.fill(0, H - 2, (int) (W * clamp(t / LENGTH)), H, 0x90A9D2F2);
-		super.render(g, mouseX, mouseY, delta);
+		if (wantFrame < 0) super.render(g, mouseX, mouseY, delta); // no skip button in the recorded video
+		renderedFrame = wantFrame;
 	}
 
 	// ------------------------------------------------------------------ pieces
@@ -277,6 +280,7 @@ public final class TrailerScreen extends Screen {
 	@Override
 	public void onClose() {
 		testTime = -1;
+		wantFrame = -1;
 		this.minecraft.setScreen(next);
 	}
 

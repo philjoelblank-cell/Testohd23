@@ -37,6 +37,7 @@ loom {
 		client {
 			if (project.hasProperty("testohd_autotest")) {
 				vmArg "-Dtestohd.autotest=true"
+				if (project.hasProperty("testohd_trailer")) vmArg "-Dtestohd.trailer=true"
 				programArgs "--width", "1920", "--height", "1080"
 			}
 		}
