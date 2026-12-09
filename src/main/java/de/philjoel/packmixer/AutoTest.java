@@ -219,6 +219,15 @@ final class AutoTest {
 		command("item replace entity @p weapon.mainhand with dirt");
 		step("drop dirt", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
 		step("drop dirt check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP unprotected dropped at once={}", mc.player.getMainHandItem().isEmpty()));
+		// a picked item can't be dropped at all, not even with a second press
+		step("drop pick dirt", 2, () -> PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>(java.util.List.of("dirt")));
+		command("item replace entity @s weapon.mainhand with dirt");
+		step("drop picked 1", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop picked 2", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop picked check", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: DROP picked item kept after two presses={}", !mc.player.getMainHandItem().isEmpty());
+			PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>();
+		});
 		command("gamemode creative");
 		command("kill @e[type=item]");
 		// --- dropped items: a row of items in front of the player, one shot per style
