@@ -2,9 +2,6 @@ package de.philjoel.packmixer;
 
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.DustColorTransitionOptions;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -78,7 +75,12 @@ public final class HitEffects {
 				due.add((Runnable) l[1]);
 			} else l[0] = left;
 		}
-		due.forEach(Runnable::run);
+		for (Runnable r : due) {
+			try {
+				r.run();
+			} catch (RuntimeException ignored) { // world gone in between
+			}
+		}
 	}
 
 	private static void later(double ticks, Runnable r) {
@@ -118,220 +120,131 @@ public final class HitEffects {
 	public static void play(PackMixerConfig.HitFx fx, Vec3 at, double power) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null || mc.player.position().distanceToSqr(at) > 64 * 64) return;
+		if (FxParticle.sprite("glow") == null) return;
 		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: FX {} at {}", fx.type, at);
-		double size = Mth.clamp(fx.size, 0.25, 2.0) * power;
+		float s = (float) (Mth.clamp(fx.size, 0.25, 2.0) * power);
 		double speed = Mth.clamp(fx.speed, 0.25, 2.0);
 		double dens = Mth.clamp(fx.density, 0.25, 2.0);
-		int n = (int) Math.round(40 * dens);
-		Vec3 chest = at.add(0, 1.0, 0);
+		int c = color(fx, 0), hot = light(c, 0.55);
+		double x = at.x, y = at.y, z = at.z;
 		switch (fx.type) {
-			case "BURST" -> {
-				flash(fx, chest, size, dens);
-				for (int i = 0; i < n * 2; i++) {
-					double u = i / (double) (n * 2);
-					// directions evenly over a ball (golden spiral), every ray a bit different in length
-					double y = 1 - 2 * u, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-					Vec3 dir = new Vec3(Math.cos(a) * r, y, Math.sin(a) * r);
-					double len = (1.6 + 0.8 * jitter(i, 1)) * size;
-					int c = color(fx, u);
-					trail(chest.add(dir.scale(0.15)), chest.add(dir.scale(len)), jitter(i, 2) < 0.3 ? light(c, 0.5) : c, speed, 9 + (int) (4 * jitter(i, 3)));
-				}
-				// inner bright shell, faster
+			case "BURST" -> { // a flash in the chest, a ring that opens towards you, stars flying out
+				double cy = y + 1.0;
+				glow(x, cy, z, hot, 0.5f * s, 1.9f * s, 0.9f, life(9, speed));
+				face("ring_glow", x, cy, z, c, 0.3f * s, 2.3f * s, 0.85f, life(13, speed));
+				face("ring_core", x, cy, z, hot, 0.3f * s, 2.1f * s, 1f, life(11, speed));
+				int n = (int) Math.round(14 * dens);
 				for (int i = 0; i < n; i++) {
-					double u = i / (double) n, y = 1 - 2 * u, r = Math.sqrt(1 - y * y), a = i * 2.399963 + 0.7;
-					Vec3 dir = new Vec3(Math.cos(a) * r, y, Math.sin(a) * r);
-					trail(chest, chest.add(dir.scale(0.9 * size)), light(color(fx, u), 0.7), speed, 6);
+					double u = (i + 0.5) / n, yy = 1 - 2 * u, r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
+					double v = (0.22 + 0.12 * jitter(i, 1)) * s * speed;
+					star(x, cy, z, color(fx, u), (0.22f + 0.12f * (float) jitter(i, 2)) * s, life(16 + 6 * jitter(i, 3), speed))
+							.velocity(Math.cos(a) * r * v, yy * v, Math.sin(a) * r * v, 0.82F);
 				}
-				sparks(fx, chest, 1.3 * size, n / 2, speed);
-				later(5 / speed, () -> embers(fx, chest, 1.4 * size, n / 3, speed));
 			}
-			case "PILLAR" -> {
-				ground(fx, at, 1.3 * size, n, speed);
+			case "PILLAR" -> { // a beam of light shooting up, a ring on the ground, stars rising
+				FxParticle beam = FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.7 * s, z, c, 0.6f * s, 1.9f * s, 0.95f, life(18, speed), 2);
+				FxParticle core = FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.5 * s, z, hot, 0.4f * s, 1.6f * s, 1f, life(14, speed), 1);
+				flat("ring_glow", x, y, z, c, 0.6f * s, 1.6f * s, 0.9f, life(16, speed), 0);
+				flat("ring_core", x, y, z, hot, 0.6f * s, 1.5f * s, 1f, life(14, speed), 0);
+				int n = (int) Math.round(10 * dens);
 				for (int i = 0; i < n; i++) {
-					double u = i / (double) n, a = u * Math.PI * 2;
-					double rr = 0.7 * size;
-					Vec3 base = at.add(Math.cos(a) * rr, 0.05, Math.sin(a) * rr);
-					double h = (2.6 + 1.6 * jitter(i, 4)) * size, twist = 0.6;
-					Vec3 top = at.add(Math.cos(a + twist) * rr * 0.55, h, Math.sin(a + twist) * rr * 0.55);
-					int c = color(fx, u);
-					trail(base, top, (i & 1) == 0 ? c : light(c, 0.45), speed, 13 + (int) (5 * jitter(i, 5)));
+					double a = i * 2.399963, r = 0.5 * s * Math.sqrt(jitter(i, 4));
+					star(x + Math.cos(a) * r, y + 0.2 + jitter(i, 5) * 1.5 * s, z + Math.sin(a) * r, color(fx, i / (double) n),
+							0.16f * s, life(20 + 8 * jitter(i, 6), speed)).velocity(0, (0.06 + 0.05 * jitter(i, 7)) * speed, 0, 0.96F);
 				}
-				// a bright beam in the middle
-				for (int i = 0; i < Math.max(6, n / 3); i++) {
-					double j = jitter(i, 6);
-					spark(ParticleTypes.END_ROD, at.add((j - 0.5) * 0.3 * size, 0.1 + j * 0.6, (jitter(i, 7) - 0.5) * 0.3 * size),
-							0, (0.18 + 0.22 * jitter(i, 8)) * size * speed, 0);
-				}
-				later(9 / speed, () -> crown(fx, at.add(0, 3.2 * size, 0), 0.9 * size, n / 2, speed));
 			}
-			case "NOVA" -> {
-				flash(fx, at.add(0, 0.3, 0), size * 0.8, dens);
-				for (int i = 0; i < n; i++) {
-					double u = i / (double) n, a = u * Math.PI * 2;
-					Vec3 from = at.add(Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4);
-					Vec3 to = at.add(Math.cos(a) * 2.3 * size, 2.1 * size, Math.sin(a) * 2.3 * size);
-					trail(from, to, color(fx, u), speed, 12);
-					Vec3 to2 = at.add(Math.cos(a + 0.2) * 1.4 * size, 2.7 * size, Math.sin(a + 0.2) * 1.4 * size);
-					if ((i & 1) == 0) trail(from, to2, light(color(fx, u), 0.55), speed, 14);
+			case "NOVA" -> { // rings that rise and open one after the other, like a cone of light
+				glow(x, y + 0.3, z, hot, 0.6f * s, 1.6f * s, 0.6f, life(8, speed));
+				for (int k = 0; k < 3; k++) {
+					final int kk = k;
+					later(kk * 3 / speed, () -> {
+						double h = y + (0.15 + 0.75 * kk) * s;
+						int col = color(fx, kk / 3.0);
+						flat("ring_glow", x, h, z, col, (0.5f + 0.35f * kk) * s, (1.7f + 0.5f * kk) * s, 0.85f, life(14, speed), 0);
+						flat("ring_core", x, h, z, light(col, 0.5), (0.5f + 0.35f * kk) * s, (1.6f + 0.45f * kk) * s, 1f, life(12, speed), 0);
+					});
 				}
-				later(3 / speed, () -> ring(fx, at, 2.2 * size, speed, 0.1));
-				sparks(fx, chest, 0.9 * size, n / 3, speed);
-				later(6 / speed, () -> embers(fx, at.add(0, 1.8 * size, 0), 1.6 * size, n / 3, speed));
 			}
-			case "VORTEX" -> {
-				ground(fx, at, 1.6 * size, n, speed);
-				int steps = 14;
+			case "VORTEX" -> { // stars spiralling up around the body, then a flash on top
+				flat("ring_glow", x, y, z, c, 1.4f * s, 1.1f * s, 0.75f, life(24, speed), 3);
+				int steps = (int) Math.round(18 * dens);
 				for (int k = 0; k < steps; k++) {
 					final int kk = k;
-					later(k * 0.7 / speed, () -> {
-						double hgt = kk / (double) steps;
-						for (int strand = 0; strand < 3; strand++) {
-							double a = hgt * Math.PI * 4 + strand * Math.PI * 2 / 3;
-							double r = (1.1 - 0.6 * hgt) * size;
-							Vec3 p = at.add(Math.cos(a) * r, 0.1 + hgt * 3.0 * size, Math.sin(a) * r);
-							Vec3 q = at.add(Math.cos(a + 0.5) * r * 0.9, 0.1 + (hgt + 0.06) * 3.0 * size, Math.sin(a + 0.5) * r * 0.9);
-							int c = color(fx, (hgt + strand / 3.0) % 1);
-							trail(p, q, strand == 0 ? light(c, 0.5) : c, speed, 8);
-							dust(p, c, light(c, 0.6), 1.1f * (float) Math.max(0.6, size));
+					later(kk * 0.6 / speed, () -> {
+						double h = kk / (double) steps;
+						for (int strand = 0; strand < 2; strand++) {
+							double a = h * Math.PI * 4 + strand * Math.PI;
+							double r = (1.0 - 0.55 * h) * s;
+							star(x + Math.cos(a) * r, y + 0.1 + h * 2.6 * s, z + Math.sin(a) * r, color(fx, (h + strand * 0.5) % 1),
+									(0.2f - 0.06f * (float) h) * s, life(12, speed)).turning(0.25f);
 						}
 					});
 				}
-				later(steps * 0.7 / speed, () -> crown(fx, at.add(0, 3.1 * size, 0), 0.6 * size, n / 2, speed));
-			}
-			case "HALO" -> {
-				Vec3 top = at.add(0, 2.4 * size, 0);
-				// light falling into the halo, then the halo opens and rains down sparks
-				for (int i = 0; i < n; i++) {
-					double u = i / (double) n, a = u * Math.PI * 2;
-					Vec3 from = at.add(Math.cos(a) * 1.8 * size, 0.1, Math.sin(a) * 1.8 * size);
-					Vec3 to = top.add(Math.cos(a) * 0.7 * size, 0, Math.sin(a) * 0.7 * size);
-					trail(from, to, color(fx, u), speed, 10);
-				}
-				later(8 / speed, () -> {
-					for (int w = 0; w < 2; w++) {
-						double r = (0.7 + w * 0.25) * size;
-						int m = (int) (n * (1 + w * 0.4));
-						for (int i = 0; i < m; i++) {
-							double u = i / (double) m, a = u * Math.PI * 2;
-							Vec3 p = top.add(Math.cos(a) * r, w * 0.08, Math.sin(a) * r);
-							int c = color(fx, u);
-							dust(p, w == 0 ? light(c, 0.6) : c, c, 1.3f);
-						}
-					}
-					for (int i = 0; i < n / 2; i++) {
-						double a = i * 2.399963, r = (0.3 + 0.6 * jitter(i, 9)) * size;
-						spark(ParticleTypes.END_ROD, top.x + Math.cos(a) * r, top.y, top.z + Math.sin(a) * r, 0, -0.06 * speed, 0);
-					}
-					ring(fx, at, 2.0 * size, speed, 0.1);
+				later(steps * 0.6 / speed, () -> {
+					glow(x, y + 2.7 * s, z, hot, 0.4f * s, 1.3f * s, 0.85f, life(10, speed));
+					face("ring_core", x, y + 2.7 * s, z, hot, 0.2f * s, 1.2f * s, 1f, life(10, speed));
 				});
 			}
-			default -> { // SHOCKWAVE: three rings over the ground, one after the other, with sparks at the edge
-				flash(fx, at.add(0, 0.4, 0), size * 0.7, dens);
-				ring(fx, at, size * 3.2, speed, 0.1);
-				later(3 / speed, () -> ring(fx, at, size * 2.3, speed, 0.18));
-				later(6 / speed, () -> ring(fx, at, size * 1.5, speed, 0.26));
-				int m = Math.max(8, n / 2);
-				for (int i = 0; i < m; i++) {
-					double a = i * Math.PI * 2 / m + jitter(i, 10) * 0.3, r = (2.6 + 0.6 * jitter(i, 11)) * size;
-					final double fa = a, fr = r;
-					later(5 / speed, () -> spark(ParticleTypes.ELECTRIC_SPARK, at.x + Math.cos(fa) * fr, at.y + 0.15, at.z + Math.sin(fa) * fr,
-							0, 0.12 + 0.1 * jitter((int) (fa * 100), 12), 0));
+			case "HALO" -> { // a glowing halo above the head, sparks falling down, a soft ring on the ground
+				double hy = y + 2.25 * s;
+				flat("ring_glow", x, hy, z, c, 0.9f * s, 1.0f * s, 0.9f, life(28, speed), 4).turning(0.04f);
+				flat("ring_core", x, hy, z, hot, 0.75f * s, 0.8f * s, 1f, life(26, speed), 4).turning(0.04f);
+				glow(x, hy, z, hot, 0.6f * s, 1.1f * s, 0.45f, life(16, speed));
+				int n = (int) Math.round(10 * dens);
+				for (int i = 0; i < n; i++) {
+					final int ii = i;
+					later(4 + jitter(i, 8) * 10 / speed, () -> {
+						double a = ii * 2.399963, r = 0.62 * s;
+						star(x + Math.cos(a) * r, hy, z + Math.sin(a) * r, color(fx, ii / (double) n), 0.14f * s, life(18, speed))
+								.velocity(0, -0.07 * speed, 0, 0.98F);
+					});
 				}
-				later(4 / speed, () -> ground(fx, at, 3.2 * size, (int) (n * 1.5), speed));
+				later(6 / speed, () -> flat("ring_glow", x, y, z, c, 0.4f * s, 1.6f * s, 0.6f, life(16, speed), 0));
+			}
+			default -> { // SHOCKWAVE: two glowing rings on the ground (like in the video), the inner one follows
+				glow(x, y + 0.05, z, hot, 0.8f * s, 1.6f * s, 0.55f, life(7, speed), true);
+				flat("ring_glow", x, y, z, c, 1.25f * s, 1.75f * s, 0.95f, life(18, speed), 0);
+				flat("ring_core", x, y, z, hot, 1.25f * s, 1.6f * s, 1f, life(15, speed), 0);
+				later(2 / speed, () -> {
+					flat("ring_glow", x, y, z, c, 0.55f * s, 1.45f * s, 0.95f, life(20, speed), 0);
+					flat("ring_core", x, y, z, hot, 0.55f * s, 1.35f * s, 1f, life(17, speed), 0);
+				});
 			}
 		}
 	}
 
-	/** A ring of light running outwards over the ground. */
-	private static void ring(PackMixerConfig.HitFx fx, Vec3 at, double radius, double speed, double lift) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) return;
-		int n = (int) Math.round(56 * Mth.clamp(fx.density, 0.25, 2.0) * Math.max(0.6, radius / 3.0));
-		Vec3 c = at.add(0, lift, 0);
-		for (int i = 0; i < n; i++) {
-			double u = i / (double) n, a = u * Math.PI * 2;
-			Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-			int col = color(fx, u);
-			trail(c.add(dir.scale(0.25)), c.add(dir.scale(radius * (0.94 + 0.06 * jitter(i, 13)))), (i % 3 == 0) ? light(col, 0.55) : col, speed, 12);
-		}
+	private static int life(double ticks, double speed) {
+		return Math.max(3, (int) Math.round(ticks / speed));
 	}
 
-	/** A glowing outline on the ground that stays for a moment and fades from the colour to dark. */
-	private static void ground(PackMixerConfig.HitFx fx, Vec3 at, double radius, int n, double speed) {
-		for (int i = 0; i < n; i++) {
-			double u = i / (double) n, a = u * Math.PI * 2;
-			int c = color(fx, u);
-			dust(at.add(Math.cos(a) * radius, 0.08, Math.sin(a) * radius), light(c, 0.3), dark(c, 0.55), 0.9f);
-		}
+	/** Picture lying flat (a hair above y so it doesn't flicker with the ground). */
+	private static FxParticle flat(String tex, double x, double y, double z, int rgb, float from, float to, float alpha, int life, int fadeIn) {
+		FxParticle p = FxParticle.spawn(tex, FxParticle.Face.FLAT, x, y + 0.04, z, rgb, from, to, alpha, life, fadeIn);
+		return p != null ? p : dummy();
 	}
 
-	/** Short bright flash in the middle: big soft dots and white sparks flying out. */
-	private static void flash(PackMixerConfig.HitFx fx, Vec3 c, double size, double dens) {
-		int col = color(fx, 0);
-		for (int i = 0; i < 5; i++) {
-			double j = jitter(i, 14) - 0.5, k = jitter(i, 15) - 0.5;
-			dust(c.add(j * 0.4 * size, k * 0.4 * size, (j * k) * 0.8 * size), light(col, 0.85), col, (float) Mth.clamp(2.6 * size, 1.0, 4.0));
-		}
-		int m = (int) Math.round(12 * dens);
-		for (int i = 0; i < m; i++) {
-			double u = (i + 0.5) / m, y = 1 - 2 * u, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-			double v = (0.18 + 0.12 * jitter(i, 16)) * size;
-			spark(ParticleTypes.END_ROD, c.x, c.y, c.z, Math.cos(a) * r * v, y * v, Math.sin(a) * r * v);
-		}
+	private static FxParticle face(String tex, double x, double y, double z, int rgb, float from, float to, float alpha, int life) {
+		FxParticle p = FxParticle.spawn(tex, FxParticle.Face.CAMERA, x, y, z, rgb, from, to, alpha, life, 0);
+		return p != null ? p : dummy();
 	}
 
-	/** Bigger glowing dots that hang in the air and change from light to the colour. */
-	private static void sparks(PackMixerConfig.HitFx fx, Vec3 c, double radius, int n, double speed) {
-		for (int i = 0; i < n; i++) {
-			double u = i / (double) Math.max(1, n);
-			double a = i * 2.399963, y = Math.sin(i * 1.7) * radius;
-			double rr = radius * (0.8 + 0.4 * jitter(i, 17));
-			Vec3 p = c.add(Math.cos(a) * rr, y, Math.sin(a) * rr);
-			int col = color(fx, u);
-			dust(p, light(col, 0.7), col, (float) (1.0 + 0.8 * jitter(i, 18)));
-		}
+	private static void glow(double x, double y, double z, int rgb, float from, float to, float alpha, int life) {
+		glow(x, y, z, rgb, from, to, alpha, life, false);
 	}
 
-	/** Small lights that drift up slowly after the hit. */
-	private static void embers(PackMixerConfig.HitFx fx, Vec3 c, double radius, int n, double speed) {
-		for (int i = 0; i < n; i++) {
-			double a = i * 2.399963, r = radius * Math.sqrt(jitter(i, 19));
-			spark(ParticleTypes.END_ROD, c.x + Math.cos(a) * r, c.y + (jitter(i, 20) - 0.5) * radius, c.z + Math.sin(a) * r,
-					0, (0.02 + 0.04 * jitter(i, 21)) * speed, 0);
-		}
+	private static void glow(double x, double y, double z, int rgb, float from, float to, float alpha, int life, boolean ground) {
+		if (ground) flat("glow", x, y, z, rgb, from, to, alpha, life, 0);
+		else face("glow", x, y, z, rgb, from, to, alpha, life);
 	}
 
-	/** Small burst on top (end of a pillar / vortex). */
-	private static void crown(PackMixerConfig.HitFx fx, Vec3 c, double radius, int n, double speed) {
-		for (int i = 0; i < n; i++) {
-			double u = i / (double) n, a = u * Math.PI * 2, up = 0.3 + 0.5 * jitter(i, 22);
-			Vec3 to = c.add(Math.cos(a) * radius * 1.6, up * radius, Math.sin(a) * radius * 1.6);
-			int col = color(fx, u);
-			trail(c, to, (i & 1) == 0 ? light(col, 0.5) : col, speed, 8);
-		}
-		embers(fx, c, radius, Math.max(4, n / 3), speed);
+	private static FxParticle star(double x, double y, double z, int rgb, float size, int life) {
+		FxParticle p = FxParticle.spawn("star", FxParticle.Face.CAMERA, x, y, z, rgb, size, size * 0.2f, 1f, life, 0);
+		return p != null ? p : dummy();
 	}
 
-	private static void dust(Vec3 p, int from, int to, float scale) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) return;
-		mc.level.addParticle(new DustColorTransitionOptions(from, to, Mth.clamp(scale, 0.1F, 4.0F)), p.x, p.y, p.z, 0, 0, 0);
-	}
-
-	private static void spark(net.minecraft.core.particles.SimpleParticleType type, Vec3 p, double vx, double vy, double vz) {
-		spark(type, p.x, p.y, p.z, vx, vy, vz);
-	}
-
-	private static void spark(net.minecraft.core.particles.SimpleParticleType type, double x, double y, double z, double vx, double vy, double vz) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null) mc.level.addParticle(type, x, y, z, vx, vy, vz);
-	}
-
-	private static void trail(Vec3 from, Vec3 to, int rgb, double speed, int ticks) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) return;
-		int duration = Math.max(3, (int) Math.round(ticks / speed));
-		mc.level.addParticle(new TrailParticleOption(to, rgb, duration), from.x, from.y, from.z, 0, 0, 0);
+	/** Only reached without a world; play() checks that first. */
+	private static FxParticle dummy() {
+		throw new IllegalStateException("no world for effects");
 	}
 
 	/** Hue, saturation, brightness (0..1) of an RGB colour. */
