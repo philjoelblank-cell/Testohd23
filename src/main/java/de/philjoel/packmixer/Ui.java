@@ -845,6 +845,13 @@ public final class Ui {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			float hv = anim("text" + x + "," + y + "," + w, isHoveredOrFocused() && active, 10f);
 			float sel = anim("textsel" + x + "," + y + "," + w, highlighted, 9f);
+			if (Ice.on) {
+				Ice.pill(g, x, y, x + w, y + h, Math.max(hv, sel), active, x * 17 + y);
+				if (sel > 0.01f) Ice.frame(g, x, y, x + w, y + h, (int) (sel * 255) << 24 | 0xFFFFFF, 1);
+				g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2,
+						mix(0xFFB8C4D8, 0xFFFFFFFF, Math.max(hv, sel)), true);
+				return;
+			}
 			if (sel > 0.01f || hv > 0.01f) {
 				int a = (int) (Math.max(sel * 0x45, hv * 0x22));
 				g.fillGradient(x, y, x + w, y + h, a << 24 | 0xFFFFFF, (int) (a * 0.7f) << 24 | 0xFFFFFF);
@@ -911,6 +918,9 @@ public final class Ui {
 	public static class GlassButton extends FlatButton {
 		private final boolean light;
 		private Press press;
+		/** Icy look: an option with a switch on the right instead of "Label: ON". */
+		public java.util.function.BooleanSupplier switchState;
+		public Component plainLabel;
 
 		public GlassButton(int x, int y, int w, int h, Component text, boolean light, Runnable action) {
 			super(x, y, w, h, text, action == null ? () -> { } : action);
@@ -928,6 +938,17 @@ public final class Ui {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused() && active;
 			float hv = anim("glass" + x + "," + y + "," + w, hover, 9f);
+			if (Ice.on) {
+				Ice.pill(g, x, y, x + w, y + h, hv, active, x * 31 + y);
+				int tc = active ? 0xFFF4F8FF : 0xFF7A8296;
+				if (switchState != null && plainLabel != null) {
+					g.text(font(), plainLabel, x + 6, y + (h - 8) / 2, tc, true);
+					Ice.toggle(g, x + w - 17, y + (h - 8) / 2, switchState.getAsBoolean(), x + "," + y);
+				} else {
+					g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, tc, true);
+				}
+				return;
+			}
 			int textColor;
 			if (light && active) {
 				glow(g, x, y, w, h, 0xFFFFFF, hv);
