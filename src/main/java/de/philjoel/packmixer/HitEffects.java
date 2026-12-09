@@ -43,9 +43,34 @@ public final class HitEffects {
 	private static void onAttack(Player player, Entity target) {
 		HIT.put(target.getId(), System.currentTimeMillis());
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		// mace smash: falling far enough with a mace in the hand
-		if (s.maceFx.enabled && player.getMainHandItem().is(Items.MACE) && player.fallDistance > 1.5 && !player.onGround())
-			play(s.maceFx, target.position(), Math.min(2.0, 1.0 + player.fallDistance / 10.0));
+		// mace smash: falling far enough with a mace in the hand. The effect only comes when the hit really did
+		// damage (the target flinches or dies within a moment), not for a blocked hit or one that did nothing.
+		if (s.maceFx.enabled && player.getMainHandItem().is(Items.MACE) && player.fallDistance > 1.5 && !player.onGround()
+				&& target instanceof LivingEntity le)
+			MACE.put(target.getId(), new double[]{8, le.hurtTime, Math.min(2.0, 1.0 + player.fallDistance / 10.0)});
+	}
+
+	/** Mace smashes waiting for proof that they did damage: id -> {ticks left, hurt time before, power}. */
+	private static final Map<Integer, double[]> MACE = new HashMap<>();
+
+	private static void checkMace(Minecraft mc) {
+		for (Iterator<Map.Entry<Integer, double[]>> it = MACE.entrySet().iterator(); it.hasNext(); ) {
+			Map.Entry<Integer, double[]> e = it.next();
+			double[] m = e.getValue();
+			Entity en = mc.level.getEntity(e.getKey());
+			if (!(en instanceof LivingEntity le)) {
+				it.remove();
+				continue;
+			}
+			if (le.hurtTime > m[1] || le.isDeadOrDying()) { // it flinched (new damage) or died: a real smash
+				it.remove();
+				PackMixerConfig.Settings s = PackMixerConfig.settings();
+				if (s.maceFx.enabled) play(s.maceFx, le.position(), m[2]);
+				continue;
+			}
+			m[1] = le.hurtTime;
+			if (--m[0] <= 0) it.remove(); // nothing happened: no effect
+		}
 	}
 
 	/** From the entity event packet: 3 = death, 35 = totem pop. */
@@ -65,8 +90,10 @@ public final class HitEffects {
 		HIT.values().removeIf(t -> now - t > 10000);
 		if (mc.level == null) {
 			LATER.clear();
+			MACE.clear();
 			return;
 		}
+		checkMace(mc);
 		List<Runnable> due = new ArrayList<>();
 		for (Iterator<Object[]> it = LATER.iterator(); it.hasNext(); ) {
 			Object[] l = it.next();

@@ -279,6 +279,28 @@ final class AutoTest {
 		});
 		shot("fx_kill_zombie");
 		step("kill reset", 30, () -> PackMixerConfig.settings().killFxMobs = false);
+		// --- mace: the effect only for a smash that really does damage
+		for (boolean invulnerable : new boolean[]{false, true}) {
+			String tag = invulnerable ? "blocked" : "real";
+			command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
+			command("summon zombie ~ ~ ~2 {NoAI:1b,PersistenceRequired:1b,Health:200f,Attributes:[{id:\"minecraft:max_health\",base:200}]"
+					+ (invulnerable ? ",Invulnerable:1b" : "") + ",Tags:[\"macetest\"]}");
+			command("item replace entity @s weapon.mainhand with mace");
+			command("gamemode survival");
+			command("tp @s ~ ~7 ~");
+			step("mace fall " + tag, 2, () -> mc.player.setXRot(70));
+			// hit when the zombie is in reach while still falling
+			when("mace hit " + tag, () -> mc.player.onGround() || nearestZombie(mc) != null && mc.player.getY() - nearestZombie(mc).getY() < 2.6, () -> {
+				var z = nearestZombie(mc);
+				PackMixerClient.LOGGER.info("autotest: MACE {} attack fall={} onGround={}", tag, mc.player.fallDistance, mc.player.onGround());
+				if (z != null) mc.gameMode.attack(mc.player, z);
+			});
+			step("mace wait " + tag, 15, () -> { });
+			command("kill @e[tag=macetest]");
+			command("kill @e[type=zombie]");
+			command("gamemode creative");
+		}
+		command("item replace entity @s weapon.mainhand with air");
 		// --- totem pop size: small and big
 		for (double size : new double[]{0.5, 2.0}) {
 			step("totem " + size, 1, () -> {
@@ -291,7 +313,7 @@ final class AutoTest {
 		}
 		step("totem reset", 2, () -> PackMixerConfig.settings().totemPopScale = 1.0);
 		// --- settings pages with their previews, all tabs
-		for (String entry : new String[]{"hit_effects", "dropped_loot", "totem_pop", "drop_protection"}) {
+		for (String entry : new String[]{"hit_effects", "dropped_loot", "totem_pop", "drop_protection", "low_shield"}) {
 			step("page " + entry, 25, () -> {
 				PackMixerSettingsScreen.lastSelected = entry;
 				mc.gui.setScreen(new PackMixerSettingsScreen(null));
@@ -315,6 +337,13 @@ final class AutoTest {
 				java.util.List.of("golden_apple", "totem_of_undying", "*_sword"), list -> PackMixerClient.LOGGER.info("autotest: PICKER {}", list))));
 		shot("picker");
 		step("close pages", 5, () -> mc.gui.setScreen(null));
+	}
+
+	private static net.minecraft.world.entity.Entity nearestZombie(Minecraft mc) {
+		for (var e : mc.level.entitiesForRendering())
+			if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("zombie") && e.distanceTo(mc.player) < 12)
+				return e;
+		return null;
 	}
 
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */

@@ -165,7 +165,7 @@ public class PackMixerSettingsScreen extends Screen {
 			return;
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
-		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot");
+		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield");
 		int innerW = x1 - x0 - 28;
 		int[] leftFree = {x0 + 14 + (int) (innerW * 0.56) + 10, y0 + 40, innerW - (int) (innerW * 0.56) - 10, y1 - 28 - (y0 + 40)};
 		// details (right)
@@ -753,6 +753,7 @@ public class PackMixerSettingsScreen extends Screen {
 		switch (id) {
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
+			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
 			case "hit_effects" -> SettingsPreviews.effect(g, px, py, pw, ph, fx(s), t);
 			default -> {
 			}
