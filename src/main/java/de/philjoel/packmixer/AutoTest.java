@@ -326,6 +326,7 @@ final class AutoTest {
 		// --- mace: the effect only for a smash that really does damage
 		for (String tag : new String[]{"real", "blocked", "kill", "swap"}) { // kill: the smash kills it -> only the kill effect
 			boolean invulnerable = tag.equals("blocked");
+			command("kill @e[type=zombie]");
 			command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
 			if (tag.equals("kill")) step("mace kill fx on", 1, () -> PackMixerConfig.settings().killFxMobs = true);
 			command("summon zombie ~ ~ ~2 {NoAI:1b,PersistenceRequired:1b,Health:" + (tag.equals("kill") ? "2f" : "200f")
@@ -397,6 +398,8 @@ final class AutoTest {
 	}
 
 	private static net.minecraft.world.entity.Entity nearestZombie(Minecraft mc) {
+		for (var e : mc.level.entitiesForRendering()) // the test zombie first (night zombies may be around too)
+			if (e.getTags().contains("macetest")) return e;
 		for (var e : mc.level.entitiesForRendering())
 			if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("zombie") && e.distanceTo(mc.player) < 12)
 				return e;
