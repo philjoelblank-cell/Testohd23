@@ -293,14 +293,16 @@ public final class Ui {
 	public static String packDisplay(String name) {
 		if (name == null) return "";
 		String key = "packmixer.pack." + name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
-		return net.minecraft.locale.Language.getInstance().has(key) ? net.minecraft.client.resources.language.I18n.get(key) : name;
+		String shown = net.minecraft.locale.Language.getInstance().has(key) ? net.minecraft.client.resources.language.I18n.get(key) : name;
+		// the brand is just "Testo" now (the folders keep their old names, so saved choices stay)
+		return shown.replace("Testohd23 ", "Testo ").replace("Testohd ", "Testo ");
 	}
 
 	/** Pack name: built-in packs are drawn in the brand gradient. */
 	public static void packName(GuiGraphicsExtractor g, String name, int centerX, int y, int maxW, boolean bright) {
 		String shown = packDisplay(name);
 		if (font().width(shown) > maxW && V1Packs.isV1(name)) // small cards: "V1 Purple", "Christmas V1 Turquoise"
-			shown = shown.replace("Testohd23 ", "").replace("Testohd ", "");
+			shown = shown.replace("Testo ", "");
 		if (font().width(shown) > maxW) {
 			while (shown.length() > 1 && font().width(shown + "...") > maxW) shown = shown.substring(0, shown.length() - 1);
 			shown = shown + "...";
