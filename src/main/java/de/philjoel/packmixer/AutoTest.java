@@ -395,7 +395,7 @@ final class AutoTest {
 
 	private static net.minecraft.world.entity.Entity nearestZombie(Minecraft mc) {
 		for (var e : mc.level.entitiesForRendering()) // the test zombie first (night zombies may be around too)
-			if (e.getTags().contains("macetest")) return e;
+			if (e instanceof net.minecraft.world.entity.LivingEntity le && le.getMaxHealth() > 100) return e;
 		for (var e : mc.level.entitiesForRendering())
 			if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("zombie") && e.distanceTo(mc.player) < 12)
 				return e;
