@@ -6,9 +6,20 @@ import net.minecraft.world.item.Items;
 
 /** Small animated previews in the settings: dropped items, the totem pop and the hit effects. */
 final class SettingsPreviews {
-	private static final ItemStack SWORD = new ItemStack(Items.NETHERITE_SWORD);
-	private static final ItemStack TOTEM = new ItemStack(Items.TOTEM_OF_UNDYING);
-	private static final ItemStack PEARL = new ItemStack(Items.ENDER_PEARL);
+	// made on first use: item stacks can't be created before the game has finished loading its data
+	private static ItemStack SWORD, TOTEM, PEARL;
+
+	private static boolean items() {
+		if (SWORD != null) return true;
+		try {
+			TOTEM = new ItemStack(Items.TOTEM_OF_UNDYING);
+			PEARL = new ItemStack(Items.ENDER_PEARL);
+			SWORD = new ItemStack(Items.NETHERITE_SWORD);
+			return true;
+		} catch (RuntimeException e) { // not ready yet: try again next frame
+			return false;
+		}
+	}
 
 	private SettingsPreviews() {
 	}
@@ -77,6 +88,7 @@ final class SettingsPreviews {
 
 	/** Dropped items over a strip of ground, moving like the chosen mode. */
 	static void loot(GuiGraphics g, int x, int y, int w, int h, String mode, float scale, float t) {
+		boolean ready = items();
 		int ground = y + h - 14;
 		backdrop(g, x, y, w, ground - y + 1, 0xFF2A2440, 0xFF6C5F95);
 		// grass: top edge with little pixel blades, dirt below
@@ -89,6 +101,7 @@ final class SettingsPreviews {
 			if (n == 1) g.fill(px, ground + 6 + (px % 3), px + 1, ground + 7 + (px % 3), 0xFF5A3D25);
 		}
 		g.fill(x + 1, ground + 4, x + w - 1, ground + 5, 0x40000000);
+		if (!ready) return;
 		ItemStack[] items = {SWORD, TOTEM, PEARL};
 		for (int i = 0; i < items.length; i++) {
 			float cx = x + w * (i + 1) / 4f;
@@ -123,6 +136,7 @@ final class SettingsPreviews {
 
 	/** The totem flying in front of a little "screen", at the chosen size, with the green and yellow pop particles. */
 	static void totem(GuiGraphics g, int x, int y, int w, int h, float scale, float t) {
+		boolean ready = items();
 		backdrop(g, x, y, w, h, 0xFF1F1A30, 0xFF3A2F55);
 		float cycle = t % 2.2f;
 		float p = cycle / 2.0f;
@@ -137,7 +151,7 @@ final class SettingsPreviews {
 				glowDot(g, px, py, rgb, Math.max(0, 1 - p * 1.1f), 1);
 			}
 		}
-		if (p > 1) return; // short pause between two pops
+		if (p > 1 || !ready) return; // short pause between two pops
 		// roughly Minecraft's curve: comes close fast, turns, flies back
 		float k = 10.25f * p * p * p * p * p - 24.95f * p * p * p * p + 25.5f * p * p * p - 13.8f * p * p + 4.0f * p;
 		float near = (float) Math.sin(k * Math.PI);
