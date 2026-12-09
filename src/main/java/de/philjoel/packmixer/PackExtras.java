@@ -518,7 +518,7 @@ final class PackExtras {
 			save(space, dir.resolve("sky1.png"));
 		smoothTexture(dir.resolve("sky1.png"));
 			Files.writeString(dir.resolve("sky1.properties"), """
-					# Made by Testohd23 – galaxy sky (day and night)
+					# Made by Testo – galaxy sky (day and night)
 					source=./sky1.png
 					blend=alpha
 					rotate=true
@@ -570,7 +570,7 @@ final class PackExtras {
 		save(day, dir.resolve("sky1.png"));
 		smoothTexture(dir.resolve("sky1.png"));
 		Files.writeString(dir.resolve("sky1.properties"), """
-				# Made by Testohd23 – day sky
+				# Made by Testo – day sky
 				source=./sky1.png
 				startFadeIn=5:20
 				endFadeIn=6:40
@@ -650,7 +650,7 @@ final class PackExtras {
 		save(night, dir.resolve("sky2.png"));
 		smoothTexture(dir.resolve("sky2.png"));
 		Files.writeString(dir.resolve("sky2.properties"), """
-				# Made by Testohd23 – night sky
+				# Made by Testo – night sky
 				source=./sky2.png
 				startFadeIn=18:40
 				endFadeIn=19:35
@@ -669,7 +669,7 @@ final class PackExtras {
 			save(gold, dir.resolve(name + ".png"));
 			smoothTexture(dir.resolve(name + ".png"));
 			Files.writeString(dir.resolve(name + ".properties"), k == 0 ? """
-					# Made by Testohd23 – sunset
+					# Made by Testo – sunset
 					source=./sky3.png
 					startFadeIn=16:50
 					endFadeIn=17:55
@@ -678,7 +678,7 @@ final class PackExtras {
 					blend=replace
 					rotate=false
 					""" : """
-					# Made by Testohd23 – sunrise
+					# Made by Testo – sunrise
 					source=./sky4.png
 					startFadeIn=4:10
 					endFadeIn=5:00
