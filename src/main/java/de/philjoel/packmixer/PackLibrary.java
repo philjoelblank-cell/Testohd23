@@ -15,15 +15,71 @@ import java.util.stream.Stream;
 public final class PackLibrary {
 	private final Map<String, SourcePack> packs = new LinkedHashMap<>();
 
-	public static PackLibrary scan() {
+	private static PackLibrary cached;
+	private static String cachedSignature;
+
+	/**
+	 * The packs in the Testohd folder (and the resourcepacks folder). Reading every pack takes a while, so the last
+	 * result is used again as long as nothing in the folders changed (names, sizes and change times are compared).
+	 */
+	public static synchronized PackLibrary scan() {
 		PackMixerConfig.ensureDirs();
+		String sig = signature();
+		if (cached != null && sig.equals(cachedSignature)) return cached;
 		PackLibrary lib = new PackLibrary();
+		lib.reuse = cached == null ? Map.of() : cached.opened;
 		lib.scanDir(PackMixerConfig.packsDir());
 		if (PackMixerConfig.settings().includeResourcePacksFolder) {
 			lib.scanDir(FabricLoader.getInstance().getGameDir().resolve("resourcepacks"));
 		}
+		cached = lib;
+		cachedSignature = sig;
 		return lib;
 	}
+
+	/** Reads the packs in the background (game start, after new packs were made), so opening the menu is instant. */
+	public static void warmUp() {
+		Thread t = new Thread(() -> {
+			try {
+				PackLibrary lib = scan();
+				for (Category c : PackMixerConfig.loadCategories()) lib.packsFor(c);
+			} catch (Throwable e) {
+				PackMixerClient.LOGGER.debug("Pack warm-up failed", e);
+			}
+		}, "Testohd pack scan");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		t.start();
+	}
+
+	private static String signature() {
+		StringBuilder sb = new StringBuilder();
+		sig(sb, PackMixerConfig.packsDir());
+		if (PackMixerConfig.settings().includeResourcePacksFolder) sig(sb.append('|'), FabricLoader.getInstance().getGameDir().resolve("resourcepacks"));
+		return sb.toString();
+	}
+
+	private static void sig(StringBuilder sb, Path dir) {
+		if (!Files.isDirectory(dir)) return;
+		try (Stream<Path> s = Files.list(dir)) {
+			s.sorted().forEach(p -> {
+				try {
+					var a = Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class);
+					sb.append(p.getFileName()).append(':').append(a.size()).append(':').append(a.lastModifiedTime().toMillis()).append(';');
+				} catch (Exception e) {
+					sb.append(p.getFileName()).append(";");
+				}
+			});
+		} catch (Exception e) {
+			sb.append("?");
+		}
+	}
+
+	/** Opened packs by "path|size|time": a pack that did not change is not read again on the next scan. */
+	private final Map<String, SourcePack> opened = new java.util.HashMap<>();
+	private Map<String, SourcePack> reuse = Map.of();
+
+	private final Map<String, List<SourcePack>> byCategory = new java.util.concurrent.ConcurrentHashMap<>();
 
 	private void scanDir(Path dir) {
 		if (!Files.isDirectory(dir)) return;
@@ -38,7 +94,16 @@ public final class PackLibrary {
 		for (Path p : entries) {
 			if (p.getFileName().toString().equals(PackMixerConfig.OUTPUT_PACK_NAME)) continue;
 			if (p.getFileName().toString().endsWith(BuiltinPacks.TMP)) continue; // a Testohd pack that is still being written
-			SourcePack pack = SourcePack.open(p);
+			String key;
+			try {
+				var a = Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class);
+				key = p.toAbsolutePath() + "|" + a.size() + "|" + a.lastModifiedTime().toMillis();
+			} catch (Exception e) {
+				key = p.toAbsolutePath().toString();
+			}
+			SourcePack pack = reuse.get(key);
+			if (pack == null) pack = SourcePack.open(p);
+			if (pack != null) opened.put(key, pack);
 			if (pack != null && !packs.containsKey(pack.name)) {
 				packs.put(pack.name, pack);
 			}
@@ -55,6 +120,8 @@ public final class PackLibrary {
 
 	/** All packs that contain at least one file of the category. */
 	public List<SourcePack> packsFor(Category category) {
+		List<SourcePack> known = byCategory.get(category.id);
+		if (known != null) return known; // every pack is checked once per category, not on every frame / rebuild
 		List<SourcePack> list = new ArrayList<>();
 		boolean full = category.id.equals(DefaultCategories.FULL_PACK);
 		for (SourcePack p : packs.values()) {
@@ -65,6 +132,8 @@ public final class PackLibrary {
 			int i = V1Packs.index(p.name);
 			return i < 0 ? Integer.MAX_VALUE : i;
 		}));
-		return list;
+		List<SourcePack> result = java.util.Collections.unmodifiableList(list);
+		byCategory.put(category.id, result);
+		return result;
 	}
 }

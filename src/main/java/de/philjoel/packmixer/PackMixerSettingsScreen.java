@@ -163,9 +163,10 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 
 		// list
-		int rowH = 15;
 		int listY0 = tabY + 17;
 		int listY1 = y1 - 18;
+		// rows get a little lower when the window is small, so the whole list fits without scrolling
+		int rowH = Math.max(11, Math.min(15, (listY1 - listY0) / Math.max(1, entries().size())));
 		List<Object> rows = new ArrayList<>();
 		String section = null;
 		for (Entry e : entries()) {
