@@ -40,6 +40,7 @@ public class PackMixerScreen extends Screen {
 	private String query = "";
 	private boolean searchFocused;
 	private EditBox search;
+	private boolean hideSubtitle;
 
 	// layout
 	private int x0, y0, x1, y1, barY, sectionY, gridY, gridY1, footerY;
@@ -110,27 +111,36 @@ public class PackMixerScreen extends Screen {
 			this.setFocused(search);
 			search.setFocused(true);
 		}
-		int favW = this.font.width("★ " + Component.translatable("packmixer.favorites").getString()) + 10;
+		// narrow window / big GUI scale: buttons only show their symbol, so nothing runs into the title
+		String favT = Component.translatable("packmixer.favorites").getString(), cosT = Component.translatable("packmixer.cosmetics").getString(),
+				prevT = Component.translatable("packmixer.preview").getString(), myT = Component.translatable("packmixer.mypacks").getString();
+		int brandEnd = x0 + 28 + this.font.width(Component.literal("TESTOHD").withStyle(ChatFormatting.BOLD)) + 10
+				+ Ui.smallWidth(Component.translatable("packmixer.subtitle.textures").getString().toUpperCase()) + 8;
+		int full = this.font.width("★ " + favT + "♟ " + cosT + "◉ " + prevT + "☰ " + myT) + 40 + 12;
+		boolean compact = x1 - 8 - searchW - 6 - full < brandEnd;
+		hideSubtitle = compact && x1 - 8 - searchW - 6 - (this.font.width("★♟◉☰") + 52) < brandEnd;
+		if (compact) favT = cosT = prevT = myT = "";
+		int favW = this.font.width("★ " + favT) + 10;
 		int favX = x1 - 8 - searchW - 6 - favW;
 		addRenderableWidget(new Ui.TextButton(favX, y0 + 4, favW, 12,
-				Component.literal("★ ").withStyle(ChatFormatting.GOLD).append(Component.translatable("packmixer.favorites").withStyle(ChatFormatting.WHITE)),
+				Component.literal("★ ").withStyle(ChatFormatting.GOLD).append(Component.literal(favT).withStyle(ChatFormatting.WHITE)),
 				favoritesOnly, Ui.TEXT, () -> {
 					favoritesOnly = !favoritesOnly;
 					rowOffset = 0;
 					rebuildWidgets();
 				}));
-		int cosW = this.font.width("♟ " + Component.translatable("packmixer.cosmetics").getString()) + 10;
+		int cosW = this.font.width("♟ " + cosT) + 10;
 		addRenderableWidget(new Ui.TextButton(favX - 4 - cosW, y0 + 4, cosW, 12,
-				Component.literal("♟ ").append(Component.translatable("packmixer.cosmetics")), false, Ui.TEXT,
+				Component.literal("♟ " + cosT), false, Ui.TEXT,
 				() -> this.minecraft.gui.setScreen(new CosmeticsScreen(this))));
-		int prevW = this.font.width("◉ " + Component.translatable("packmixer.preview").getString()) + 10;
+		int prevW = this.font.width("◉ " + prevT) + 10;
 		int prevX = favX - 4 - cosW - 4 - prevW;
 		addRenderableWidget(new Ui.TextButton(prevX, y0 + 4, prevW, 12,
-				Component.literal("◉ ").append(Component.translatable("packmixer.preview")), false, Ui.TEXT,
+				Component.literal("◉ " + prevT), false, Ui.TEXT,
 				() -> this.minecraft.gui.setScreen(new PackPreviewScreen(this, selection, library, previews))));
-		int myW = this.font.width("☰ " + Component.translatable("packmixer.mypacks").getString()) + 10;
+		int myW = this.font.width("☰ " + myT) + 10;
 		addRenderableWidget(new Ui.TextButton(prevX - 4 - myW, y0 + 4, myW, 12,
-				Component.literal("☰ ").append(Component.translatable("packmixer.mypacks")), false, Ui.TEXT,
+				Component.literal("☰ " + myT), false, Ui.TEXT,
 				() -> this.minecraft.gui.setScreen(new MyPacksScreen(this, selection, library))));
 
 		// ---------------------------------------------------------------- icon bar + Settings button
@@ -427,7 +437,7 @@ public class PackMixerScreen extends Screen {
 		Ui.header(g, this.width, null);
 		Ui.window(g, x0, y0, x1, y1);
 		Ui.headerBar(g, x0, y0, x1);
-		Ui.brand(g, x0 + 28, y0 + 6, Component.translatable("packmixer.subtitle.textures").getString());
+		Ui.brand(g, x0 + 28, y0 + 6, hideSubtitle ? "" : Component.translatable("packmixer.subtitle.textures").getString());
 		g.fill(x1 - 8 - 76, y0 + 15, x1 - 8, y0 + 16, Ui.LINE); // search underline
 
 		super.extractRenderState(g, mouseX, mouseY, delta);

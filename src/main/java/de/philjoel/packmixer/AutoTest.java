@@ -205,9 +205,10 @@ final class AutoTest {
 			mc.player.setYRot(0);
 			mc.player.setXRot(35);
 		});
+		command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
 		String[] loot = {"netherite_sword", "totem_of_undying", "ender_pearl", "obsidian", "golden_apple"};
 		for (int i = 0; i < loot.length; i++)
-			command("summon item ~" + (i - 2) * 0.8 + " ~ ~2.5 {Item:{id:\"minecraft:" + loot[i] + "\",count:1},PickupDelay:32767s}");
+			command("summon item ~" + (i - 2) * 0.8 + " ~ ~3 {Item:{id:\"minecraft:" + loot[i] + "\",count:1},PickupDelay:32767s}");
 		for (String mode : new String[]{"VANILLA", "STILL", "FACE", "FACE_2D", "FLAT"}) {
 			step("loot " + mode, 30, () -> {
 				PackMixerConfig.settings().lootMode = mode;
@@ -234,6 +235,7 @@ final class AutoTest {
 			step("fx settle " + type, 30, () -> { });
 		}
 		// --- kill effect: a zombie with half a heart, hit once
+		command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
 		command("summon zombie ~ ~ ~2.2 {Health:0.5f,NoAI:1b,PersistenceRequired:1b}");
 		step("kill aim", 15, () -> {
 			PackMixerConfig.settings().killFxMobs = true;
