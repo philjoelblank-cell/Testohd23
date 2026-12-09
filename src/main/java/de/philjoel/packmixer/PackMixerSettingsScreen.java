@@ -461,11 +461,16 @@ public class PackMixerSettingsScreen extends Screen {
 		return new Ui.FlatButton(x, y, w, 13, Component.literal(label), action) {
 			@Override
 			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
-				if (on) g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x55FFFFFF);
-				else if (isHoveredOrFocused()) g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x20FFFFFF);
+				float sel = Ui.anim("tab" + label, on, 8f), hv = Ui.anim("tabh" + label, isHoveredOrFocused(), 10f);
+				int a = (int) Math.max(sel * 0x40, hv * 0x20);
+				if (a > 0) g.fillGradient(getX(), getY(), getX() + getWidth(), getY() + getHeight(), a << 24 | 0xFFFFFF, (int) (a * 0.5f) << 24 | 0xFFFFFF);
+				if (sel > 0.01f) { // underline that grows out of the middle
+					int half = Math.round(getWidth() / 2f * sel), mid = getX() + getWidth() / 2;
+					g.fill(mid - half, getY() + getHeight() - 1, mid + half, getY() + getHeight() + 1, 0xFFFFFFFF);
+				}
 				int tw = font.width(label) + 4 + Ui.smallWidth(String.valueOf(count)) + 4;
 				int tx = getX() + (getWidth() - tw) / 2;
-				g.drawString(font, label, tx, getY() + 3, on ? Ui.TEXT : Ui.DIM, false);
+				g.drawString(font, label, tx, getY() + 3, Ui.mix(Ui.DIM, Ui.TEXT, Math.max(sel, hv)), false);
 				int bx = tx + font.width(label) + 4;
 				g.fill(bx, getY() + 3, bx + Ui.smallWidth(String.valueOf(count)) + 4, getY() + 10, 0x40FFFFFF);
 				Ui.small(g, String.valueOf(count), bx + 2, getY() + 4, Ui.DIM);
@@ -655,11 +660,14 @@ public class PackMixerSettingsScreen extends Screen {
 			@Override
 			public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
 				int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+				float hv = Ui.anim("slider" + x + "," + y, isHoveredOrFocused(), 9f);
 				g.fill(x, y, x + w, y + h, 0x30000000);
 				int fill = (int) (w * this.value);
-				g.fillGradient(x, y, x + fill, y + h, 0xD0E6E4F0, 0xB0C4C1D6);
+				g.fillGradient(x, y, x + fill, y + h, Ui.mix(0xC0E6E4F0, 0xE0F4F3FA, hv), Ui.mix(0xA0C4C1D6, 0xC0D2D0E0, hv));
+				g.fill(x, y, x + fill, y + 1, 0x50FFFFFF);
+				Ui.glow(g, x + fill - 1, y - 1, 3, h + 2, 0xFFFFFF, 0.6f + 0.4f * hv);
 				g.fill(x + fill - 1, y - 1, x + fill + 2, y + h + 1, 0xFFFFFFFF);
-				g.renderOutline(x, y, w, h, isHoveredOrFocused() ? 0x80FFFFFF : 0x40FFFFFF);
+				g.renderOutline(x, y, w, h, Ui.mix(0x40FFFFFF, 0x90FFFFFF, hv));
 				int tw = font.width(getMessage());
 				int tx = x + fill + 6;
 				if (fill + 6 + tw > w - 4) tx = fill - 6 - tw >= 4 ? x + fill - 6 - tw : x + (w - tw) / 2;

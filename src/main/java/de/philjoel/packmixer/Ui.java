@@ -331,9 +331,56 @@ public final class Ui {
 
 	/** Placeholder while a preview is loading: a soft square that breathes. */
 	static void loading(GuiGraphics g, int x, int y, int size) {
-		int a = 0x10 + (int) (0x10 * (0.5 + 0.5 * Math.sin(time() * 5)));
-		int m = size / 5;
-		g.fill(x + m, y + m, x + size - m, y + size - m, a << 24 | 0xFFFFFF);
+		int m = size / 5, s = size - 2 * m;
+		g.fill(x + m, y + m, x + size - m, y + size - m, 0x12FFFFFF);
+		// a soft light band that moves across (shimmer)
+		float p = (time() * 0.9f + (x * 7 + y * 3) % 100 / 100f) % 1.4f - 0.2f;
+		int band = Math.max(2, s / 3);
+		int bx = x + m + Math.round(p * s) - band / 2;
+		for (int i = 0; i < band; i++) {
+			int px = bx + i;
+			if (px < x + m || px >= x + size - m) continue;
+			float k = 1 - Math.abs(i - band / 2f) / (band / 2f);
+			g.fill(px, y + m, px + 1, y + size - m, (int) (k * 0x22) << 24 | 0xFFFFFF);
+		}
+	}
+
+	/** Smooth 0..1 values that follow a target (hover, switches, ...), kept across widget rebuilds by a key. */
+	private static final java.util.HashMap<String, long[]> ANIMS = new java.util.HashMap<>();
+
+	/** Moves towards on/off at {@code perSecond} (full way in 1/perSecond s), eased. Value stored as 0..10000. */
+	public static float anim(String key, boolean on, float perSecond) {
+		long now = System.nanoTime();
+		long[] a = ANIMS.get(key);
+		if (a == null) {
+			if (ANIMS.size() > 600) ANIMS.entrySet().removeIf(e -> now - e.getValue()[1] > 5_000_000_000L);
+			a = new long[]{on ? 10000 : 0, now};
+			ANIMS.put(key, a);
+		}
+		float dt = Math.min(0.1f, (now - a[1]) / 1e9f);
+		a[1] = now;
+		long step = Math.round(dt * perSecond * 10000);
+		a[0] = on ? Math.min(10000, a[0] + step) : Math.max(0, a[0] - step);
+		float v = a[0] / 10000f;
+		return v * v * (3 - 2 * v); // smoothstep
+	}
+
+	/** Colour between two ARGB colours (alpha too). */
+	public static int mix(int c1, int c2, float t) {
+		int a = (int) (((c1 >>> 24) & 255) + (((c2 >>> 24) & 255) - ((c1 >>> 24) & 255)) * t);
+		int r = (int) (((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * t);
+		int gg = (int) (((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * t);
+		int b = (int) ((c1 & 255) + ((c2 & 255) - (c1 & 255)) * t);
+		return a << 24 | r << 16 | gg << 8 | b;
+	}
+
+	/** A soft light that fades out to the sides (used under hovered / selected things). */
+	public static void glow(GuiGraphics g, int x, int y, int w, int h, int rgb, float strength) {
+		if (strength <= 0.01f) return;
+		for (int i = 3; i >= 1; i--) {
+			int a = (int) (strength * (0x16 - i * 4));
+			if (a > 0) g.fill(x - i, y - i, x + w + i, y + h + i, a << 24 | (rgb & 0xFFFFFF));
+		}
 	}
 
 	/** Intro: 0 -> 1 in 150 ms. */
@@ -382,10 +429,13 @@ public final class Ui {
 	/** White pill switch (as in the reference). */
 	public static void drawSwitch(GuiGraphics g, int x, int y, boolean on) {
 		int w = 16, h = 8;
-		g.fill(x + 1, y, x + w - 1, y + h, on ? 0xFFC9C6D6 : 0xFF14121C);
-		g.fill(x, y + 1, x + w, y + h - 1, on ? 0xFFC9C6D6 : 0xFF14121C);
-		if (!on) g.renderOutline(x, y, w, h, 0x50FFFFFF);
-		int kx = on ? x + w - 7 : x + 1;
+		float t = anim("switch" + x + "," + y, on, 7f);
+		int track = mix(0xFF14121C, 0xFFC9C6D6, t);
+		g.fill(x + 1, y, x + w - 1, y + h, track);
+		g.fill(x, y + 1, x + w, y + h - 1, track);
+		if (t < 0.99f) g.renderOutline(x, y, w, h, (int) (0x50 * (1 - t)) << 24 | 0xFFFFFF);
+		if (t > 0.01f) glow(g, x, y, w, h, 0xC9C6D6, t * 0.8f);
+		int kx = x + 1 + Math.round((w - 8) * t);
 		g.fill(kx + 1, y + 1, kx + 5, y + h - 1, 0xFFFFFFFF);
 		g.fill(kx, y + 2, kx + 6, y + h - 2, 0xFFFFFFFF);
 	}
@@ -709,11 +759,13 @@ public final class Ui {
 		@Override
 		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), s = getWidth();
+			float hv = anim("icon" + category.id, isHoveredOrFocused() || selected, 9f);
 			if (selected) {
+				glow(g, x, y, s, s, 0xFFFFFF, 0.9f);
 				g.fill(x, y, x + s, y + s, 0x55FFFFFF);
 				g.renderOutline(x, y, s, s, 0x90FFFFFF);
-			} else if (isHoveredOrFocused()) {
-				g.fill(x, y, x + s, y + s, 0x25FFFFFF);
+			} else if (hv > 0.01f) {
+				g.fill(x, y, x + s, y + s, (int) (hv * 0x28) << 24 | 0xFFFFFF);
 			}
 			drawPreview(g, cache, category, null, x + 2, y + 2, s - 4, category.id.hashCode() % 7, isHoveredOrFocused(), isHoveredOrFocused() || selected);
 			g.fill(x + s - 2, y, x + s, y + 2, changed ? GOLD : 0xFFFFFFFF);
@@ -753,8 +805,11 @@ public final class Ui {
 		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused();
-			g.fill(x, y, x + w, y + h, selected ? 0x40FFFFFF : hover ? 0x30FFFFFF : CARD);
-			g.fillGradient(x, y, x + w, y + h / 2, 0x14FFFFFF, 0x00FFFFFF);
+			float hv = anim("card" + x + "," + y + label, hover, 8f);
+			if (selected) glow(g, x, y, w, h, 0xFFFFFF, 1f);
+			g.fill(x, y, x + w, y + h, selected ? 0x40FFFFFF : mix(CARD, 0x30FFFFFF, hv));
+			g.fillGradient(x, y, x + w, y + h / 2, 0x14FFFFFF + ((int) (hv * 0x10) << 24), 0x00FFFFFF);
+			if (hv > 0.01f && !selected) g.renderOutline(x, y, w, h, (int) (hv * 0x60) << 24 | 0xFFFFFF);
 			int size = Math.min(w - 14, h - 20);
 			float phase = (pack == null ? 0 : pack.name.hashCode() % 1000) * 0.0123f;
 			g.enableScissor(x, y, x + w, y + h);
@@ -783,13 +838,15 @@ public final class Ui {
 		@Override
 		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-			if (highlighted) {
-				g.fill(x, y, x + w, y + h, 0x45FFFFFF);
-				g.fill(x, y, x + 1, y + h, 0xFFFFFFFF);
-			} else if (isHoveredOrFocused()) {
-				g.fill(x, y, x + w, y + h, 0x22FFFFFF);
+			float hv = anim("text" + x + "," + y + "," + w, isHoveredOrFocused() && active, 10f);
+			float sel = anim("textsel" + x + "," + y + "," + w, highlighted, 9f);
+			if (sel > 0.01f || hv > 0.01f) {
+				int a = (int) (Math.max(sel * 0x45, hv * 0x22));
+				g.fillGradient(x, y, x + w, y + h, a << 24 | 0xFFFFFF, (int) (a * 0.7f) << 24 | 0xFFFFFF);
 			}
-			int c = !active ? 0xFF6A6478 : highlighted || isHoveredOrFocused() ? TEXT : color == TEXT ? DIM : color;
+			if (sel > 0.01f) g.fill(x, y + Math.round(h * (1 - sel) / 2), x + 1, y + h - Math.round(h * (1 - sel) / 2), 0xFFFFFFFF);
+			int base = !active ? 0xFF6A6478 : color == TEXT ? DIM : color;
+			int c = !active ? base : mix(base, TEXT, Math.max(hv, sel));
 			g.drawString(font(), getMessage(), x + 5, y + (h - 8) / 2, c, false);
 		}
 	}
@@ -865,14 +922,17 @@ public final class Ui {
 		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused() && active;
+			float hv = anim("glass" + x + "," + y + "," + w, hover, 9f);
 			int textColor;
 			if (light && active) {
-				g.fillGradient(x, y, x + w, y + h, hover ? 0xFFF4F3FA : 0xFFDCDAE6, hover ? 0xFFD2D0E0 : 0xFFB5B2C6);
+				glow(g, x, y, w, h, 0xFFFFFF, hv);
+				g.fillGradient(x, y, x + w, y + h, mix(0xFFDCDAE6, 0xFFF4F3FA, hv), mix(0xFFB5B2C6, 0xFFD2D0E0, hv));
+				g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x60FFFFFF);
 				g.renderOutline(x, y, w, h, 0xFF8E8AA4);
 				textColor = 0xFF2A2638;
 			} else {
-				g.fill(x, y, x + w, y + h, hover ? 0x40FFFFFF : 0x30000000);
-				g.renderOutline(x, y, w, h, hover ? 0x80FFFFFF : 0x40FFFFFF);
+				g.fill(x, y, x + w, y + h, mix(0x30000000, 0x40FFFFFF, hv));
+				g.renderOutline(x, y, w, h, mix(0x40FFFFFF, 0x90FFFFFF, hv));
 				textColor = active ? TEXT : 0xFF6A6478;
 			}
 			g.drawString(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, textColor, false);
@@ -888,8 +948,10 @@ public final class Ui {
 		@Override
 		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-			boolean hover = isHoveredOrFocused();
-			g.fillGradient(x, y, x + w, y + h, hover ? 0xFFF4F3FA : 0xFFE2E0EC, hover ? 0xFFD2D0E0 : 0xFFBDBACD);
+			float hv = anim("settingsbtn", isHoveredOrFocused(), 9f);
+			glow(g, x, y, w, h, 0xFFFFFF, hv);
+			g.fillGradient(x, y, x + w, y + h, mix(0xFFE2E0EC, 0xFFF4F3FA, hv), mix(0xFFBDBACD, 0xFFD2D0E0, hv));
+			g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x60FFFFFF);
 			g.renderOutline(x, y, w, h, 0xFF8E8AA4);
 			slidersIcon(g, x + 6, y + h / 2 - 3, 0xFF3A3650);
 			g.drawString(font(), getMessage(), x + 19, y + (h - 8) / 2, 0xFF2A2638, false);

@@ -230,7 +230,7 @@ final class AutoTest {
 				fx.color = 0xB48CFF;
 				HitEffects.play(fx, mc.player.position().add(0, 0, 5), 1.0);
 			});
-			step("fx wait " + type, 5, () -> { });
+			step("fx wait " + type, 7, () -> { });
 			shot("fx_" + type.toLowerCase());
 			step("fx settle " + type, 30, () -> { });
 		}
@@ -269,6 +269,18 @@ final class AutoTest {
 			});
 			shot("page_" + entry);
 		}
+		// every effect shape in the settings preview (two moments each)
+		for (String type : HitEffects.TYPES) {
+			step("preview " + type, 12, () -> {
+				PackMixerConfig.settings().killFx.type = type;
+				PackMixerSettingsScreen.lastSelected = "hit_effects";
+				mc.setScreen(new PackMixerSettingsScreen(null));
+			});
+			shot("preview_" + type.toLowerCase() + "_a");
+			step("preview b " + type, 3, () -> { });
+			shot("preview_" + type.toLowerCase() + "_b");
+		}
+		step("preview reset", 2, () -> PackMixerConfig.settings().killFx.type = "SHOCKWAVE");
 		step("close pages", 5, () -> mc.setScreen(null));
 	}
 
