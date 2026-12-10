@@ -681,5 +681,7 @@
   "packmixer.reset_textures": "Texturen zurücksetzen",
   "packmixer.reset_textures.confirm": "Sicher? Nochmal klicken",
   "packmixer.reset_textures.desc": "Setzt alle Texturen wieder auf Minecraft-Standard zurück",
-  "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig"
+  "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig",
+  "packmixer.default.full_tooltip": "Alles auf Standard: setzt jede Kategorie wieder auf Minecraft-Standard",
+  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück"
 }

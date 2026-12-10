@@ -681,5 +681,7 @@
   "packmixer.reset_textures": "Reset textures",
   "packmixer.reset_textures.confirm": "Sure? Click again",
   "packmixer.reset_textures.desc": "Puts every texture back to the Minecraft default",
-  "packmixer.changelog.1.16.1": "New in 1.16.1\n• \"Reset textures\" button: everything back to default in one click\n• Keys (Esc, Enter, arrows) work properly on 26.3"
+  "packmixer.changelog.1.16.1": "New in 1.16.1\n• \"Reset textures\" button: everything back to default in one click\n• Keys (Esc, Enter, arrows) work properly on 26.3",
+  "packmixer.default.full_tooltip": "Everything default: puts every category back to the Minecraft default",
+  "packmixer.changelog.1.16.2": "New in 1.16.2\n• Whole packs set to \"Default\" puts every texture back to default"
 }

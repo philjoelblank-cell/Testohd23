@@ -430,6 +430,18 @@ final class AutoTest {
 				PackMixerClient.LOGGER.info("autotest: RESET choose {}", s.testClick(1, 0));
 			}
 		});
+		// whole packs -> "Default": every category back to default
+		step("fulldefault click", 10, () -> {
+			if (mc.gui.screen() instanceof PackMixerScreen s) {
+				int before = s.testSelected();
+				String r = s.testClick(0, 0);
+				PackMixerClient.LOGGER.info("autotest: FULLDEFAULT before={} after={} (want >1 / 0) {}", before, s.testSelected(), r);
+			}
+		});
+		shot("fulldefault");
+		step("reset choose again", 10, () -> {
+			if (mc.gui.screen() instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose again {}", s.testClick(1, 0));
+		});
 		step("reset apply", 5, () -> {
 			if (mc.gui.screen() instanceof PackMixerScreen s) s.testApply();
 		});
