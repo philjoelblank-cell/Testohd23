@@ -476,7 +476,7 @@ final class AutoTest {
 
 	/** The cosmetics menu in the icy Mods look, in the world (your figure on the left), two tabs. */
 	private static void cosMenu(Minecraft mc) {
-		when("cos menu reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("cos menu reloaded", () -> mc.gui.overlay() == null, () -> { });
 		for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.FACE, Cosmetics.Slot.EFFECT}) {
 			step("cos menu " + sl, 25, () -> {
 				CosmeticsScreen.lastSlot = sl;
