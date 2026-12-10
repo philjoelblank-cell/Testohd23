@@ -683,6 +683,6 @@
   "packmixer.changelog.1.15.2": "New in 1.15.2\n• The trailer always shows what is new since you last played (not old features)",
   "packmixer.changelog.1.16.0": "New in 1.16.0\n• New 3D cosmetics with animations\n• Cosmetics fit the skin perfectly\n• 12 new capes + Testo cape\n• Basic totems without animation for all V packs\n• Cobweb Outline with width slider\n• Smooth scrolling, inventory protection can be turned off\n• Kill, mace and totem effects no longer on yourself",
   "packmixer.changelog.1.16.1": "New in 1.16.1\n• \"Reset textures\" button: everything back to default in one click\n• Keys (Esc, Enter, arrows) work properly on 26.3",
-  "packmixer.changelog.1.16.2": "New in 1.16.2\n• Whole packs set to \"Default\" resets every texture\n• Reset textures: you stay in the menu and pick new ones right away\n• Cobweb Outline: thin frame around the block, web stays inside\n• Mace effect with swaps more reliable (also with ping)",
+  "packmixer.changelog.1.16.2": "New in 1.16.2\n• Whole packs set to \"Default\" resets every texture\n• Reset textures: you stay in the menu and pick new ones right away\n• Cobweb Outline: thin frame around the block, web stays inside\n• Cosmetics menu in the Mods look, glasses at eye height\n• Mace effect with swaps more reliable (also with ping)",
   "packmixer.reset_textures.done": "Everything default – pick new textures, \"Done\" loads them"
 }
