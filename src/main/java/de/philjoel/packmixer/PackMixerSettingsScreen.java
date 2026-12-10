@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
@@ -425,6 +426,9 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.snow", () -> s.menuSnow, v -> s.menuSnow = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.crystal_silent", () -> s.crystalSilent, v -> s.crystalSilent = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.autoupdate", () -> s.autoUpdate, v -> s.autoUpdate = v)); y += 18;
+				// your version and what the updater is doing; click = look for an update now
+				updateBtn = addRenderableWidget(Ui.glass(Updater.statusText(), b -> Updater.checkNow())
+						.tooltip(Tooltip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_cosmetics", () -> s.shareCosmetics, v -> s.shareCosmetics = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.show_cosmetics", () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v)); y += 18;
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.builtin.regenerate"), b -> {
@@ -1041,6 +1045,8 @@ public class PackMixerSettingsScreen extends Screen {
 	private static final int[] COBWEB_COLORS = {0xFFFFFF, 0xFF3A3A, 0xFFD23A, 0x4CFF6A, 0x3AE8FF, 0x3A7BFF, 0xB45CFF, 0xFF6FD8, 0x111111};
 	private static final String[] COBWEB_NAMES = {"white", "red", "yellow", "green", "cyan", "blue", "purple", "pink", "black"};
 	private long cobwebDirty;
+	/** The update line on the Testo Styles page (its text follows the updater). */
+	private Ui.GlassButton updateBtn;
 
 	private static String cobwebColorName(int c) {
 		for (int k = 0; k < COBWEB_COLORS.length; k++) if (COBWEB_COLORS[k] == c) return COBWEB_NAMES[k];
@@ -1050,6 +1056,8 @@ public class PackMixerSettingsScreen extends Screen {
 	@Override
 	public void tick() {
 		super.tick();
+		if (updateBtn != null && !updateBtn.getMessage().getString().equals(Updater.statusText().getString()))
+			updateBtn.setMessage(Updater.statusText());
 		// rebuild the cobweb texture once the slider has been left alone for a moment (not on every pixel of the drag)
 		if (cobwebDirty != 0 && System.currentTimeMillis() - cobwebDirty > 600) {
 			cobwebDirty = 0;

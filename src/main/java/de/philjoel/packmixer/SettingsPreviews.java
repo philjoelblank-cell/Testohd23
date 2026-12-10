@@ -139,30 +139,32 @@ final class SettingsPreviews {
 
 	/** First person view: an opponent in front of you and your shield at the bottom left, lower when it is lowered. */
 	/** Cobweb outline: a cobweb block in front of you, as a frame of the chosen width and colour (0 = off: the normal web). */
+	private static ItemStack COBWEB;
+
+	/** Straight front view: the real cobweb, the frame around the block edge in the chosen width and colour. */
 	static void cobweb(GuiGraphics g, int x, int y, int w, int h, int widthPx, int rgb, boolean web, float t) {
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
 		int horizon = y + h * 3 / 5;
 		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
-		int s = Math.min(w, h) * 9 / 20;
-		float sway = (float) Math.sin(t * 0.8f) * 0.25f;
-		int cx = x + w / 2, cy = y + h / 2 + 6;
-		int d = s * 2 / 5; // depth of the cube (simple perspective)
-		int fx0 = cx - s / 2 - d / 2 - (int) (sway * d), fy0 = cy - s / 2 + d / 3, bx = d, by = -d * 2 / 3;
+		if (COBWEB == null) COBWEB = new ItemStack(Items.COBWEB);
+		int s = Math.min(w, h) * 13 / 20;
+		int bx = x + (w - s) / 2, by = y + (h - s) / 2;
 		boolean frame = widthPx > 0;
-		if (web || !frame) cobwebX(g, fx0 + bx / 2, fy0 + by / 2, s); // the normal web in the middle of the block
+		if (web || !frame) {
+			g.pose().pushMatrix();
+			g.pose().translate(bx + s / 2f, by + s / 2f);
+			g.pose().scale(s / 16f, s / 16f);
+			g.renderItem(COBWEB, -8, -8);
+			g.pose().popMatrix();
+		}
 		if (!frame) return;
-		int col = 0xFF000000 | rgb;
+		// the block edge, as thick as it is in the world (at least 1 pixel, so it is always easy to see)
 		int k = Math.max(1, Math.round(widthPx * 0.4f * s / 16f));
-		int[][] front = {{fx0, fy0}, {fx0 + s, fy0}, {fx0 + s, fy0 + s}, {fx0, fy0 + s}};
-		for (int i = 0; i < 4; i++) {
-			int[] a = front[i], b = front[(i + 1) % 4];
-			line(g, a[0] + bx, a[1] + by, b[0] + bx, b[1] + by, k, col); // back square
-			line(g, a[0], a[1], a[0] + bx, a[1] + by, k, col);           // depth edges
-		}
-		for (int i = 0; i < 4; i++) {
-			int[] a = front[i], b = front[(i + 1) % 4];
-			line(g, a[0], a[1], b[0], b[1], k, col);                     // front square
-		}
+		int col = 0xFF000000 | rgb;
+		g.fill(bx, by, bx + s, by + k, col);
+		g.fill(bx, by + s - k, bx + s, by + s, col);
+		g.fill(bx, by, bx + k, by + s, col);
+		g.fill(bx + s - k, by, bx + s, by + s, col);
 	}
 
 	/** A small cobweb: threads from the middle and a few rings. */
