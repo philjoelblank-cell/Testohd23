@@ -25,7 +25,7 @@ public final class ChangelogScreen extends Screen {
 		this.parent = parent;
 		this.version = version;
 		String key = "packmixer.changelog." + version;
-		if (net.minecraft.locale.Language.getInstance().has(key)) for (String l : I18n.get(key).split("\n")) lines.add(l);
+		if (net.minecraft.locale.Language.getInstance().has(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
 	}
 
 	static String modVersion() {
