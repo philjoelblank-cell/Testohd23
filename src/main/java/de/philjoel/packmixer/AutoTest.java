@@ -464,6 +464,15 @@ final class AutoTest {
 			});
 			shot("c3_" + id);
 		}
+		step("c3 back off", 2, () -> Cosmetics.Slot.BACK.set(""));
+		for (String cape : Cosmetics.Slot.CAPE.items) {
+			step("c3 " + cape, 12, () -> {
+				Cosmetics.Slot.CAPE.set(cape);
+				mc.setScreen(new TestViewScreen(180, 150, 120, 30));
+			});
+			shot("c3_" + cape);
+		}
+		step("c3 cape off", 2, () -> Cosmetics.Slot.CAPE.set(""));
 		// in the world: standing, crouching and running with wings + crown
 		step("c3 world", 20, () -> {
 			mc.setScreen(null);
