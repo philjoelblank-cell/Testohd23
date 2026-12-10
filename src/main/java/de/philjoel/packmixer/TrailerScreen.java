@@ -65,7 +65,7 @@ public final class TrailerScreen extends Screen {
 				int[] v = {1, minor, patch};
 				if (cmp(v, top) > 0) continue;
 				if (since == null ? cmp(v, top) != 0 : cmp(v, from) <= 0) continue;
-				if (net.minecraft.client.resources.language.I18n.exists("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2])) versions.add(v);
+				if (net.minecraft.locale.Language.getInstance().has("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2])) versions.add(v);
 			}
 		for (int[] v : versions) {
 			String all = Component.translatable("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2]).getString();
