@@ -44,15 +44,52 @@ public final class HitEffects {
 		HIT.put(target.getId(), System.currentTimeMillis());
 		// how hard the mace smash will look (from how far you fell); the smash itself is confirmed by the server
 		MACE_POWER.put(target.getId(), Math.min(2.0, 1.0 + Math.max(0, player.fallDistance) / 10.0));
-		// for swaps: was this hit made while falling, and when
+		// A smash right after another hit (sword / axe first, then the mace: "stun slam", swaps) still does damage,
+		// but the server sends no damage message for it (the target is still in its hit cooldown). So such hits are
+		// also watched: falling + mace in the hand around the click + the target really loses health.
 		boolean falling = player.fallDistance > 1.5 && !player.onGround();
-		SWING.put(target.getId(), new int[]{falling ? 1 : 0, ticks});
+		boolean mace = player.getMainHandItem().is(Items.MACE) || ticks - lastMaceTick <= 3;
+		if (falling && target instanceof LivingEntity le)
+			WATCH.put(target.getId(), new double[]{8, le.getHealth(), mace ? 1 : 0, ticks});
+	}
+
+	/** Falling hits waiting to see the health go down: id -> {ticks left, health before, mace seen (1/0), tick of the hit}. */
+	private static final Map<Integer, double[]> WATCH = new HashMap<>();
+	/** When the mace effect last started per target (so one smash never shows twice). */
+	private static final Map<Integer, Integer> SHOWN = new HashMap<>();
+
+	private static void checkWatch(Minecraft mc) {
+		for (Iterator<Map.Entry<Integer, double[]>> it = WATCH.entrySet().iterator(); it.hasNext(); ) {
+			Map.Entry<Integer, double[]> e = it.next();
+			double[] w = e.getValue();
+			if (!(mc.level.getEntity(e.getKey()) instanceof LivingEntity le)) {
+				it.remove();
+				continue;
+			}
+			if (w[2] == 0 && mc.player != null && mc.player.getMainHandItem().is(Items.MACE) && ticks - w[3] <= 3) w[2] = 1; // swapped right after
+			if (le.getHealth() < w[1] - 0.5 || le.isDeadOrDying()) { // it really lost health
+				it.remove();
+				if (w[2] == 1) queueMace(e.getKey(), "health");
+				continue;
+			}
+			if (--w[0] <= 0) it.remove();
+		}
+	}
+
+	/** Starts the mace effect for a target (once per smash; it waits a moment for a totem pop or kill). */
+	private static void queueMace(int id, String why) {
+		Integer last = SHOWN.get(id);
+		if (last != null && ticks - last < 10) return;
+		SHOWN.put(id, ticks);
+		WATCH.remove(id);
+		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed ({})", why);
+		Double power = MACE_POWER.get(id);
+		MACE.put(id, new double[]{3, power == null ? 1.0 : power});
 	}
 
 	/** Ticks since start, and the last tick a mace was in the main hand. */
 	private static int ticks, lastMaceTick = -100, lastFallTick = -100;
-	/** Last hit per target: {made while falling (1/0), tick}. */
-	private static final Map<Integer, int[]> SWING = new HashMap<>();
+
 
 	/** Power of the last hit per target (from the fall), for the mace effect. */
 	private static final Map<Integer, Double> MACE_POWER = new HashMap<>();
@@ -74,9 +111,7 @@ public final class HitEffects {
 			boolean maceNow = mc.player.getMainHandItem().is(Items.MACE);
 			if (!maceNow && ticks - lastMaceTick > 4) return; // no mace in the hand around the hit
 		}
-		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed by the server ({})", smash ? "mace_smash" : "swap");
-		Double power = MACE_POWER.get(entityId);
-		MACE.put(entityId, new double[]{3, power == null ? 1.0 : power});
+		queueMace(entityId, smash ? "mace_smash" : "swap");
 	}
 
 	/** Confirmed mace smashes waiting a moment (a totem pop or kill wins): id -> {ticks left, power}. */
@@ -133,13 +168,15 @@ public final class HitEffects {
 		if (mc.level == null) {
 			LATER.clear();
 			MACE.clear();
+			WATCH.clear();
 			return;
 		}
 		ticks++;
 		if (mc.player != null && mc.player.getMainHandItem().is(Items.MACE)) lastMaceTick = ticks;
 		if (mc.player != null && mc.player.fallDistance > 1.5 && !mc.player.onGround()) lastFallTick = ticks;
 		MACE_POWER.keySet().retainAll(HIT.keySet());
-		SWING.keySet().retainAll(HIT.keySet());
+		SHOWN.values().removeIf(t -> ticks - t > 40);
+		checkWatch(mc);
 		checkMace(mc);
 		checkKills(mc);
 		List<Runnable> due = new ArrayList<>();
