@@ -255,7 +255,7 @@ public final class TrailerScreen extends Screen {
 	// ------------------------------------------------------------------ pictures for new features
 
 	private final Ui.Icon mace = new Ui.Icon(Items.MACE), star = new Ui.Icon(Items.NETHER_STAR);
-	private final Ui.Icon[] bar = {new Ui.Icon(Items.NETHERITE_SWORD), new Ui.Icon(Items.TOTEM_OF_UNDYING), new Ui.Icon(Items.ENCHANTED_GOLDEN_APPLE),
+	private final Ui.Icon[] bar = {new Ui.Icon(Items.NETHERITE_SWORD), new Ui.Icon(Items.TOTEM_OF_UNDYING), new Ui.Icon(Items.GOLDEN_APPLE),
 			new Ui.Icon(Items.ELYTRA), new Ui.Icon(Items.COBBLESTONE), new Ui.Icon(Items.BREAD), new Ui.Icon(Items.ENDER_PEARL),
 			new Ui.Icon(Items.MACE), new Ui.Icon(Items.TORCH)};
 
