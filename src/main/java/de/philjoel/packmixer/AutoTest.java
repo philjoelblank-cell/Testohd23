@@ -19,6 +19,8 @@ import java.util.function.BooleanSupplier;
  */
 final class AutoTest {
 	static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
+	/** Only the 3D cosmetics (fast check while building them). */
+	static final boolean QUICK = Boolean.getBoolean("testohd.quick");
 	/** Only record the trailer as a 1080p 60 fps video (frame by frame, nothing skipped). */
 	static final boolean TRAILER = Boolean.getBoolean("testohd.trailer");
 	private static int trailerFrame = -1;
@@ -423,6 +425,74 @@ final class AutoTest {
 		return null;
 	}
 
+	/** The 3D cosmetics: every hat / face piece close up, wings and back pieces around, in the world standing, crouching and running. */
+	private static void cosmetics3d(Minecraft mc) {
+		command("gamemode creative");
+		command("time set 6000");
+		command("weather clear");
+		command("tp @p ~ 150 ~ 180 10");
+		command("fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 smooth_quartz");
+		step("cos3d setup", 20, () -> {
+			Cosmetics.Slot.EFFECT.set("");
+			Cosmetics.Slot.BACK.set("");
+			Cosmetics.Slot.CAPE.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
+		for (String id : Cosmetics.Slot.HEAD.items) {
+			if (CosModels.get(id) == null) continue;
+			step("c3 " + id, 6, () -> {
+				Cosmetics.Slot.HEAD.set(id);
+				mc.setScreen(new TestViewScreen(true, 0, 40, 90, 180));
+			});
+			shot("c3_" + id);
+		}
+		step("c3 head off", 2, () -> Cosmetics.Slot.HEAD.set(""));
+		for (String id : Cosmetics.Slot.FACE.items) {
+			if (CosModels.get(id) == null) continue;
+			step("c3 " + id, 6, () -> {
+				Cosmetics.Slot.FACE.set(id);
+				mc.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
+			});
+			shot("c3_" + id);
+		}
+		step("c3 face off", 2, () -> Cosmetics.Slot.FACE.set(""));
+		for (String id : Cosmetics.Slot.BACK.items) {
+			if (CosModels.get(id) == null) continue;
+			step("c3 " + id, 6, () -> {
+				Cosmetics.Slot.BACK.set(id);
+				mc.setScreen(new TestViewScreen(0, 100, 150, 180));
+			});
+			shot("c3_" + id);
+		}
+		// in the world: standing, crouching and running with wings + crown
+		step("c3 world", 20, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.HEAD.set("crown");
+			Cosmetics.Slot.BACK.set(Cosmetics.Slot.BACK.items.stream().filter(i -> i.endsWith("wings") && CosModels.get(i) != null).findFirst().orElse("angel_wings"));
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		shot("c3w_stand_back");
+		step("c3 front", 8, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("c3w_stand_front");
+		step("c3 crouch", 10, () -> mc.options.keyShift.setDown(true));
+		shot("c3w_crouch");
+		step("c3 crouch off", 6, () -> {
+			mc.options.keyShift.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		step("c3 run", 8, () -> {
+			mc.options.keyUp.setDown(true);
+			mc.options.keySprint.setDown(true);
+		});
+		shot("c3w_run_back");
+		step("c3 run front", 2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("c3w_run_front");
+		step("c3 stop", 6, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.keySprint.setDown(false);
+		});
+	}
+
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
 	private static void perfTour(Minecraft mc) {
 		step("perf open", 60, () -> mc.setScreen(new PackMixerScreen(null)));
@@ -603,7 +673,12 @@ final class AutoTest {
 			Cosmetics.Slot.BACK.set("phoenix_wings");
 			Cosmetics.Slot.EFFECT.set("fx_lightwings");
 		});
-		step("settle", 200, () -> { });
+		step("settle", QUICK ? 60 : 200, () -> { });
+		if (QUICK) {
+			cosmetics3d(mc);
+			step("quit", 40, mc::stop);
+			return;
+		}
 		perfTour(mc);
 		// regression: left click on a pack card must choose it (a player could only add favourites)
 		step("click test open", 20, () -> {

@@ -38,6 +38,7 @@ loom {
 			if (project.hasProperty("testohd_autotest")) {
 				vmArg "-Dtestohd.autotest=true"
 				if (project.hasProperty("testohd_trailer")) vmArg "-Dtestohd.trailer=true"
+				if (project.hasProperty("testohd_quick")) vmArg "-Dtestohd.quick=true"
 				programArgs "--width", "1920", "--height", "1080"
 			}
 		}
