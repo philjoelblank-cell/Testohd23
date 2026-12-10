@@ -25,30 +25,58 @@ final class Ice {
 
 	/**
 	 * Icicles along a top edge: a snow line, then drips of different lengths in little groups (pixel look),
-	 * white at the top fading into the glass.
+	 * white at the top fading into the glass. Drawn from a ready-made picture (one draw instead of hundreds of
+	 * little rectangles, so menus with many cards stay fast).
 	 */
 	static void icicles(GuiGraphics g, int x0, int x1, int y, int maxLen, int seed, float alpha) {
-		if (x1 - x0 < 4) return;
-		int capA = (int) (alpha * 0xE8);
-		g.fill(x0, y, x1, y + 2, capA << 24 | 0xF4F8FF);
-		g.fill(x0, y + 2, x1, y + 3, (int) (alpha * 0x70) << 24 | 0xDCE8FA);
-		int step = 2;
-		for (int x = x0; x < x1; x += step) {
-			int i = (x - x0) / step;
-			int h = Math.floorMod(hash(i / 3, seed), 100); // groups of 3 columns share a base length
-			int k = Math.floorMod(hash(i, seed + 7), 100);
-			int len;
-			if (h < 30) len = 1 + k % 2;
-			else if (h < 70) len = 2 + (maxLen * (k % 50)) / 120;
-			else len = Math.max(2, maxLen * (50 + k % 50) / 100);
-			// pointed tips: the middle column of a group is the longest
-			if (i % 3 != 1) len = Math.max(1, len * 2 / 3);
-			// one gradient per icicle instead of one rectangle per pixel row (much less to draw, same look)
-			int top = Math.min(255, (int) (alpha * 0xE8)) << 24 | 0xF4F8FF;
-			int tip = Math.min(255, (int) (alpha * (0x40 + 0xA8 / (float) Math.max(1, len)))) << 24 | 0xD6E6F8;
-			if (len == 1) g.fill(x, y + 3, Math.min(x1, x + step), y + 4, top);
-			else g.fillGradient(x, y + 3, Math.min(x1, x + step), y + 3 + len, top, tip);
+		if (x1 - x0 < 4 || alpha <= 0.01f) return;
+		int len = Math.max(1, Math.min(24, maxLen)), h = len + 3;
+		net.minecraft.resources.Identifier tex = icicleTexture(len);
+		int col = Math.min(255, (int) (alpha * 255)) << 24 | 0xFFFFFF;
+		for (int x = x0; x < x1; x += ICICLE_W) { // very wide windows: in pieces
+			int w = Math.min(ICICLE_W, x1 - x);
+			int u = Math.floorMod(seed * 97 + x * 13, ICICLE_W - w + 1) & ~1; // even, so the groups stay intact
+			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, x, y, (float) u, 0f, w, h, w, h, ICICLE_W, h, col);
 		}
+	}
+
+	private static final int ICICLE_W = 512;
+	private static final java.util.Map<Integer, net.minecraft.resources.Identifier> ICICLE_TEX = new java.util.HashMap<>();
+
+	/** The icicle picture for one maximum length (made once). */
+	private static net.minecraft.resources.Identifier icicleTexture(int maxLen) {
+		return ICICLE_TEX.computeIfAbsent(maxLen, len -> {
+			int h = len + 3;
+			com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(ICICLE_W, h, true);
+			for (int yy = 0; yy < h; yy++) for (int xx = 0; xx < ICICLE_W; xx++) img.setPixel(xx, yy, 0);
+			for (int xx = 0; xx < ICICLE_W; xx++) {
+				img.setPixel(xx, 0, 0xE8F4F8FF);
+				img.setPixel(xx, 1, 0xE8F4F8FF);
+				img.setPixel(xx, 2, 0x70DCE8FA);
+			}
+			int step = 2, seed = 11;
+			for (int x = 0; x < ICICLE_W; x += step) {
+				int i = x / step;
+				int hh = Math.floorMod(hash(i / 3, seed), 100); // groups of 3 columns share a base length
+				int k = Math.floorMod(hash(i, seed + 7), 100);
+				int l;
+				if (hh < 30) l = 1 + k % 2;
+				else if (hh < 70) l = 2 + (len * (k % 50)) / 120;
+				else l = Math.max(2, len * (50 + k % 50) / 100);
+				if (i % 3 != 1) l = Math.max(1, l * 2 / 3); // pointed tips: the middle column of a group is the longest
+				l = Math.min(l, len);
+				for (int d = 0; d < l; d++) {
+					float f = 1 - d / (float) Math.max(1, l);
+					int a = Math.min(255, (int) (0x40 + 0xA8 * f));
+					int c = d < 2 ? 0xF4F8FF : 0xD6E6F8;
+					for (int sx = 0; sx < step && x + sx < ICICLE_W; sx++) img.setPixel(x + sx, 3 + d, a << 24 | c);
+				}
+			}
+			net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ice/icicles_" + len);
+			net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id,
+					new net.minecraft.client.renderer.texture.DynamicTexture(() -> "testo icicles " + len, img));
+			return id;
+		});
 	}
 
 	/** Frame with round (cut) corners. */
