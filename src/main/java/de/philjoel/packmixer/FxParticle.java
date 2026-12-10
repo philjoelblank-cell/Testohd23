@@ -28,6 +28,8 @@ final class FxParticle extends SingleQuadParticle {
 	private final int fadeIn;
 	private float turn;
 	private boolean flicker;
+	/** For a soft halo: the piece it shines around (same place every frame). */
+	private FxParticle parent;
 	/** Entity the piece moves along with (cosmetics), or null. */
 	private net.minecraft.world.entity.Entity anchor;
 	private double ax, ay, az;
@@ -101,6 +103,19 @@ final class FxParticle extends SingleQuadParticle {
 		return this;
 	}
 
+	/**
+	 * Soft light around this piece (like the glow around the mace shockwave): a bigger, faint glow in the same
+	 * colour that stays exactly on the piece.
+	 */
+	FxParticle halo(float scale, float alpha) {
+		FxParticle h = spawn("glow", Face.CAMERA, this.x, this.y, this.z, 0, size0 * scale, size1 * scale, peak * alpha, this.lifetime, fadeIn);
+		if (h != null) {
+			h.setColor(this.rCol, this.gCol, this.bCol);
+			h.parent = this;
+		}
+		return this;
+	}
+
 	/** Flashes on and off (lightning). */
 	FxParticle flickering() {
 		this.flicker = true;
@@ -159,6 +174,16 @@ final class FxParticle extends SingleQuadParticle {
 
 	@Override
 	public void extract(QuadParticleRenderState state, Camera camera, float partial) {
+		if (parent != null) {
+			if (!parent.isAlive()) return;
+			this.x = parent.x;
+			this.y = parent.y;
+			this.z = parent.z;
+			this.xo = parent.xo;
+			this.yo = parent.yo;
+			this.zo = parent.zo;
+			this.flicker = parent.flicker;
+		}
 		updateAlpha(partial);
 		if (this.alpha <= 0.003f) return;
 		Quaternionf q = new Quaternionf();
