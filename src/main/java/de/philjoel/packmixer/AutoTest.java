@@ -1284,6 +1284,7 @@ final class AutoTest {
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
+		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		step("quit", 40, () -> {
 			mc.setScreen(null);
 			mc.stop();
