@@ -423,6 +423,10 @@ final class AutoTest {
 
 	/** "Reset textures" button: choose something, then reset with two clicks; afterwards nothing is chosen. */
 	private static void resetTest(Minecraft mc) {
+		// the menus stay open for a while: nothing may hurt the test player meanwhile (fire from earlier tests)
+		command("effect give @s minecraft:fire_resistance infinite 0 true");
+		command("effect give @s minecraft:resistance infinite 4 true");
+		command("effect give @s minecraft:instant_health 1 5 true");
 		step("reset open", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		step("reset choose", 10, () -> {
 			if (mc.gui.screen() instanceof PackMixerScreen s) {
@@ -472,6 +476,7 @@ final class AutoTest {
 
 	/** The cosmetics menu in the icy Mods look, in the world (your figure on the left), two tabs. */
 	private static void cosMenu(Minecraft mc) {
+		when("cos menu reloaded", () -> mc.getOverlay() == null, () -> { });
 		for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.FACE, Cosmetics.Slot.EFFECT}) {
 			step("cos menu " + sl, 25, () -> {
 				CosmeticsScreen.lastSlot = sl;
