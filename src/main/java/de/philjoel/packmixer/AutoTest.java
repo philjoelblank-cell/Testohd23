@@ -359,6 +359,23 @@ final class AutoTest {
 			command("gamemode creative");
 		}
 		command("item replace entity @s weapon.mainhand with air");
+		// --- never on yourself: your own totem pop / death shows no effect, someone else's does
+		command("summon zombie ~ ~ ~3 {NoAI:1b,PersistenceRequired:1b,Tags:[\"selftest\"]}");
+		step("self fx", 3, () -> {
+			int before = HitEffects.started;
+			HitEffects.onEntityEvent(mc.player, (byte) 35);
+			HitEffects.onEntityEvent(mc.player, (byte) 3);
+			int self = HitEffects.started - before;
+			var z = nearestZombie(mc);
+			int other = 0;
+			if (z != null) {
+				before = HitEffects.started;
+				HitEffects.onEntityEvent(z, (byte) 35);
+				other = HitEffects.started - before;
+			}
+			PackMixerClient.LOGGER.info("autotest: SELF fx on me={} (want 0) on other={} (want 1)", self, other);
+		});
+		command("kill @e[tag=selftest]");
 		// --- totem pop size: small and big
 		for (double size : new double[]{0.5, 2.0}) {
 			step("totem " + size, 1, () -> {
