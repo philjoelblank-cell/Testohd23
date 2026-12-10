@@ -145,15 +145,23 @@ public class CosmeticsScreen extends Screen {
 			});
 			this.id = id;
 			this.selected = selected;
+			this.animKey = "cos" + slot + id;
+			this.seed = (id + slot).hashCode();
 		}
+
+		private final String animKey;
+		private final int seed;
+		/** The name cut to the card width, worked out once (not on every frame). */
+		private String shortLabel;
+		private int shortLabelW = -1;
 
 		@Override
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			Cosmetics.Rarity rarity = id.isEmpty() ? Cosmetics.Rarity.COMMON : Cosmetics.rarity(id);
 			// icy card like the Mods menu
-			float hv = Ui.anim("cos" + slot + id, isHoveredOrFocused(), 9f);
-			Ice.card(g, x, y, x + w, y + h, Math.max(hv, selected ? 0.6f : 0f), (id + slot).hashCode());
+			float hv = Ui.anim(animKey, isHoveredOrFocused(), 9f);
+			Ice.card(g, x, y, x + w, y + h, Math.max(hv, selected ? 0.6f : 0f), seed);
 			if (!id.isEmpty()) {
 				// rarity glow from the bottom
 				g.fillGradient(x + 2, y + h / 2, x + w - 2, y + h - 1, rarity.color & 0x00FFFFFF, (rarity.color & 0x00FFFFFF) | 0x30000000);
@@ -191,11 +199,16 @@ public class CosmeticsScreen extends Screen {
 				Ui.cosmetic(g, Cosmetics.cardStack(id), id, cx - is / 2, y + 2, is);
 				g.pose().popMatrix();
 			}
-			String label = getMessage().getString();
-			if (Ui.smallWidth(label) > w - 4) {
-				while (label.length() > 1 && Ui.smallWidth(label + "..") > w - 4) label = label.substring(0, label.length() - 1);
-				label = label + "..";
+			if (shortLabelW != w) {
+				String label = getMessage().getString();
+				if (Ui.smallWidth(label) > w - 4) {
+					while (label.length() > 1 && Ui.smallWidth(label + "..") > w - 4) label = label.substring(0, label.length() - 1);
+					label = label + "..";
+				}
+				shortLabel = label;
+				shortLabelW = w;
 			}
+			String label = shortLabel;
 			Ui.small(g, label, cx - Ui.smallWidth(label) / 2, y + h - 9, id.isEmpty() ? (selected ? Ui.TEXT : Ui.DIM)
 					: rarity == Cosmetics.Rarity.COMMON ? (selected ? Ui.TEXT : Ui.DIM) : rarity.color);
 			if (rarity == Cosmetics.Rarity.LEGENDARY && !id.isEmpty()) {
@@ -365,7 +378,7 @@ public class CosmeticsScreen extends Screen {
 				x = cx + (float) Math.cos(ang) * size * (0.35f + 0.25f * (i % 3) / 2f);
 				y = feet - ph * size * 1.9f + (float) Math.sin(ang) * size * 0.08f;
 				a = (float) Math.sin(ph * Math.PI) * (Math.sin(ang) < 0 ? 0.6f : 1f);
-				sc = 0.8f + 0.5f * ((i * 7) % 5) / 4f;
+				sc = 1.1f + 0.6f * ((i * 7) % 5) / 4f;
 			}
 			int alpha = Math.max(0, Math.min(255, (int) (a * 255)));
 			if (alpha < 8) continue;
