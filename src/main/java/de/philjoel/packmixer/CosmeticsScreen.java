@@ -17,6 +17,16 @@ public class CosmeticsScreen extends Screen {
 	private int rowOffset, maxRowOffset, rowPitch, gridX0, gridY0, gridX1, gridY1;
 	private final java.util.List<ItemCard> cards = new java.util.ArrayList<>();
 	private final Ui.Glide glide = new Ui.Glide();
+	/** Test only: time spent (ns) in window, figure, effect, cards, and the frame count. */
+	static final long[] PERF = new long[5];
+
+	static String perfReport() {
+		long n = Math.max(1, PERF[4]);
+		String r = String.format("window=%.2fms figure=%.2fms effect=%.2fms cards=%.2fms (%d frames)", PERF[0] / 1e6 / n, PERF[1] / 1e6 / n,
+				PERF[2] / 1e6 / n, PERF[3] / 1e6 / n, PERF[4]);
+		java.util.Arrays.fill(PERF, 0);
+		return r;
+	}
 
 	public CosmeticsScreen(Screen parent) {
 		super(Component.translatable("packmixer.cosmetics"));
@@ -256,6 +266,7 @@ public class CosmeticsScreen extends Screen {
 
 	/** Same look as the Mods menu: frosted window with icicles, the preview in its own icy box. */
 	private void renderIcy(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		long tA = System.nanoTime();
 		Ice.window(g, x0, y0, x1, y1);
 		g.drawString(this.font, Component.translatable("packmixer.cosmetics"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 		Ui.small(g, Component.translatable("packmixer.cosmetics.only_you").getString(),
@@ -266,9 +277,12 @@ public class CosmeticsScreen extends Screen {
 			int top = y0 + 26;
 			int bottom = y1 - 24;
 			int size = Math.max(30, Math.min(80, (bottom - top) / 2 - 6));
+			long tB = System.nanoTime();
 			InventoryScreen.renderEntityInInventoryFollowsMouse(g, x0 + 6, top, previewX1 - 4, bottom, size, 0.0625f, mouseX, mouseY, this.minecraft.player);
 			// the chosen effect around the figure (in the world these are particles, which a menu cannot show)
+			long tC = System.nanoTime();
 			effectPreview(g, (x0 + 6 + previewX1 - 4) / 2f, (top + bottom) / 2f, size);
+			PERF[0] += tB - tA; PERF[1] += tC - tB; PERF[2] += System.nanoTime() - tC;
 			String hint = Component.translatable("packmixer.cosmetics.rotate").getString();
 			Ui.small(g, hint, (x0 + previewX1) / 2 - Ui.smallWidth(hint) / 2, y1 - 30, Ui.FAINT);
 		} else {
@@ -293,7 +307,10 @@ public class CosmeticsScreen extends Screen {
 		// cards glide to their new rows when scrolling (drawn clipped to the grid)
 		int glideY = Math.round(glide.now());
 		if (glideY != 0) Ui.hide(cards);
+		long tD = System.nanoTime();
 		super.render(g, mouseX, mouseY, delta);
+		PERF[3] += System.nanoTime() - tD;
+		PERF[4]++;
 		if (glideY != 0) Ui.drawShifted(g, cards, glideY, gridX0 - 2, gridY0 - 2, gridX1 + 2, gridY1 + 2, mouseX, mouseY, delta);
 		if (maxRowOffset > 0) { // scrollbar
 			int sx = gridX1 - 2, h = gridY1 - gridY0;
