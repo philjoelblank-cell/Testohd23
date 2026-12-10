@@ -471,7 +471,39 @@ final class AutoTest {
 				if (java.nio.file.Files.exists(tex) && !java.nio.file.Files.exists(meta)) ok++;
 			}
 			PackMixerClient.LOGGER.info("autotest: BASIC totems ok={} of {}", ok, n);
+			basicTotemSheet();
 		});
+	}
+
+	/** Picture of all basic totems side by side (8x scaled), saved next to the screenshots. */
+	private static void basicTotemSheet() {
+		try {
+			java.util.List<java.nio.file.Path> list = new java.util.ArrayList<>();
+			try (var dirs = java.nio.file.Files.list(PackMixerConfig.packsDir())) {
+				dirs.filter(d -> d.getFileName().toString().endsWith(" Basic")).sorted().forEach(d ->
+						list.add(d.resolve("assets/minecraft/textures/item/totem_of_undying.png")));
+			}
+			int s = 8, cell = 16 * s + 16, cols = Math.min(10, Math.max(1, list.size()));
+			int rows = (list.size() + cols - 1) / cols;
+			var out = new java.awt.image.BufferedImage(cols * cell + 16, Math.max(1, rows) * cell + 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < out.getHeight(); y++) for (int x = 0; x < out.getWidth(); x++) out.setRGB(x, y, 0xFF2A2440);
+			for (int i = 0; i < list.size(); i++) {
+				if (!java.nio.file.Files.exists(list.get(i))) continue;
+				var img = javax.imageio.ImageIO.read(list.get(i).toFile());
+				if (img == null) continue;
+				int ox = 16 + (i % cols) * cell, oy = 16 + (i / cols) * cell, w = Math.min(16, img.getWidth()), h = Math.min(16, img.getHeight());
+				for (int y = 0; y < h * s; y++) for (int x = 0; x < w * s; x++) {
+					int p = img.getRGB(x / s, y / s);
+					if ((p >>> 24) > 10) out.setRGB(ox + x, oy + y, p);
+				}
+			}
+			java.nio.file.Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
+			java.nio.file.Files.createDirectories(dir);
+			javax.imageio.ImageIO.write(out, "png", dir.resolve("basic_totems.png").toFile());
+			PackMixerClient.LOGGER.info("autotest: BASIC sheet {} totems", list.size());
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("autotest: BASIC sheet failed", e);
+		}
 	}
 
 	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
