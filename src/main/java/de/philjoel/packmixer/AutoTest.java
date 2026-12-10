@@ -488,6 +488,10 @@ final class AutoTest {
 			});
 			shot("cos_menu_" + sl.name().toLowerCase());
 		}
+		// how fast the menu draws (the Effects tab with the figure and its effect)
+		step("cos perf start", 1, () -> FrameStats.start("cosmetics menu effects tab"));
+		step("cos perf", 60, () -> { });
+		step("cos perf stop", 1, FrameStats::stop);
 		// Effects has many items: the grid scrolls (smoothly) instead of squeezing the cards
 		step("cos menu scroll", 5, () -> {
 			if (mc.screen instanceof CosmeticsScreen c) c.testScroll(2);

@@ -96,7 +96,7 @@ public final class HitEffects {
 	/** Starts the mace effect for a target (once per smash; it waits a moment for a totem pop or kill). */
 	private static void queueMace(int id, String why) {
 		Integer last = SHOWN.get(id);
-		if (last != null && ticks - last < 10) return;
+		if (last != null && ticks - last < 3) return; // the same hit seen twice (damage message + health); a new hit always counts
 		SHOWN.put(id, ticks);
 		WATCH.remove(id);
 		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: MACE smash confirmed ({})", why);
@@ -151,7 +151,7 @@ public final class HitEffects {
 			if (--m[0] > 0) continue;
 			it.remove();
 			PackMixerConfig.Settings s = PackMixerConfig.settings();
-			if (s.maceFx.enabled) play(s.maceFx, le.position(), m[1]);
+			if (s.maceFx.enabled) playMace(s.maceFx, le.position(), m[1]);
 		}
 	}
 
@@ -211,19 +211,24 @@ public final class HitEffects {
 		checkWatch(mc);
 		checkMace(mc);
 		checkKills(mc);
-		List<Runnable> due = new ArrayList<>();
+		List<Object[]> due = new ArrayList<>();
 		for (Iterator<Object[]> it = LATER.iterator(); it.hasNext(); ) {
 			Object[] l = it.next();
 			int left = (int) l[0] - 1;
 			if (left <= 0) {
 				it.remove();
-				due.add((Runnable) l[1]);
+				due.add(l);
 			} else l[0] = left;
 		}
-		for (Runnable r : due) {
+		for (Object[] l : due) {
+			int g = l.length > 2 ? (int) l[2] : 0;
+			// parts of the running mace effect are remembered too (a new smash takes them away)
+			FxParticle.collect = g != 0 && g == maceGroup ? maceParts : null;
 			try {
-				r.run();
+				((Runnable) l[1]).run();
 			} catch (RuntimeException ignored) { // world gone in between
+			} finally {
+				FxParticle.collect = null;
 			}
 		}
 	}
@@ -231,7 +236,32 @@ public final class HitEffects {
 	private static void later(double ticks, Runnable r) {
 		int t = (int) Math.round(ticks);
 		if (t <= 0) r.run();
-		else LATER.add(new Object[]{t, r});
+		else LATER.add(new Object[]{t, r, group});
+	}
+
+	/** Effect group being started right now (0 = none) and the parts of the last mace effect. */
+	private static int group, groupCounter, maceGroup;
+	private static List<FxParticle> maceParts = new ArrayList<>();
+
+	/**
+	 * Mace effect: a new smash replaces the one still playing (fast hits, e.g. with an elytra, each get their own
+	 * effect right away instead of being swallowed while the old one is still on screen).
+	 */
+	private static void playMace(PackMixerConfig.HitFx fx, Vec3 at, double power) {
+		for (FxParticle p : maceParts) p.remove();
+		final int old = maceGroup;
+		LATER.removeIf(l -> l.length > 2 && (int) l[2] == old && old != 0);
+		List<FxParticle> parts = new ArrayList<>();
+		group = ++groupCounter;
+		maceGroup = group;
+		maceParts = parts;
+		FxParticle.collect = parts;
+		try {
+			play(fx, at, power);
+		} finally {
+			FxParticle.collect = null;
+			group = 0;
+		}
 	}
 
 	/** Colour of one particle (rainbow: every particle a bit further around the colour wheel). */
