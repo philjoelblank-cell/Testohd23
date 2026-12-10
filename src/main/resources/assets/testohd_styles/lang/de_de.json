@@ -86,8 +86,8 @@
   "packmixer.zoom_strength": "Zoom-Stärke",
   "packmixer.fire_height": "Feuer tiefer",
   "packmixer.feature.cobweb": "Cobweb Outline",
-  "packmixer.feature.cobweb.desc": "Spinnweben als sauberer Rahmen um den Block, Breite und Farbe einstellbar",
-  "packmixer.feature.cobweb.short": "Rahmen statt Netz",
+  "packmixer.feature.cobweb.desc": "Dünner Rahmen um jede Spinnwebe, damit du genau siehst, wo der Block ist",
+  "packmixer.feature.cobweb.short": "Rahmen um Spinnweben",
   "packmixer.cobweb.width": "Rahmen",
   "packmixer.cobweb.color": "Farbe: %s",
   "packmixer.cobweb.web": "Netz drin",
@@ -683,5 +683,5 @@
   "packmixer.reset_textures.desc": "Setzt alle Texturen wieder auf Minecraft-Standard zurück",
   "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig",
   "packmixer.default.full_tooltip": "Alles auf Standard: setzt jede Kategorie wieder auf Minecraft-Standard",
-  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück"
+  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück\n• Cobweb Outline: dünner Rahmen um den Block, Netz bleibt drin\n• Mace-Effekt beim Swappen zuverlässiger (auch mit Ping)"
 }

@@ -784,6 +784,19 @@ public final class BuiltinPacks {
 		return s == null ? null : s.get();
 	}
 
+	/** A text file (e.g. a model) from vanilla Minecraft, or null. */
+	static String vanillaText(String path) {
+		try {
+			InputStream opened = openVanilla(path);
+			if (opened == null) return null;
+			try (InputStream in = opened) {
+				return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			}
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
 	static NativeImage vanilla(String texturePath) {
 		try {
 			InputStream opened = openVanilla("textures/" + texturePath);

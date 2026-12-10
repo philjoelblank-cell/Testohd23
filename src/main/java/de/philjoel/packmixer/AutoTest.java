@@ -483,6 +483,17 @@ final class AutoTest {
 			mc.player.setXRot(15);
 		});
 		shot("cobweb_world");
+		// like the player's picture: default white thin frame, web inside, one cobweb up close
+		step("cobweb white", 5, () -> {
+			PackMixerConfig.settings().cobwebWidth = 2;
+			PackMixerConfig.settings().cobwebColor = 0xFFFFFF;
+			PackMixerConfig.settings().cobwebShowWeb = true;
+			PackBuilder.rebuildAndApply();
+		});
+		when("cobweb white reloaded", () -> mc.gui.overlay() == null, () -> { });
+		command("fill ~-2 ~ ~3 ~2 ~2 ~3 air");
+		step("cobweb close", 30, () -> mc.player.setXRot(20));
+		shot("cobweb_white");
 		step("cobweb off", 5, () -> {
 			PackMixerConfig.settings().cobwebOutline = false;
 			PackMixerConfig.settings().cobwebWidth = 2;

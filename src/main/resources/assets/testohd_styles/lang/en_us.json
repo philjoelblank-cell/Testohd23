@@ -86,8 +86,8 @@
   "packmixer.zoom_strength": "Zoom strength",
   "packmixer.fire_height": "Fire lower",
   "packmixer.feature.cobweb": "Cobweb Outline",
-  "packmixer.feature.cobweb.desc": "Cobwebs as a clean frame around the block, width and colour adjustable",
-  "packmixer.feature.cobweb.short": "Frame instead of web",
+  "packmixer.feature.cobweb.desc": "Thin frame around every cobweb, so you see exactly where the block is",
+  "packmixer.feature.cobweb.short": "Frame around cobwebs",
   "packmixer.cobweb.width": "Frame",
   "packmixer.cobweb.color": "Colour: %s",
   "packmixer.cobweb.web": "Web inside",
@@ -683,5 +683,5 @@
   "packmixer.reset_textures.desc": "Puts every texture back to the Minecraft default",
   "packmixer.changelog.1.16.1": "New in 1.16.1\n• \"Reset textures\" button: everything back to default in one click\n• Keys (Esc, Enter, arrows) work properly on 26.3",
   "packmixer.default.full_tooltip": "Everything default: puts every category back to the Minecraft default",
-  "packmixer.changelog.1.16.2": "New in 1.16.2\n• Whole packs set to \"Default\" puts every texture back to default"
+  "packmixer.changelog.1.16.2": "New in 1.16.2\n• Whole packs set to \"Default\" puts every texture back to default\n• Cobweb Outline: thin frame around the block, web stays inside\n• Mace effect with swaps more reliable (also with ping)"
 }
