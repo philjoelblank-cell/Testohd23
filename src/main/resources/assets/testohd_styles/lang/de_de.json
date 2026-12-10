@@ -683,5 +683,6 @@
   "packmixer.changelog.1.15.2": "Neu in 1.15.2\n• Der Trailer zeigt immer, was seit deinem letzten Start neu ist (keine alten Sachen)",
   "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Neue 3D-Cosmetics mit Animationen\n• Cosmetics sitzen perfekt am Skin\n• 12 neue Capes + Testo-Cape\n• Basic-Totems ohne Animation für alle V-Packs\n• Cobweb Outline mit Breiten-Regler\n• Weiches Scrollen, Inventar-Schutz abschaltbar\n• Kill-, Mace- und Totem-Effekte nicht mehr bei dir selbst",
   "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig",
-  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück\n• Cobweb Outline: dünner Rahmen um den Block, Netz bleibt drin\n• Mace-Effekt beim Swappen zuverlässiger (auch mit Ping)"
+  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen zurück\n• Texturen zurücksetzen: du bleibst im Menü und wählst gleich neue\n• Cobweb Outline: dünner Rahmen um den Block, Netz bleibt drin\n• Mace-Effekt beim Swappen zuverlässiger (auch mit Ping)",
+  "packmixer.reset_textures.done": "Alles auf Standard – wähl neue Texturen, „Fertig“ lädt sie"
 }

@@ -298,7 +298,7 @@ public class PackMixerScreen extends Screen {
 				: Component.translatable("packmixer.reset_textures");
 	}
 
-	/** First click: asks "Sure?"; second click: every category back to default, applied right away. */
+	/** First click: asks "Sure?"; second click: every category back to default (applied with "Done"). */
 	private void resetTextures() {
 		if (!resetArmed()) {
 			resetArmedUntil = System.currentTimeMillis() + 3000;
@@ -306,9 +306,13 @@ public class PackMixerScreen extends Screen {
 			return;
 		}
 		resetArmedUntil = 0;
-		selection.clear();
-		dirty = true;
-		onClose();
+		// everything back to default, but stay here: choose the new textures first, they load with "Done"
+		if (!selection.isEmpty()) {
+			selection.clear();
+			dirty = true;
+		}
+		rebuildWidgets();
+		setStatus(Component.translatable("packmixer.reset_textures.done").getString());
 	}
 
 	/** Autotest: how many categories are chosen right now (not saved yet). */
