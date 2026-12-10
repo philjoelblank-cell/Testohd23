@@ -503,7 +503,7 @@ final class AutoTest {
 			TrailerScreen.testTime = 0.5f;
 			mc.setScreen(new TrailerScreen(null, "1.16.0", "1.15.1"));
 		});
-		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 10.8f, 14.4f, 18.0f, 21.6f, 24.8f}) {
+		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 10.8f, 14.4f, 18.0f, 21.6f, 25.2f, 28.4f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
 			shot("trailer_" + String.format(java.util.Locale.ROOT, "%04.1f", tt));
 		}

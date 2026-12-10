@@ -77,7 +77,16 @@ public final class CosmeticEffects {
 			s1 *= 1.45F;
 		}
 		FxParticle q = FxParticle.spawn(tex, face, X + ox, Y + oy, Z + oz, rgb, s0, s1, alpha, life, fadeIn);
-		if (q != null) q.follow(P);
+		if (q != null) {
+			q.follow(P);
+			// soft light around the bright pieces, like around the shockwave
+			switch (tex) {
+				case "flame", "orb", "bolt", "ember", "soul" -> q.halo(2.2F, 0.35F);
+				case "heart", "note", "twinkle", "rune", "snowflake", "shard", "code0", "code1", "code2", "code3" -> q.halo(1.9F, 0.25F);
+				default -> {
+				}
+			}
+		}
 		return q;
 	}
 
@@ -160,18 +169,22 @@ public final class CosmeticEffects {
 							.velocity(cx(a, 0.008), 0.035, cz(a, 0.008), 1f);
 				}
 			}
-			case "fx_flames" -> { // a ring of real looking flames around your feet with embers rising
-				for (int i = 0; i < 8; i++) {
-					double a = i * Math.PI / 4 + t * 0.05, r = 0.84;
-					float f = 0.17f + 0.05f * (float) Math.sin(t * 0.9 + i * 2.3);
-					fx("flame", FxParticle.Face.UPRIGHT, cx(a, r), f * 0.9, cz(a, r), 0xFF7A1E, f, f * 0.8f, 0.95f, 3, 0);
-					fx("flame", FxParticle.Face.UPRIGHT, cx(a, r), f * 0.62, cz(a, r), 0xFFE08A, f * 0.55f, f * 0.4f, 1f, 3, 0);
+			case "fx_flames" -> { // a ring of real fire around your feet: flame tongues licking up, glowing embers
+				for (int i = 0; i < 10; i++) {
+					double a = i * Math.PI / 5 + t * 0.04 + Math.sin(t * 0.3 + i) * 0.05, r = 0.86;
+					float f = 0.15f + 0.05f * (float) Math.sin(t * 0.7 + i * 2.3) + (float) rnd() * 0.03f;
+					// outer red-orange tongue rising and shrinking, yellow core, white-hot base
+					fx("flame", FxParticle.Face.CAMERA, cx(a, r), f * 0.7, cz(a, r), 0xFF5410, f, f * 0.25f, 0.9f, 7, 0)
+							.velocity(0, 0.035 + rnd() * 0.02, 0, 0.96f);
+					fx("flame", FxParticle.Face.CAMERA, cx(a, r), f * 0.5, cz(a, r), 0xFFC04A, f * 0.6f, f * 0.15f, 1f, 5, 0)
+							.velocity(0, 0.03, 0, 0.96f);
+					if (i % 2 == 0) glow(cx(a, r), 0.05, cz(a, r), 0xFFF0C0, 0.1f, 0.08f, 0.8f, 2);
 				}
-				if (t % 4 == 0) ring("ring_glow", 0.03, 0.84, 0xFF5A10, 0.55f, 6);
+				if (t % 4 == 0) ring("ring_glow", 0.03, 0.86, 0xFF5A10, 0.6f, 6);
 				if (t % 2 == 0) {
 					double a = ra(), r = 0.9 + rnd() * 0.15;
-					fx("ember", FxParticle.Face.CAMERA, cx(a, r), 0.2, cz(a, r), 0xFFB040, 0.05f, 0.01f, 1f, 22, 0)
-							.velocity((rnd() - 0.5) * 0.01, 0.045 + rnd() * 0.02, (rnd() - 0.5) * 0.01, 0.98f);
+					fx("ember", FxParticle.Face.CAMERA, cx(a, r), 0.25, cz(a, r), 0xFFB040, 0.045f, 0.01f, 1f, 22, 0)
+							.velocity((rnd() - 0.5) * 0.012, 0.04 + rnd() * 0.02, (rnd() - 0.5) * 0.012, 0.98f);
 				}
 			}
 			case "fx_snow" -> { // a soft little cloud above your head, snowflakes falling around you
@@ -230,8 +243,8 @@ public final class CosmeticEffects {
 					double a = t * (k == 0 ? 0.13 : -0.1) + k;
 					double r = 1.0, tilt = k == 0 ? 0.35 : -0.35;
 					double y = h * 0.55 + Math.cos(a) * r * tilt;
-					double rr = out(r, y, 0.13);
-					fx("orb", FxParticle.Face.CAMERA, cx(a, rr), y, cz(a, rr), k == 0 ? 0x8A6CFF : 0x5CF0FF, 0.13f, 0.13f, 1f, 2, 0);
+					double rr = out(r, y, 0.16);
+					fx("orb", FxParticle.Face.CAMERA, cx(a, rr), y, cz(a, rr), k == 0 ? 0x8A6CFF : 0x5CF0FF, 0.16f, 0.16f, 1f, 2, 0);
 					glow(cx(a, rr), y, cz(a, rr), k == 0 ? 0x5B3CFF : 0x2CB8FF, 0.12f, 0.02f, 0.6f, 14);
 				}
 				if (t % 2 == 0) {
@@ -271,24 +284,26 @@ public final class CosmeticEffects {
 				}
 			}
 			case "fx_lightwings" -> lightWings();
-			case "fx_inferno" -> { // red fire tornado: flames turning up around you
-				for (int i = 0; i < 3; i++) {
-					double ry = (t * 0.05 + i / 3.0) % 1.0, a = t * 0.32 + i * Math.PI * 2 / 3;
-					double y = ry * h, r = out(0.8 - ry * 0.15, y, 0.12);
-					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), i == 0 ? 0xFFB040 : 0xFF3A12, 0.16f, 0.04f, 0.95f, 9, 0);
+			case "fx_inferno" -> { // red fire tornado: flame tongues spinning up around you
+				for (int i = 0; i < 4; i++) {
+					double ry = (t * 0.05 + i / 4.0) % 1.0, a = t * 0.32 + i * Math.PI / 2;
+					double y = ry * h, r = Math.max(out(0.95 - ry * 0.1, y, 0.16), out(0, y + 0.22, 0.16)); // also where it rises to
+					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), i % 2 == 0 ? 0xFF3A12 : 0xFF7A1E, 0.16f, 0.05f, 0.95f, 8, 0)
+							.velocity(0, 0.025, 0, 0.95f);
+					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y - 0.03, cz(a, r), 0xFFD070, 0.08f, 0.02f, 1f, 5, 0);
 				}
-				if (t % 3 == 0) {
+				if (t % 2 == 0) {
 					double a = ra(), r = 0.92 + rnd() * 0.15;
 					fx("ember", FxParticle.Face.CAMERA, cx(a, r), 0.1, cz(a, r), 0xFF5A1A, 0.05f, 0.01f, 1f, 26, 0)
 							.velocity(0, 0.06, 0, 0.97f);
 				}
-				if (t % 4 == 0) ring("ring_glow", 0.03, 0.8, 0xFF2A0A, 0.5f, 6);
+				if (t % 4 == 0) ring("ring_glow", 0.03, 0.85, 0xFF2A0A, 0.55f, 6);
 			}
 			case "fx_plasma" -> { // three pink plasma orbs circling you, sparks jumping between them
 				for (int i = 0; i < 3; i++) {
 					double a = t * 0.2 + i * Math.PI * 2 / 3, y = h * 0.5 + Math.sin(t * 0.13 + i * 2) * 0.35;
-					double r = out(0.95, y, 0.13);
-					fx("orb", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), i == 1 ? 0xB02CFF : 0xFF4FD8, 0.13f, 0.13f, 1f, 2, 0);
+					double r = out(1.0, y, 0.17);
+					fx("orb", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), i == 1 ? 0xB02CFF : 0xFF4FD8, 0.17f, 0.17f, 1f, 2, 0);
 					glow(cx(a, r), y, cz(a, r), 0xFF7AE6, 0.1f, 0.01f, 0.55f, 10);
 				}
 				if (t % 9 == 0) {
@@ -391,11 +406,11 @@ public final class CosmeticEffects {
 				}
 			}
 			case "fx_matrix" -> { // green code falling around you
-				for (int i = 0; i < 2; i++) {
+				for (int i = 0; i < 3; i++) {
 					int col = RND.nextInt(12);
 					double a = col * Math.PI * 2 / 12, r = 0.95;
 					fx("code" + RND.nextInt(4), FxParticle.Face.UPRIGHT, cx(a, r), h + 0.35, cz(a, r), i == 0 ? 0x22FF77 : 0xC8FFD8,
-							0.07f, 0.07f, 1f, 16, 0).velocity(0, -0.13, 0, 1f).flickering();
+							0.09f, 0.09f, 1f, 16, 0).velocity(0, -0.13, 0, 1f);
 				}
 			}
 			case "fx_heartbeat" -> { // a pink ring pulses out from your feet ("ba-dum")
