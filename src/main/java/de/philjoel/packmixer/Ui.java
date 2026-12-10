@@ -860,6 +860,22 @@ public final class Ui {
 
 		@Override
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+			// hover: the card zooms in a little, smoothly (drawn around its middle)
+			float z = anim("zoom" + getX() + "," + getY() + label, isHoveredOrFocused(), 10f);
+			if (z < 0.005f) {
+				drawCard(g);
+				return;
+			}
+			float sc = 1f + 0.06f * z, cx = getX() + getWidth() / 2f, cy = getY() + getHeight() / 2f;
+			g.pose().pushMatrix();
+			g.pose().translate(cx, cy);
+			g.pose().scale(sc, sc);
+			g.pose().translate(-cx, -cy);
+			drawCard(g);
+			g.pose().popMatrix();
+		}
+
+		private void drawCard(GuiGraphicsExtractor g) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused();
 			float hv = anim("card" + x + "," + y + label, hover, 8f);

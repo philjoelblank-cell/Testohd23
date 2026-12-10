@@ -607,11 +607,27 @@ public class PackMixerSettingsScreen extends Screen {
 		int cwd = this.font.width(credit);
 		g.text(this.font, credit, (x0 + x1) / 2 - cwd / 2, y0 + 28, 0xFFE8EEF8, true);
 		// cards
+		Object[] hoveredCard = null;
 		for (Object[] c : cards) {
+			int cx = (int) c[1], cy = (int) c[2], w = (int) c[3], h = (int) c[4];
+			if (mouseX >= cx && mouseX < cx + w && mouseY >= cy && mouseY < cy + h) hoveredCard = c;
+		}
+		for (Object[] c : cards) if (c != hoveredCard) gridCard(g, c, mouseX, mouseY);
+		if (hoveredCard != null) gridCard(g, hoveredCard, mouseX, mouseY); // on top while it is zoomed
+	}
+
+	/** One card of the Mods grid; on hover it zooms in a little (smoothly, around its middle). */
+	private void gridCard(GuiGraphicsExtractor g, Object[] c, int mouseX, int mouseY) {
+		{
 			Entry e = (Entry) c[0];
 			int cx = (int) c[1], cy = (int) c[2], w = (int) c[3], h = (int) c[4];
 			boolean hover = mouseX >= cx && mouseX < cx + w && mouseY >= cy && mouseY < cy + h;
 			float hv = Ui.anim("card" + e.id, hover, 9f);
+			float sc = 1f + 0.07f * hv;
+			g.pose().pushMatrix();
+			g.pose().translate(cx + w / 2f, cy + h / 2f);
+			g.pose().scale(sc, sc);
+			g.pose().translate(-(cx + w / 2f), -(cy + h / 2f));
 			Ice.card(g, cx, cy, cx + w, cy + h, hv, e.id.hashCode());
 			int icon = Math.max(12, Math.min(32, h - 30));
 			float lift = hv * 2;
@@ -629,7 +645,15 @@ public class PackMixerSettingsScreen extends Screen {
 			if (off) d = fit(tr("packmixer.disabled"), w - 6); // switched off: say so instead of the description
 			g.text(this.font, d, cx + w / 2 - this.font.width(d) / 2, cy + h - 11, off ? 0xFFFF6B6B : 0xFFC9D4E6, true);
 			if (e.toggle != null) Ice.toggle(g, cx + w - 17, cy + 6, e.toggle.getAsBoolean(), "card" + e.id);
+			g.pose().popMatrix();
 		}
+	}
+
+	/** Autotest: middle of a card in the Mods grid (GUI coordinates), or null. */
+	int[] testCardCenter(int i) {
+		if (i >= cards.size()) return null;
+		Object[] c = cards.get(i);
+		return new int[]{(int) c[1] + (int) c[3] / 2, (int) c[2] + (int) c[4] / 2};
 	}
 
 	/** True when the mod is switched off (its switch, or all three effects). */
