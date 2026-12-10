@@ -474,6 +474,18 @@ final class AutoTest {
 				PackMixerConfig.loadSelection().size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
 	}
 
+	/** The cosmetics menu in the icy Mods look, in the world (your figure on the left), two tabs. */
+	private static void cosMenu(Minecraft mc) {
+		for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.FACE, Cosmetics.Slot.EFFECT}) {
+			step("cos menu " + sl, 25, () -> {
+				CosmeticsScreen.lastSlot = sl;
+				mc.setScreen(new CosmeticsScreen(null));
+			});
+			shot("cos_menu_" + sl.name().toLowerCase());
+		}
+		step("cos menu close", 5, () -> mc.setScreen(null));
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -895,6 +907,7 @@ final class AutoTest {
 			basicTotems();
 			glideTest(mc);
 			resetTest(mc);
+			cosMenu(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			cobwebTest(mc);
@@ -1500,6 +1513,7 @@ final class AutoTest {
 		basicTotems();
 		glideTest(mc);
 		resetTest(mc);
+		cosMenu(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);
