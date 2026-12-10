@@ -4,6 +4,7 @@
   "packmixer.title": "Testo Styles – Texturen mischen",
   "packmixer.default": "Standard",
   "packmixer.default.tooltip": "Keine Änderung – die Textur aus deinen normalen Ressourcenpaketen bzw. Vanilla wird benutzt",
+  "packmixer.default.full_tooltip": "Alles auf Standard: setzt jede Kategorie wieder auf Minecraft-Standard",
   "packmixer.files": "%s Dateien für diese Kategorie",
   "packmixer.page": "Seite %s/%s",
   "packmixer.pack_count": "%s Packs gefunden",
@@ -681,5 +682,6 @@
   "packmixer.trailer.dropped": "Nicht geschützt – wird gedroppt",
   "packmixer.changelog.1.15.2": "Neu in 1.15.2\n• Der Trailer zeigt immer, was seit deinem letzten Start neu ist (keine alten Sachen)",
   "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Neue 3D-Cosmetics mit Animationen\n• Cosmetics sitzen perfekt am Skin\n• 12 neue Capes + Testo-Cape\n• Basic-Totems ohne Animation für alle V-Packs\n• Cobweb Outline mit Breiten-Regler\n• Weiches Scrollen, Inventar-Schutz abschaltbar\n• Kill-, Mace- und Totem-Effekte nicht mehr bei dir selbst",
-  "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig"
+  "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig",
+  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück"
 }

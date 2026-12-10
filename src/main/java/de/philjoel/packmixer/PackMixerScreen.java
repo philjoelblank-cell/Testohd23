@@ -231,7 +231,8 @@ public class PackMixerScreen extends Screen {
 				boolean sel = pack == null ? current == null : pack.name.equals(current);
 				String label = pack == null ? Component.translatable("packmixer.default").getString() : pack.name;
 				Ui.Card card = new Ui.Card(x, y, cardW, cardH, previews, cat, pack, label, sel, pack != null && isFavorite(pack), () -> {
-					if (pack == null) selection.remove(cat.id);
+					if (pack == null && cat.id.equals(DefaultCategories.FULL_PACK)) selection.clear(); // whole pack "Default": everything back to default
+					else if (pack == null) selection.remove(cat.id);
 					else selection.put(cat.id, pack.name);
 					if (pack != null && cat.id.equals(DefaultCategories.FULL_PACK)) { // whole pack: every category
 						// (the Testohd packs get every category, even if the menu was opened while they were still being created)
@@ -242,7 +243,7 @@ public class PackMixerScreen extends Screen {
 				});
 				int files = pack == null ? 0 : pack.matching(cat).size();
 				card.setTooltip(Tooltip.create(pack == null
-						? Component.translatable("packmixer.default.tooltip")
+						? Component.translatable(cat.id.equals(DefaultCategories.FULL_PACK) ? "packmixer.default.full_tooltip" : "packmixer.default.tooltip")
 						: Component.literal(Ui.packDisplay(pack.name) + "\n")
 						.append(Component.translatable("packmixer.files", files).withStyle(ChatFormatting.GRAY))
 						.append(Component.literal("\n")).append(Component.translatable("packmixer.fav_hint").withStyle(ChatFormatting.DARK_GRAY))));
@@ -308,6 +309,11 @@ public class PackMixerScreen extends Screen {
 		selection.clear();
 		dirty = true;
 		onClose();
+	}
+
+	/** Autotest: how many categories are chosen right now (not saved yet). */
+	int testSelected() {
+		return selection.size();
 	}
 
 	/** Autotest: press "Reset textures" like a player. */
