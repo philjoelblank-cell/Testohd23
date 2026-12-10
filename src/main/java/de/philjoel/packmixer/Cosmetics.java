@@ -334,7 +334,11 @@ public final class Cosmetics {
 						}
 					} else {
 						model.body.translateAndRotate(pose);
-						if (!state.chestEquipment.isEmpty()) pose.translate(0.0F, 0.0F, 0.05F);
+						if (!state.chestEquipment.isEmpty()) { // around a chestplate: a bit wider and deeper
+							pose.translate(0.0F, 0.375F, 0.0F);
+							pose.scale(1.14F, 1.06F, 1.38F);
+							pose.translate(0.0F, -0.375F, 0.0F);
+						}
 					}
 					CosModels.State one = new CosModels.State();
 					one.t = cs.t;
