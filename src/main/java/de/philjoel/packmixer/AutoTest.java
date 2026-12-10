@@ -503,6 +503,34 @@ final class AutoTest {
 		step("cos menu close", 5, () -> mc.setScreen(null));
 	}
 
+	/** Hover zoom: the mouse over a Mods card and over a pack card (cards zoom in a little). */
+	private static void hoverZoom(Minecraft mc) {
+		step("hover mods", 25, () -> {
+			PackMixerSettingsScreen.openDetail = false; // the cards, not a page
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		step("hover mods move", 15, () -> {
+			if (mc.screen instanceof PackMixerSettingsScreen sc) {
+				int[] c = sc.testCardCenter(1);
+				if (c != null) cursor(mc, c[0], c[1]);
+			}
+		});
+		shot("hover_mods");
+		step("hover mods done", 2, () -> PackMixerSettingsScreen.openDetail = true);
+		step("hover packs", 25, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("hover packs move", 15, () -> {
+			if (mc.screen instanceof PackMixerScreen ps) {
+				int[] c = ps.testCardCenter(2);
+				if (c != null) cursor(mc, c[0], c[1]);
+			}
+		});
+		shot("hover_packs");
+		step("hover close", 5, () -> {
+			cursor(mc, 2, 2);
+			mc.setScreen(null);
+		});
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -925,6 +953,7 @@ final class AutoTest {
 			glideTest(mc);
 			resetTest(mc);
 			cosMenu(mc);
+			hoverZoom(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			cobwebTest(mc);
@@ -1531,6 +1560,7 @@ final class AutoTest {
 		glideTest(mc);
 		resetTest(mc);
 		cosMenu(mc);
+		hoverZoom(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);

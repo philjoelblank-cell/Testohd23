@@ -339,6 +339,13 @@ public class PackMixerScreen extends Screen {
 				+ " favorites=" + PackMixerConfig.settings().favorites;
 	}
 
+	/** Autotest: middle of a pack card (GUI coordinates), or null. */
+	int[] testCardCenter(int i) {
+		if (i >= cards.size()) return null;
+		Ui.Card c = cards.get(i);
+		return new int[]{c.getX() + c.getWidth() / 2, c.getY() + c.getHeight() / 2};
+	}
+
 	/** Autotest: apply like the "Done" button. */
 	void testApply() {
 		dirty = true;
