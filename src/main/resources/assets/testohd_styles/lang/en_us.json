@@ -656,5 +656,8 @@
   "packmixer.drop.lock_icon": "Lock icon on protected items",
   "packmixer.changelog.1.15.0": "New in 1.15.0\n• Mace: the effect comes only for a real mace smash (confirmed by the server, also with a swap) and you see it from high up in the air\n• Effects never overlap: kill > totem pop > mace\n• Mods menu: switched-off mods say \"Disabled\"\n• Drop Protection: a small lock on protected items\n• Dropped Items: choose items that are drawn bigger (e.g. an elytra)",
   "packmixer.drop.put_down": "Put %s down first – it is protected from being thrown out",
-  "packmixer.changelog.1.15.1": "New in 1.15.1\n• Mace effect also when you swap between sword / axe and mace for the hit (the hit must do damage)\n• Drop Protection: protected items can't be thrown out of inventories (also not by closing the inventory with the item on the cursor), but you can still put them into chests and ender chests"
+  "packmixer.changelog.1.15.1": "New in 1.15.1\n• Mace effect also when you swap between sword / axe and mace for the hit (the hit must do damage)\n• Drop Protection: protected items can't be thrown out of inventories (also not by closing the inventory with the item on the cursor), but you can still put them into chests and ender chests",
+  "packmixer.trailer.kept": "Protected – stays in your hand",
+  "packmixer.trailer.dropped": "Not protected – dropped",
+  "packmixer.changelog.1.15.2": "New in 1.15.2\n• The trailer always shows what is new since you last played (not old features)"
 }

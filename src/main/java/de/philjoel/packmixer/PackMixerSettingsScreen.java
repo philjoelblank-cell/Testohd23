@@ -46,7 +46,18 @@ public class PackMixerSettingsScreen extends Screen {
 	private boolean grid = !openDetail;
 	public static boolean openDetail;
 	static final java.util.function.Consumer<PackMixerSettingsScreen> TRAILER = scr -> net.minecraft.client.Minecraft.getInstance()
-			.setScreen(new TrailerScreen(scr, ChangelogScreen.modVersion()));
+			.setScreen(new TrailerScreen(scr, ChangelogScreen.modVersion(), sinceForReplay(ChangelogScreen.modVersion())));
+
+	/** Replay: everything new in this update series (1.15.0, 1.15.1, 1.15.2 ... of the current 1.15). */
+	static String sinceForReplay(String v) {
+		String[] p = v.split("[^0-9]+");
+		try {
+			int minor = Integer.parseInt(p[1]);
+			return p[0] + "." + (minor - 1) + ".9";
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
 
 	/** Tests: which tab the start page shows. */
 	static void lastTabForTest(String t) {

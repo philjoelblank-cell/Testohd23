@@ -41,11 +41,12 @@ public final class ChangelogScreen extends Screen {
 		String v = modVersion();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (v.isEmpty() || v.equals(s.lastChangelog)) return;
+		String since = s.lastChangelog == null || s.lastChangelog.isEmpty() ? null : s.lastChangelog; // the trailer shows everything since then
 		s.lastChangelog = v;
 		PackMixerConfig.saveSettings();
 		if (!I18n.exists("packmixer.changelog." + v)) return;
 		Minecraft mc = Minecraft.getInstance();
-		mc.execute(() -> mc.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v)));
+		mc.execute(() -> mc.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
 	}
 
 	@Override
