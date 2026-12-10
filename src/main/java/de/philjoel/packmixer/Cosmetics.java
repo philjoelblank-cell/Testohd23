@@ -308,10 +308,47 @@ public final class Cosmetics {
 			float overHelmet = state.headEquipment.isEmpty() ? 1.0F : 1.25F;
 
 			String back = loadout.back();
-			if (WINGS.contains(back)) wings(pose, collector, light, state, model, mc, back, t, capeOn);
+			CosModels.State cs = new CosModels.State();
+			cs.t = t;
+			cs.flap = state.isFallFlying ? 1.0F : 0.0F;
+			cs.crouch = state.isCrouching ? 1.0F : 0.0F;
+			cs.speed = Math.min(1.0F, state.walkAnimationSpeed);
+			if (WINGS.contains(back)) {
+				CosModels.Def wd = CosModels.get(back);
+				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
+				else wings(pose, collector, light, state, model, mc, back, t, capeOn);
+			}
 			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK}) {
 				String id = loadout.get(slot);
 				if (id.isEmpty() || WINGS.contains(id)) continue;
+				CosModels.Def def = CosModels.get(id);
+				if (def != null) { // the new 3D cosmetics: built to sit right on the skin's outer layer
+					pose.pushPose();
+					model.root().translateAndRotate(pose);
+					if (def.attach.equals("head")) {
+						model.getHead().translateAndRotate(pose);
+						if (overHelmet != 1.0F) { // over a helmet: a bit bigger, around the middle of the head
+							pose.translate(0.0F, -0.25F, 0.0F);
+							pose.scale(1.15F, 1.15F, 1.15F);
+							pose.translate(0.0F, 0.25F, 0.0F);
+						}
+					} else {
+						model.body.translateAndRotate(pose);
+						if (!state.chestEquipment.isEmpty()) { // around a chestplate: a bit wider and deeper
+							pose.translate(0.0F, 0.375F, 0.0F);
+							pose.scale(1.14F, 1.06F, 1.38F);
+							pose.translate(0.0F, -0.375F, 0.0F);
+						}
+					}
+					CosModels.State one = new CosModels.State();
+					one.t = cs.t;
+					one.flap = cs.flap;
+					one.crouch = cs.crouch;
+					one.speed = cs.speed;
+					CosModels.submit(def, pose, collector, light, state.outlineColor, one);
+					pose.popPose();
+					continue;
+				}
 				ItemStackRenderState item = new ItemStackRenderState();
 				mc.getItemModelResolver().updateForTopItem(item, hatStack(id), ItemDisplayContext.HEAD, mc.level, null, 0);
 				if (item.isEmpty()) continue;
@@ -399,6 +436,20 @@ public final class Cosmetics {
 			item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 			pose.popPose();
 		}
+	}
+
+	/** The new 3D wings: roots just behind the back (and the cape), always behind the swinging arms. */
+	private static void wings3d(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, PlayerModel model,
+			CosModels.Def def, CosModels.State cs, boolean cape) {
+		boolean chest = !state.chestEquipment.isEmpty();
+		float depth = cape ? (chest ? 0.43F : 0.36F) : (chest ? 0.24F : 0.2F);
+		depth = Math.max(depth, armReach(model, (float) Math.tan(Math.toRadians(20))) + 0.035F);
+		pose.pushPose();
+		model.root().translateAndRotate(pose);
+		model.body.translateAndRotate(pose);
+		pose.translate(0.0F, 0.0F, depth);
+		CosModels.submit(def, pose, collector, light, state.outlineColor, cs);
+		pose.popPose();
 	}
 
 	/**

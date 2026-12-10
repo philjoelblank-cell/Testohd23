@@ -264,6 +264,12 @@ public final class Ui {
 
 	/** A cosmetic's item; in the main menu of newer versions its texture instead (wings / V1 hats). */
 	public static void cosmetic(GuiGraphicsExtractor g, net.minecraft.world.item.ItemStack stack, String id, int x, int y, int size) {
+		if (CosModels.get(id) != null) { // the 3D cosmetics: a picture of the model turning around
+			int frames = 24, f = (int) (time() * 9) % frames;
+			g.blit(RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/cosmetic/icon/" + id + ".png"),
+					x, y, 0f, (float) (f * 128), size, size, 128, 128, 128, 128 * frames, 0xFFFFFFFF);
+			return;
+		}
 		if (stack != null && !stack.isEmpty()) {
 			item(g, stack, x, y, size);
 			return;
