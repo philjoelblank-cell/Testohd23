@@ -267,6 +267,8 @@ public class CosmeticsScreen extends Screen {
 			int bottom = y1 - 24;
 			int size = Math.max(30, Math.min(80, (bottom - top) / 2 - 6));
 			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x0 + 6, top, previewX1 - 4, bottom, size, 0.0625f, mouseX, mouseY, this.minecraft.player);
+			// the chosen effect around the figure (in the world these are particles, which a menu cannot show)
+			effectPreview(g, (x0 + 6 + previewX1 - 4) / 2f, (top + bottom) / 2f, size);
 			String hint = Component.translatable("packmixer.cosmetics.rotate").getString();
 			Ui.small(g, hint, (x0 + previewX1) / 2 - Ui.smallWidth(hint) / 2, y1 - 30, Ui.FAINT);
 		} else {
@@ -315,6 +317,56 @@ public class CosmeticsScreen extends Screen {
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	/** A drawn version of the worn effect: sparkles rising around the body, a ring at the feet / orbit / trail. */
+	private void effectPreview(GuiGraphicsExtractor g, float cx, float cy, int size) {
+		String id = Cosmetics.Slot.EFFECT.get();
+		if (id.isEmpty() || !PackMixerConfig.settings().cosmeticsEnabled) return;
+		String glyph = EFFECT_GLYPH.getOrDefault(id, "✦");
+		int col = EFFECT_COLOR.getOrDefault(id, 0xFFFFFFFF) & 0xFFFFFF;
+		float t = Ui.time(), feet = cy + size * 0.9f, waist = cy + size * 0.1f;
+		int n = 14;
+		for (int i = 0; i < n; i++) {
+			float x, y, a, sc;
+			if (id.startsWith("orb_")) { // orbiting around the waist
+				double ang = t * 1.4 + i * Math.PI * 2 / 5;
+				if (i >= 5) break;
+				x = cx + (float) Math.cos(ang) * size * 0.55f;
+				y = waist + (float) Math.sin(ang) * size * 0.12f;
+				a = Math.sin(ang) < 0 ? 0.55f : 1f;
+				sc = 1.4f;
+			} else if (id.startsWith("trail_")) { // a trail behind the feet
+				float ph = (t * 0.7f + i / (float) n) % 1f;
+				x = cx + (ph - 0.5f) * size * 1.3f;
+				y = feet - 3 - (float) Math.sin(i * 1.7 + t * 3) * 3 - ph * 6;
+				a = (float) Math.sin(ph * Math.PI);
+				sc = 1f;
+			} else { // sparkles rising around the body
+				float ph = (t * 0.45f + i / (float) n) % 1f;
+				double ang = i * 2.399963 + t * 1.1;
+				x = cx + (float) Math.cos(ang) * size * (0.35f + 0.25f * (i % 3) / 2f);
+				y = feet - ph * size * 1.9f + (float) Math.sin(ang) * size * 0.08f;
+				a = (float) Math.sin(ph * Math.PI) * (Math.sin(ang) < 0 ? 0.6f : 1f);
+				sc = 0.8f + 0.5f * ((i * 7) % 5) / 4f;
+			}
+			int alpha = Math.max(0, Math.min(255, (int) (a * 255)));
+			if (alpha < 8) continue;
+			g.pose().pushMatrix();
+			g.pose().translate(x, y);
+			g.pose().scale(sc, sc);
+			g.text(font, glyph, -font.width(glyph) / 2, -4, alpha << 24 | col, false);
+			g.pose().popMatrix();
+		}
+		if (!id.startsWith("orb_") && !id.startsWith("trail_")) { // a soft turning ring at the feet
+			int m = 28;
+			for (int i = 0; i < m; i++) {
+				double ang = t * 0.9 + i * Math.PI * 2 / m;
+				int px = Math.round(cx + (float) Math.cos(ang) * size * 0.5f), py = Math.round(feet + (float) Math.sin(ang) * size * 0.1f);
+				int aa = (int) ((Math.sin(ang) < 0 ? 0x50 : 0xB0) * (0.6f + 0.4f * (float) Math.sin(t * 3 + i)));
+				g.fill(px - 1, py, px + 1, py + 1, Math.max(0, aa) << 24 | col);
+			}
+		}
 	}
 
 	/** Autotest: scroll the card grid down by some rows. */

@@ -43,12 +43,11 @@ final class Ice {
 			else len = Math.max(2, maxLen * (50 + k % 50) / 100);
 			// pointed tips: the middle column of a group is the longest
 			if (i % 3 != 1) len = Math.max(1, len * 2 / 3);
-			for (int d = 0; d < len; d++) {
-				float f = 1 - d / (float) Math.max(1, len);
-				int a = (int) (alpha * (0x40 + 0xA8 * f));
-				int col = d < 2 ? 0xF4F8FF : 0xD6E6F8;
-				g.fill(x, y + 3 + d, Math.min(x1, x + step), y + 4 + d, Math.min(255, a) << 24 | col);
-			}
+			// one gradient per icicle instead of one rectangle per pixel row (much less to draw, same look)
+			int top = Math.min(255, (int) (alpha * 0xE8)) << 24 | 0xF4F8FF;
+			int tip = Math.min(255, (int) (alpha * (0x40 + 0xA8 / (float) Math.max(1, len)))) << 24 | 0xD6E6F8;
+			if (len == 1) g.fill(x, y + 3, Math.min(x1, x + step), y + 4, top);
+			else g.fillGradient(x, y + 3, Math.min(x1, x + step), y + 3 + len, top, tip);
 		}
 	}
 
