@@ -34,6 +34,8 @@ public class PackMixerScreen extends Screen {
 	private int category = lastCategory;
 	private int barRows = 1, barIcon = ICON;
 	private int rowOffset;
+	private final Ui.Glide glide = new Ui.Glide();
+	private int rowPitch = 40;
 	private int maxRowOffset;
 	private boolean favoritesOnly;
 	private boolean menuOpen;
@@ -197,6 +199,7 @@ public class PackMixerScreen extends Screen {
 		// use the free space: cards grow a little instead of leaving an empty band at the bottom
 		int fill = (gridY1 - gridY - (rows - 1) * GAP) / rows;
 		if (fill > cardH) cardH = Math.min(fill, cardW + 22);
+		rowPitch = cardH + GAP;
 
 		Category cat = categories.isEmpty() ? null : categories.get(category);
 		List<SourcePack> options = new ArrayList<>();
@@ -399,7 +402,9 @@ public class PackMixerScreen extends Screen {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		int dir = scrollY > 0 ? -1 : (scrollY < 0 ? 1 : 0);
 		if (dir == 0) return false;
-		rowOffset += dir;
+		int before = rowOffset;
+		rowOffset = Math.max(0, Math.min(rowOffset + dir, maxRowOffset));
+		if (rowOffset != before) glide.kick(dir * rowPitch); // glide to the new rows instead of jumping
 		rebuildWidgets();
 		return true;
 	}
@@ -440,7 +445,10 @@ public class PackMixerScreen extends Screen {
 		Ui.brand(g, x0 + 28, y0 + 7, hideSubtitle ? "" : Component.translatable("packmixer.subtitle.textures").getString());
 		g.fill(x1 - 8 - 76, y0 + 15, x1 - 8, y0 + 16, Ui.LINE); // search underline
 
+		int glideY = Math.round(glide.now());
+		if (glideY != 0) Ui.hide(cards);
 		super.render(g, mouseX, mouseY, delta);
+		if (glideY != 0) Ui.drawShifted(g, cards, glideY, x0 + 3, gridY - 1, x1 - 3, gridY1 + 1, mouseX, mouseY, delta);
 
 		Category cat = categories.isEmpty() ? null : categories.get(category);
 		if (cat != null) {

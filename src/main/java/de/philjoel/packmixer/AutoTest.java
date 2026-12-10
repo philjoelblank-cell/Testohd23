@@ -425,6 +425,21 @@ final class AutoTest {
 		return null;
 	}
 
+	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
+	private static void glideTest(Minecraft mc) {
+		step("glide open", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("glide cat", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testSelect(2);
+		});
+		step("glide scroll", 2, () -> {
+			if (mc.screen != null) mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, -1);
+		});
+		shot("glide_mid");
+		step("glide end", 10, () -> { });
+		shot("glide_end");
+		step("glide close", 5, () -> mc.setScreen(null));
+	}
+
 	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
 	private static void trailerSkip(Minecraft mc) {
 		for (int at : new int[]{10, 120}) {
@@ -704,6 +719,7 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
+			glideTest(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			step("quit", 40, mc::stop);
@@ -1305,6 +1321,7 @@ final class AutoTest {
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
+		glideTest(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		step("quit", 40, () -> {
