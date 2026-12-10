@@ -456,7 +456,17 @@ final class AutoTest {
 		step("reset confirm", 5, () -> {
 			if (mc.gui.screen() instanceof PackMixerScreen s) s.testReset();
 		});
-		step("reset after", 60, () -> PackMixerClient.LOGGER.info("autotest: RESET after selected={} screen={} (want 0 / none)",
+		step("reset stays", 10, () -> PackMixerClient.LOGGER.info("autotest: RESET stays screen={} chosen={} saved={} (want PackMixerScreen / 0 / still saved)",
+				mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(),
+				mc.gui.screen() instanceof PackMixerScreen s ? s.testSelected() : -1, PackMixerConfig.loadSelection().size()));
+		shot("reset_done");
+		step("reset choose new", 5, () -> {
+			if (mc.gui.screen() instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose new {}", s.testClick(2, 0));
+		});
+		step("reset done", 5, () -> {
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testApply();
+		});
+		step("reset after", 60, () -> PackMixerClient.LOGGER.info("autotest: RESET after selected={} screen={} (want >0 / none)",
 				PackMixerConfig.loadSelection().size(), mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
 	}
 

@@ -289,9 +289,10 @@ final class SettingsPreviews {
 		backdrop(g, x, y, w, h, 0xFF15121F, 0xFF2B2440);
 		cx = x + w / 2f;
 		gy = y + h - 12;
-		unit = Math.min(w / 8.5f, h / 4.2f) * (float) Math.max(0.5, Math.min(1.4, fx.size));
+		// fits the whole effect into the box (the tallest ones, like Lightning, reach ~4.5 blocks up)
+		unit = Math.min(w / 8.5f * (float) Math.max(0.5, Math.min(1.4, fx.size)), (h - 16) / 4.8f);
 		float speed = (float) fx.speed;
-		float p = (t * speed % 1.6f); // 0..1 effect, then a short pause
+		float p = (t * speed % 1.3f); // 0..1 effect, then a short pause
 		int n = (int) Math.round(30 * fx.density);
 		int base = HitEffects.color(fx, 0);
 		// floor: soft disc with a light grid feel
