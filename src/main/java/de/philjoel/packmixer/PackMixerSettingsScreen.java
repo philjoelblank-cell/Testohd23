@@ -420,22 +420,24 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(keyButton(x, y, cw, Features.zoomKey())); y += 18;
 			}
 			case "packmixer" -> {
+				// 9 rows: a bit closer together when the window is small, so nothing runs into Back / Reset
+				int pitch = Math.max(15, Math.min(18, (y1 - 24 - y) / 9));
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.resourcepacks", () -> s.includeResourcePacksFolder,
-						v -> s.includeResourcePacksFolder = v)); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.chat", () -> s.chatMessageOnApply, v -> s.chatMessageOnApply = v)); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.snow", () -> s.menuSnow, v -> s.menuSnow = v)); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.crystal_silent", () -> s.crystalSilent, v -> s.crystalSilent = v)); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.autoupdate", () -> s.autoUpdate, v -> s.autoUpdate = v)); y += 18;
+						v -> s.includeResourcePacksFolder = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.chat", () -> s.chatMessageOnApply, v -> s.chatMessageOnApply = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.snow", () -> s.menuSnow, v -> s.menuSnow = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.crystal_silent", () -> s.crystalSilent, v -> s.crystalSilent = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.autoupdate", () -> s.autoUpdate, v -> s.autoUpdate = v)); y += pitch;
 				// your version and what the updater is doing; click = look for an update now
 				updateBtn = addRenderableWidget(Ui.glass(Updater.statusText(), b -> Updater.checkNow())
-						.tooltip(Tooltip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_cosmetics", () -> s.shareCosmetics, v -> s.shareCosmetics = v)); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.show_cosmetics", () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v)); y += 18;
+						.tooltip(Tooltip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_cosmetics", () -> s.shareCosmetics, v -> s.shareCosmetics = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.show_cosmetics", () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v)); y += pitch;
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.builtin.regenerate"), b -> {
 					b.active = false;
 					s.builtinPacksVersion = 0;
 					BuiltinPacks.generateIfNeeded(written -> { b.active = true; saved(); PackBuilder.rebuildAndApply(); }, true);
-				}).bounds(x, y, cw, 14).build()); y += 18;
+				}).bounds(x, y, cw, 14).build()); y += pitch;
 			}
 			case "background" -> { // little pictures to click on, two per row
 				// as big as possible, but always inside the window
