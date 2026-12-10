@@ -104,6 +104,11 @@ public class PackMixerSettingsScreen extends Screen {
 		settingsEntries.add(new Entry("low_fire", "screen", Ui.icon(Items.FIRE_CHARGE), () -> s.lowFire, v -> s.lowFire = v, null));
 		settingsEntries.add(new Entry("badges", "screen", Ui.icon(Items.NAME_TAG), () -> s.showBadges, v -> s.showBadges = v, null));
 		settingsEntries.add(new Entry("low_shield", "pvp", Ui.icon(Items.SHIELD), () -> s.lowShield, v -> s.lowShield = v, null));
+		settingsEntries.add(new Entry("cobweb", "pvp", Ui.icon(Items.COBWEB), () -> s.cobwebOutline, v -> {
+			s.cobwebOutline = v;
+			PackMixerConfig.saveSettings();
+			PackBuilder.rebuildAndApply();
+		}, () -> s.cobwebWidth + " px"));
 		settingsEntries.add(new Entry("ancient_debris", "screen", Ui.icon(Items.ANCIENT_DEBRIS), () -> s.ancientDebris, v -> {
 			s.ancientDebris = v;
 			PackMixerConfig.saveSettings();
@@ -176,7 +181,8 @@ public class PackMixerSettingsScreen extends Screen {
 			return;
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
-		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield");
+		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
+				|| selected.equals("cobweb");
 		int innerW = x1 - x0 - 28;
 		int[] leftFree = {x0 + 14 + (int) (innerW * 0.56) + 10, y0 + 40, innerW - (int) (innerW * 0.56) - 10, y1 - 28 - (y0 + 40)};
 		// details (right)
@@ -370,6 +376,28 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(test); y += 18;
 				int ph = Math.max(0, y1 - 24 - y);
 				if (ph >= 26) { preview = new int[]{x, y, cw, ph}; y += ph; }
+			}
+			case "cobweb" -> {
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.cobweb.width"), s.cobwebWidth, 1, 8, v -> {
+					int px = (int) Math.round(v);
+					if (px != s.cobwebWidth) {
+						s.cobwebWidth = px;
+						cobwebDirty = System.currentTimeMillis();
+					}
+				}, v -> Math.round(v) + " px")); y += 18;
+				int bw = (cw - 4) / 2;
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.cobweb.color", Component.translatable("packmixer.cobweb.color." + cobwebColorName(s.cobwebColor))), b -> {
+					int i = 0;
+					for (int k = 0; k < COBWEB_COLORS.length; k++) if (COBWEB_COLORS[k] == s.cobwebColor) i = k;
+					s.cobwebColor = COBWEB_COLORS[(i + 1) % COBWEB_COLORS.length];
+					cobwebDirty = System.currentTimeMillis();
+					saved();
+					rebuildWidgets();
+				}).bounds(x, y, bw, 14).build());
+				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.cobweb.web", () -> s.cobwebWeb, v -> {
+					s.cobwebWeb = v;
+					cobwebDirty = System.currentTimeMillis();
+				})); y += 18;
 			}
 			case "low_shield" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.shield_height"), s.shieldOffset, 0, 0.5, v -> s.shieldOffset = v,
@@ -659,6 +687,7 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 			case "low_fire" -> { s.lowFire = false; s.fireOffset = 0.3; }
 			case "low_shield" -> { s.lowShield = false; s.shieldOffset = 0.25; }
+			case "cobweb" -> { s.cobwebOutline = false; s.cobwebWidth = 2; s.cobwebColor = 0xFFFFFF; s.cobwebWeb = false; PackBuilder.rebuildAndApply(); }
 			case "durability" -> {
 				s.durabilityActive = true; s.durabilityLimitType = "PERCENTAGE"; s.durabilityMinPercent = 10; s.durabilityMinDurability = 30;
 				s.durabilityIgnoreUnenchanted = false; s.durabilityWhitelist = false; s.durabilityIgnoredItems = new ArrayList<>();
@@ -789,6 +818,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
+			case "cobweb" -> SettingsPreviews.cobweb(g, px, py, pw, ph, s.cobwebOutline ? s.cobwebWidth : 0, s.cobwebColor, s.cobwebWeb, t);
 			case "hit_effects" -> SettingsPreviews.effect(g, px, py, pw, ph, fx(s), t);
 			default -> {
 			}
@@ -1005,9 +1035,35 @@ public class PackMixerSettingsScreen extends Screen {
 		return false;
 	}
 
+	/** Cobweb outline: colours to pick from, and when it was last changed (the texture is rebuilt shortly after). */
+	private static final int[] COBWEB_COLORS = {0xFFFFFF, 0xFF3A3A, 0xFFD23A, 0x4CFF6A, 0x3AE8FF, 0x3A7BFF, 0xB45CFF, 0xFF6FD8, 0x111111};
+	private static final String[] COBWEB_NAMES = {"white", "red", "yellow", "green", "cyan", "blue", "purple", "pink", "black"};
+	private long cobwebDirty;
+
+	private static String cobwebColorName(int c) {
+		for (int k = 0; k < COBWEB_COLORS.length; k++) if (COBWEB_COLORS[k] == c) return COBWEB_NAMES[k];
+		return "white";
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		// rebuild the cobweb texture once the slider has been left alone for a moment (not on every pixel of the drag)
+		if (cobwebDirty != 0 && System.currentTimeMillis() - cobwebDirty > 600) {
+			cobwebDirty = 0;
+			PackMixerConfig.saveSettings();
+			if (PackMixerConfig.settings().cobwebOutline) PackBuilder.rebuildAndApply();
+		}
+	}
+
 	@Override
 	public void removed() {
 		super.removed();
 		GuiFit.restore();
+		if (cobwebDirty != 0) {
+			cobwebDirty = 0;
+			PackMixerConfig.saveSettings();
+			if (PackMixerConfig.settings().cobwebOutline) PackBuilder.rebuildAndApply();
+		}
 	}
 }

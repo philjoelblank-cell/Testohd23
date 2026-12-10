@@ -138,6 +138,53 @@ final class SettingsPreviews {
 	private static ItemStack SHIELD;
 
 	/** First person view: an opponent in front of you and your shield at the bottom left, lower when it is lowered. */
+	/** Cobweb outline: a cobweb block in front of you, as a frame of the chosen width and colour (0 = off: the normal web). */
+	static void cobweb(GuiGraphics g, int x, int y, int w, int h, int widthPx, int rgb, boolean web, float t) {
+		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
+		int horizon = y + h * 3 / 5;
+		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
+		int s = Math.min(w, h) * 11 / 20;
+		float sway = (float) Math.sin(t * 0.8f) * 0.25f;
+		int cx = x + w / 2, cy = y + h / 2 + 4;
+		int d = s / 3; // depth of the cube (simple perspective)
+		int fx0 = cx - s / 2 - (int) (sway * d), fy0 = cy - s / 2, bx0 = fx0 + d, by0 = fy0 - d * 2 / 3;
+		int col = 0xFF000000 | rgb;
+		if (widthPx <= 0) { // off: the normal cobweb (an X of threads)
+			for (int i = 0; i < s; i++) {
+				g.fill(fx0 + i, fy0 + i, fx0 + i + 1, fy0 + i + 1, 0xE0F0F0F0);
+				g.fill(fx0 + s - 1 - i, fy0 + i, fx0 + s - i, fy0 + i + 1, 0xE0F0F0F0);
+				if (i % 5 == 0) g.fill(fx0 + i, fy0 + s / 2, fx0 + i + 1, fy0 + s / 2 + 1, 0xB0F0F0F0);
+			}
+			return;
+		}
+		int k = Math.max(1, Math.round(widthPx * s / 16f));
+		// back square (thinner, darker), lines between, front square
+		int back = Ui.mix(0xFF000000 | rgb, 0xFF202838, 0.45f);
+		int kb = Math.max(1, k * 3 / 4);
+		g.fill(bx0, by0, bx0 + s, by0 + kb, back);
+		g.fill(bx0, by0 + s - kb, bx0 + s, by0 + s, back);
+		g.fill(bx0, by0, bx0 + kb, by0 + s, back);
+		g.fill(bx0 + s - kb, by0, bx0 + s, by0 + s, back);
+		for (int[] c : new int[][]{{0, 0}, {s, 0}, {0, s}, {s, s}}) {
+			int x0 = fx0 + c[0], y0 = fy0 + c[1], x1 = bx0 + c[0], y1 = by0 + c[1];
+			int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+			for (int i = 0; i <= steps; i++) {
+				int px = x0 + (x1 - x0) * i / Math.max(1, steps), py = y0 + (y1 - y0) * i / Math.max(1, steps);
+				g.fill(px - kb / 2, py - kb / 2, px - kb / 2 + kb, py - kb / 2 + kb, back);
+			}
+		}
+		if (web) {
+			for (int i = 0; i < s; i++) {
+				g.fill(fx0 + i, fy0 + i, fx0 + i + 1, fy0 + i + 1, 0xC0F0F0F0);
+				g.fill(fx0 + s - 1 - i, fy0 + i, fx0 + s - i, fy0 + i + 1, 0xC0F0F0F0);
+			}
+		}
+		g.fill(fx0, fy0, fx0 + s, fy0 + k, col);
+		g.fill(fx0, fy0 + s - k, fx0 + s, fy0 + s, col);
+		g.fill(fx0, fy0, fx0 + k, fy0 + s, col);
+		g.fill(fx0 + s - k, fy0, fx0 + s, fy0 + s, col);
+	}
+
 	static void shield(GuiGraphics g, int x, int y, int w, int h, float offset, float t) {
 		boolean ready = items();
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
