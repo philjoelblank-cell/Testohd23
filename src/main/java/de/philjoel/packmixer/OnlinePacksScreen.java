@@ -162,7 +162,7 @@ public class OnlinePacksScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (event.key() == 257 && search != null && search.isFocused()) { // Enter
+		if (event.isConfirmation() && search != null && search.isFocused()) { // Enter
 			runSearch(search.getValue(), "relevance");
 			return true;
 		}
