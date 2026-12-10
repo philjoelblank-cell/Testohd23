@@ -70,8 +70,12 @@ final class FxParticle extends SingleQuadParticle {
 		FxParticle p = new FxParticle(mc.level, x, y, z, sp, face, size0, size1, peak, life, fadeIn);
 		p.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 		mc.particleEngine.add(p);
+		if (collect != null) collect.add(p);
 		return p;
 	}
+
+	/** While set, every new particle is also put here (so a whole effect can be taken away again). */
+	static java.util.List<FxParticle> collect;
 
 	FxParticle velocity(double vx, double vy, double vz, float friction) {
 		this.xd = vx;
