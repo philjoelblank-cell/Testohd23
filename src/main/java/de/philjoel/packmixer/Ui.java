@@ -487,11 +487,11 @@ public final class Ui {
 	public static void drawSwitch(GuiGraphicsExtractor g, int x, int y, boolean on) {
 		int w = 16, h = 8;
 		float t = anim("switch" + x + "," + y, on, 7f);
-		int track = mix(0xFF14121C, 0xFFC9C6D6, t);
+		int track = mix(0xFFD8434A, 0xFF35C15A, t); // red = off, green = on
 		g.fill(x + 1, y, x + w - 1, y + h, track);
 		g.fill(x, y + 1, x + w, y + h - 1, track);
 		if (t < 0.99f) g.outline(x, y, w, h, (int) (0x50 * (1 - t)) << 24 | 0xFFFFFF);
-		if (t > 0.01f) glow(g, x, y, w, h, 0xC9C6D6, t * 0.8f);
+		if (t > 0.01f) glow(g, x, y, w, h, 0x35C15A, t * 0.8f);
 		int kx = x + 1 + Math.round((w - 8) * t);
 		g.fill(kx + 1, y + 1, kx + 5, y + h - 1, 0xFFFFFFFF);
 		g.fill(kx, y + 2, kx + 6, y + h - 2, 0xFFFFFFFF);
