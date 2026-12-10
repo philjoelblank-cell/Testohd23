@@ -455,6 +455,21 @@ final class AutoTest {
 		command("fill ~-2 ~ ~3 ~2 ~2 ~5 air");
 	}
 
+	/** Every V pack has its Basic totem (no animation, only the eye colour). */
+	private static void basicTotems() {
+		step("basic totems", 2, () -> {
+			int n = 0, ok = 0;
+			for (String name : new String[]{"Testo V1 Purple", "Testo V1 Orange", "Testo V1 Black", "Testo V1 Turquoise", "Testo V1 White",
+					"Testo V2 Mono", "Testo V2 Navy", "Testo V3 Aurora", "Testo V3 Ember", "Testo V3 Warp"}) {
+				n++;
+				java.nio.file.Path tex = PackMixerConfig.packsDir().resolve(name + " Basic/assets/minecraft/textures/item/totem_of_undying.png");
+				java.nio.file.Path meta = PackMixerConfig.packsDir().resolve(name + " Basic/assets/minecraft/textures/item/totem_of_undying.png.mcmeta");
+				if (java.nio.file.Files.exists(tex) && !java.nio.file.Files.exists(meta)) ok++;
+			}
+			PackMixerClient.LOGGER.info("autotest: BASIC totems ok={} of {}", ok, n);
+		});
+	}
+
 	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
 	private static void glideTest(Minecraft mc) {
 		step("glide open", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
@@ -760,6 +775,7 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
+			basicTotems();
 			glideTest(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
@@ -1363,6 +1379,7 @@ final class AutoTest {
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
+		basicTotems();
 		glideTest(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
