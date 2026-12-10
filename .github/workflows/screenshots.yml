@@ -33,7 +33,7 @@ jobs:
           sleep 3
           DISPLAY=:99 glxinfo -B || true
           DISPLAY=:99 glxinfo -v 2>/dev/null | grep -m 12 -A 12 "GLX Visual" || true
-          DISPLAY=:99 timeout 35m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest || true
+          DISPLAY=:99 timeout 35m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} || true
 
       - uses: actions/upload-artifact@v4
         if: always()
