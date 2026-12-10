@@ -692,5 +692,6 @@
   "packmixer.update.failed": "Fehler (%s) – nochmal",
   "packmixer.update.dev": "v%s (Testversion)",
   "packmixer.update.tooltip": "Sucht beim Start und alle 15 Minuten nach Updates.\nKlicken = jetzt suchen. Ein Update ist nach dem Neustart aktiv.",
-  "packmixer.changelog.1.16.3": "Neu in 1.16.3\n• Cosmetics-Menü läuft flüssiger\n• Effekte siehst du jetzt in der Vorschau\n• Maske sitzt schmal über dem Mund\n• Mace-Effekt bei schnellen Treffern (z. B. mit Elytra): der neue ersetzt den alten"
+  "packmixer.changelog.1.16.3": "Neu in 1.16.3\n• Cosmetics-Menü läuft flüssiger\n• Effekte siehst du jetzt in der Vorschau\n• Maske sitzt schmal über dem Mund\n• Mace-Effekt bei schnellen Treffern (z. B. mit Elytra): der neue ersetzt den alten",
+  "packmixer.changelog.1.16.4": "Neu in 1.16.4\n• Cosmetics-Vorschau zeigt deine Effekte genau wie im Spiel\n• Totem-Pop- oder Kill-Effekt aus: der Mace-Effekt kommt trotzdem"
 }

@@ -501,6 +501,16 @@ final class AutoTest {
 		shot("cos_menu_effect_glide");
 		step("cos menu scrolled", 12, () -> { });
 		shot("cos_menu_effect_scrolled");
+		// effects in the preview: the real pieces around the figure (a few kinds)
+		for (String fx : new String[]{"fx_inferno", "fx_frost", "orb_rings", "trail_rainbow", "fx_galaxy"}) {
+			step("cos prev " + fx, 45, () -> {
+				Cosmetics.Slot.EFFECT.set(fx);
+				CosmeticsScreen.lastSlot = Cosmetics.Slot.EFFECT;
+				mc.gui.setScreen(new CosmeticsScreen(null));
+			});
+			shot("cos_prev_" + fx);
+		}
+		step("cos prev back", 2, () -> Cosmetics.Slot.EFFECT.set("fx_lightwings"));
 		step("page packmixer", 20, () -> {
 			PackMixerSettingsScreen.lastSelected = "packmixer";
 			mc.gui.setScreen(new PackMixerSettingsScreen(null));

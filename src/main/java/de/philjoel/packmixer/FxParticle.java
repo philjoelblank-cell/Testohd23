@@ -69,9 +69,63 @@ final class FxParticle extends SingleQuadParticle {
 		if (sp == null) return null;
 		FxParticle p = new FxParticle(mc.level, x, y, z, sp, face, size0, size1, peak, life, fadeIn);
 		p.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+		p.sprite0 = sp;
+		if (PREVIEW) { // the cosmetics menu: the same pieces, but only for its preview (not in the world)
+			p.inPreview = true;
+			PREVIEW_LIST.add(p);
+			return p;
+		}
 		mc.particleEngine.add(p);
 		if (collect != null) collect.add(p);
 		return p;
+	}
+
+	// ---------------------------------------------------------------- preview in the cosmetics menu
+
+	/** While true, new pieces go into the menu preview instead of the world. */
+	static boolean PREVIEW;
+	static final java.util.List<FxParticle> PREVIEW_LIST = new java.util.ArrayList<>();
+	private boolean inPreview;
+	private TextureAtlasSprite sprite0;
+
+	/** Moves the preview pieces on by one tick (same rules as in the world). */
+	static void tickPreview() {
+		for (java.util.Iterator<FxParticle> it = PREVIEW_LIST.iterator(); it.hasNext(); ) {
+			FxParticle p = it.next();
+			try {
+				p.tick();
+			} catch (RuntimeException e) {
+				p.remove();
+			}
+			if (!p.isAlive() || (p.parent != null && !p.parent.isAlive())) it.remove();
+		}
+		if (PREVIEW_LIST.size() > 4000) PREVIEW_LIST.subList(0, PREVIEW_LIST.size() - 4000).clear();
+	}
+
+	/** Position (relative to the preview origin) between the last and this tick. */
+	double[] previewPos(float partial) {
+		FxParticle src = parent != null ? parent : this;
+		return new double[]{src.xo + (src.x - src.xo) * partial, src.yo + (src.y - src.yo) * partial, src.zo + (src.z - src.zo) * partial};
+	}
+
+	/** Colour with the current fade as alpha (ARGB). */
+	int previewColor(float partial) {
+		if (parent != null) this.flicker = parent.flicker;
+		updateAlpha(partial);
+		int a = Math.max(0, Math.min(255, Math.round(this.alpha * 255)));
+		return a << 24 | Math.round(this.rCol * 255) << 16 | Math.round(this.gCol * 255) << 8 | Math.round(this.bCol * 255);
+	}
+
+	float previewRoll(float partial) {
+		return this.oRoll + (this.roll - this.oRoll) * partial;
+	}
+
+	Face previewFace() {
+		return face;
+	}
+
+	TextureAtlasSprite previewSprite() {
+		return sprite0;
 	}
 
 	/** While set, every new particle is also put here (so a whole effect can be taken away again). */
@@ -96,6 +150,7 @@ final class FxParticle extends SingleQuadParticle {
 	 * moved, so the shape stays around the player while walking, sprinting or flying and never lags into the body.
 	 */
 	FxParticle follow(net.minecraft.world.entity.Entity e) {
+		if (inPreview) return this; // the preview figure stands still
 		this.anchor = e;
 		this.ax = e.getX();
 		this.ay = e.getY();

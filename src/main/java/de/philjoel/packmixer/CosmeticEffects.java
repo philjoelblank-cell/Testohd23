@@ -47,6 +47,36 @@ public final class CosmeticEffects {
 		P = null;
 	}
 
+	private static final RandomSource PREVIEW_RND = RandomSource.create();
+
+	/**
+	 * One tick of your effects for the cosmetics menu preview: exactly the same code as in the world, around a
+	 * figure standing at 0,0,0 and turned like the figure in the menu. The pieces go into FxParticle.PREVIEW_LIST.
+	 */
+	static void previewTick(Minecraft mc, int tick, double bodyYawDeg) {
+		if (mc.player == null || FxParticle.sprite("glow") == null) return;
+		Cosmetics.Loadout l = Cosmetics.of(mc.player.getUUID());
+		if (l.isEmpty() || !PackMixerConfig.settings().cosmeticsEnabled) return;
+		P = mc.player;
+		X = 0;
+		Y = 0;
+		Z = 0;
+		H = 1.8;
+		YAW = Math.toRadians(bodyYawDeg);
+		T = tick;
+		RND = PREVIEW_RND;
+		FxParticle.PREVIEW = true;
+		try {
+			aura(l.effect());
+			head(l.head());
+			back(l.back());
+		} catch (Exception ignored) {
+		} finally {
+			FxParticle.PREVIEW = false;
+			P = null;
+		}
+	}
+
 	// ---------------------------------------------------------------- distance from the body
 
 	/**
