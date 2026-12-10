@@ -425,6 +425,26 @@ final class AutoTest {
 		return null;
 	}
 
+	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
+	private static void trailerSkip(Minecraft mc) {
+		for (int at : new int[]{10, 120}) {
+			step("skip open " + at, at, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
+			step("skip press " + at, 20, () -> {
+				PackMixerClient.LOGGER.info("autotest: SKIP at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				if (mc.screen instanceof TrailerScreen t) t.onClose();
+			});
+			shot("skip_changelog_" + at);
+			step("skip changelog close " + at, 20, () -> {
+				PackMixerClient.LOGGER.info("autotest: SKIP after at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				if (mc.screen != null) mc.screen.onClose();
+			});
+			step("skip back " + at, 10, () -> {
+				PackMixerClient.LOGGER.info("autotest: SKIP back at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				mc.setScreen(null);
+			});
+		}
+	}
+
 	/** The 3D cosmetics: every hat / face piece close up, wings and back pieces around, in the world standing, crouching and running. */
 	private static void cosmetics3d(Minecraft mc) {
 		command("gamemode creative");
@@ -684,6 +704,7 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
+			trailerSkip(mc);
 			cosmetics3d(mc);
 			step("quit", 40, mc::stop);
 			return;
@@ -1284,6 +1305,7 @@ final class AutoTest {
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
+		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		step("quit", 40, () -> {
 			mc.setScreen(null);
