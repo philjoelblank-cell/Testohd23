@@ -491,6 +491,11 @@ final class AutoTest {
 		shot("cos_menu_effect_glide");
 		step("cos menu scrolled", 12, () -> { });
 		shot("cos_menu_effect_scrolled");
+		step("page packmixer", 20, () -> {
+			PackMixerSettingsScreen.lastSelected = "packmixer";
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_packmixer");
 		step("cos menu close", 5, () -> mc.gui.setScreen(null));
 	}
 

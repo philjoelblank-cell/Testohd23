@@ -35,16 +35,76 @@ public final class Updater {
 
 	private static volatile Component pendingMessage;
 	private static volatile String status = "";
+	/** What the Mods menu shows: a language key and its value (version or reason). */
+	private static volatile String stateKey = "packmixer.update.idle", stateArg = "";
+	/** A downloaded update (active after a restart), so it is never downloaded twice. */
+	private static volatile String readyVersion;
+	private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean();
+	private static final java.util.Set<String> HOOKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+	private static boolean loopStarted;
+	/** While playing, look for a new version every 15 minutes (not only when the game starts). */
+	private static final long INTERVAL_MS = 15 * 60 * 1000L;
 
 	public static String status() {
 		return status;
 	}
 
+	/** The line for the Mods menu, e.g. "Version 1.16.2 is up to date". */
+	public static Component statusText() {
+		String arg = stateArg == null || stateArg.isEmpty() ? currentVersion() : stateArg;
+		return Component.translatable(stateKey, arg);
+	}
+
+	static String currentVersion() {
+		return FabricLoader.getInstance().getModContainer(PackMixerClient.MOD_ID)
+				.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("?");
+	}
+
+	private static void state(String key, String arg) {
+		stateKey = "packmixer.update." + key;
+		stateArg = arg == null ? "" : arg;
+	}
+
 	public static void checkAsync() {
-		if (REPO.startsWith("OWNER/") || !PackMixerConfig.settings().autoUpdate) return;
-		if (FabricLoader.getInstance().isDevelopmentEnvironment()) return;
+		if (REPO.startsWith("OWNER/")) return;
+		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			state("dev", currentVersion());
+			return;
+		}
 		retryPendingInstall();
-		Thread t = new Thread(Updater::check, "Testo Styles updater");
+		if (PackMixerConfig.settings().autoUpdate) checkNow();
+		if (!loopStarted) { // and again every 15 minutes while the game runs
+			loopStarted = true;
+			Thread loop = new Thread(() -> {
+				while (true) {
+					try {
+						Thread.sleep(INTERVAL_MS);
+					} catch (InterruptedException e) {
+						return;
+					}
+					if (PackMixerConfig.settings().autoUpdate && readyVersion == null) checkNow();
+				}
+			}, "Testo Styles update timer");
+			loop.setDaemon(true);
+			loop.start();
+		}
+	}
+
+	/** "Check now" in the Mods menu (also when automatic updates are off). */
+	public static void checkNow() {
+		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			state("dev", currentVersion());
+			return;
+		}
+		if (!RUNNING.compareAndSet(false, true)) return; // already looking
+		state("checking", "");
+		Thread t = new Thread(() -> {
+			try {
+				check();
+			} finally {
+				RUNNING.set(false);
+			}
+		}, "Testo Styles updater");
 		t.setDaemon(true);
 		t.start();
 	}
@@ -76,6 +136,7 @@ public final class Updater {
 					.timeout(Duration.ofSeconds(15)).GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 			if (res.statusCode() != 200) {
 				status = "GitHub: " + res.statusCode();
+				state("failed", "GitHub " + res.statusCode());
 				return;
 			}
 			String latest = null, url = null, fileName = null;
@@ -97,9 +158,14 @@ public final class Updater {
 			}
 			if (latest == null || compare(latest, ownCurrent) <= 0) {
 				status = "up to date (" + current + ")";
+				state("uptodate", current);
 				return;
 			}
 			if (url == null) return;
+			if (latest.equals(readyVersion)) { // already downloaded, waits for the restart
+				state("ready", latest);
+				return;
+			}
 
 			Path modsDir = ownJar.getParent();
 			Path newJar = modsDir.resolve(fileName);
@@ -108,7 +174,10 @@ public final class Updater {
 			HttpResponse<InputStream> dl = http.send(HttpRequest.newBuilder(URI.create(url))
 					.header("User-Agent", "testohd-styles-updater").timeout(Duration.ofMinutes(2)).GET().build(),
 					HttpResponse.BodyHandlers.ofInputStream());
-			if (dl.statusCode() != 200) return;
+			if (dl.statusCode() != 200) {
+				state("failed", "Download " + dl.statusCode());
+				return;
+			}
 			try (InputStream in = dl.body()) {
 				Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
 			}
@@ -119,6 +188,8 @@ public final class Updater {
 			Files.move(tmp, update, StandardCopyOption.REPLACE_EXISTING);
 			installOnExit(ownJar, update, newJar);
 			status = "update " + latest + " ready";
+			readyVersion = latest;
+			state("ready", latest);
 			PackMixerClient.LOGGER.info("Testo Styles {} downloaded, will be installed when the game closes", latest);
 			boolean de = Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase(Locale.ROOT).startsWith("de");
 			pendingMessage = Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
@@ -127,6 +198,7 @@ public final class Updater {
 							: "Update " + latest + " downloaded – restart Minecraft to use it.").withStyle(ChatFormatting.WHITE));
 		} catch (Exception e) {
 			status = "check failed";
+			state("failed", e.getClass().getSimpleName());
 			PackMixerClient.LOGGER.warn("Update check failed: {}", e.toString());
 		}
 	}
@@ -151,6 +223,7 @@ public final class Updater {
 
 	/** Swaps the jars after the game process has ended (on Windows a running jar is locked). */
 	private static void installOnExit(Path oldJar, Path update, Path newJar) {
+		if (!HOOKED.add(update.toString())) return; // only once per downloaded file
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 			try {
 				if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
