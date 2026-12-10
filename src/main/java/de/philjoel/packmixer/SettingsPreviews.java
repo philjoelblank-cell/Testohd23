@@ -142,7 +142,7 @@ final class SettingsPreviews {
 	private static ItemStack COBWEB;
 
 	/** Straight front view: the real cobweb, the frame around the block edge in the chosen width and colour. */
-	static void cobweb(GuiGraphics g, int x, int y, int w, int h, int widthPx, int rgb, boolean web, float t) {
+	static void cobweb(GuiGraphicsExtractor g, int x, int y, int w, int h, int widthPx, int rgb, boolean web, float t) {
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
 		int horizon = y + h * 3 / 5;
 		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
