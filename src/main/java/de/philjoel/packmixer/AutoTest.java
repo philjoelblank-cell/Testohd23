@@ -421,6 +421,40 @@ final class AutoTest {
 		return null;
 	}
 
+	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
+	private static void cobwebTest(Minecraft mc) {
+		step("cobweb page", 25, () -> {
+			PackMixerConfig.settings().cobwebOutline = true;
+			PackMixerConfig.settings().cobwebWidth = 3;
+			PackMixerConfig.settings().cobwebColor = 0xFF3A3A;
+			PackMixerSettingsScreen.lastSelected = "cobweb";
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_cobweb");
+		step("cobweb apply", 5, () -> {
+			mc.gui.setScreen(null);
+			PackBuilder.rebuildAndApply();
+		});
+		when("cobweb reloaded", () -> mc.gui.overlay() == null, () -> { });
+		command("fill ~-2 ~ ~3 ~2 ~2 ~3 cobweb");
+		command("setblock ~ ~ ~5 cobweb");
+		step("cobweb look", 30, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(15);
+		});
+		shot("cobweb_world");
+		step("cobweb off", 5, () -> {
+			PackMixerConfig.settings().cobwebOutline = false;
+			PackMixerConfig.settings().cobwebWidth = 2;
+			PackMixerConfig.settings().cobwebColor = 0xFFFFFF;
+			PackMixerConfig.saveSettings();
+			PackBuilder.rebuildAndApply();
+		});
+		when("cobweb off reloaded", () -> mc.gui.overlay() == null, () -> { });
+		command("fill ~-2 ~ ~3 ~2 ~2 ~5 air");
+	}
+
 	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
 	private static void glideTest(Minecraft mc) {
 		step("glide open", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
@@ -729,6 +763,7 @@ final class AutoTest {
 			glideTest(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
+			cobwebTest(mc);
 			step("quit", 40, mc::stop);
 			return;
 		}
@@ -1331,6 +1366,7 @@ final class AutoTest {
 		glideTest(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
+		cobwebTest(mc);
 		step("quit", 40, () -> {
 			mc.gui.setScreen(null);
 			mc.stop();

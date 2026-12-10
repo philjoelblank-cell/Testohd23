@@ -188,6 +188,11 @@ public final class PackMixerConfig {
 		// Low fire
 		public boolean lowFire = false;
 		public double fireOffset = 0.3;                // 0 .. 0.5
+		// Cobweb outline: cobwebs shown as a clean frame around the block (width in pixels of 16, colour, web inside or not)
+		public boolean cobwebOutline = false;
+		public int cobwebWidth = 2;                    // 1 .. 8
+		public int cobwebColor = 0xFFFFFF;
+		public boolean cobwebWeb = false;
 		// Low shield
 		public boolean lowShield = false;
 		public double shieldOffset = 0.25;             // 0 .. 0.5
