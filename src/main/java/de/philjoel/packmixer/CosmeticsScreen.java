@@ -298,7 +298,8 @@ public class CosmeticsScreen extends Screen {
 		if (this.minecraft.player != null) {
 			int top = y0 + 26;
 			int bottom = y1 - 24;
-			int size = Math.max(30, Math.min(80, (bottom - top) / 2 - 6));
+			// a bit smaller than before, so the effects around the figure fit into the box too
+			int size = Math.max(24, Math.min(72, Math.min((bottom - top) * 10 / 27, (previewX1 - x0 - 14) * 10 / 26)));
 			long tB = System.nanoTime();
 			// the figure, seen a little from above, with your effects around it exactly as in the world
 			float pcx = (x0 + 6 + previewX1 - 4) / 2f, pcy = (top + bottom) / 2f;
@@ -306,10 +307,14 @@ public class CosmeticsScreen extends Screen {
 			previewYaw = 180.0F + xAngle * 20.0F;
 			float tilt = (yAngle * 20.0F + PREVIEW_TILT) * (float) (Math.PI / 180.0);
 			float partial = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			g.enableScissor(x0 + 7, y0 + 25, previewX1 - 3, y1 - 23); // effects stay inside the preview box
 			drawPreviewFx(g, true, pcx, pcy, size, tilt, partial);
+			g.disableScissor();
 			previewEntity(g, x0 + 6, top, previewX1 - 4, bottom, size, xAngle, yAngle, tilt);
 			long tC = System.nanoTime();
+			g.enableScissor(x0 + 7, y0 + 25, previewX1 - 3, y1 - 23);
 			drawPreviewFx(g, false, pcx, pcy, size, tilt, partial);
+			g.disableScissor();
 			PERF[0] += tB - tA; PERF[1] += tC - tB; PERF[2] += System.nanoTime() - tC;
 			String hint = Component.translatable("packmixer.cosmetics.rotate").getString();
 			Ui.small(g, hint, (x0 + previewX1) / 2 - Ui.smallWidth(hint) / 2, y1 - 30, Ui.FAINT);
