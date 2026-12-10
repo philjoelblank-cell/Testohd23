@@ -192,7 +192,7 @@ public final class PackMixerConfig {
 		public boolean cobwebOutline = false;
 		public int cobwebWidth = 2;                    // 1 .. 8
 		public int cobwebColor = 0xFFFFFF;
-		public boolean cobwebWeb = false;
+		public boolean cobwebShowWeb = true;           // the normal web inside the frame
 		// Low shield
 		public boolean lowShield = false;
 		public double shieldOffset = 0.25;             // 0 .. 0.5

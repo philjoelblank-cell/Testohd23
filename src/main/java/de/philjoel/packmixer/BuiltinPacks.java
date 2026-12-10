@@ -777,6 +777,20 @@ public final class BuiltinPacks {
 		}
 	}
 
+	/** A text file (e.g. a model) from vanilla Minecraft, or null. */
+	static String vanillaText(String path) {
+		try {
+			var res = Minecraft.getInstance().getVanillaPackResources();
+			IoSupplier<InputStream> s = res.getResource(PackType.CLIENT_RESOURCES, Identifier.fromNamespaceAndPath("minecraft", path));
+			if (s == null) return null;
+			try (InputStream in = s.get()) {
+				return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			}
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
 	static NativeImage vanilla(String texturePath) {
 		try {
 			var res = Minecraft.getInstance().getVanillaPackResources();

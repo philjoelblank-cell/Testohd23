@@ -90,8 +90,8 @@
   "packmixer.zoom_strength": "Zoom-Stärke",
   "packmixer.fire_height": "Feuer tiefer",
   "packmixer.feature.cobweb": "Cobweb Outline",
-  "packmixer.feature.cobweb.desc": "Spinnweben als sauberer Rahmen um den Block, Breite und Farbe einstellbar",
-  "packmixer.feature.cobweb.short": "Rahmen statt Netz",
+  "packmixer.feature.cobweb.desc": "Dünner Rahmen um jede Spinnwebe, damit du genau siehst, wo der Block ist",
+  "packmixer.feature.cobweb.short": "Rahmen um Spinnweben",
   "packmixer.cobweb.width": "Rahmen",
   "packmixer.cobweb.color": "Farbe: %s",
   "packmixer.cobweb.web": "Netz drin",
@@ -683,5 +683,5 @@
   "packmixer.changelog.1.15.2": "Neu in 1.15.2\n• Der Trailer zeigt immer, was seit deinem letzten Start neu ist (keine alten Sachen)",
   "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Neue 3D-Cosmetics mit Animationen\n• Cosmetics sitzen perfekt am Skin\n• 12 neue Capes + Testo-Cape\n• Basic-Totems ohne Animation für alle V-Packs\n• Cobweb Outline mit Breiten-Regler\n• Weiches Scrollen, Inventar-Schutz abschaltbar\n• Kill-, Mace- und Totem-Effekte nicht mehr bei dir selbst",
   "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig",
-  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück"
+  "packmixer.changelog.1.16.2": "Neu in 1.16.2\n• Ganze Packs auf „Standard“ setzt alle Texturen auf Standard zurück\n• Cobweb Outline: dünner Rahmen um den Block, Netz bleibt drin\n• Mace-Effekt beim Swappen zuverlässiger (auch mit Ping)"
 }

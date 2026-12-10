@@ -396,8 +396,8 @@ public class PackMixerSettingsScreen extends Screen {
 					saved();
 					rebuildWidgets();
 				}).bounds(x, y, bw, 14).build());
-				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.cobweb.web", () -> s.cobwebWeb, v -> {
-					s.cobwebWeb = v;
+				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.cobweb.web", () -> s.cobwebShowWeb, v -> {
+					s.cobwebShowWeb = v;
 					cobwebDirty = System.currentTimeMillis();
 				})); y += 18;
 			}
@@ -689,7 +689,7 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 			case "low_fire" -> { s.lowFire = false; s.fireOffset = 0.3; }
 			case "low_shield" -> { s.lowShield = false; s.shieldOffset = 0.25; }
-			case "cobweb" -> { s.cobwebOutline = false; s.cobwebWidth = 2; s.cobwebColor = 0xFFFFFF; s.cobwebWeb = false; PackBuilder.rebuildAndApply(); }
+			case "cobweb" -> { s.cobwebOutline = false; s.cobwebWidth = 2; s.cobwebColor = 0xFFFFFF; s.cobwebShowWeb = true; PackBuilder.rebuildAndApply(); }
 			case "durability" -> {
 				s.durabilityActive = true; s.durabilityLimitType = "PERCENTAGE"; s.durabilityMinPercent = 10; s.durabilityMinDurability = 30;
 				s.durabilityIgnoreUnenchanted = false; s.durabilityWhitelist = false; s.durabilityIgnoredItems = new ArrayList<>();
@@ -820,7 +820,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
-			case "cobweb" -> SettingsPreviews.cobweb(g, px, py, pw, ph, s.cobwebOutline ? s.cobwebWidth : 0, s.cobwebColor, s.cobwebWeb, t);
+			case "cobweb" -> SettingsPreviews.cobweb(g, px, py, pw, ph, s.cobwebOutline ? s.cobwebWidth : 0, s.cobwebColor, s.cobwebShowWeb, t);
 			case "hit_effects" -> SettingsPreviews.effect(g, px, py, pw, ph, fx(s), t);
 			default -> {
 			}
