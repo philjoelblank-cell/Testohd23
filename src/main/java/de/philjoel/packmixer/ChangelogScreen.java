@@ -15,6 +15,7 @@ import java.util.List;
 public final class ChangelogScreen extends Screen {
 	private final Screen parent;
 	private final String version;
+	private final List<String> raw = new ArrayList<>();
 	private final List<String> lines = new ArrayList<>();
 	private final long openedAt = System.currentTimeMillis();
 	private int px0, py0, px1, py1;
@@ -24,7 +25,7 @@ public final class ChangelogScreen extends Screen {
 		this.parent = parent;
 		this.version = version;
 		String key = "packmixer.changelog." + version;
-		if (I18n.exists(key)) for (String l : I18n.get(key).split("\n")) lines.add(l);
+		if (I18n.exists(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
 	}
 
 	static String modVersion() {
@@ -51,7 +52,28 @@ public final class ChangelogScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int w = Math.min(320, this.width - 20);
+		int w = Math.min(380, this.width - 20);
+		// long lines are wrapped to the window (continuation lines indented under the bullet)
+		lines.clear();
+		int maxW = w - 28;
+		for (String l : raw) {
+			boolean bullet = l.startsWith("•");
+			String rest = l;
+			boolean first = true;
+			while (!rest.isEmpty()) {
+				String prefix = first ? "" : (bullet ? "   " : "");
+				String fit = this.font.plainSubstrByWidth(prefix + rest, maxW);
+				if (fit.length() <= prefix.length()) fit = prefix + rest.substring(0, 1);
+				int cut = fit.length() - prefix.length();
+				if (cut < rest.length()) { // break at the last space
+					int sp = rest.lastIndexOf(' ', cut);
+					if (sp > 0) cut = sp;
+				}
+				lines.add(prefix + rest.substring(0, cut).trim());
+				rest = rest.substring(cut).trim();
+				first = false;
+			}
+		}
 		int h = Math.min(40 + lines.size() * 12 + 34, this.height - 20);
 		px0 = (this.width - w) / 2;
 		px1 = px0 + w;
@@ -72,7 +94,7 @@ public final class ChangelogScreen extends Screen {
 		int y = py0 + 28;
 		for (String l : lines) {
 			if (y > py1 - 34) break;
-			boolean head = !l.startsWith("•");
+			boolean head = !l.startsWith("•") && !l.startsWith("   ");
 			g.drawString(this.font, l, px0 + 14, y, head ? 0xFFFFD86B : 0xFFE6E6F0, false);
 			y += 12;
 		}
