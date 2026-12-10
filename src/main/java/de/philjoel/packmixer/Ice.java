@@ -106,10 +106,13 @@ final class Ice {
 
 	/** Small switch at the right end of an option pill. */
 	static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, String key) {
+		// green = on, red = off (easy to see at a glance)
 		float t = Ui.anim("ice" + key, on, 8f);
-		g.fill(x, y, x + 12, y + 8, Ui.mix(0xFF1A1E2A, 0xFFDCE8FA, t));
-		frame(g, x, y, x + 12, y + 8, 0xFFA9D2F2, 1);
+		int track = Ui.mix(0xFFD8434A, 0xFF35C15A, t);
+		g.fill(x, y, x + 12, y + 8, track);
+		frame(g, x, y, x + 12, y + 8, Ui.mix(0xFFFF9AA0, 0xFFA8F5B8, t), 1);
 		int k = x + 1 + Math.round(5 * t);
-		g.fill(k, y + 1, k + 6, y + 7, Ui.mix(0xFFDCE8FA, 0xFF1A1E2A, t));
+		g.fill(k, y + 1, k + 6, y + 7, 0xFFF4F8FF);
 	}
+
 }

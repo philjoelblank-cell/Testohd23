@@ -38,7 +38,8 @@ public class CosmeticsScreen extends Screen {
 
 		// "On" switch top-right
 		Component on = Component.literal(s.cosmeticsEnabled ? "■ " : "□ ")
-				.append(Component.translatable(s.cosmeticsEnabled ? "packmixer.on_short" : "packmixer.off_short"));
+				.append(Component.translatable(s.cosmeticsEnabled ? "packmixer.on_short" : "packmixer.off_short"))
+				.withStyle(s.cosmeticsEnabled ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED); // green = on, red = off
 		addRenderableWidget(Ui.glass(on, b -> {
 			s.cosmeticsEnabled = !s.cosmeticsEnabled;
 			PackMixerConfig.saveSettings();
