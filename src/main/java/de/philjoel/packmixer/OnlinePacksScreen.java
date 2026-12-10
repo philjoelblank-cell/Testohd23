@@ -38,6 +38,8 @@ public class OnlinePacksScreen extends Screen {
 	private String status = "";
 	private boolean loading;
 	private int offset;
+	private final Ui.Glide glide = new Ui.Glide();
+	private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> rowWidgets = new java.util.ArrayList<>();
 	private int maxOffset;
 	private int px0, py0, px1, py1, listY0, rowH = 34, backW = 44;
 
@@ -92,6 +94,7 @@ public class OnlinePacksScreen extends Screen {
 		int visible = Math.max(1, (listY1 - listY0) / rowH);
 		maxOffset = Math.max(0, results.size() - visible);
 		offset = Math.max(0, Math.min(offset, maxOffset));
+		rowWidgets.clear();
 		for (int i = 0; i < visible && offset + i < results.size(); i++) {
 			Modrinth.Hit hit = results.get(offset + i);
 			int ry = listY0 + i * rowH;
@@ -105,6 +108,7 @@ public class OnlinePacksScreen extends Screen {
 					.build();
 			b.active = !"loading".equals(st) && !"done".equals(st);
 			addRenderableWidget(b);
+			rowWidgets.add(b);
 		}
 
 		if (results.isEmpty() && !loading && status.isEmpty()) pendingSearch = true;
@@ -168,7 +172,9 @@ public class OnlinePacksScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (scrollY != 0 && mouseY >= listY0) {
-			offset += scrollY > 0 ? -1 : 1;
+			int before = offset, dir = scrollY > 0 ? -1 : 1;
+			offset = Math.max(0, Math.min(offset + dir, maxOffset));
+			if (offset != before) glide.kick(dir * rowH); // glide instead of jumping
 			rebuildWidgets();
 			return true;
 		}
@@ -190,12 +196,18 @@ public class OnlinePacksScreen extends Screen {
 		Ui.window(g, px0, py0, px1, py1);
 		Ui.headerBar(g, px0, py0, px1);
 		int visible = Math.max(1, (py1 - 18 - listY0) / rowH);
+		int gy = Math.round(glide.now()); // smooth scrolling: rows glide to their new place
+		int listY1 = listY0 + visible * rowH;
+		g.enableScissor(px0 + 2, listY0 - 2, px1 - 2, listY1);
 		for (int i = 0; i < visible && offset + i < results.size(); i++) {
-			int ry = listY0 + i * rowH;
+			int ry = listY0 + i * rowH + gy;
 			g.fill(px0 + 8, ry, px1 - 8, ry + rowH - 4, Ui.CARD);
 		}
+		g.disableScissor();
 
+		if (gy != 0) Ui.hide(rowWidgets);
 		super.extractRenderState(g, mouseX, mouseY, delta);
+		if (gy != 0) Ui.drawShifted(g, rowWidgets, gy, px0 + 2, listY0 - 2, px1 - 2, listY1, mouseX, mouseY, delta);
 
 		Ui.header(g, this.width, Component.translatable("packmixer.online").getString());
 		Ui.brand(g, px0 + 18 + backW, py0 + 6, Component.translatable("packmixer.online").getString());
@@ -203,14 +215,16 @@ public class OnlinePacksScreen extends Screen {
 		Ui.small(g, src, px1 - 10 - Ui.smallWidth(src), py0 + 7, Ui.FAINT);
 
 		int textW = px1 - 8 - 96 - (px0 + 14);
+		g.enableScissor(px0 + 2, listY0 - 2, px1 - 2, listY1);
 		for (int i = 0; i < visible && offset + i < results.size(); i++) {
 			Modrinth.Hit hit = results.get(offset + i);
-			int ry = listY0 + i * rowH;
+			int ry = listY0 + i * rowH + gy;
 			g.text(this.font, Component.literal(this.font.plainSubstrByWidth(hit.title(), textW)).withStyle(ChatFormatting.BOLD),
 					px0 + 14, ry + 4, Ui.TEXT);
 			String meta = Component.translatable("packmixer.online.meta", hit.author(), formatCount(hit.downloads()), hit.lastVersion()).getString();
 			g.text(this.font, this.font.plainSubstrByWidth(meta, textW), px0 + 14, ry + 16, Ui.DIM);
 		}
+		g.disableScissor();
 		if (maxOffset > 0) {
 			int h = py1 - 18 - listY0;
 			int thumb = Math.max(12, h / (maxOffset + 1));

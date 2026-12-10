@@ -296,6 +296,47 @@ public final class Ui {
 		g.blit(RenderPipelines.GUI_TEXTURED, pv.id(), x, y + (size - h) / 2, 0f, (float) (f * fh), size, h, fw, fh, fw, pv.height(), 0xFFFFFFFF);
 	}
 
+	/**
+	 * Smooth scrolling for lists that move by whole rows: instead of jumping, the content glides to its new place
+	 * (a short ease-out). kick() with how far the content has to travel, now() is the offset to draw it at.
+	 */
+	public static final class Glide {
+		private float from;
+		private long at;
+
+		public void kick(float px) {
+			float start = Math.max(-200F, Math.min(200F, now() + px));
+			this.from = start;
+			this.at = System.currentTimeMillis();
+		}
+
+		public float now() {
+			float t = (System.currentTimeMillis() - at) / 180F;
+			if (t >= 1F) return 0F;
+			float e = 1F - (1F - t) * (1F - t) * (1F - t);
+			return from * (1F - e);
+		}
+	}
+
+	/** Draws list widgets moved down by dy and clipped to the list area (the rest of the screen is drawn normally). */
+	public static void drawShifted(GuiGraphicsExtractor g, java.util.List<? extends net.minecraft.client.gui.components.AbstractWidget> ws, int dy,
+			int x0, int y0, int x1, int y1, int mx, int my, float delta) {
+		g.enableScissor(x0, y0, x1, y1);
+		for (net.minecraft.client.gui.components.AbstractWidget w : ws) {
+			int y = w.getY();
+			w.visible = true;
+			w.setY(y + dy);
+			w.extractRenderState(g, mx, my, delta);
+			w.setY(y);
+		}
+		g.disableScissor();
+	}
+
+	/** Hides list widgets for the normal widget pass (they are drawn by drawShifted afterwards). */
+	public static void hide(java.util.List<? extends net.minecraft.client.gui.components.AbstractWidget> ws) {
+		for (net.minecraft.client.gui.components.AbstractWidget w : ws) w.visible = false;
+	}
+
 	public static void item(GuiGraphicsExtractor g, Icon icon, int x, int y, int size) {
 		if (icon != null) icon.draw(g, x, y, size);
 	}

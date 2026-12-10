@@ -421,22 +421,37 @@ final class AutoTest {
 		return null;
 	}
 
+	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
+	private static void glideTest(Minecraft mc) {
+		step("glide open", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
+		step("glide cat", 10, () -> {
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect(2);
+		});
+		step("glide scroll", 2, () -> {
+			if (mc.gui.screen() != null) mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, mc.gui.screen().height / 2.0, 0, -1);
+		});
+		shot("glide_mid");
+		step("glide end", 10, () -> { });
+		shot("glide_end");
+		step("glide close", 5, () -> mc.gui.setScreen(null));
+	}
+
 	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
 	private static void trailerSkip(Minecraft mc) {
 		for (int at : new int[]{10, 120}) {
-			step("skip open " + at, at, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
+			step("skip open " + at, at, () -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
 			step("skip press " + at, 20, () -> {
-				PackMixerClient.LOGGER.info("autotest: SKIP at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				if (mc.screen instanceof TrailerScreen t) t.onClose();
+				PackMixerClient.LOGGER.info("autotest: SKIP at {} screen={}", at, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName());
+				if (mc.gui.screen() instanceof TrailerScreen t) t.onClose();
 			});
 			shot("skip_changelog_" + at);
 			step("skip changelog close " + at, 20, () -> {
-				PackMixerClient.LOGGER.info("autotest: SKIP after at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				if (mc.screen != null) mc.screen.onClose();
+				PackMixerClient.LOGGER.info("autotest: SKIP after at {} screen={}", at, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName());
+				if (mc.gui.screen() != null) mc.gui.screen().onClose();
 			});
 			step("skip back " + at, 10, () -> {
-				PackMixerClient.LOGGER.info("autotest: SKIP back at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				mc.setScreen(null);
+				PackMixerClient.LOGGER.info("autotest: SKIP back at {} screen={}", at, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName());
+				mc.gui.setScreen(null);
 			});
 		}
 	}
@@ -679,6 +694,7 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
+			glideTest(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			step("quit", 40, mc::stop);
@@ -1280,6 +1296,7 @@ final class AutoTest {
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
+		glideTest(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		step("quit", 40, () -> {
