@@ -268,11 +268,12 @@ public final class PackBuilder {
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.error("Rebuilding the pack failed", e);
 		}
-		applyInGame(!sel.isEmpty() || PackMixerConfig.settings().ancientDebris);
+		applyInGame(!sel.isEmpty());
 	}
 
 	public static void applyInGame(boolean enabled) {
-		enabled = enabled || PackMixerConfig.settings().ancientDebris;
+		// features that live in the output pack need it even when no textures are chosen
+		enabled = enabled || PackMixerConfig.settings().ancientDebris || PackMixerConfig.settings().cobwebOutline;
 		Minecraft mc = Minecraft.getInstance();
 		PackRepository repo = mc.getResourcePackRepository();
 		repo.reload();
