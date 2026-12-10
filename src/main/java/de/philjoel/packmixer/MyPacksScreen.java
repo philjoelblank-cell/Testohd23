@@ -19,6 +19,8 @@ public class MyPacksScreen extends Screen {
 	private String status = "";
 	private int statusColor = Ui.DIM;
 	private int px0, py0, px1, py1, listY, rowH = 22, offset;
+	private final Ui.Glide glide = new Ui.Glide();
+	private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> rowWidgets = new java.util.ArrayList<>();
 
 	MyPacksScreen(PackMixerScreen parent, Map<String, String> current, PackLibrary library) {
 		super(Component.translatable("packmixer.mypacks"));
@@ -71,24 +73,25 @@ public class MyPacksScreen extends Screen {
 		List<Mixes.Mix> all = Mixes.all();
 		int visible = Math.max(1, (py1 - 22 - listY) / rowH);
 		offset = Math.max(0, Math.min(offset, all.size() - visible));
+		rowWidgets.clear();
 		for (int i = 0; i < visible && offset + i < all.size(); i++) {
 			Mixes.Mix m = all.get(offset + i);
 			int ry = listY + i * rowH;
 			int bx = px1 - 12;
 			bx -= 22;
-			addRenderableWidget(Ui.glass(Component.literal("✕"), b -> {
+			rowWidgets.add(addRenderableWidget(Ui.glass(Component.literal("✕"), b -> {
 				Mixes.remove(m);
 				status(Component.translatable("packmixer.mypacks.deleted", m.name), Ui.DIM);
 				rebuildWidgets();
-			}).bounds(bx, ry + 2, 20, 16).build());
+			}).bounds(bx, ry + 2, 20, 16).build()));
 			bx -= 64;
-			addRenderableWidget(Ui.glass(Component.translatable("packmixer.mypacks.copy"), b -> {
+			rowWidgets.add(addRenderableWidget(Ui.glass(Component.translatable("packmixer.mypacks.copy"), b -> {
 				this.minecraft.keyboardHandler.setClipboard(Mixes.code(m));
 				status(Component.translatable("packmixer.mypacks.copied", m.name), 0xFF7CFFB2);
-			}).bounds(bx, ry + 2, 62, 16).build());
+			}).bounds(bx, ry + 2, 62, 16).build()));
 			bx -= 64;
-			addRenderableWidget(Ui.glass(Component.translatable("packmixer.mypacks.use"), b -> use(m))
-					.bounds(bx, ry + 2, 62, 16).light().build());
+			rowWidgets.add(addRenderableWidget(Ui.glass(Component.translatable("packmixer.mypacks.use"), b -> use(m))
+					.bounds(bx, ry + 2, 62, 16).light().build()));
 		}
 	}
 
@@ -133,7 +136,10 @@ public class MyPacksScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (mouseY >= listY) {
-			offset = Math.max(0, offset - (int) Math.signum(scrollY));
+			int before = offset, dir = -(int) Math.signum(scrollY);
+			int visible = Math.max(1, (py1 - 22 - listY) / rowH);
+			offset = Math.max(0, Math.min(offset + dir, Math.max(0, Mixes.all().size() - visible)));
+			if (offset != before) glide.kick(dir * rowH); // glide instead of jumping
 			rebuildWidgets();
 			return true;
 		}
@@ -155,9 +161,12 @@ public class MyPacksScreen extends Screen {
 		Ui.section(g, Component.translatable("packmixer.mypacks.saved_title").getString(), String.valueOf(all.size()), px0 + 12, listY - 12);
 		int visible = Math.max(1, (py1 - 22 - listY) / rowH);
 		if (all.isEmpty()) Ui.small(g, Component.translatable("packmixer.mypacks.none").getString(), px0 + 14, listY + 6, Ui.DIM);
+		int gy = Math.round(glide.now()); // smooth scrolling
+		int listY1 = listY + visible * rowH;
+		g.enableScissor(px0 + 2, listY - 1, px1 - 2, listY1);
 		for (int i = 0; i < visible && offset + i < all.size(); i++) {
 			Mixes.Mix m = all.get(offset + i);
-			int ry = listY + i * rowH;
+			int ry = listY + i * rowH + gy;
 			g.fill(px0 + 10, ry, px1 - 10, ry + rowH - 2, Ui.CARD);
 			int textW = px1 - px0 - 24 - 3 * 64 - 22;
 			g.text(this.font, this.font.plainSubstrByWidth(m.name, textW), px0 + 16, ry + 3, Ui.TEXT, false);
@@ -166,8 +175,11 @@ public class MyPacksScreen extends Screen {
 					+ (miss > 0 ? " · " + Component.translatable("packmixer.mypacks.missing_short", miss).getString() : "");
 			Ui.small(g, info, px0 + 16, ry + 13, miss > 0 ? 0xFFFFC23A : Ui.DIM);
 		}
+		g.disableScissor();
 		if (!status.isEmpty()) Ui.small(g, status, px0 + 12, py1 - 14, statusColor);
+		if (gy != 0) Ui.hide(rowWidgets);
 		super.extractRenderState(g, mouseX, mouseY, delta);
+		if (gy != 0) Ui.drawShifted(g, rowWidgets, gy, px0 + 2, listY - 1, px1 - 2, listY1, mouseX, mouseY, delta);
 		g.pose().popMatrix();
 	}
 

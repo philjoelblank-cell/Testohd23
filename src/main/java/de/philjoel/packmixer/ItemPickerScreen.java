@@ -33,6 +33,8 @@ public final class ItemPickerScreen extends Screen {
 	private String query = "";
 	private boolean onlyChosen;
 	private int row, rows, cols, cell, gx, gy, x0, y0, x1, y1;
+	private final Ui.Glide glide = new Ui.Glide();
+	private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> cells = new java.util.ArrayList<>();
 	private Entry hovered;
 
 	ItemPickerScreen(Screen parent, Component heading, List<String> current, Consumer<List<String>> done) {
@@ -129,13 +131,14 @@ public final class ItemPickerScreen extends Screen {
 		rows = Math.max(1, (y1 - 46 - gy) / cell);
 		int total = (shown.size() + cols - 1) / cols;
 		row = Math.max(0, Math.min(row, total - rows));
+		cells.clear();
 		for (int i = 0; i < rows * cols; i++) {
 			int idx = (row * cols) + i;
 			if (idx >= shown.size()) break;
 			Entry e = shown.get(idx);
 			e.icon.preload();
 			int cx = gx + (i % cols) * cell, cy = gy + (i / cols) * cell;
-			addRenderableWidget(new Ui.FlatButton(cx, cy, cell - 2, cell - 2, Component.literal(e.name), () -> {
+			cells.add(addRenderableWidget(new Ui.FlatButton(cx, cy, cell - 2, cell - 2, Component.literal(e.name), () -> {
 				toggle(e);
 				if (onlyChosen) rebuildWidgets();
 			}) {
@@ -149,7 +152,7 @@ public final class ItemPickerScreen extends Screen {
 					Ui.item(g, e.icon, getX() + 1, getY() + 1, 16);
 					if (on) g.fill(getX() + getWidth() - 4, getY() + 1, getX() + getWidth() - 1, getY() + 4, 0xFF7CFFB2);
 				}
-			});
+			}));
 		}
 		// bottom: clear, done
 		int bw = 90;
@@ -163,9 +166,11 @@ public final class ItemPickerScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (scrollY != 0) {
-			row += scrollY > 0 ? -1 : 1;
+			int before = row, dir = scrollY > 0 ? -1 : 1;
+			row += dir;
 			int total = (shown.size() + cols - 1) / cols;
 			row = Math.max(0, Math.min(row, Math.max(0, total - rows)));
+			if (row != before) glide.kick(dir * cell); // glide instead of jumping
 			rebuildWidgets();
 			return true;
 		}
@@ -192,7 +197,10 @@ public final class ItemPickerScreen extends Screen {
 				g.fill(x1 - 15, ty, x1 - 11, ty + th, 0xFFDCE8FA);
 			}
 			hovered = null;
+			int glideY = Math.round(glide.now());
+			if (glideY != 0) Ui.hide(cells);
 			super.extractRenderState(g, mouseX, mouseY, delta);
+			if (glideY != 0) Ui.drawShifted(g, cells, glideY, gx - 2, gy - 1, x1 - 16, gy + rows * cell, mouseX, mouseY, delta);
 			if (shown.isEmpty()) {
 				String none = Component.translatable("packmixer.picker.none").getString();
 				g.text(this.font, none, (x0 + x1) / 2 - this.font.width(none) / 2, gy + 30, 0xFFC9D4E6, true);
