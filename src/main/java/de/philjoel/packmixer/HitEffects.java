@@ -233,6 +233,22 @@ public final class HitEffects {
 		}
 	}
 
+	/** The ground under a point (up to 10 blocks down); the point itself if there is none (over the void, far up). */
+	static Vec3 onGround(Minecraft mc, Vec3 at) {
+		if (mc.level == null) return at;
+		net.minecraft.core.BlockPos.MutableBlockPos bp = new net.minecraft.core.BlockPos.MutableBlockPos();
+		int x = Mth.floor(at.x), z = Mth.floor(at.z), y0 = Mth.floor(at.y + 0.01);
+		for (int y = y0; y >= y0 - 10; y--) {
+			bp.set(x, y, z);
+			var state = mc.level.getBlockState(bp);
+			var shape = state.getCollisionShape(mc.level, bp);
+			if (shape.isEmpty()) continue;
+			double top = y + shape.max(net.minecraft.core.Direction.Axis.Y);
+			if (top <= at.y + 0.01) return new Vec3(at.x, top, at.z);
+		}
+		return at;
+	}
+
 	private static void later(double ticks, Runnable r) {
 		int t = (int) Math.round(ticks);
 		if (t <= 0) r.run();
@@ -301,11 +317,12 @@ public final class HitEffects {
 	/** How many effects were started (for the automatic test). */
 	static int started;
 
-	public static void play(PackMixerConfig.HitFx fx, Vec3 at, double power) {
+	public static void play(PackMixerConfig.HitFx fx, Vec3 at0, double power) {
 		started++;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || mc.player == null || mc.player.position().distanceToSqr(at) > 64 * 64) return;
+		if (mc.level == null || mc.player == null || mc.player.position().distanceToSqr(at0) > 64 * 64) return;
 		if (FxParticle.sprite("glow") == null) return;
+		final Vec3 at = onGround(mc, at0); // the rings and waves belong on the ground, also when the target is in the air
 		if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("autotest: FX {} at {}", fx.type, at);
 		float s = (float) (Mth.clamp(fx.size, 0.25, 2.0) * power);
 		double speed = Mth.clamp(fx.speed, 0.25, 2.0);
