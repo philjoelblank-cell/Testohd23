@@ -476,7 +476,7 @@ final class AutoTest {
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.gui.setScreen(new TrailerScreen(null, "1.15.1"));
+			mc.gui.setScreen(new TrailerScreen(null, "1.15.2", "1.15.0"));
 		});
 		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 9.9f, 11.0f, 12.3f, 14.8f, 17.6f, 20.4f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
