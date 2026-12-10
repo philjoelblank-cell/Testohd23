@@ -118,12 +118,13 @@ public class EmoteWheelScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int k = event.key();
-		if (k == 262 || k == 263) { // arrow right / left: next / previous page
-			page += k == 262 ? 1 : -1;
+		if (event.isRight() || event.isLeft()) { // arrow right / left: next / previous page
+			page += event.isRight() ? 1 : -1;
 			return true;
 		}
-		if (k >= 49 && k < 49 + list().size()) { // 1..8
-			play(k - 49);
+		int one = com.mojang.blaze3d.platform.InputConstants.KEY_1;
+		if (k >= one && k < one + list().size()) { // 1..8
+			play(k - one);
 			return true;
 		}
 		return super.keyPressed(event);
