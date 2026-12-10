@@ -300,10 +300,16 @@ public class CosmeticsScreen extends Screen {
 			int bottom = y1 - 24;
 			int size = Math.max(30, Math.min(80, (bottom - top) / 2 - 6));
 			long tB = System.nanoTime();
-			InventoryScreen.renderEntityInInventoryFollowsMouse(g, x0 + 6, top, previewX1 - 4, bottom, size, 0.0625f, mouseX, mouseY, this.minecraft.player);
-			// the chosen effect around the figure (in the world these are particles, which a menu cannot show)
+			// the figure, seen a little from above, with your effects around it exactly as in the world
+			float pcx = (x0 + 6 + previewX1 - 4) / 2f, pcy = (top + bottom) / 2f;
+			float xAngle = (float) Math.atan((pcx - mouseX) / 40.0F), yAngle = (float) Math.atan((pcy - mouseY) / 40.0F);
+			previewYaw = 180.0F + xAngle * 20.0F;
+			float tilt = (yAngle * 20.0F + PREVIEW_TILT) * (float) (Math.PI / 180.0);
+			float partial = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			drawPreviewFx(g, true, pcx, pcy, size, tilt, partial);
+			previewEntity(g, x0 + 6, top, previewX1 - 4, bottom, size, xAngle, yAngle, tilt);
 			long tC = System.nanoTime();
-			effectPreview(g, (x0 + 6 + previewX1 - 4) / 2f, (top + bottom) / 2f, size);
+			drawPreviewFx(g, false, pcx, pcy, size, tilt, partial);
 			PERF[0] += tB - tA; PERF[1] += tC - tB; PERF[2] += System.nanoTime() - tC;
 			String hint = Component.translatable("packmixer.cosmetics.rotate").getString();
 			Ui.small(g, hint, (x0 + previewX1) / 2 - Ui.smallWidth(hint) / 2, y1 - 30, Ui.FAINT);
@@ -408,6 +414,80 @@ public class CosmeticsScreen extends Screen {
 		}
 	}
 
+	/** How far the menu figure is seen from above (degrees), so rings on the ground read like in the game. */
+	private static final float PREVIEW_TILT = -14f;
+	private float previewYaw = 180f;
+	private int previewTicks;
+
+	@Override
+	public void tick() {
+		super.tick();
+		// your effects for the preview: the same code as in the world, one tick at a time
+		previewTicks++;
+		CosmeticEffects.previewTick(this.minecraft, previewTicks, previewYaw);
+		FxParticle.tickPreview();
+	}
+
+	/** Like the inventory figure (follows the mouse), plus a small tilt so you see it a little from above. */
+	private void previewEntity(GuiGraphics g, int bx0, int by0, int bx1, int by1, int size, float xAngle, float yAngle, float tilt) {
+		var player = this.minecraft.player;
+		org.joml.Quaternionf rotation = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+		org.joml.Quaternionf xRotation = new org.joml.Quaternionf().rotateX(tilt);
+		rotation.mul(xRotation);
+		var dispatcher = this.minecraft.getEntityRenderDispatcher();
+		var state = dispatcher.getRenderer(player).createRenderState(player, 1.0F);
+		state.lightCoords = 15728880;
+		state.shadowPieces.clear();
+		state.outlineColor = 0;
+		if (state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState ls) {
+			ls.bodyRot = 180.0F + xAngle * 20.0F;
+			ls.yRot = xAngle * 20.0F;
+			ls.xRot = ls.pose != net.minecraft.world.entity.Pose.FALL_FLYING ? -yAngle * 20.0F : 0.0F;
+			ls.boundingBoxWidth = ls.boundingBoxWidth / ls.scale;
+			ls.boundingBoxHeight = ls.boundingBoxHeight / ls.scale;
+			ls.scale = 1.0F;
+		}
+		org.joml.Vector3f translation = new org.joml.Vector3f(0.0F, state.boundingBoxHeight / 2.0F + 0.0625F, 0.0F);
+		g.submitEntityRenderState(state, size, translation, rotation, xRotation, bx0, by0, bx1, by1);
+	}
+
+	/**
+	 * Draws the preview pieces of your effects (the real pictures, colours, sizes and movements) projected exactly
+	 * like the figure: first the ones behind it, then the ones in front.
+	 */
+	private void drawPreviewFx(GuiGraphics g, boolean behind, float cx, float cy, int size, float tilt, float partial) {
+		if (FxParticle.PREVIEW_LIST.isEmpty()) return;
+		double cos = Math.cos(tilt), sin = Math.sin(tilt), mid = 1.8 / 2 + 0.0625;
+		float flat = (float) Math.max(0.12, Math.abs(sin));
+		for (FxParticle p : FxParticle.PREVIEW_LIST) {
+			double[] pos = p.previewPos(partial);
+			double y = pos[1] - mid, z = pos[2];
+			double y2 = y * cos - z * sin, z2 = y * sin + z * cos;
+			if ((z2 > 0) != behind) continue;
+			int col = p.previewColor(partial);
+			if ((col >>> 24) < 3) continue;
+			var sprite = p.previewSprite();
+			if (sprite == null) continue;
+			float sx = cx - (float) (pos[0] * size), sy = cy - (float) (y2 * size);
+			float half = p.getQuadSize(partial) * size;
+			if (half < 0.3f) continue;
+			g.pose().pushMatrix();
+			g.pose().translate(sx, sy);
+			switch (p.previewFace()) {
+				case FLAT -> g.pose().scale(1f, flat);
+				case CAMERA -> {
+					float r = p.previewRoll(partial);
+					if (r != 0) g.pose().rotate(r);
+				}
+				default -> {
+				}
+			}
+			g.pose().scale(half / 8f, half / 8f);
+			g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sprite, -8, -8, 16, 16, col);
+			g.pose().popMatrix();
+		}
+	}
+
 	/** Autotest: scroll the card grid down by some rows. */
 	void testScroll(int rows) {
 		for (int i = 0; i < rows; i++) mouseScrolled(gridX0 + 5, gridY0 + 5, 0, -1);
@@ -425,6 +505,7 @@ public class CosmeticsScreen extends Screen {
 
 	@Override
 	public void removed() {
+		FxParticle.PREVIEW_LIST.clear();
 		super.removed();
 		GuiFit.restore();
 	}

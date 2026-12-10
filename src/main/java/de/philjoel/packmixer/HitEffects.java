@@ -144,8 +144,14 @@ public final class HitEffects {
 			Map.Entry<Integer, double[]> e = it.next();
 			double[] m = e.getValue();
 			Entity en = mc.level.getEntity(e.getKey());
-			if (!(en instanceof LivingEntity le) || le.isDeadOrDying() || isMe(le)) { // gone or dying: the kill effect shows instead
+			if (!(en instanceof LivingEntity le) || isMe(le)) {
 				it.remove();
+				continue;
+			}
+			if (le.isDeadOrDying()) { // dying: the kill effect shows instead - unless kill effects are off, then the mace one
+				it.remove();
+				PackMixerConfig.Settings s = PackMixerConfig.settings();
+				if (s.maceFx.enabled && !killShows(le)) playMace(s.maceFx, le.position(), m[1]);
 				continue;
 			}
 			if (--m[0] > 0) continue;
@@ -165,17 +171,26 @@ public final class HitEffects {
 	public static void onEntityEvent(Entity entity, byte event) {
 		if (isMe(entity)) return; // never on yourself (your own totem pop or death)
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		if (event == 35) {
-			MACE.remove(entity.getId()); // the totem pop is shown, not the mace hit
-			if (s.totemFx.enabled) play(s.totemFx, entity.position(), 1.0);
+		if (event == 35 && s.totemFx.enabled) { // the totem pop is shown, not the mace hit
+			MACE.remove(entity.getId()); // (totem effect off: the mace effect still comes)
+			play(s.totemFx, entity.position(), 1.0);
 		}
 		if (event == 3 && entity instanceof LivingEntity) killed(entity);
 	}
 
+	/** True if a kill effect will show for this entity (switched on, for players / mobs, and you hit it just now). */
+	private static boolean killShows(Entity entity) {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		if (!s.killFx.enabled) return false;
+		Long at = HIT.get(entity.getId());
+		if (at == null || System.currentTimeMillis() - at > 5000) return false;
+		return entity instanceof Player ? s.killFxPlayers : s.killFxMobs;
+	}
+
 	/** Something you hit died: the kill effect (once). */
 	private static void killed(Entity entity) {
-		MACE.remove(entity.getId()); // only the kill is shown
 		if (isMe(entity)) return;
+		if (killShows(entity)) MACE.remove(entity.getId()); // only the kill is shown (kill effect off: the mace one stays)
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		Long at = HIT.remove(entity.getId());
 		if (at == null || System.currentTimeMillis() - at > 5000 || !s.killFx.enabled) return;
