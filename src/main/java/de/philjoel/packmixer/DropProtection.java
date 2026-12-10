@@ -39,7 +39,7 @@ public final class DropProtection {
 			net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen).register((sc, event) -> {
 				if (!PackMixerConfig.settings().dropInventory) return true; // switched off: only the hotbar is protected
 				// closing the inventory with a protected item on the cursor would throw it out: not allowed
-				boolean closing = event.key() == 256 || client.options.keyInventory.matches(event);
+				boolean closing = event.isEscape() || client.options.keyInventory.matches(event);
 				if (closing && isProtectedForInventory(cs.getMenu().getCarried())) {
 					Ui.actionBar(Component.translatable("packmixer.drop.put_down", cs.getMenu().getCarried().getHoverName()).withStyle(ChatFormatting.GOLD));
 					return false;

@@ -526,13 +526,13 @@ final class AutoTest {
 				PackMixerClient.LOGGER.info("autotest: TITLESKIP {} screen={}", how, scr == null ? "none" : scr.getClass().getSimpleName());
 				if (scr == null) return;
 				if (how.equals("esc")) {
-					scr.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+					scr.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 27, 0));
 					return;
 				}
 				for (var c : scr.children()) {
 					if (c instanceof net.minecraft.client.gui.components.AbstractWidget w) {
 						var ev = new net.minecraft.client.input.MouseButtonEvent(w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0,
-								new net.minecraft.client.input.MouseButtonInfo(0, 0));
+								new net.minecraft.client.input.MouseButtonInfo(1, 0)); // 26.3: left button is 1
 						scr.mouseClicked(ev, false);
 						scr.mouseReleased(ev);
 						break;
