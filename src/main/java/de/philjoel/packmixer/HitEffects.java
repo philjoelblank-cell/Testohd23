@@ -122,7 +122,7 @@ public final class HitEffects {
 			Map.Entry<Integer, double[]> e = it.next();
 			double[] m = e.getValue();
 			Entity en = mc.level.getEntity(e.getKey());
-			if (!(en instanceof LivingEntity le) || le.isDeadOrDying()) { // gone or dying: the kill effect shows instead
+			if (!(en instanceof LivingEntity le) || le.isDeadOrDying() || isMe(le)) { // gone or dying: the kill effect shows instead
 				it.remove();
 				continue;
 			}
@@ -133,8 +133,15 @@ public final class HitEffects {
 		}
 	}
 
+	/** True for your own player: the kill, mace and totem effects are only shown on others. */
+	private static boolean isMe(Entity e) {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null && e != null && e.getId() == mc.player.getId();
+	}
+
 	/** From the entity event packet: 3 = death, 35 = totem pop. */
 	public static void onEntityEvent(Entity entity, byte event) {
+		if (isMe(entity)) return; // never on yourself (your own totem pop or death)
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (event == 35) {
 			MACE.remove(entity.getId()); // the totem pop is shown, not the mace hit
@@ -146,6 +153,7 @@ public final class HitEffects {
 	/** Something you hit died: the kill effect (once). */
 	private static void killed(Entity entity) {
 		MACE.remove(entity.getId()); // only the kill is shown
+		if (isMe(entity)) return;
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		Long at = HIT.remove(entity.getId());
 		if (at == null || System.currentTimeMillis() - at > 5000 || !s.killFx.enabled) return;
@@ -236,7 +244,11 @@ public final class HitEffects {
 	}
 
 	/** Shows an effect at a position (feet of the entity). @param power 1 = normal, bigger for heavy mace hits */
+	/** How many effects were started (for the automatic test). */
+	static int started;
+
 	public static void play(PackMixerConfig.HitFx fx, Vec3 at, double power) {
+		started++;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null || mc.player.position().distanceToSqr(at) > 64 * 64) return;
 		if (FxParticle.sprite("glow") == null) return;
