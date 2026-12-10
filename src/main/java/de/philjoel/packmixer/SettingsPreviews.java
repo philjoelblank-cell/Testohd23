@@ -143,46 +143,45 @@ final class SettingsPreviews {
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
 		int horizon = y + h * 3 / 5;
 		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
-		int s = Math.min(w, h) * 11 / 20;
+		int s = Math.min(w, h) * 9 / 20;
 		float sway = (float) Math.sin(t * 0.8f) * 0.25f;
-		int cx = x + w / 2, cy = y + h / 2 + 4;
-		int d = s / 3; // depth of the cube (simple perspective)
-		int fx0 = cx - s / 2 - (int) (sway * d), fy0 = cy - s / 2, bx0 = fx0 + d, by0 = fy0 - d * 2 / 3;
+		int cx = x + w / 2, cy = y + h / 2 + 6;
+		int d = s * 2 / 5; // depth of the cube (simple perspective)
+		int fx0 = cx - s / 2 - d / 2 - (int) (sway * d), fy0 = cy - s / 2 + d / 3, bx = d, by = -d * 2 / 3;
+		boolean frame = widthPx > 0;
+		if (web || !frame) cobwebX(g, fx0 + bx / 2, fy0 + by / 2, s); // the normal web in the middle of the block
+		if (!frame) return;
 		int col = 0xFF000000 | rgb;
-		if (widthPx <= 0) { // off: the normal cobweb (an X of threads)
-			for (int i = 0; i < s; i++) {
-				g.fill(fx0 + i, fy0 + i, fx0 + i + 1, fy0 + i + 1, 0xE0F0F0F0);
-				g.fill(fx0 + s - 1 - i, fy0 + i, fx0 + s - i, fy0 + i + 1, 0xE0F0F0F0);
-				if (i % 5 == 0) g.fill(fx0 + i, fy0 + s / 2, fx0 + i + 1, fy0 + s / 2 + 1, 0xB0F0F0F0);
-			}
-			return;
+		int k = Math.max(1, Math.round(widthPx * 0.4f * s / 16f));
+		int[][] front = {{fx0, fy0}, {fx0 + s, fy0}, {fx0 + s, fy0 + s}, {fx0, fy0 + s}};
+		for (int i = 0; i < 4; i++) {
+			int[] a = front[i], b = front[(i + 1) % 4];
+			line(g, a[0] + bx, a[1] + by, b[0] + bx, b[1] + by, k, col); // back square
+			line(g, a[0], a[1], a[0] + bx, a[1] + by, k, col);           // depth edges
 		}
-		int k = Math.max(1, Math.round(widthPx * s / 16f));
-		// back square (thinner, darker), lines between, front square
-		int back = Ui.mix(0xFF000000 | rgb, 0xFF202838, 0.45f);
-		int kb = Math.max(1, k * 3 / 4);
-		g.fill(bx0, by0, bx0 + s, by0 + kb, back);
-		g.fill(bx0, by0 + s - kb, bx0 + s, by0 + s, back);
-		g.fill(bx0, by0, bx0 + kb, by0 + s, back);
-		g.fill(bx0 + s - kb, by0, bx0 + s, by0 + s, back);
-		for (int[] c : new int[][]{{0, 0}, {s, 0}, {0, s}, {s, s}}) {
-			int x0 = fx0 + c[0], y0 = fy0 + c[1], x1 = bx0 + c[0], y1 = by0 + c[1];
-			int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-			for (int i = 0; i <= steps; i++) {
-				int px = x0 + (x1 - x0) * i / Math.max(1, steps), py = y0 + (y1 - y0) * i / Math.max(1, steps);
-				g.fill(px - kb / 2, py - kb / 2, px - kb / 2 + kb, py - kb / 2 + kb, back);
-			}
+		for (int i = 0; i < 4; i++) {
+			int[] a = front[i], b = front[(i + 1) % 4];
+			line(g, a[0], a[1], b[0], b[1], k, col);                     // front square
 		}
-		if (web) {
-			for (int i = 0; i < s; i++) {
-				g.fill(fx0 + i, fy0 + i, fx0 + i + 1, fy0 + i + 1, 0xC0F0F0F0);
-				g.fill(fx0 + s - 1 - i, fy0 + i, fx0 + s - i, fy0 + i + 1, 0xC0F0F0F0);
-			}
+	}
+
+	/** A small cobweb: threads from the middle and a few rings. */
+	private static void cobwebX(GuiGraphicsExtractor g, int x0, int y0, int s) {
+		int c = 0xD8F2F2F2, mx = x0 + s / 2, my = y0 + s / 2;
+		int[][] ends = {{x0, y0}, {x0 + s, y0}, {x0, y0 + s}, {x0 + s, y0 + s}, {mx, y0}, {mx, y0 + s}, {x0, my}, {x0 + s, my}};
+		for (int[] e : ends) line(g, mx, my, e[0], e[1], 1, c);
+		for (int r = s / 6; r < s / 2; r += s / 6) {
+			int[][] ring = {{mx, my - r}, {mx + r, my}, {mx, my + r}, {mx - r, my}};
+			for (int i = 0; i < 4; i++) line(g, ring[i][0], ring[i][1], ring[(i + 1) % 4][0], ring[(i + 1) % 4][1], 1, c);
 		}
-		g.fill(fx0, fy0, fx0 + s, fy0 + k, col);
-		g.fill(fx0, fy0 + s - k, fx0 + s, fy0 + s, col);
-		g.fill(fx0, fy0, fx0 + k, fy0 + s, col);
-		g.fill(fx0 + s - k, fy0, fx0 + s, fy0 + s, col);
+	}
+
+	private static void line(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int k, int col) {
+		int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+		for (int i = 0; i <= steps; i++) {
+			int px = x0 + (x1 - x0) * i / Math.max(1, steps), py = y0 + (y1 - y0) * i / Math.max(1, steps);
+			g.fill(px - k / 2, py - k / 2, px - k / 2 + k, py - k / 2 + k, col);
+		}
 	}
 
 	static void shield(GuiGraphicsExtractor g, int x, int y, int w, int h, float offset, float t) {

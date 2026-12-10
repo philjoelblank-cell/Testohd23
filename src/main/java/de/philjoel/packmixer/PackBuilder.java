@@ -177,53 +177,86 @@ public final class PackBuilder {
 	}
 
 	/**
-	 * Cobweb outline: the cobweb becomes a cube with a frame of the chosen width and colour on every side (the web
-	 * itself only if wanted), so you see exactly where the cobweb is and still see through it. The item keeps its picture.
+	 * Cobweb outline: a thin frame along the 12 edges of the block (chosen width and colour), the normal web stays
+	 * inside (can be switched off). So you see exactly where the cobweb is. The item keeps its picture.
 	 */
-	static com.mojang.blaze3d.platform.NativeImage cobwebImage(int widthPx, int rgb, boolean web) {
-		int size = 64, k = size / 16;
-		com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(size, size, true);
-		com.mojang.blaze3d.platform.NativeImage vanilla = web ? BuiltinPacks.vanilla("block/cobweb.png") : null;
-		int t = Math.max(1, Math.min(8, widthPx)) * k;
-		int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
-				int d = Math.min(Math.min(x, y), Math.min(size - 1 - x, size - 1 - y));
-				int argb = 0;
-				if (d < t) {
-					// a little lighter on the outer edge, so the frame looks clean and not flat
-					float f = d == 0 ? 1.15f : 1.0f;
-					argb = 0xFF000000 | Math.min(255, (int) (r * f)) << 16 | Math.min(255, (int) (g * f)) << 8 | Math.min(255, (int) (b * f));
-				} else if (vanilla != null) {
-					int vx = x * vanilla.getWidth() / size, vy = y * vanilla.getHeight() / size;
-					int p = vanilla.getPixel(vx, vy);
-					if (((p >>> 24) & 0xFF) > 100) argb = p | 0xFF000000;
-				}
-				img.setPixel(x, y, argb);
+	static String cobwebModel(int widthPx, boolean web) {
+		com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+		root.addProperty("ambientocclusion", false);
+		com.google.gson.JsonObject tx = new com.google.gson.JsonObject();
+		tx.addProperty("particle", "minecraft:block/cobweb");
+		tx.addProperty("cross", "minecraft:block/cobweb");
+		tx.addProperty("edge", "minecraft:block/cobweb_outline");
+		root.add("textures", tx);
+		com.google.gson.JsonArray els = new com.google.gson.JsonArray();
+		if (web) for (com.google.gson.JsonElement e : crossElements()) els.add(e);
+		// edge thickness in model pixels (1 px on the slider = 0.4 of a block pixel, so 1-2 is a thin line);
+		// a hair inside the block so it never flickers against the ground or a wall
+		float t = Math.max(1, Math.min(8, widthPx)) * 0.4f, a = 0.05f, d = 16 - a;
+		float[][] side = {{a, a + t}, {d - t, d}};
+		for (float[] p : side)
+			for (float[] q : side) {
+				els.add(edgeBox(a, p[0], q[0], d, p[1], q[1])); // along x
+				els.add(edgeBox(p[0], a, q[0], p[1], d, q[1])); // along y
+				els.add(edgeBox(p[0], q[0], a, p[1], q[1], d)); // along z
 			}
+		root.add("elements", els);
+		return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(root);
+	}
+
+	private static com.google.gson.JsonObject edgeBox(float x0, float y0, float z0, float x1, float y1, float z1) {
+		com.google.gson.JsonObject el = new com.google.gson.JsonObject();
+		el.add("from", vec(x0, y0, z0));
+		el.add("to", vec(x1, y1, z1));
+		el.addProperty("shade", false);
+		com.google.gson.JsonObject faces = new com.google.gson.JsonObject();
+		for (String f : new String[]{"north", "south", "east", "west", "up", "down"}) {
+			com.google.gson.JsonObject face = new com.google.gson.JsonObject();
+			com.google.gson.JsonArray uv = new com.google.gson.JsonArray();
+			uv.add(4); uv.add(4); uv.add(12); uv.add(12);
+			face.add("uv", uv);
+			face.addProperty("texture", "#edge");
+			faces.add(f, face);
 		}
-		if (vanilla != null) vanilla.close();
-		return img;
+		el.add("faces", faces);
+		return el;
+	}
+
+	private static com.google.gson.JsonArray vec(float x, float y, float z) {
+		com.google.gson.JsonArray v = new com.google.gson.JsonArray();
+		v.add(Math.round(x * 1000) / 1000f); v.add(Math.round(y * 1000) / 1000f); v.add(Math.round(z * 1000) / 1000f);
+		return v;
+	}
+
+	/** The two crossed planes of the normal cobweb (taken from Minecraft's own cross model, so it fits every version). */
+	private static com.google.gson.JsonArray crossElements() {
+		try {
+			String json = BuiltinPacks.vanillaText("models/block/cross.json");
+			if (json != null) {
+				com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+				if (o.has("elements") && o.getAsJsonArray("elements").size() > 0) return o.getAsJsonArray("elements").deepCopy();
+			}
+		} catch (Exception ignored) {
+		}
+		return com.google.gson.JsonParser.parseString("""
+				[{"from":[0.8,0,8],"to":[15.2,16,8],"rotation":{"origin":[8,8,8],"axis":"y","angle":45,"rescale":true},"shade":false,
+				  "faces":{"north":{"uv":[0,0,16,16],"texture":"#cross"},"south":{"uv":[0,0,16,16],"texture":"#cross"}}},
+				 {"from":[8,0,0.8],"to":[8,16,15.2],"rotation":{"origin":[8,8,8],"axis":"y","angle":45,"rescale":true},"shade":false,
+				  "faces":{"west":{"uv":[0,0,16,16],"texture":"#cross"},"east":{"uv":[0,0,16,16],"texture":"#cross"}}}]
+				""").getAsJsonArray();
 	}
 
 	private static int cobwebOutline(Path assets) throws IOException {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		Path tex = assets.resolve("textures/block/cobweb_outline.png");
 		Files.createDirectories(tex.getParent());
-		com.mojang.blaze3d.platform.NativeImage img = cobwebImage(s.cobwebWidth, s.cobwebColor, s.cobwebWeb);
+		com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(16, 16, true);
+		for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) img.setPixel(x, y, 0xFF000000 | s.cobwebColor);
 		img.writeToFile(tex);
 		img.close();
 		Path model = assets.resolve("models/block/cobweb.json");
 		Files.createDirectories(model.getParent());
-		Files.writeString(model, """
-				{
-				  "parent": "minecraft:block/cube_all",
-				  "textures": {
-				    "all": "minecraft:block/cobweb_outline",
-				    "particle": "minecraft:block/cobweb"
-				  }
-				}
-				""", StandardCharsets.UTF_8);
+		Files.writeString(model, cobwebModel(s.cobwebWidth, s.cobwebShowWeb), StandardCharsets.UTF_8);
 		return 2;
 	}
 

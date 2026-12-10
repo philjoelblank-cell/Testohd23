@@ -50,7 +50,24 @@ public final class HitEffects {
 		boolean falling = player.fallDistance > 1.5 && !player.onGround();
 		boolean mace = player.getMainHandItem().is(Items.MACE) || ticks - lastMaceTick <= 3;
 		if (falling && target instanceof LivingEntity le)
-			WATCH.put(target.getId(), new double[]{8, le.getHealth(), mace ? 1 : 0, ticks});
+			WATCH.put(target.getId(), new double[]{30, le.getHealth(), mace ? 1 : 0, ticks});
+		// remembered per target, so the server's answer still counts when it comes late (ping)
+		if (falling) ATTACK.put(target.getId(), new int[]{ticks, mace ? 1 : 0});
+		if (falling || mace)
+			PackMixerClient.LOGGER.info("Testo Styles mace: hit {} falling={} ({}) mace={}", target.getId(), falling, Math.round(player.fallDistance * 10) / 10.0, mace);
+	}
+
+	/** Falling hits by you: target id -> {tick of the click, mace in the hand around the click (1/0)}. */
+	private static final Map<Integer, int[]> ATTACK = new HashMap<>();
+
+	/** The mace came into the hand right after a falling hit (swap after the click): still counts. */
+	private static void checkAttacks(Minecraft mc) {
+		boolean maceNow = mc.player != null && mc.player.getMainHandItem().is(Items.MACE);
+		for (Iterator<Map.Entry<Integer, int[]>> it = ATTACK.entrySet().iterator(); it.hasNext(); ) {
+			int[] a = it.next().getValue();
+			if (ticks - a[0] > 40) it.remove();
+			else if (a[1] == 0 && maceNow && ticks - a[0] <= 3) a[1] = 1;
+		}
 	}
 
 	/** Falling hits waiting to see the health go down: id -> {ticks left, health before, mace seen (1/0), tick of the hit}. */
@@ -103,14 +120,19 @@ public final class HitEffects {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || causeId != mc.player.getId()) return;
 		boolean smash = type.is(net.minecraft.world.damagesource.DamageTypes.MACE_SMASH);
+		int[] click = ATTACK.get(entityId);
 		if (!smash) {
 			// a swap (sword / axe and mace switched around the click): the server may count it as a normal hit.
-			// It still counts when you were falling, the hit did damage, and the mace was in your hand within 3 ticks.
-			// (checked by time, not by the click, so it works however the game version sends the hit)
-			if (ticks - lastFallTick > 6) return; // you were not falling just now
-			boolean maceNow = mc.player.getMainHandItem().is(Items.MACE);
-			if (!maceNow && ticks - lastMaceTick > 4) return; // no mace in the hand around the hit
+			// It still counts when you were falling, the hit did damage, and the mace was in your hand around the click
+			// (from the click itself, so a late answer from the server with ping still works) ...
+			boolean byClick = click != null && click[1] == 1 && ticks - click[0] <= 40;
+			// ... or, if the click was not seen, around the moment the damage came in
+			boolean byTime = ticks - lastFallTick <= 6 && (mc.player.getMainHandItem().is(Items.MACE) || ticks - lastMaceTick <= 4);
+			PackMixerClient.LOGGER.info("Testo Styles mace: damage on {} type={} click={} time={}", entityId,
+					type.getRegisteredName(), byClick, byTime);
+			if (!byClick && !byTime) return;
 		}
+		ATTACK.remove(entityId);
 		queueMace(entityId, smash ? "mace_smash" : "swap");
 	}
 
@@ -177,6 +199,7 @@ public final class HitEffects {
 			LATER.clear();
 			MACE.clear();
 			WATCH.clear();
+			ATTACK.clear();
 			return;
 		}
 		ticks++;
@@ -184,6 +207,7 @@ public final class HitEffects {
 		if (mc.player != null && mc.player.fallDistance > 1.5 && !mc.player.onGround()) lastFallTick = ticks;
 		MACE_POWER.keySet().retainAll(HIT.keySet());
 		SHOWN.values().removeIf(t -> ticks - t > 40);
+		checkAttacks(mc);
 		checkWatch(mc);
 		checkMace(mc);
 		checkKills(mc);
