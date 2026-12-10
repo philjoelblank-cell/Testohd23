@@ -28,6 +28,9 @@ final class FxParticle extends SingleQuadParticle {
 	private final int fadeIn;
 	private float turn;
 	private boolean flicker;
+	/** Entity the piece moves along with (cosmetics), or null. */
+	private net.minecraft.world.entity.Entity anchor;
+	private double ax, ay, az;
 
 	private FxParticle(ClientLevel level, double x, double y, double z, TextureAtlasSprite sprite, Face face,
 			float size0, float size1, float peak, int life, int fadeIn) {
@@ -82,6 +85,22 @@ final class FxParticle extends SingleQuadParticle {
 		return this;
 	}
 
+	/**
+	 * Moves along with an entity (cosmetic auras): every tick the piece is shifted by exactly as much as the entity
+	 * moved, so the shape stays around the player while walking, sprinting or flying and never lags into the body.
+	 */
+	FxParticle follow(net.minecraft.world.entity.Entity e) {
+		this.anchor = e;
+		this.ax = e.getX();
+		this.ay = e.getY();
+		this.az = e.getZ();
+		// same in-between position as the player while it is drawn (no lead of one tick)
+		this.xo -= e.getX() - e.xo;
+		this.yo -= e.getY() - e.yo;
+		this.zo -= e.getZ() - e.zo;
+		return this;
+	}
+
 	/** Flashes on and off (lightning). */
 	FxParticle flickering() {
 		this.flicker = true;
@@ -102,6 +121,21 @@ final class FxParticle extends SingleQuadParticle {
 		super.tick();
 		this.oRoll = this.roll;
 		this.roll += turn;
+		if (anchor != null) {
+			if (anchor.isRemoved()) {
+				this.remove();
+				return;
+			}
+			double dx = anchor.getX() - ax, dy = anchor.getY() - ay, dz = anchor.getZ() - az;
+			ax = anchor.getX();
+			ay = anchor.getY();
+			az = anchor.getZ();
+			if (dx * dx + dy * dy + dz * dz > 64) { // teleported: don't streak across the world
+				this.remove();
+				return;
+			}
+			this.move(dx, dy, dz);
+		}
 	}
 
 	@Override

@@ -91,6 +91,36 @@ public final class Cosmetics {
 	static final java.util.Set<String> WINGS = java.util.Set.of("angel_wings", "devil_wings", "phoenix_wings", "plasma_wings",
 			"inferno_wings", "void_wings", "energy_wings", "frost_wings", "thunder_wings", "galaxy_wings", "toxic_wings", "holo_wings");
 
+	/**
+	 * Fit of every head / face item around the skin's outer layer (the hat layer is half a pixel bigger than the
+	 * head): {width scale, height scale, lift} in item units. Worked out from the models so that no face of a
+	 * cosmetic lies inside the skin: nothing clips into the hat layer or the face.
+	 */
+	private static final Map<String, float[]> FIT = Map.ofEntries(
+			Map.entry("space_helmet", new float[]{1.05F, 1.0F, 0.0F}),
+			Map.entry("dragon_horns", new float[]{1.0F, 1.0F, 0.07F}),
+			Map.entry("fox_beanie", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("propeller_cap", new float[]{1.11F, 1.03F, 0.0F}),
+			Map.entry("cowboy_hat", new float[]{1.0F, 1.0F, 0.06F}),
+			Map.entry("chef_hat", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("inferno_crown", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("plasma_crown", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("frost_crown", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("void_crown", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("crown", new float[]{1.0F, 1.0F, 0.07F}),
+			Map.entry("wizard_hat", new float[]{1.0F, 1.0F, 0.02F}),
+			Map.entry("viking_helmet", new float[]{1.11F, 1.0F, 0.0F}),
+			Map.entry("top_hat", new float[]{1.0F, 1.0F, 0.01F}),
+			Map.entry("santa_hat", new float[]{1.08F, 1.0F, 0.0F}),
+			Map.entry("horns", new float[]{1.0F, 1.0F, 0.07F}),
+			Map.entry("headphones", new float[]{1.18F, 1.0F, 0.06F}),
+			Map.entry("straw_hat", new float[]{1.0F, 1.0F, 0.02F}),
+			Map.entry("cat_ears", new float[]{1.0F, 1.0F, 0.07F}),
+			Map.entry("neon_visor", new float[]{1.14F, 1.0F, 0.0F}),
+			Map.entry("sunglasses", new float[]{1.18F, 1.0F, 0.0F}),
+			Map.entry("monocle", new float[]{1.14F, 1.0F, 0.0F}),
+			Map.entry("mask", new float[]{1.18F, 1.0F, 0.0F}));
+
 	public static Rarity rarity(String id) {
 		return RARITY.getOrDefault(id, Rarity.COMMON);
 	}
@@ -264,6 +294,10 @@ public final class Cosmetics {
 			boolean capeOn = false;
 			if (!capeId.isEmpty() && Capes.ready(capeId) && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
 				capeOn = true;
+				if (WINGS.contains(loadout.back())) { // with wings the cape only swings a little, so it stays in front of them
+					state.capeFlap = Math.min(state.capeFlap, 3.0F);
+					state.capeLean = Math.max(-6.0F, Math.min(state.capeLean, 6.0F));
+				}
 				pose.pushPose();
 				if (!state.chestEquipment.isEmpty()) pose.translate(0.0F, -0.053125F, 0.06875F); // over a chestplate
 				collector.submitModel(capeModel, state, pose, RenderTypes.entitySolid(capeTexture(capeId, mc.level.getGameTime())),
@@ -286,8 +320,8 @@ public final class Cosmetics {
 				model.root().translateAndRotate(pose);
 				if (slot == Slot.BACK) {
 					model.body.translateAndRotate(pose);
-					// a bit behind the back, so a chestplate never covers the wings
-					pose.translate(0.0F, 0.375F, id.endsWith("wings") ? 0.11F : 0.0F);
+					// just behind the jacket layer of the skin (and behind a chestplate if you wear one)
+					pose.translate(0.0F, 0.375F, id.endsWith("wings") ? 0.11F : state.chestEquipment.isEmpty() ? 0.035F : 0.085F);
 					pose.rotateDegrees(Axis.YP, 180.0F);
 					pose.scale(0.625F, -0.625F, -0.625F);
 					if (id.endsWith("wings")) {
@@ -314,6 +348,11 @@ public final class Cosmetics {
 					} else if (id.equals("wizard_hat")) {
 						pose.rotateDegrees(Axis.ZP, (float) Math.sin(t * 0.08F) * 2.5F);
 					}
+					float[] fit = FIT.get(id);
+					if (fit != null) { // sit on / around the skin's outer layer, never inside it
+						pose.translate(0.0F, fit[2], 0.0F);
+						pose.scale(fit[0], fit[1], fit[0]);
+					}
 				}
 				item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 				pose.popPose();
@@ -338,6 +377,11 @@ public final class Cosmetics {
 		float beat = (float) Math.sin(t * speed);
 		boolean flying = state.isFallFlying || state.isCrouching;
 		float open = flying ? 8F : 24F + 16F * beat;   // degrees backwards from flat
+		// how far behind the back the roots sit: behind the jacket layer / a chestplate / the cape, and always
+		// behind the arms (they swing far back while sprinting), so the wings never cut through the skin
+		boolean chest = !state.chestEquipment.isEmpty();
+		float depth = cape ? (chest ? 0.43F : 0.36F) : (chest ? 0.24F : 0.2F);
+		depth = Math.max(depth, armReach(model, (float) Math.tan(Math.toRadians(open))) + 0.035F);
 		for (int side = -1; side <= 1; side += 2) {
 			ItemStackRenderState item = new ItemStackRenderState();
 			mc.getItemModelResolver().updateForTopItem(item, hatStack(id + (side < 0 ? "_l" : "_r")), ItemDisplayContext.HEAD, mc.level, null, 0);
@@ -346,7 +390,7 @@ public final class Cosmetics {
 			model.root().translateAndRotate(pose);
 			model.body.translateAndRotate(pose);
 			// wing roots on the shoulder blades, just behind the back (also behind a chestplate)
-			pose.translate(0.0F, 0.6F, cape ? 0.3F : 0.2F); // with a cape: a bit further back, outside the cape
+			pose.translate(0.0F, 0.6F, depth);
 			pose.rotateDegrees(Axis.YP, 180.0F);
 			pose.scale(0.62F, -0.62F, -0.62F);
 			// open backwards (away from the body): with the flips above the angle has to be negative,
@@ -355,6 +399,30 @@ public final class Cosmetics {
 			item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 			pose.popPose();
 		}
+	}
+
+	/**
+	 * How far back (body space, blocks) the arms reach compared to wings opened by the given angle: the largest
+	 * "z - |x| * tan(open)" over the corners of both arms (with the sleeve layer). Wing roots further back than this
+	 * never touch an arm.
+	 */
+	private static float armReach(PlayerModel model, float tanOpen) {
+		PoseStack b = new PoseStack();
+		model.body.translateAndRotate(b);
+		org.joml.Matrix4f inv = new org.joml.Matrix4f(b.last().pose()).invert();
+		float need = -1F;
+		for (net.minecraft.client.model.geom.ModelPart arm : new net.minecraft.client.model.geom.ModelPart[]{model.leftArm, model.rightArm}) {
+			if (!arm.visible) continue;
+			PoseStack a = new PoseStack();
+			arm.translateAndRotate(a);
+			org.joml.Matrix4f m = new org.joml.Matrix4f(inv).mul(a.last().pose());
+			for (int i = 0; i < 8; i++) {
+				float x = ((i & 1) == 0 ? -3.25F : 3.25F) / 16F, y = ((i & 2) == 0 ? -2.25F : 10.25F) / 16F, z = ((i & 4) == 0 ? -2.25F : 2.25F) / 16F;
+				org.joml.Vector4f v = m.transform(new org.joml.Vector4f(x, y, z, 1F));
+				need = Math.max(need, v.z - Math.abs(v.x) * tanOpen);
+			}
+		}
+		return need;
 	}
 
 	/** Animated HD capes: 32 frames (textures/cape/<name>_<frame>.png), one per tick. */

@@ -12,10 +12,17 @@ import org.joml.Vector3f;
 /** Auto test only: your player from fixed angles (to check wings / capes / emotes). */
 class TestViewScreen extends Screen {
 	private final float[] yaws;
+	private final boolean head;
 
 	TestViewScreen(float... yaws) {
+		this(false, yaws);
+	}
+
+	/** head = close-up of the head (hats, glasses). */
+	TestViewScreen(boolean head, float... yaws) {
 		super(Component.literal("test view"));
 		this.yaws = yaws;
+		this.head = head;
 	}
 
 	@Override
@@ -38,10 +45,10 @@ class TestViewScreen extends Screen {
 					ls.yRot = 0f;
 					ls.xRot = 0f;
 				}
-				int size = (int) Math.min(cw * 0.42f, (y1 - y0) * 0.36f);
+				int size = head ? (int) Math.min(cw * 1.1f, (y1 - y0) * 1.0f) : (int) Math.min(cw * 0.42f, (y1 - y0) * 0.36f);
 				Quaternionf rot = new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-6))
 						.rotateY((float) Math.toRadians(yaws[i]));
-				Vector3f translate = new Vector3f(0, state.boundingBoxHeight / 2.0F + 0.0625F, 0);
+				Vector3f translate = new Vector3f(0, head ? state.boundingBoxHeight * 0.86F : state.boundingBoxHeight / 2.0F + 0.0625F, 0);
 				g.entity(state, (float) size, translate, rot, null, x0, y0, x1, y1);
 			} catch (Throwable ignored) {
 			}

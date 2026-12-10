@@ -476,9 +476,9 @@ final class AutoTest {
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.gui.setScreen(new TrailerScreen(null, "1.15.2", "1.15.0"));
+			mc.gui.setScreen(new TrailerScreen(null, "1.16.0", "1.15.1"));
 		});
-		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 9.9f, 11.0f, 12.3f, 14.8f, 17.6f, 20.4f}) {
+		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 10.8f, 14.4f, 18.0f, 21.6f, 24.8f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
 			shot("trailer_" + String.format(java.util.Locale.ROOT, "%04.1f", tt));
 		}
@@ -703,15 +703,69 @@ final class AutoTest {
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
 		shot("aura_blackhole");
-		step("aura thunder", 60, () -> Cosmetics.Slot.EFFECT.set("fx_thunder"));
-		shot("aura_thunder");
-		step("aura holo", 60, () -> Cosmetics.Slot.EFFECT.set("fx_holo"));
-		shot("aura_holo");
-		for (String fx : new String[]{"trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow",
-				"orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts"}) {
-			step("aura " + fx, 60, () -> Cosmetics.Slot.EFFECT.set(fx));
-			shot("aura_" + fx.substring(fx.indexOf('_') + 1));
+		// every effect (custom glowing pieces, never inside the body)
+		for (String fx : Cosmetics.Slot.EFFECT.items) {
+			if (fx.equals("fx_blackhole")) continue;
+			step("aura " + fx, 50, () -> Cosmetics.Slot.EFFECT.set(fx));
+			shot("aura_" + fx);
 		}
+		step("aura front", 30, () -> {
+			Cosmetics.Slot.EFFECT.set("fx_flames");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		shot("aura_front_flames");
+		step("aura front galaxy", 40, () -> Cosmetics.Slot.EFFECT.set("fx_galaxy"));
+		shot("aura_front_galaxy");
+		// sprinting: the effects and the wings must move along with you and stay clear of the swinging arms
+		command("tp @p ~ ~ ~7 180 10");
+		step("run setup", 10, () -> {
+			Cosmetics.Slot.EFFECT.set("trail_inferno");
+			Cosmetics.Slot.BACK.set("angel_wings");
+			Cosmetics.Slot.HEAD.set("crown");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		step("run", 9, () -> {
+			mc.options.keyUp.setDown(true);
+			mc.options.keySprint.setDown(true);
+		});
+		shot("run_back");
+		step("run front", 2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("run_front");
+		step("run stop", 10, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.keySprint.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			Cosmetics.Slot.BACK.set("");
+			Cosmetics.Slot.HEAD.set("");
+		});
+		// hats and glasses close up: sitting on the skin's outer layer, never inside it
+		for (String hat : Cosmetics.Slot.HEAD.items) {
+			step("close " + hat, 6, () -> {
+				Cosmetics.Slot.EFFECT.set("");
+				Cosmetics.Slot.FACE.set("");
+				Cosmetics.Slot.HEAD.set(hat);
+				mc.gui.setScreen(new TestViewScreen(true, 0, 45, 90, 180));
+			});
+			shot("head_" + hat);
+		}
+		for (String face : Cosmetics.Slot.FACE.items) {
+			step("close " + face, 6, () -> {
+				Cosmetics.Slot.HEAD.set("");
+				Cosmetics.Slot.FACE.set(face);
+				mc.gui.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
+			});
+			shot("head_" + face);
+		}
+		step("close backpack", 6, () -> {
+			Cosmetics.Slot.FACE.set("");
+			Cosmetics.Slot.BACK.set("backpack");
+			mc.gui.setScreen(new TestViewScreen(0, 90, 135, 180));
+		});
+		shot("views_backpack");
+		step("close done", 2, () -> {
+			Cosmetics.Slot.BACK.set("");
+			mc.gui.setScreen(null);
+		});
 		command("item replace entity @p weapon.offhand with shield");
 		step("low shield off", 20, () -> {
 			Cosmetics.Slot.EFFECT.set("");
