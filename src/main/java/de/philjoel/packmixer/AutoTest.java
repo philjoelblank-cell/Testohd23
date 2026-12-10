@@ -440,6 +440,37 @@ final class AutoTest {
 		step("glide close", 5, () -> mc.setScreen(null));
 	}
 
+	/** Like a player: on the title screen (no world), the intro starts; skip it with a real click on the button, and with Esc. */
+	private static void titleSkip(Minecraft mc) {
+		for (String how : new String[]{"click", "esc"}) {
+			step("title intro " + how, 60, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
+			step("title skip " + how, 40, () -> {
+				var scr = mc.screen;
+				PackMixerClient.LOGGER.info("autotest: TITLESKIP {} screen={}", how, scr == null ? "none" : scr.getClass().getSimpleName());
+				if (scr == null) return;
+				if (how.equals("esc")) {
+					scr.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+					return;
+				}
+				for (var c : scr.children()) {
+					if (c instanceof net.minecraft.client.gui.components.AbstractWidget w) {
+						var ev = new net.minecraft.client.input.MouseButtonEvent(w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0,
+								new net.minecraft.client.input.MouseButtonInfo(0, 0));
+						scr.mouseClicked(ev, false);
+						scr.mouseReleased(ev);
+						break;
+					}
+				}
+			});
+			shot("title_skip_" + how);
+			step("title after " + how, 40, () -> {
+				PackMixerClient.LOGGER.info("autotest: TITLESKIP after {} screen={}", how, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				if (mc.screen instanceof ChangelogScreen c) c.onClose();
+			});
+			step("title back " + how, 20, () -> PackMixerClient.LOGGER.info("autotest: TITLESKIP back {} screen={}", how, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+		}
+	}
+
 	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
 	private static void trailerSkip(Minecraft mc) {
 		for (int at : new int[]{10, 120}) {
@@ -598,6 +629,7 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
+		if (!TRAILER) titleSkip(mc);
 		if (TRAILER) {
 			step("trailer german", 5, () -> { // the video in German, like the players see it
 				mc.getLanguageManager().setSelected("de_de");
