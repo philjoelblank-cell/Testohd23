@@ -659,7 +659,7 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.gui.overlay() == null && mc.gui.screen() != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
-		if (!TRAILER) titleSkip(mc);
+		titleSkip(mc);
 		PackMixerSettingsScreen.openDetail = true; // the tests open the mods' pages directly
 		// the new Mods start page: every tab as a grid of cards, then one mod page with the icy look
 		for (String t : new String[]{"items", "pvp", "screen", "menu"}) {
