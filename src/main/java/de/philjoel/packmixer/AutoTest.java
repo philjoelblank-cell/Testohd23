@@ -425,6 +425,33 @@ final class AutoTest {
 		return null;
 	}
 
+	/** "Reset textures" button: choose something, then reset with two clicks; afterwards nothing is chosen. */
+	private static void resetTest(Minecraft mc) {
+		step("reset open", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("reset choose", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) {
+				s.testSelect(0);
+				PackMixerClient.LOGGER.info("autotest: RESET choose {}", s.testClick(1, 0));
+			}
+		});
+		step("reset apply", 5, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+		});
+		step("reset before", 60, () -> {
+			PackMixerClient.LOGGER.info("autotest: RESET before selected={}", PackMixerConfig.loadSelection().size());
+			mc.setScreen(new PackMixerScreen(null));
+		});
+		step("reset arm", 20, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testReset();
+		});
+		shot("reset_confirm");
+		step("reset confirm", 5, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testReset();
+		});
+		step("reset after", 60, () -> PackMixerClient.LOGGER.info("autotest: RESET after selected={} screen={} (want 0 / none)",
+				PackMixerConfig.loadSelection().size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -834,6 +861,7 @@ final class AutoTest {
 		if (QUICK) {
 			basicTotems();
 			glideTest(mc);
+			resetTest(mc);
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			cobwebTest(mc);
@@ -1438,6 +1466,7 @@ final class AutoTest {
 		shot("preview_b");
 		basicTotems();
 		glideTest(mc);
+		resetTest(mc);
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);

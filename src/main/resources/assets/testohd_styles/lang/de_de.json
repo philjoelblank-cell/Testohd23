@@ -16,6 +16,9 @@
   "packmixer.rescan": "Neu laden",
   "packmixer.reset": "Zurücksetzen",
   "packmixer.apply": "Fertig",
+  "packmixer.reset_textures": "Texturen zurücksetzen",
+  "packmixer.reset_textures.confirm": "Sicher? Nochmal klicken",
+  "packmixer.reset_textures.desc": "Setzt alle Texturen wieder auf Minecraft-Standard zurück",
   "packmixer.applied": "Texturen angewendet (%s Kategorien geändert).",
   "packmixer.no_categories": "Keine Kategorien – prüfe packmixer/categories.json",
   "packmixer.empty_hint": "Kein Pack enthält diese Textur. Klicke auf \"+ Packs\" oder zieh Packs ins Fenster.",
@@ -677,5 +680,6 @@
   "packmixer.trailer.kept": "Geschützt – bleibt in der Hand",
   "packmixer.trailer.dropped": "Nicht geschützt – wird gedroppt",
   "packmixer.changelog.1.15.2": "Neu in 1.15.2\n• Der Trailer zeigt immer, was seit deinem letzten Start neu ist (keine alten Sachen)",
-  "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Neue 3D-Cosmetics mit Animationen\n• Cosmetics sitzen perfekt am Skin\n• 12 neue Capes + Testo-Cape\n• Basic-Totems ohne Animation für alle V-Packs\n• Cobweb Outline mit Breiten-Regler\n• Weiches Scrollen, Inventar-Schutz abschaltbar\n• Kill-, Mace- und Totem-Effekte nicht mehr bei dir selbst"
+  "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Neue 3D-Cosmetics mit Animationen\n• Cosmetics sitzen perfekt am Skin\n• 12 neue Capes + Testo-Cape\n• Basic-Totems ohne Animation für alle V-Packs\n• Cobweb Outline mit Breiten-Regler\n• Weiches Scrollen, Inventar-Schutz abschaltbar\n• Kill-, Mace- und Totem-Effekte nicht mehr bei dir selbst",
+  "packmixer.changelog.1.16.1": "Neu in 1.16.1\n• Knopf „Texturen zurücksetzen“: alles mit einem Klick auf Standard\n• Tasten (Esc, Enter, Pfeile) gehen auf 26.3 richtig"
 }

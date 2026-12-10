@@ -16,6 +16,9 @@
   "packmixer.rescan": "Reload",
   "packmixer.reset": "Reset",
   "packmixer.apply": "Done",
+  "packmixer.reset_textures": "Reset textures",
+  "packmixer.reset_textures.confirm": "Sure? Click again",
+  "packmixer.reset_textures.desc": "Puts every texture back to the Minecraft default",
   "packmixer.applied": "Textures applied (%s categories changed).",
   "packmixer.no_categories": "No categories – check packmixer/categories.json",
   "packmixer.empty_hint": "No pack contains this texture. Click \"+ Packs\" or drag packs into the window.",
@@ -677,5 +680,6 @@
   "packmixer.trailer.kept": "Protected – stays in your hand",
   "packmixer.trailer.dropped": "Not protected – dropped",
   "packmixer.changelog.1.15.2": "New in 1.15.2\n• The trailer always shows what is new since you last played (not old features)",
-  "packmixer.changelog.1.16.0": "New in 1.16.0\n• New 3D cosmetics with animations\n• Cosmetics fit the skin perfectly\n• 12 new capes + Testo cape\n• Basic totems without animation for all V packs\n• Cobweb Outline with width slider\n• Smooth scrolling, inventory protection can be turned off\n• Kill, mace and totem effects no longer on yourself"
+  "packmixer.changelog.1.16.0": "New in 1.16.0\n• New 3D cosmetics with animations\n• Cosmetics fit the skin perfectly\n• 12 new capes + Testo cape\n• Basic totems without animation for all V packs\n• Cobweb Outline with width slider\n• Smooth scrolling, inventory protection can be turned off\n• Kill, mace and totem effects no longer on yourself",
+  "packmixer.changelog.1.16.1": "New in 1.16.1\n• \"Reset textures\" button: everything back to default in one click\n• Keys (Esc, Enter, arrows) work properly on 26.3"
 }
