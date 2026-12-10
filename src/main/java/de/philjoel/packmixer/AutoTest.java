@@ -488,6 +488,13 @@ final class AutoTest {
 			});
 			shot("cos_menu_" + sl.name().toLowerCase());
 		}
+		// Effects has many items: the grid scrolls (smoothly) instead of squeezing the cards
+		step("cos menu scroll", 5, () -> {
+			if (mc.screen instanceof CosmeticsScreen c) c.testScroll(2);
+		});
+		shot("cos_menu_effect_glide");
+		step("cos menu scrolled", 12, () -> { });
+		shot("cos_menu_effect_scrolled");
 		step("cos menu close", 5, () -> mc.setScreen(null));
 	}
 

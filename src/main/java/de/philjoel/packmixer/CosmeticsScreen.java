@@ -13,6 +13,10 @@ public class CosmeticsScreen extends Screen {
 	private final long openedAt = System.currentTimeMillis();
 	private Cosmetics.Slot slot = lastSlot;
 	private int x0, y0, x1, y1, previewX1;
+	/** Scrolling of the card grid (tabs with many items, like Effects): first shown row, smooth glide. */
+	private int rowOffset, maxRowOffset, rowPitch, gridX0, gridY0, gridX1, gridY1;
+	private final java.util.List<ItemCard> cards = new java.util.ArrayList<>();
+	private final Ui.Glide glide = new Ui.Glide();
 
 	public CosmeticsScreen(Screen parent) {
 		super(Component.translatable("packmixer.cosmetics"));
@@ -55,6 +59,7 @@ public class CosmeticsScreen extends Screen {
 					Component.translatable("packmixer.slot." + sl.name().toLowerCase()).append(worn ? " •" : ""), activeTab, Ui.TEXT, () -> {
 				slot = target;
 				lastSlot = target;
+				rowOffset = 0;
 				rebuildWidgets();
 			}));
 			i++;
@@ -66,22 +71,35 @@ public class CosmeticsScreen extends Screen {
 		int gw = x1 - 10 - gx0;
 		int cols = slot.items.size() + 1 > 12 ? 5 : 4;
 		int cw = (gw - (cols - 1) * 4) / cols;
-		int rows = (slot.items.size() + 1 + cols - 1) / cols;
-		int ch = Math.min(cw, (y1 - 22 - gy0 - 4 * (rows - 1)) / Math.max(2, rows));
+		int total = slot.items.size() + 1; // + "None"
+		int rows = (total + cols - 1) / cols;
+		int areaH = y1 - 22 - gy0;
+		// cards never get squeezed: at least big enough for the picture and the name, the rest scrolls
+		int ch = Math.max(Math.min(cw, 46), Math.min(cw, (areaH - 4 * (rows - 1)) / Math.max(2, rows)));
+		ch = Math.min(ch, cw);
+		rowPitch = ch + 4;
+		int visRows = Math.max(1, (areaH + 4) / rowPitch);
+		maxRowOffset = Math.max(0, rows - visRows);
+		rowOffset = Math.max(0, Math.min(rowOffset, maxRowOffset));
+		gridX0 = gx0; gridY0 = gy0; gridX1 = gx0 + gw; gridY1 = gy0 + areaH;
+		if (maxRowOffset > 0) { // room for the scrollbar
+			cw = (gw - 6 - (cols - 1) * 4) / cols;
+		}
 		String current = slot.get();
-		int n = 0;
-		addRenderableWidget(new ItemCard(gx0, gy0, cw, ch, "", current.isEmpty()));
-		n++;
-		for (String id : slot.items) {
+		cards.clear();
+		for (int n = rowOffset * cols; n < Math.min(total, (rowOffset + visRows) * cols); n++) {
+			String id = n == 0 ? "" : slot.items.get(n - 1);
+			int r = n / cols - rowOffset;
 			int x = gx0 + (n % cols) * (cw + 4);
-			int y = gy0 + (n / cols) * (ch + 4);
-			if (y + ch > y1 - 20) break;
+			int y = gy0 + r * rowPitch;
 			ItemCard card = new ItemCard(x, y, cw, ch, id, id.equals(current));
-			Cosmetics.Rarity rarity = Cosmetics.rarity(id);
-			card.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("packmixer.hat." + id)
-					.append(Component.literal("\n")).append(Component.translatable("packmixer.rarity." + rarity.name().toLowerCase()).withStyle(rarity.format))));
+			if (!id.isEmpty()) {
+				Cosmetics.Rarity rarity = Cosmetics.rarity(id);
+				card.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("packmixer.hat." + id)
+						.append(Component.literal("\n")).append(Component.translatable("packmixer.rarity." + rarity.name().toLowerCase()).withStyle(rarity.format))));
+			}
 			addRenderableWidget(card);
-			n++;
+			cards.add(card);
 		}
 
 		// footer
@@ -269,7 +287,38 @@ public class CosmeticsScreen extends Screen {
 			}
 		}
 
+		// cards glide to their new rows when scrolling (drawn clipped to the grid)
+		int glideY = Math.round(glide.now());
+		if (glideY != 0) Ui.hide(cards);
 		super.render(g, mouseX, mouseY, delta);
+		if (glideY != 0) Ui.drawShifted(g, cards, glideY, gridX0 - 2, gridY0 - 2, gridX1 + 2, gridY1 + 2, mouseX, mouseY, delta);
+		if (maxRowOffset > 0) { // scrollbar
+			int sx = gridX1 - 2, h = gridY1 - gridY0;
+			int thumb = Math.max(14, h / (maxRowOffset + 1));
+			int ty = gridY0 + (h - thumb) * rowOffset / maxRowOffset;
+			g.fill(sx, gridY0, sx + 1, gridY1, 0x30FFFFFF);
+			g.fill(sx - 1, ty, sx + 2, ty + thumb, 0xC0FFFFFF);
+		}
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (maxRowOffset > 0 && scrollY != 0 && mouseX >= gridX0 && mouseX <= gridX1 + 4) {
+			int dir = scrollY < 0 ? 1 : -1;
+			int before = rowOffset;
+			rowOffset = Math.max(0, Math.min(rowOffset + dir, maxRowOffset));
+			if (rowOffset != before) {
+				glide.kick(dir * rowPitch);
+				rebuildWidgets();
+			}
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	/** Autotest: scroll the card grid down by some rows. */
+	void testScroll(int rows) {
+		for (int i = 0; i < rows; i++) mouseScrolled(gridX0 + 5, gridY0 + 5, 0, -1);
 	}
 
 	@Override
