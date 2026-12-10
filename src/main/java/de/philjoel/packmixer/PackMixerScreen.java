@@ -49,6 +49,10 @@ public class PackMixerScreen extends Screen {
 	private int optionCount;
 	private boolean rescanOnReturn;
 	private String status;
+	/** "Reset textures" needs a second click within 3 s (no accidental reset). */
+	private long resetArmedUntil;
+	private Ui.GlassButton resetBtn;
+	private int resetX;
 	private long statusUntil;
 	private final List<Ui.Card> cards = new ArrayList<>();
 	private final List<MenuItem> menu = new ArrayList<>();
@@ -251,6 +255,13 @@ public class PackMixerScreen extends Screen {
 		int doneW = 58;
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.apply"), b -> onClose())
 				.bounds(x1 - 12 - doneW, footerY - 1, doneW, 13).light().build());
+		// reset every texture to the Minecraft default (second click confirms)
+		int resetW = Math.max(this.font.width(Component.translatable("packmixer.reset_textures")),
+				this.font.width(Component.translatable("packmixer.reset_textures.confirm"))) + 14;
+		resetX = x1 - 12 - doneW - 6 - resetW;
+		resetBtn = addRenderableWidget(Ui.glass(resetLabel(), b -> resetTextures())
+				.bounds(resetX, footerY - 1, resetW, 13)
+				.tooltip(Tooltip.create(Component.translatable("packmixer.reset_textures.desc"))).build());
 
 		// ---------------------------------------------------------------- "+" menu (drawn on top in render)
 		menu.clear();
@@ -275,6 +286,33 @@ public class PackMixerScreen extends Screen {
 				}
 			}));
 		}
+	}
+
+	private boolean resetArmed() {
+		return System.currentTimeMillis() < resetArmedUntil;
+	}
+
+	private Component resetLabel() {
+		return resetArmed() ? Component.translatable("packmixer.reset_textures.confirm").withStyle(ChatFormatting.RED)
+				: Component.translatable("packmixer.reset_textures");
+	}
+
+	/** First click: asks "Sure?"; second click: every category back to default, applied right away. */
+	private void resetTextures() {
+		if (!resetArmed()) {
+			resetArmedUntil = System.currentTimeMillis() + 3000;
+			if (resetBtn != null) resetBtn.setMessage(resetLabel());
+			return;
+		}
+		resetArmedUntil = 0;
+		selection.clear();
+		dirty = true;
+		onClose();
+	}
+
+	/** Autotest: press "Reset textures" like a player. */
+	void testReset() {
+		resetTextures();
 	}
 
 	/** Used by the automatic screenshot test. */
@@ -473,9 +511,11 @@ public class PackMixerScreen extends Screen {
 			g.fill(x - 1, ty, x + 2, ty + thumb, 0xC0FFFFFF);
 		}
 
+		if (resetBtn != null && !resetArmed() && !resetBtn.getMessage().getString().equals(resetLabel().getString()))
+			resetBtn.setMessage(resetLabel()); // "Sure?" ran out
 		boolean showStatus = status != null && System.currentTimeMillis() < statusUntil;
 		String foot = showStatus ? status : Component.translatable("packmixer.footer").getString();
-		Ui.small(g, foot, x0 + 10, footerY + 3, showStatus ? Ui.GOOD : Ui.FAINT);
+		Ui.smallWrapped(g, foot, x0 + 10, footerY + 3, resetX - 8 - (x0 + 10), 1, showStatus ? Ui.GOOD : Ui.FAINT);
 
 		if (menuOpen && !menu.isEmpty()) {
 			int mx = menuX(), my = menuY(), mw = menuW(), mh = menu.size() * 12 + 6;
