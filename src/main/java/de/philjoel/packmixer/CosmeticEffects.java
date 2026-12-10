@@ -72,6 +72,10 @@ public final class CosmeticEffects {
 	/** One piece at an offset from the feet, moving along with the player. */
 	private static FxParticle fx(String tex, FxParticle.Face face, double ox, double oy, double oz, int rgb,
 			float s0, float s1, float alpha, int life, int fadeIn) {
+		if (tex.equals("twinkle")) { // thin rays: bigger, so they read from a distance
+			s0 *= 1.45F;
+			s1 *= 1.45F;
+		}
 		FxParticle q = FxParticle.spawn(tex, face, X + ox, Y + oy, Z + oz, rgb, s0, s1, alpha, life, fadeIn);
 		if (q != null) q.follow(P);
 		return q;
