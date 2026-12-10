@@ -50,26 +50,19 @@ public class CosmeticsScreen extends Screen {
 			final Cosmetics.Slot target = sl;
 			boolean activeTab = sl == slot;
 			boolean worn = !sl.get().isEmpty();
-			addRenderableWidget(new Ui.FlatButton(tabsX + i * (tabW + 4), y0 + 24, tabW, 13,
-					Component.translatable("packmixer.slot." + sl.name().toLowerCase()), () -> {
+			// icy tabs like in the Mods menu (a dot: something is worn there)
+			addRenderableWidget(new Ui.TextButton(tabsX + i * (tabW + 4), y0 + 24, tabW, 14,
+					Component.translatable("packmixer.slot." + sl.name().toLowerCase()).append(worn ? " •" : ""), activeTab, Ui.TEXT, () -> {
 				slot = target;
 				lastSlot = target;
 				rebuildWidgets();
-			}) {
-				@Override
-				protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-					if (activeTab) g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x55FFFFFF);
-					else if (isHoveredOrFocused()) g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x20FFFFFF);
-					String t = getMessage().getString() + (worn ? " •" : " ·");
-					g.text(font, t, getX() + (getWidth() - font.width(t)) / 2, getY() + 3, activeTab ? Ui.TEXT : Ui.DIM, false);
-				}
-			});
+			}));
 			i++;
 		}
 
 		// cards
 		int gx0 = tabsX;
-		int gy0 = y0 + 42;
+		int gy0 = y0 + 44;
 		int gw = x1 - 10 - gx0;
 		int cols = slot.items.size() + 1 > 12 ? 5 : 4;
 		int cw = (gw - (cols - 1) * 4) / cols;
@@ -101,13 +94,14 @@ public class CosmeticsScreen extends Screen {
 				rebuildWidgets();
 			}).bounds((previewX1 + x1) / 2 - fw / 2, y1 - 17, fw, 13).build());
 		}
-		addRenderableWidget(new Ui.TextButton(x0 + 8, y1 - 16, 70, 12, Component.translatable("packmixer.cosmetics.remove_all"), false, Ui.TEXT, () -> {
+		int remW = this.font.width(Component.translatable("packmixer.cosmetics.remove_all")) + 14;
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.cosmetics.remove_all"), b -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
 			rebuildWidgets();
-		}));
-		int backW = this.font.width(Component.translatable("packmixer.settings.back")) + 12;
-		addRenderableWidget(new Ui.TextButton(x1 - 12 - backW, y1 - 16, backW, 12, Component.translatable("packmixer.settings.back"),
-				false, Ui.TEXT, this::onClose));
+		}).bounds(x0 + 8, y1 - 18, remW, 13).build());
+		int backW = this.font.width(Component.translatable("packmixer.settings.back")) + 16;
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> onClose())
+				.bounds(x1 - 10 - backW, y1 - 18, backW, 13).build());
 	}
 
 	/** Card with a small dark bust wearing the item (like the reference). */
@@ -128,11 +122,13 @@ public class CosmeticsScreen extends Screen {
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			Cosmetics.Rarity rarity = id.isEmpty() ? Cosmetics.Rarity.COMMON : Cosmetics.rarity(id);
-			g.fill(x, y, x + w, y + h, selected ? 0x40FFFFFF : isHoveredOrFocused() ? 0x30FFFFFF : Ui.CARD);
+			// icy card like the Mods menu
+			float hv = Ui.anim("cos" + slot + id, isHoveredOrFocused(), 9f);
+			Ice.card(g, x, y, x + w, y + h, Math.max(hv, selected ? 0.6f : 0f), (id + slot).hashCode());
 			if (!id.isEmpty()) {
 				// rarity glow from the bottom
-				g.fillGradient(x, y + h / 2, x + w, y + h, rarity.color & 0x00FFFFFF, (rarity.color & 0x00FFFFFF) | 0x38000000);
-				g.fill(x, y + h - 1, x + w, y + h, rarity.color);
+				g.fillGradient(x + 2, y + h / 2, x + w - 2, y + h - 1, rarity.color & 0x00FFFFFF, (rarity.color & 0x00FFFFFF) | 0x30000000);
+				g.fill(x + 3, y + h - 2, x + w - 3, y + h - 1, rarity.color);
 			}
 			int cx = x + w / 2;
 			int headS = Math.max(8, h / 3);
@@ -231,12 +227,21 @@ public class CosmeticsScreen extends Screen {
 
 	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ui.header(g, this.width, null);
-		Ui.window(g, x0, y0, x1, y1);
-		Ui.headerBar(g, x0, y0, x1);
-		g.text(this.font, Component.translatable("packmixer.cosmetics"), x0 + 12, y0 + 6, Ui.TEXT, false);
+		Ice.on = true;
+		try {
+			renderIcy(g, mouseX, mouseY, delta);
+		} finally {
+			Ice.on = false;
+		}
+	}
+
+	/** Same look as the Mods menu: frosted window with icicles, the preview in its own icy box. */
+	private void renderIcy(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		Ice.window(g, x0, y0, x1, y1);
+		g.text(this.font, Component.translatable("packmixer.cosmetics"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 		Ui.small(g, Component.translatable("packmixer.cosmetics.only_you").getString(),
-				x0 + 16 + this.font.width(Component.translatable("packmixer.cosmetics")), y0 + 7, Ui.FAINT);
-		g.fill(previewX1 + 1, y0 + 22, previewX1 + 2, y1 - 20, Ui.LINE);
+				x0 + 16 + this.font.width(Component.translatable("packmixer.cosmetics")), y0 + 10, 0xFFC9D4E6);
+		Ice.card(g, x0 + 6, y0 + 24, previewX1 - 2, y1 - 22, 0, 7);
 
 		if (this.minecraft.player != null) {
 			int top = y0 + 26;
