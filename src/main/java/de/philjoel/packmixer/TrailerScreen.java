@@ -95,6 +95,7 @@ public final class TrailerScreen extends Screen {
 	/** Which picture fits a changelog line (German and English words). */
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
+		if (l.contains("cosmetic")) return "cosmetics";
 		if (l.contains("mace")) return "mace";
 		if (l.contains("drop") || l.contains("schloss") || l.contains("lock") || l.contains("werfen") || l.contains("thrown")) return "lock";
 		if (l.contains("himmel") || l.contains("sky") || l.contains("skies")) return "sky";
@@ -173,6 +174,7 @@ public final class TrailerScreen extends Screen {
 			case "mace" -> sceneMace(g, t, p, f, W, H);
 			case "lock" -> sceneLock(g, t, p, f, W, H);
 			case "generic" -> sceneGeneric(g, t, p, f, W, H);
+			case "cosmetics" -> sceneCosmetics(g, t, p, f, W, H, scene);
 			default -> sceneOutro(g, t, p, f, W, H);
 		}
 		// progress line at the bottom
@@ -347,6 +349,78 @@ public final class TrailerScreen extends Screen {
 		g.fill(lx, ly + 4, lx + 6, ly + 7, 0xFFFFD25A);
 		g.fill(lx, ly + 4, lx + 6, ly + 5, 0xFFFFE89A);
 		g.fill(lx + 2, ly + 5, lx + 4, ly + 7, 0xFF6B4A10);
+	}
+
+	/** One of the mod's own effect pictures (textures/item/fx), tinted, centred on cx / cy. */
+	private static void fxPic(GuiGraphics g, String name, float cx, float cy, float size, int rgb, float alpha) {
+		int a = (int) (clamp(alpha) * 255);
+		if (a < 3 || size < 1) return;
+		int s = Math.round(size);
+		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+				net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/item/fx/" + name + ".png"),
+				Math.round(cx - s / 2f), Math.round(cy - s / 2f), 0f, 0f, s, s, 1, 1, 1, 1, a << 24 | (rgb & 0xFFFFFF));
+	}
+
+	/** New cosmetics: the glowing effects around a star (flames, frost, galaxy or hearts, changing per line). */
+	private void sceneCosmetics(GuiGraphics g, float t, float p, float f, int W, int H, int scene) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		int style = scene % 4;
+		float cx = W / 2f, cy = H * 0.6f, R = Math.min(W, H) * 0.2f;
+		float lt = (t - sceneStart);
+		// floor glow + star in the middle
+		fxPic(g, "glow", cx, cy + R * 0.55f, R * 2.6f, style == 0 ? 0xFF6A20 : style == 1 ? 0x7FD8FF : style == 2 ? 0x8A6CFF : 0xFF4F86, 0.35f * f);
+		java.util.List<float[]> back = new java.util.ArrayList<>(), front = new java.util.ArrayList<>();
+		// pieces on a tilted circle: z < 0 behind the star, z > 0 in front
+		int n = style == 2 ? 2 : 10;
+		for (int i = 0; i < n; i++) {
+			double a = lt * (style == 2 ? 1.6 : 0.9) + i * Math.PI * 2 / n;
+			float x = cx + (float) Math.cos(a) * R * 1.25f, z = (float) Math.sin(a);
+			float y = (style == 0 ? cy + R * 0.55f : style == 3 ? cy + R * 0.2f : cy) + z * R * 0.28f;
+			(z < 0 ? back : front).add(new float[]{x, y, z, i});
+		}
+		g.nextStratum();
+		for (float[] q : back) piece(g, style, q, lt, R, f);
+		int size = (int) (R * 0.9f * ease(p * 2.5f));
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().rotate((float) Math.sin(t * 2) * 0.15f);
+		Ui.item(g, star, -size / 2, -size / 2, Math.max(1, size));
+		g.pose().popMatrix();
+		g.nextStratum();
+		for (float[] q : front) piece(g, style, q, lt, R, f);
+		// falling / rising pieces all over the stage
+		for (int i = 0; i < 16; i++) {
+			float sp = 0.25f + (i * 37 % 11) / 30f, ph = (i * 0.137f + lt * sp) % 1f;
+			float x = cx + ((i * 61 % 100) / 100f - 0.5f) * R * 4.2f;
+			float fade = (float) Math.sin(ph * Math.PI) * f;
+			switch (style) {
+				case 0 -> fxPic(g, "ember", x, cy + R - ph * R * 2.6f, R * 0.12f, 0xFFB040, fade);
+				case 1 -> fxPic(g, "snowflake", x, cy - R * 1.4f + ph * R * 2.8f, R * 0.16f, 0xEAF6FF, fade);
+				case 2 -> fxPic(g, "twinkle", x, cy - R * 1.2f + ((i * 29 % 100) / 100f) * R * 2.4f, R * 0.22f * (float) Math.sin(ph * Math.PI), i % 2 == 0 ? 0xFFFFFF : 0xB9A8FF, f);
+				default -> fxPic(g, "heart", x, cy + R - ph * R * 2.6f, R * 0.16f, i % 2 == 0 ? 0xFF4F86 : 0xFF9FC0, fade);
+			}
+		}
+	}
+
+	private void piece(GuiGraphics g, int style, float[] q, float lt, float R, float f) {
+		float depth = 0.75f + 0.25f * q[2];
+		switch (style) {
+			case 0 -> { // ring of flames
+				float fl = 1 + 0.15f * (float) Math.sin(lt * 14 + q[3] * 2.3f);
+				fxPic(g, "flame", q[0], q[1] - R * 0.2f * fl, R * 0.5f * fl * depth, 0xFF7A1E, f);
+				fxPic(g, "flame", q[0], q[1] - R * 0.12f * fl, R * 0.28f * fl * depth, 0xFFE08A, f);
+			}
+			case 1 -> { // ring of ice crystals
+				fxPic(g, "shard", q[0], q[1] - R * 0.1f, R * 0.38f * depth, 0xC8F4FF, f);
+				fxPic(g, "glow", q[0], q[1], R * 0.4f * depth, 0x52C8FF, 0.5f * f);
+			}
+			case 2 -> { // two planets with a glowing tail
+				for (int k = 6; k >= 0; k--) fxPic(g, "glow", q[0], q[1], R * (0.3f - k * 0.03f) * depth, q[3] == 0 ? 0x8A6CFF : 0x5CF0FF, f * (1 - k / 7f));
+				fxPic(g, "orb", q[0], q[1], R * 0.42f * depth, q[3] == 0 ? 0x8A6CFF : 0x5CF0FF, f);
+			}
+			default -> fxPic(g, "glow", q[0], q[1], R * 0.3f * depth, 0xFF6FA8, f);
+		}
 	}
 
 	/** Anything else that is new: a glowing star with the text. */
