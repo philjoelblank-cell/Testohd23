@@ -19,12 +19,15 @@ public class CosmeticsScreen extends Screen {
 	private final Ui.Glide glide = new Ui.Glide();
 	/** Test only: time spent (ns) in window, figure, effect, cards, and the frame count. */
 	static final long[] PERF = new long[5];
+	static final long[] PERF2 = new long[3];
 
 	static String perfReport() {
 		long n = Math.max(1, PERF[4]);
 		String r = String.format("window=%.2fms figure=%.2fms effect=%.2fms cards=%.2fms (%d frames)", PERF[0] / 1e6 / n, PERF[1] / 1e6 / n,
 				PERF[2] / 1e6 / n, PERF[3] / 1e6 / n, PERF[4]);
+		r += String.format(" | in cards: frame=%.2fms picture=%.2fms name=%.2fms", PERF2[0] / 1e6 / n, PERF2[1] / 1e6 / n, PERF2[2] / 1e6 / n);
 		java.util.Arrays.fill(PERF, 0);
+		java.util.Arrays.fill(PERF2, 0);
 		return r;
 	}
 
@@ -161,7 +164,10 @@ public class CosmeticsScreen extends Screen {
 			Cosmetics.Rarity rarity = id.isEmpty() ? Cosmetics.Rarity.COMMON : Cosmetics.rarity(id);
 			// icy card like the Mods menu
 			float hv = Ui.anim(animKey, isHoveredOrFocused(), 9f);
+			long p0 = System.nanoTime();
 			Ice.card(g, x, y, x + w, y + h, Math.max(hv, selected ? 0.6f : 0f), seed);
+			long p1 = System.nanoTime();
+			PERF2[0] += p1 - p0;
 			if (!id.isEmpty()) {
 				// rarity glow from the bottom
 				g.fillGradient(x + 2, y + h / 2, x + w - 2, y + h - 1, rarity.color & 0x00FFFFFF, (rarity.color & 0x00FFFFFF) | 0x30000000);
@@ -199,6 +205,8 @@ public class CosmeticsScreen extends Screen {
 				Ui.cosmetic(g, Cosmetics.cardStack(id), id, cx - is / 2, y + 2, is);
 				g.pose().popMatrix();
 			}
+			long p2 = System.nanoTime();
+			PERF2[1] += p2 - p1;
 			if (shortLabelW != w) {
 				String label = getMessage().getString();
 				if (Ui.smallWidth(label) > w - 4) {
@@ -226,6 +234,7 @@ public class CosmeticsScreen extends Screen {
 				}
 			}
 			if (selected) Ui.selectedFrame(g, x, y, w, h);
+			PERF2[2] += System.nanoTime() - p2;
 		}
 	}
 
