@@ -37,6 +37,7 @@ public final class DropProtection {
 			if (!(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)) return;
 			var acc = (de.philjoel.packmixer.mixin.ContainerScreenAccessor) cs;
 			net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen).register((sc, event) -> {
+				if (!PackMixerConfig.settings().dropInventory) return true; // switched off: only the hotbar is protected
 				// closing the inventory with a protected item on the cursor would throw it out: not allowed
 				boolean closing = event.key() == 256 || client.options.keyInventory.matches(event);
 				if (closing && isProtectedForInventory(cs.getMenu().getCarried())) {
@@ -52,7 +53,7 @@ public final class DropProtection {
 			});
 			net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((sc, event) -> {
 				ItemStack carried = cs.getMenu().getCarried();
-				if (carried.isEmpty()) return true;
+				if (carried.isEmpty() || !PackMixerConfig.settings().dropInventory) return true;
 				int l = acc.packmixer$leftPos(), t = acc.packmixer$topPos();
 				boolean outside = event.x() < l || event.y() < t || event.x() >= l + acc.packmixer$imageWidth() || event.y() >= t + acc.packmixer$imageHeight();
 				if (!outside) return true;

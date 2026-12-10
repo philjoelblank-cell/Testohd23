@@ -669,6 +669,7 @@
   "packmixer.loot.big": "Größere Items (%s)",
   "packmixer.loot.big_title": "Items, die größer angezeigt werden",
   "packmixer.loot.big_size": "Größe",
+  "packmixer.drop.inventory": "Auch im Inventar",
   "packmixer.drop.lock_icon": "Schloss auf geschützten Items",
   "packmixer.changelog.1.15.0": "Neu in 1.15.0\n• Mace: der Effekt kommt nur bei einem echten Mace-Smash (vom Server bestätigt, auch mit Swap) und ist auch hoch in der Luft sichtbar\n• Effekte überlappen nicht: Kill > Totem Pop > Mace\n• Mods-Menü: ausgeschaltete Mods zeigen \"Deaktiviert\"\n• Drop-Schutz: kleines Schloss auf geschützten Items\n• Gedroppte Items: Items wählen, die größer angezeigt werden (z. B. Elytra)",
   "packmixer.drop.put_down": "Leg %s erst ab – es ist vor dem Rauswerfen geschützt",
@@ -676,5 +677,5 @@
   "packmixer.trailer.kept": "Geschützt – bleibt in der Hand",
   "packmixer.trailer.dropped": "Nicht geschützt – wird gedroppt",
   "packmixer.changelog.1.15.2": "Neu in 1.15.2\n• Der Trailer zeigt immer, was seit deinem letzten Start neu ist (keine alten Sachen)",
-  "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Cosmetics komplett neu: echte 3D-Modelle mit HD-Texturen, echtem Leuchten und Animationen (Flügel schlagen, Ohren wackeln, Heiligenscheine schweben)\n• Cosmetics liegen perfekt an: Hüte, Kronen, Helme und Brillen sitzen genau auf der Skin-Ebene, Flügel bleiben immer hinter den Armen\n• Cosmetics: 12 neue animierte HD-Capes und das neue Testo-Cape\n• Cosmetic-Effekte mit eigenen leuchtenden Grafiken wie bei der Mace-Shockwave, sie bewegen sich sauber mit dir mit\n• Kill-, Mace- und Totem-Pop-Effekte werden nie mehr bei dir selbst angezeigt"
+  "packmixer.changelog.1.16.0": "Neu in 1.16.0\n• Neue 3D-Cosmetics mit Animationen\n• Cosmetics sitzen perfekt am Skin\n• 12 neue Capes + Testo-Cape\n• Basic-Totems ohne Animation für alle V-Packs\n• Cobweb Outline mit Breiten-Regler\n• Weiches Scrollen, Inventar-Schutz abschaltbar\n• Kill-, Mace- und Totem-Effekte nicht mehr bei dir selbst"
 }

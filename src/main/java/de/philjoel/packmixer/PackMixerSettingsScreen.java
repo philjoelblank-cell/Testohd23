@@ -313,7 +313,9 @@ public class PackMixerSettingsScreen extends Screen {
 				}).bounds(x, y, cw, 14).build()); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.valuable", () -> s.dropProtectValuable, v -> s.dropProtectValuable = v)); y += 18;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.enchanted", () -> s.dropProtectEnchanted, v -> s.dropProtectEnchanted = v)); y += 18;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.drop.lock_icon", () -> s.dropLockIcon, v -> s.dropLockIcon = v)); y += 18;
+				int hw2 = (cw - 4) / 2;
+				addRenderableWidget(simpleToggle(x, y, hw2, "packmixer.drop.lock_icon", () -> s.dropLockIcon, v -> s.dropLockIcon = v));
+				addRenderableWidget(simpleToggle(x + hw2 + 4, y, hw2, "packmixer.drop.inventory", () -> s.dropInventory, v -> s.dropInventory = v)); y += 18;
 				addRenderableWidget(itemList(x, y + 10, cw - 74, s.dropProtectedItems, list -> s.dropProtectedItems = list, "minecraft:golden_apple, *_sword"));
 				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.drop.picker_title", s.dropProtectedItems,
 						list -> s.dropProtectedItems = list));
@@ -695,7 +697,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "ancient_debris" -> { s.ancientDebris = false; PackBuilder.rebuildAndApply(); }
 			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; s.lootItems = new ArrayList<>(); s.lootBigItems = new ArrayList<>(); s.lootBigScale = 1.8; }
 			case "drop_protection" -> {
-				s.dropProtection = true; s.dropMode = "CONFIRM"; s.dropProtectValuable = true; s.dropProtectEnchanted = true;
+				s.dropProtection = true; s.dropMode = "CONFIRM"; s.dropProtectValuable = true; s.dropProtectEnchanted = true; s.dropInventory = true;
 				s.dropProtectedItems = new ArrayList<>();
 				s.dropLockIcon = true;
 			}

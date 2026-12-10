@@ -21,7 +21,7 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 21;
+	public static final int VERSION = 22;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;
@@ -488,6 +488,7 @@ public final class BuiltinPacks {
 			for (Theme t : THEMES) n.add(folder(t));
 			builtinNames = n;
 		}
+		if (packName != null && packName.endsWith(BASIC)) return builtinNames.contains(packName.substring(0, packName.length() - BASIC.length()));
 		return builtinNames.contains(packName);
 	}
 
@@ -730,7 +731,37 @@ public final class BuiltinPacks {
 				}
 				""".formatted(th.description), StandardCharsets.UTF_8);
 		save(icon(th, a), root.resolve("pack.png"));
+		if (V1Packs.isV1(th.name)) safe(() -> basicTotem(th));
 	}
+
+	/**
+	 * Every V pack also gets a "Basic" totem: the normal totem without any animation, only with the exact eye colour
+	 * of the pack (its own small pack, so it shows up as a choice under Totems).
+	 */
+	static void basicTotem(Theme th) throws Exception {
+		Path dir = PackMixerConfig.packsDir().resolve(folder(th) + BASIC);
+		deleteDir(dir);
+		NativeImage img = vanilla("item/totem_of_undying.png");
+		if (img == null) return;
+		totemEyes(img, eyeColor(th));
+		Path tex = dir.resolve("assets/minecraft/textures/item/totem_of_undying.png");
+		Files.createDirectories(tex.getParent());
+		img.writeToFile(tex);
+		img.writeToFile(dir.resolve("pack.png"));
+		img.close();
+		Files.writeString(dir.resolve("pack.mcmeta"), """
+				{
+				  "pack": {
+				    "description": "Made by Testo",
+				    "min_format": 75,
+				    "max_format": 75
+				  }
+				}
+				""", StandardCharsets.UTF_8);
+	}
+
+	/** Ending of the totem-only "Basic" packs. */
+	static final String BASIC = " Basic";
 
 	// ======================================================================= helpers
 
