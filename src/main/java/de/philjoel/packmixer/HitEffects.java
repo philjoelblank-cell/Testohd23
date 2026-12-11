@@ -151,13 +151,13 @@ public final class HitEffects {
 			if (le.isDeadOrDying()) { // dying: the kill effect shows instead - unless kill effects are off, then the mace one
 				it.remove();
 				PackMixerConfig.Settings s = PackMixerConfig.settings();
-				if (s.maceFx.enabled && !killShows(le)) playMace(s.maceFx, le.position(), m[1]);
+				if (s.maceFx.enabled && !killShows(le)) playMace(s.maceFx, le, m[1]);
 				continue;
 			}
 			if (--m[0] > 0) continue;
 			it.remove();
 			PackMixerConfig.Settings s = PackMixerConfig.settings();
-			if (s.maceFx.enabled) playMace(s.maceFx, le.position(), m[1]);
+			if (s.maceFx.enabled) playMace(s.maceFx, le, m[1]);
 		}
 	}
 
@@ -239,11 +239,13 @@ public final class HitEffects {
 			int g = l.length > 2 ? (int) l[2] : 0;
 			// parts of the running mace effect are remembered too (a new smash takes them away)
 			FxParticle.collect = g != 0 && g == maceGroup ? maceParts : null;
+			FxParticle.FOLLOW = g != 0 && g == maceGroup ? maceTarget : null;
 			try {
 				((Runnable) l[1]).run();
 			} catch (RuntimeException ignored) { // world gone in between
 			} finally {
 				FxParticle.collect = null;
+				FxParticle.FOLLOW = null;
 			}
 		}
 	}
@@ -278,7 +280,24 @@ public final class HitEffects {
 	 * Mace effect: a new smash replaces the one still playing (fast hits, e.g. with an elytra, each get their own
 	 * effect right away instead of being swallowed while the old one is still on screen).
 	 */
-	private static void playMace(PackMixerConfig.HitFx fx, Vec3 at, double power) {
+	/** Autotest: middle (x) of the running mace effect, NaN if none. */
+	static double testMaceX() {
+		double sum = 0;
+		int n = 0;
+		for (FxParticle p : maceParts)
+			if (p.isAlive()) {
+				sum += p.previewPos(1f)[0];
+				n++;
+			}
+		return n == 0 ? Double.NaN : sum / n;
+	}
+
+	/** The one who got hit by the mace: the effect moves along with him (e.g. pulled away by Wind Burst). */
+	private static Entity maceTarget;
+
+	private static void playMace(PackMixerConfig.HitFx fx, LivingEntity target, double power) {
+		Vec3 at = target.position();
+		maceTarget = target;
 		for (FxParticle p : maceParts) p.remove();
 		final int old = maceGroup;
 		LATER.removeIf(l -> l.length > 2 && (int) l[2] == old && old != 0);
@@ -287,10 +306,12 @@ public final class HitEffects {
 		maceGroup = group;
 		maceParts = parts;
 		FxParticle.collect = parts;
+		FxParticle.FOLLOW = target;
 		try {
 			play(fx, at, power);
 		} finally {
 			FxParticle.collect = null;
+			FxParticle.FOLLOW = null;
 			group = 0;
 		}
 	}
