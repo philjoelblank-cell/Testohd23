@@ -77,12 +77,27 @@ final class FxParticle extends SingleQuadParticle {
 			return p;
 		}
 		mc.particleEngine.add(p);
+		p.counted = true;
+		LIVE++;
 		if (collect != null) collect.add(p);
 		if (FOLLOW != null) p.followGround(FOLLOW);
 		return p;
 	}
 
 	// ---------------------------------------------------------------- preview in the cosmetics menu
+
+	/** Test only: how many pieces are in the world right now. */
+	static int LIVE;
+	private boolean counted;
+
+	@Override
+	public void remove() {
+		if (counted) {
+			counted = false;
+			LIVE--;
+		}
+		super.remove();
+	}
 
 	/** While true, new pieces go into the menu preview instead of the world. */
 	static boolean PREVIEW;

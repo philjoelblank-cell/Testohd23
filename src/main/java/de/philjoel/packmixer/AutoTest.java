@@ -30,6 +30,8 @@ final class AutoTest {
 	}
 
 	private static final Deque<Step> steps = new ArrayDeque<>();
+	/** Time spent in the mod's own per-tick work (effects, features, cosmetics). */
+	static long tickNanos;
 	private static int waitTicks;
 	private static int timeout;
 	private static boolean started;
@@ -559,6 +561,23 @@ final class AutoTest {
 		});
 	}
 
+	/** FPS check: how many effect pieces each effect keeps alive and how long the mod's tick work takes. */
+	private static void fxLoad(Minecraft mc) {
+		String before = Cosmetics.Slot.EFFECT.get();
+		step("load camera", 2, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		for (String id : Cosmetics.Slot.EFFECT.items) {
+			step("load " + id, 1, () -> Cosmetics.Slot.EFFECT.set(id));
+			step("load warm " + id, 40, () -> tickNanos = 0);
+			step("load measure " + id, 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD {} pieces={} tick={}ms",
+					id, FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
+		}
+		step("load none", 1, () -> Cosmetics.Slot.EFFECT.set(""));
+		step("load none warm", 60, () -> tickNanos = 0);
+		step("load none measure", 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD none pieces={} tick={}ms",
+				FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
+		step("load back", 1, () -> Cosmetics.Slot.EFFECT.set(before));
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -977,6 +996,7 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
+			fxLoad(mc);
 			basicTotems();
 			glideTest(mc);
 			resetTest(mc);
@@ -1584,6 +1604,7 @@ final class AutoTest {
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
+		fxLoad(mc);
 		basicTotems();
 		glideTest(mc);
 		resetTest(mc);
