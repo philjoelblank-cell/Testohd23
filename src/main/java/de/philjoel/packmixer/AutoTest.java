@@ -346,6 +346,14 @@ final class AutoTest {
 				if (z != null) mc.gameMode.attack(mc.player, z);
 				if (tag.equals("swap")) mc.player.getInventory().setSelectedSlot(1);
 			});
+			if (tag.equals("real")) { // the effect moves along when the target is carried away (Wind Burst, knockback)
+				final double[] fx0 = new double[1];
+				step("mace follow a", 1, () -> fx0[0] = HitEffects.testMaceX());
+				command("execute as @e[tag=macetest] at @s run tp @s ~3 ~ ~");
+				step("mace follow b", 3, () -> { });
+				step("mace follow c", 1, () -> PackMixerClient.LOGGER.info("autotest: MACE follow moved={} (want about 3)",
+						HitEffects.testMaceX() - fx0[0]));
+			}
 			step("mace wait " + tag, 15, () -> { });
 			step("mace health " + tag, 2, () -> {
 				var z = nearestZombie(mc);

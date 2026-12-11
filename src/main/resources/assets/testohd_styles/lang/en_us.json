@@ -693,5 +693,5 @@
   "packmixer.update.dev": "v%s (test build)",
   "packmixer.update.tooltip": "Checks when the game starts and every 15 minutes.\nClick = check now. An update is active after a restart.",
   "packmixer.changelog.1.16.3": "New in 1.16.3\n• Cosmetics menu runs smoother\n• Effects now show in the preview\n• Mask sits narrow over the mouth\n• Mace effect on fast hits (e.g. with an elytra): the new one replaces the old",
-  "packmixer.changelog.1.16.4": "New in 1.16.4\n• Cosmetics preview shows your effects exactly like in the game\n• Totem pop or kill effect off: the mace effect still shows"
+  "packmixer.changelog.1.16.4": "New in 1.16.4\n• Cosmetics preview shows your effects exactly like in the game\n• Mace effect follows the target when it gets knocked away\n• Totem pop or kill effect off: the mace effect still shows"
 }
