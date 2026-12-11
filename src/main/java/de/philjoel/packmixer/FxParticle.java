@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /**
@@ -77,6 +78,7 @@ final class FxParticle extends SingleQuadParticle {
 		}
 		mc.particleEngine.add(p);
 		if (collect != null) collect.add(p);
+		if (FOLLOW != null) p.followGround(FOLLOW);
 		return p;
 	}
 
@@ -126,6 +128,25 @@ final class FxParticle extends SingleQuadParticle {
 
 	TextureAtlasSprite previewSprite() {
 		return sprite0;
+	}
+
+	/** While set, new pieces move along with this entity on the ground under it (mace hit target). */
+	static net.minecraft.world.entity.Entity FOLLOW;
+	/** Follows the ground under the anchor (not the anchor itself, which may fly up). */
+	private boolean ground;
+
+	/**
+	 * Moves along with an entity over the ground: sideways exactly like it, up and down with the ground under it.
+	 * So a mace effect stays under the target when Wind Burst or knockback carries it away.
+	 */
+	FxParticle followGround(net.minecraft.world.entity.Entity e) {
+		if (inPreview) return this;
+		this.anchor = e;
+		this.ground = true;
+		this.ax = e.getX();
+		this.az = e.getZ();
+		this.ay = HitEffects.onGround(Minecraft.getInstance(), e.position()).y;
+		return this;
 	}
 
 	/** While set, every new particle is also put here (so a whole effect can be taken away again). */
@@ -197,12 +218,21 @@ final class FxParticle extends SingleQuadParticle {
 		this.roll += turn;
 		if (anchor != null) {
 			if (anchor.isRemoved()) {
+				if (ground) { // the target is gone (died): the effect simply stays where it is
+					anchor = null;
+					return;
+				}
 				this.remove();
 				return;
 			}
-			double dx = anchor.getX() - ax, dy = anchor.getY() - ay, dz = anchor.getZ() - az;
+			double ny = anchor.getY();
+			if (ground) { // the ground under the target; high up in the air (no ground near): stay at the same height
+				Vec3 g = HitEffects.onGround(Minecraft.getInstance(), anchor.position());
+				ny = g.y == anchor.getY() && !anchor.onGround() ? ay : g.y;
+			}
+			double dx = anchor.getX() - ax, dy = ny - ay, dz = anchor.getZ() - az;
 			ax = anchor.getX();
-			ay = anchor.getY();
+			ay = ny;
 			az = anchor.getZ();
 			if (dx * dx + dy * dy + dz * dz > 64) { // teleported: don't streak across the world
 				this.remove();
