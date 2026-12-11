@@ -576,6 +576,23 @@ final class AutoTest {
 		step("load none measure", 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD none pieces={} tick={}ms",
 				FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
 		step("load back", 1, () -> Cosmetics.Slot.EFFECT.set(before));
+		// in-game FPS with everything on, then parts switched off (same place, same view)
+		step("fps all on", 100, () -> Cosmetics.Slot.EFFECT.set("fx_flames"));
+		step("fps a", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS all on (flames) fps={}", mc.getFps()));
+		step("fps eff", 100, () -> Cosmetics.Slot.EFFECT.set(""));
+		step("fps b", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS no effect fps={}", mc.getFps()));
+		step("fps cos", 100, () -> PackMixerConfig.settings().cosmeticsEnabled = false);
+		step("fps c", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS cosmetics off fps={}", mc.getFps()));
+		step("fps pack", 1, () -> PackBuilder.applyInGame(false));
+		when("fps pack reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("fps pack wait", 100, () -> { });
+		step("fps d", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS textures off fps={}", mc.getFps()));
+		step("fps restore", 1, () -> {
+			PackMixerConfig.settings().cosmeticsEnabled = true;
+			Cosmetics.Slot.EFFECT.set(before);
+			PackBuilder.rebuildAndApply();
+		});
+		when("fps restored", () -> mc.getOverlay() == null, () -> { });
 	}
 
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
