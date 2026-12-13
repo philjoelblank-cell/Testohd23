@@ -561,6 +561,32 @@ final class AutoTest {
 		});
 	}
 
+	/** RAM check: Java heap after a cleanup, and the whole process (also textures and other native memory). */
+	private static void mem(Minecraft mc, String label) {
+		step("mem gc " + label, 20, () -> {
+			System.gc();
+			System.gc();
+		});
+		step("mem " + label, 1, () -> {
+			Runtime rt = Runtime.getRuntime();
+			long used = (rt.totalMemory() - rt.freeMemory()) >> 20, committed = rt.totalMemory() >> 20, max = rt.maxMemory() >> 20;
+			String rss = "?", peak = "?";
+			try {
+				for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/status"))) {
+					if (line.startsWith("VmRSS:")) rss = line.replaceAll("[^0-9]", "");
+					if (line.startsWith("VmHWM:")) peak = line.replaceAll("[^0-9]", "");
+				}
+			} catch (Exception ignored) {
+			}
+			long direct = 0;
+			for (var pool : java.lang.management.ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean.class))
+				direct += pool.getMemoryUsed();
+			PackMixerClient.LOGGER.info("autotest: MEM {} heapUsed={}MB heapCommitted={}MB max={}MB process={}MB peak={}MB direct={}MB fxPieces={}",
+					label, used, committed, max, rss.equals("?") ? "?" : Long.parseLong(rss) / 1024, peak.equals("?") ? "?" : Long.parseLong(peak) / 1024,
+					direct >> 20, FxParticle.LIVE);
+		});
+	}
+
 	/** FPS check: how many effect pieces each effect keeps alive and how long the mod's tick work takes. */
 	private static void fxLoad(Minecraft mc) {
 		String before = Cosmetics.Slot.EFFECT.get();
@@ -1013,7 +1039,19 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
-			fxLoad(mc);
+			mem(mc, "world start");
+			step("mem third person", 1, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+			step("mem 2 min", 2400, () -> { });
+			mem(mc, "world 2 min (effects on)");
+			step("mem packs open", 40, () -> mc.setScreen(new PackMixerScreen(null)));
+			for (int c = 0; c < 12; c++) {
+				final int cat = c;
+				step("mem packs cat " + c, 30, () -> {
+					if (mc.screen instanceof PackMixerScreen s) s.testSelect(cat);
+				});
+			}
+			step("mem packs close", 20, () -> mc.setScreen(null));
+			mem(mc, "after pack menu (12 categories)");
 			basicTotems();
 			glideTest(mc);
 			resetTest(mc);
@@ -1022,6 +1060,7 @@ final class AutoTest {
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			cobwebTest(mc);
+			mem(mc, "end");
 			step("quit", 40, mc::stop);
 			return;
 		}
