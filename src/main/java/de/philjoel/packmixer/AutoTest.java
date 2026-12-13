@@ -1077,10 +1077,32 @@ final class AutoTest {
 			// stutters: how much garbage the game makes per second (the more, the more the cleanup pauses the game),
 			// with everything on and with the mod's cosmetics / effects off
 			alloc(mc, "all on (lightwings)", () -> Cosmetics.Slot.EFFECT.set("fx_lightwings"));
-			alloc(mc, "flames", () -> Cosmetics.Slot.EFFECT.set("fx_flames"));
+			alloc(mc, "only effect (lightwings)", () -> {
+				Cosmetics.Slot.HEAD.set("");
+				Cosmetics.Slot.BACK.set("");
+			});
+			alloc(mc, "only crown", () -> {
+				Cosmetics.Slot.EFFECT.set("");
+				Cosmetics.Slot.HEAD.set("crown");
+			});
+			alloc(mc, "only phoenix wings", () -> {
+				Cosmetics.Slot.HEAD.set("");
+				Cosmetics.Slot.BACK.set("phoenix_wings");
+			});
+			alloc(mc, "only cape", () -> {
+				Cosmetics.Slot.BACK.set("");
+				Cosmetics.Slot.CAPE.set("cape_testo");
+			});
+			alloc(mc, "only orbs (orb_rings)", () -> {
+				Cosmetics.Slot.CAPE.set("");
+				Cosmetics.Slot.EFFECT.set("orb_rings");
+			});
+			alloc(mc, "nothing worn", () -> Cosmetics.Slot.EFFECT.set(""));
 			alloc(mc, "cosmetics off", () -> PackMixerConfig.settings().cosmeticsEnabled = false);
 			step("alloc back", 1, () -> {
 				PackMixerConfig.settings().cosmeticsEnabled = true;
+				Cosmetics.Slot.HEAD.set("crown");
+				Cosmetics.Slot.BACK.set("phoenix_wings");
 				Cosmetics.Slot.EFFECT.set("fx_lightwings");
 			});
 			step("mem packs open", 40, () -> mc.setScreen(new PackMixerScreen(null)));
