@@ -561,6 +561,40 @@ final class AutoTest {
 		});
 	}
 
+	/** Garbage per second and cleanup pauses for 20 seconds in the world (render thread = the game thread). */
+	private static void alloc(Minecraft mc, String label, Runnable setup) {
+		final long[] a = new long[4];
+		step("alloc setup " + label, 100, setup);
+		step("alloc start " + label, 400, () -> {
+			a[0] = threadAlloc();
+			a[1] = gcCount();
+			a[2] = gcMillis();
+			a[3] = System.nanoTime();
+		});
+		step("alloc stop " + label, 1, () -> {
+			double secs = (System.nanoTime() - a[3]) / 1e9;
+			PackMixerClient.LOGGER.info("autotest: ALLOC {} garbage={}MB/s cleanups={} pause={}ms fps={}", label,
+					String.format("%.1f", (threadAlloc() - a[0]) / secs / (1 << 20)), gcCount() - a[1], gcMillis() - a[2], mc.getFps());
+		});
+	}
+
+	private static long threadAlloc() {
+		var b = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+		return b.getThreadAllocatedBytes(Thread.currentThread().getId());
+	}
+
+	private static long gcCount() {
+		long n = 0;
+		for (var g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, g.getCollectionCount());
+		return n;
+	}
+
+	private static long gcMillis() {
+		long n = 0;
+		for (var g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, g.getCollectionTime());
+		return n;
+	}
+
 	/** RAM check: Java heap after a cleanup, and the whole process (also textures and other native memory). */
 	private static void mem(Minecraft mc, String label) {
 		step("mem gc " + label, 20, () -> {
@@ -1039,10 +1073,16 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
-			mem(mc, "world start");
 			step("mem third person", 1, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-			step("mem 2 min", 2400, () -> { });
-			mem(mc, "world 2 min (effects on)");
+			// stutters: how much garbage the game makes per second (the more, the more the cleanup pauses the game),
+			// with everything on and with the mod's cosmetics / effects off
+			alloc(mc, "all on (lightwings)", () -> Cosmetics.Slot.EFFECT.set("fx_lightwings"));
+			alloc(mc, "flames", () -> Cosmetics.Slot.EFFECT.set("fx_flames"));
+			alloc(mc, "cosmetics off", () -> PackMixerConfig.settings().cosmeticsEnabled = false);
+			step("alloc back", 1, () -> {
+				PackMixerConfig.settings().cosmeticsEnabled = true;
+				Cosmetics.Slot.EFFECT.set("fx_lightwings");
+			});
 			step("mem packs open", 40, () -> mc.setScreen(new PackMixerScreen(null)));
 			for (int c = 0; c < 12; c++) {
 				final int cat = c;
