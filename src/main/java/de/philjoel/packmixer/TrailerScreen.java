@@ -330,6 +330,7 @@ public final class TrailerScreen extends Screen {
 		if (colon > 0 && colon < 34) {
 			name = text.substring(0, colon).trim();
 			rest = text.substring(colon + 1).trim();
+			if (!rest.isEmpty()) rest = Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
 		}
 		float scale = this.font.width(name) * 2.2f < W * 0.9f ? 2.2f : 1.6f;
 		java.util.List<net.minecraft.util.FormattedCharSequence> lines = this.font.split(Component.literal(name), (int) (W * 0.88f / scale));
@@ -716,7 +717,7 @@ public final class TrailerScreen extends Screen {
 		g.pose().rotate(-t * 0.3f);
 		tex(g, RAYS, 0, 0, bh * 1.5f, bh * 1.5f, rgb, 0.18f * f);
 		g.pose().popMatrix();
-		if (!SettingsPreviews.crystal3d(g, x, y, bw, bh)) {
+		if (!SettingsPreviews.crystal3d(g, x, y, bw, bh, 1.55f)) {
 			tex(g, GLOW, cx, cy, bh * 0.4f, bh * 0.4f, rgb, f);
 		}
 		String name = tr("packmixer.crystal_glow.color." + TRAILER_COLOUR_NAMES[k]);
