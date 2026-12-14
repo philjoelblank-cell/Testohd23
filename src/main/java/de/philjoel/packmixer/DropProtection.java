@@ -22,11 +22,22 @@ public final class DropProtection {
 	private static boolean releasedSinceArm = true;
 
 	/** Start of every client tick, before Minecraft handles the drop key (hotbar, no screen open). */
+	private static long lastNoDropHint;
+
 	public static void tick(Minecraft mc) {
 		if (mc.player == null || mc.gui.screen() != null) return;
 		if (!mc.options.keyDrop.isDown()) releasedSinceArm = true;
 		var key = (de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop;
 		if (key.packmixer$getClickCount() <= 0) return;
+		if (PackMixerConfig.settings().noHotbarDrop) { // No Hotbar Dropping: Q does nothing here, the inventory still can
+			key.packmixer$setClickCount(0);
+			long now = System.currentTimeMillis();
+			if (now - lastNoDropHint > 3000 && !mc.player.getMainHandItem().isEmpty()) {
+				lastNoDropHint = now;
+				mc.player.displayClientMessage(Component.translatable("packmixer.no_hotbar_drop.blocked").withStyle(ChatFormatting.GRAY), true);
+			}
+			return;
+		}
 		if (allow(mc.player.getMainHandItem())) return;
 		key.packmixer$setClickCount(0); // swallowed: the item stays in the hand
 	}
