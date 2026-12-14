@@ -749,5 +749,10 @@
   "packmixer.studio.save_failed": "Could not save",
   "packmixer.studio.unsaved": "Not saved",
   "packmixer.studio.hint": "Left paint · Right take colour",
-  "packmixer.studio.preview": "Preview"
+  "packmixer.studio.preview": "Preview",
+  "packmixer.studio.add": "Add item",
+  "packmixer.studio.table": "Which item do you want to pixel?",
+  "packmixer.studio.no_texture": "This item has no simple picture to pixel",
+  "packmixer.studio.placed": "placed",
+  "packmixer.picker.found": "%s items"
 }

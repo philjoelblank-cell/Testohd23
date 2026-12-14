@@ -638,7 +638,27 @@ final class AutoTest {
 			}
 		});
 		shot("studio_crystal");
+		// the item table ("+"): every item of the game, pick one -> it is in the Studio table and opens
+		step("studio table", 15, () -> {
+			if (mc.gui.screen() instanceof StudioScreen st) mc.gui.setScreen(ItemPickerScreen.single(st, net.minecraft.network.chat.Component.translatable("packmixer.studio.table"), null, id -> { }));
+		});
+		shot("studio_table");
+		step("studio add", 15, () -> {
+			StudioScreen st = new StudioScreen(null);
+			mc.gui.setScreen(st);
+			st.testAdd("blaze_rod");
+			st.testPaint();
+			PackMixerClient.LOGGER.info("autotest: STUDIO added {} targets={}", st.testInfo(), st.testTargets());
+			st.testSave();
+		});
+		when("studio add reloaded", () -> mc.gui.overlay() == null, () -> { });
+		step("studio add check", 15, () -> PackMixerClient.LOGGER.info("autotest: STUDIO blaze file={} from={} (want true / the Testo Styles pack)",
+				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/blaze_rod.png")),
+				mc.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace("textures/item/blaze_rod.png"))
+						.map(r -> r.sourcePackId()).orElse("none")));
+		shot("studio_blaze");
 		step("studio close", 5, () -> mc.gui.setScreen(null));
+		command("item replace entity @p weapon.offhand with blaze_rod");
 		command("item replace entity @p weapon.mainhand with totem_of_undying");
 		step("studio hand", 20, () -> {
 			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
