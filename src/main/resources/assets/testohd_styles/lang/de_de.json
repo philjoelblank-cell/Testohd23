@@ -749,5 +749,10 @@
   "packmixer.studio.save_failed": "Speichern ging nicht",
   "packmixer.studio.unsaved": "Nicht gespeichert",
   "packmixer.studio.hint": "Links malen · Rechts Farbe nehmen",
-  "packmixer.studio.preview": "Vorschau"
+  "packmixer.studio.preview": "Vorschau",
+  "packmixer.studio.add": "Item hinzufügen",
+  "packmixer.studio.table": "Welches Item willst du pixeln?",
+  "packmixer.studio.no_texture": "Dieses Item hat kein einfaches Bild zum Pixeln",
+  "packmixer.studio.placed": "platziert",
+  "packmixer.picker.found": "%s Items"
 }

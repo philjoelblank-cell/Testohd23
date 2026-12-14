@@ -36,6 +36,8 @@ public final class ItemPickerScreen extends Screen {
 	private final Ui.Glide glide = new Ui.Glide();
 	private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> cells = new java.util.ArrayList<>();
 	private Entry hovered;
+	/** Pick one item: a click chooses it and closes (used by the Studio). */
+	private boolean single;
 
 	ItemPickerScreen(Screen parent, Component heading, List<String> current, Consumer<List<String>> done) {
 		super(heading);
@@ -73,7 +75,23 @@ public final class ItemPickerScreen extends Screen {
 		return false;
 	}
 
+	/** A table where one click picks one item and goes back. */
+	static ItemPickerScreen single(Screen parent, Component heading, String current, Consumer<String> done) {
+		ItemPickerScreen s = new ItemPickerScreen(parent, heading, current == null ? List.of() : List.of(current),
+				list -> {
+					if (!list.isEmpty()) done.accept(list.get(0));
+				});
+		s.single = true;
+		return s;
+	}
+
 	private void toggle(Entry e) {
+		if (single) {
+			chosen.clear();
+			chosen.add(plain(e.id));
+			onClose();
+			return;
+		}
 		boolean removed = chosen.removeIf(c -> {
 			String p = c.trim().toLowerCase(Locale.ROOT);
 			return p.equals(e.id) || p.equals(plain(e.id));
@@ -113,6 +131,11 @@ public final class ItemPickerScreen extends Screen {
 		search.setY(y0 + 26);
 		search.setWidth(Math.min(180, w / 2));
 		addRenderableWidget(search);
+		if (!single) addOnlyChosen();
+		layoutGrid();
+	}
+
+	private void addOnlyChosen() {
 		int fw = this.font.width(Component.translatable("packmixer.picker.only_chosen")) + 30;
 		Ui.GlassButton only = Ui.glass(Component.translatable("packmixer.picker.only_chosen"), b -> {
 			onlyChosen = !onlyChosen;
@@ -122,7 +145,9 @@ public final class ItemPickerScreen extends Screen {
 		only.switchState = () -> onlyChosen;
 		only.plainLabel = Component.translatable("packmixer.picker.only_chosen");
 		addRenderableWidget(only);
+	}
 
+	private void layoutGrid() {
 		filter();
 		cell = 20;
 		gx = x0 + 12;
@@ -154,8 +179,15 @@ public final class ItemPickerScreen extends Screen {
 				}
 			}));
 		}
-		// bottom: clear, done
+		// bottom: clear, done (one-pick table: only back)
 		int bw = 90;
+		if (single) {
+			addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> {
+				chosen.clear();
+				onClose();
+			}).bounds(x1 - 12 - bw, y1 - 22, bw, 15).build());
+			return;
+		}
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.picker.clear"), b -> {
 			chosen.removeIf(c -> !c.contains("*"));
 			rebuildWidgets();
@@ -186,7 +218,8 @@ public final class ItemPickerScreen extends Screen {
 			g.text(this.font, heading, x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 			int n = 0;
 			for (String c : chosen) if (!c.isBlank()) n++;
-			String count = Component.translatable("packmixer.picker.count", n, shown.size()).getString();
+			String count = single ? Component.translatable("packmixer.picker.found", shown.size()).getString()
+					: Component.translatable("packmixer.picker.count", n, shown.size()).getString();
 			g.text(this.font, count, x1 - 12 - this.font.width(count), y0 + 9, 0xFFC9D4E6, true);
 			// scroll bar
 			int total = Math.max(1, (shown.size() + cols - 1) / cols);

@@ -67,6 +67,8 @@ public final class PackBuilder {
 			}
 		}
 
+		studioExtras = studioExtras(assets, categories, library);
+		copied += studioExtras;
 		copied += enchantedApple(assets, selection, library);
 		copied += crystalSound(out, selection, library);
 
@@ -260,6 +262,37 @@ public final class PackBuilder {
 		return 2;
 	}
 
+	/** How many Studio files without a category went into the pack last time (then the pack is needed). */
+	static int studioExtras;
+
+	/**
+	 * Studio works for items that belong to no category (like a blaze rod) are always used. Works for items that
+	 * have a category (totem, swords ...) are only used when the Studio pack is chosen there (see the loop above).
+	 */
+	private static int studioExtras(Path assets, List<Category> categories, PackLibrary library) throws IOException {
+		SourcePack pack = library.get(StudioScreen.PACK);
+		if (pack == null) return 0;
+		int n = 0;
+		for (String path : pack.allPaths()) {
+			if (!path.startsWith("textures/")) continue;
+			boolean inCategory = false;
+			for (Category c : categories) {
+				if (c.id.equals(DefaultCategories.FULL_PACK)) continue;
+				if (c.matches(path)) {
+					inCategory = true;
+					break;
+				}
+			}
+			if (inCategory) continue;
+			Path target = assets.resolve(path).normalize();
+			if (!target.startsWith(assets)) continue;
+			Files.createDirectories(target.getParent());
+			Files.write(target, pack.read(path));
+			n++;
+		}
+		return n;
+	}
+
 	/** Rebuilds the output pack from the saved selection and reloads (used by settings toggles). */
 	public static void rebuildAndApply() {
 		java.util.Map<String, String> sel = PackMixerConfig.loadSelection();
@@ -273,7 +306,7 @@ public final class PackBuilder {
 
 	public static void applyInGame(boolean enabled) {
 		// features that live in the output pack need it even when no textures are chosen
-		enabled = enabled || PackMixerConfig.settings().ancientDebris || PackMixerConfig.settings().cobwebOutline;
+		enabled = enabled || PackMixerConfig.settings().ancientDebris || PackMixerConfig.settings().cobwebOutline || studioExtras > 0;
 		Minecraft mc = Minecraft.getInstance();
 		PackRepository repo = mc.getResourcePackRepository();
 		repo.reload();
