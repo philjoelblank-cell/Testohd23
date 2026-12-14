@@ -95,7 +95,7 @@ public final class CrystalGlow {
 		if (k > 0.01f) {
 			int rgb = color();
 			// the core itself lights up in the colour, then soft shells around it (a glow that turns with it)
-			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(TEX), BRIGHT, overlay, argb(0.35f + 0.6f * k, rgb), null, 0, null);
+			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(GLOW), BRIGHT, overlay, argb(0.3f + 0.6f * k, rgb), null, 0, null);
 			for (int i = 0; i < shells.length; i++)
 				c.submitModel(shells[i], st, pose, RenderTypes.entityTranslucentEmissive(GLOW), BRIGHT, overlay, argb(SHELL_ALPHA[i] * k, rgb), null, 0, null);
 		}
