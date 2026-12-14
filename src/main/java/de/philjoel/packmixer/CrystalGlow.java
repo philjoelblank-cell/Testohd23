@@ -24,7 +24,7 @@ public final class CrystalGlow {
 	private static final int BRIGHT = 15728880;
 	/** Soft glow around the core: bigger and fainter shells. */
 	private static final float[] SHELL_SCALE = {1.35f, 1.8f, 2.4f, 3.2f};
-	private static final float[] SHELL_ALPHA = {0.6f, 0.36f, 0.2f, 0.09f};
+	private static final float[] SHELL_ALPHA = {0.9f, 0.6f, 0.36f, 0.18f};
 
 	private static Part core, glass, glowCore;
 	private static Part[] shells;
@@ -91,7 +91,7 @@ public final class CrystalGlow {
 		float glassA = Math.max(0, Math.min(100, s.crystalGlassOpacity)) / 100f;
 		if (glassA > 0.97f) c.submitModel(glass, st, pose, normal, light, overlay, -1, null, outline, null);
 		else if (glassA > 0.02f) c.submitModel(glass, st, pose, RenderTypes.entityTranslucent(TEX), light, overlay, argb(glassA, 0xFFFFFF), null, outline, null);
-		float k = Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f;
+		float k = Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f);
 		if (k > 0.01f) {
 			int rgb = color();
 			// the core itself lights up in the colour, then soft shells around it (a glow that turns with it)

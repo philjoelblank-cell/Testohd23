@@ -80,7 +80,7 @@ public class StudioScreen extends Screen {
 	private long statusUntil;
 
 	// layout
-	private int x0, y0, x1, y1, cx, cy, cell, svX, svY, svS, hueX, hueY, hueW, palX, palY, sw;
+	private int x0, y0, x1, y1, cx, cy, cell, svX, svY, svS, hueX, hueY, hueW, palX, palY, sw, palCols = 6, previewBig = 48;
 	private boolean painting;
 	private int lastPx = -1, lastPy = -1;
 
@@ -282,9 +282,9 @@ public class StudioScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int ww = Math.min(this.width - 16, 560), wh = Math.min(this.height - 16, 320);
+		int ww = Math.min(this.width - 16, 560), wh = Math.min(this.height - 26, 320);
 		x0 = (this.width - ww) / 2;
-		y0 = (this.height - wh) / 2;
+		y0 = Math.max(18, (this.height - wh) / 2);
 		x1 = x0 + ww;
 		y1 = y0 + wh;
 		// left: what you paint
@@ -300,46 +300,69 @@ public class StudioScreen extends Screen {
 				rebuildWidgets();
 			}));
 		}
-		// right: colours
+		// right: colours, colour square, rainbow bar and preview, all above the Back button
 		int rw = 112, rx = x1 - 8 - rw;
+		int colTop = y0 + 26, colBottom = y1 - 26;
+		int avail = colBottom - colTop;
+		boolean wide = w > h;
+		previewBig = wide ? 64 : 48;
+		int previewH = 13 + previewBig * h / w;
+		palCols = 6;
 		sw = 16;
-		palX = rx + (rw - 6 * (sw + 2)) / 2;
-		palY = y0 + 26;
-		svS = rw - 18;
+		svS = Math.min(rw - 18, avail - 6 * (sw + 2) - 6 - 12 - previewH - 4);
+		if (svS < 64) { // small screen: palette in 9 columns, smaller swatches
+			palCols = 9;
+			sw = 10;
+			svS = Math.min(rw - 18, avail - 4 * (sw + 2) - 6 - 12 - previewH - 4);
+		}
+		if (svS < 40) { // still tight: smaller preview
+			previewBig = wide ? 48 : 32;
+			previewH = 13 + previewBig * h / w;
+			svS = Math.min(rw - 18, avail - (PALETTE.length / palCols) * (sw + 2) - 6 - 12 - previewH - 4);
+		}
+		svS = Math.max(24, svS);
+		palX = rx + (rw - palCols * (sw + 2)) / 2;
+		palY = colTop;
 		svX = rx;
-		svY = palY + 6 * (sw + 2) + 6;
+		svY = palY + (PALETTE.length + palCols - 1) / palCols * (sw + 2) + 6;
 		hueX = rx;
 		hueY = svY + svS + 4;
 		hueW = svS;
-		// tools above the canvas
+		// tools above the canvas: each button as wide as its text; what does not fit goes in a second row
 		int ax0 = x0 + 8 + lw + 8, ax1 = rx - 8;
 		String[] tools = {"pen", "eraser", "fill", "picker"};
-		int tw = Math.max(28, (ax1 - ax0 - 3 * 2 - 4 * 2 - 30) / 7);
-		int tx = ax0;
+		int tx = ax0, ty = y0 + 26;
 		for (int i = 0; i < tools.length; i++) {
 			final Tool tl = Tool.values()[i];
-			addRenderableWidget(new Ui.TextButton(tx, y0 + 26, tw, 13, Component.translatable("packmixer.studio.tool." + tools[i]),
-					tool == tl, Ui.TEXT, () -> {
+			Component label = Component.translatable("packmixer.studio.tool." + tools[i]);
+			int bw = this.font.width(label) + 8;
+			addRenderableWidget(new Ui.TextButton(tx, ty, bw, 13, label, tool == tl, Ui.TEXT, () -> {
 				tool = tl;
 				rebuildWidgets();
 			}));
-			tx += tw + 2;
+			tx += bw + 2;
 		}
-		tx += 4;
-		addRenderableWidget(new Ui.TextButton(tx, y0 + 26, tw, 13, Component.translatable("packmixer.studio.mirror"), mirror, Ui.TEXT, () -> {
+		Component mirrorLabel = Component.translatable("packmixer.studio.mirror"), gridLabel = Component.translatable("packmixer.studio.grid");
+		int mw = this.font.width(mirrorLabel) + 8, gw = this.font.width(gridLabel) + 8;
+		int rest = 4 + mw + 2 + gw + 6 + 30;
+		if (tx + rest > ax1) { // second row
+			tx = ax0;
+			ty += 15;
+		} else tx += 4;
+		addRenderableWidget(new Ui.TextButton(tx, ty, mw, 13, mirrorLabel, mirror, Ui.TEXT, () -> {
 			mirror = !mirror;
 			rebuildWidgets();
 		}));
-		tx += tw + 2;
-		addRenderableWidget(new Ui.TextButton(tx, y0 + 26, tw, 13, Component.translatable("packmixer.studio.grid"), grid, Ui.TEXT, () -> {
+		tx += mw + 2;
+		addRenderableWidget(new Ui.TextButton(tx, ty, gw, 13, gridLabel, grid, Ui.TEXT, () -> {
 			grid = !grid;
 			rebuildWidgets();
 		}));
-		tx += tw + 6;
-		addRenderableWidget(new Ui.TextButton(tx, y0 + 26, 14, 13, Component.literal("↶"), false, Ui.TEXT, this::undo));
-		addRenderableWidget(new Ui.TextButton(tx + 16, y0 + 26, 14, 13, Component.literal("↷"), false, Ui.TEXT, this::redo));
+		tx += gw + 6;
+		addRenderableWidget(new Ui.TextButton(tx, ty, 14, 13, Component.literal("↶"), false, Ui.TEXT, this::undo));
+		addRenderableWidget(new Ui.TextButton(tx + 16, ty, 14, 13, Component.literal("↷"), false, Ui.TEXT, this::redo));
 		// canvas in the middle, as big as fits (whole pixels)
-		int areaY0 = y0 + 44, areaY1 = y1 - 30;
+		int areaY0 = ty + 18, areaY1 = y1 - 36;
 		cell = Math.max(1, Math.min((ax1 - ax0) / w, (areaY1 - areaY0) / h));
 		cx = ax0 + (ax1 - ax0 - w * cell) / 2;
 		cy = areaY0 + (areaY1 - areaY0 - h * cell) / 2;
@@ -416,7 +439,7 @@ public class StudioScreen extends Screen {
 	/** Palette, colour square (saturation / brightness) and the rainbow bar (hue). */
 	private boolean pickColor(double mx, double my) {
 		for (int i = 0; i < PALETTE.length; i++) {
-			int sx = palX + (i % 6) * (sw + 2), sy = palY + (i / 6) * (sw + 2);
+			int sx = palX + (i % palCols) * (sw + 2), sy = palY + (i / palCols) * (sw + 2);
 			if (mx >= sx && mx < sx + sw && my >= sy && my < sy + sw) {
 				if ((PALETTE[i] >>> 24) == 0) tool = Tool.ERASER;
 				else setColor(PALETTE[i]);
@@ -475,7 +498,7 @@ public class StudioScreen extends Screen {
 			super.extractRenderState(g, mouseX, mouseY, delta);
 			String foot = System.currentTimeMillis() < statusUntil ? status
 					: Component.translatable(unsaved ? "packmixer.studio.unsaved" : "packmixer.studio.hint").getString();
-			Ui.small(g, foot, cx, y1 - 36, System.currentTimeMillis() < statusUntil ? Ui.GOOD : Ui.FAINT);
+			Ui.smallWrapped(g, foot, cx, cy + h * cell + 4, w * cell - 34, 1, System.currentTimeMillis() < statusUntil ? Ui.GOOD : Ui.FAINT);
 		} finally {
 			Ice.on = false;
 		}
@@ -507,7 +530,7 @@ public class StudioScreen extends Screen {
 
 	private void drawColors(GuiGraphicsExtractor g) {
 		for (int i = 0; i < PALETTE.length; i++) {
-			int sx = palX + (i % 6) * (sw + 2), sy = palY + (i / 6) * (sw + 2);
+			int sx = palX + (i % palCols) * (sw + 2), sy = palY + (i / palCols) * (sw + 2);
 			if ((PALETTE[i] >>> 24) == 0) { // see-through = eraser
 				g.fill(sx, sy, sx + sw, sy + sw, 0xFF3A3846);
 				g.fill(sx, sy, sx + sw / 2, sy + sw / 2, 0xFF2A2834);
@@ -547,9 +570,9 @@ public class StudioScreen extends Screen {
 	/** Your work small, like in the hotbar / big, like in the hand. */
 	private void drawPreview(GuiGraphicsExtractor g) {
 		if (texId == null) return;
-		int py = hueY + 16, rx = svX;
+		int py = hueY + 12, rx = svX;
 		boolean wide = w > h;
-		int s1 = wide ? 32 : 16, s2 = wide ? 64 : 48;
+		int s1 = wide ? 32 : 16, s2 = previewBig;
 		int h1 = s1 * h / w, h2 = s2 * h / w;
 		Ui.small(g, Component.translatable("packmixer.studio.preview").getString(), rx, py, Ui.FAINT);
 		g.fill(rx, py + 9, rx + s1 + 4, py + 13 + h1, 0x40000000);
