@@ -567,6 +567,86 @@ final class AutoTest {
 		});
 	}
 
+	/** Crystal Glow: a placed end crystal without and with the glow (colours, see-through glass, shine). */
+	private static void crystalGlowTest(Minecraft mc) {
+		command("kill @e[type=minecraft:end_crystal]");
+		step("cg look", 5, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(8);
+		});
+		command("summon minecraft:end_crystal ~ ~ ~4 {ShowBottom:1b}");
+		step("cg off", 30, () -> PackMixerConfig.settings().crystalGlow = false);
+		shot("cglow_off");
+		step("cg pink", 30, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlow = true;
+			s.crystalGlowColor = 0xFF5AE0;
+			s.crystalGlowStrength = 70;
+			s.crystalGlassOpacity = 100;
+			s.crystalGlint = false;
+		});
+		shot("cglow_pink");
+		step("cg cyan glass", 30, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlowColor = 0x4FD8FF;
+			s.crystalGlowStrength = 100;
+			s.crystalGlassOpacity = 30;
+			s.crystalGlint = true;
+		});
+		shot("cglow_cyan_glass_shine");
+		command("time set midnight");
+		step("cg night", 30, () -> PackMixerConfig.settings().crystalGlowColor = 0xFF4A4A);
+		shot("cglow_red_night");
+		command("time set noon");
+		step("cg page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "crystal_glow";
+			PackMixerSettingsScreen.openDetail = true;
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_crystal_glow");
+		step("cg reset", 5, () -> {
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().crystalGlow = false;
+		});
+		command("kill @e[type=minecraft:end_crystal]");
+	}
+
+	/** Studio: paint a totem and a placed crystal, save; the totem is then used in the game. */
+	private static void studioTest(Minecraft mc) {
+		step("studio open", 25, () -> mc.gui.setScreen(new StudioScreen(null)));
+		step("studio totem", 10, () -> {
+			if (mc.gui.screen() instanceof StudioScreen st) {
+				st.testSelect(0);
+				st.testPaint();
+				PackMixerClient.LOGGER.info("autotest: STUDIO painted {}", st.testInfo());
+			}
+		});
+		shot("studio_totem");
+		step("studio save", 5, () -> {
+			if (mc.gui.screen() instanceof StudioScreen st) st.testSave();
+		});
+		when("studio reloaded", () -> mc.gui.overlay() == null, () -> { });
+		step("studio check", 20, () -> PackMixerClient.LOGGER.info("autotest: STUDIO saved file={} chosen={} (want true / Testo Studio)",
+				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/totem_of_undying.png")),
+				PackMixerConfig.loadSelection().get("totem")));
+		shot("studio_saved");
+		step("studio crystal", 15, () -> {
+			if (mc.gui.screen() instanceof StudioScreen st) {
+				st.testSelect(2);
+				PackMixerClient.LOGGER.info("autotest: STUDIO crystal {}", st.testInfo());
+			}
+		});
+		shot("studio_crystal");
+		step("studio close", 5, () -> mc.gui.setScreen(null));
+		command("item replace entity @p weapon.mainhand with totem_of_undying");
+		step("studio hand", 20, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setXRot(10);
+		});
+		shot("studio_totem_in_hand");
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -972,6 +1052,8 @@ final class AutoTest {
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			cobwebTest(mc);
+			crystalGlowTest(mc);
+			studioTest(mc);
 			step("quit", 40, mc::stop);
 			return;
 		}
@@ -1579,6 +1661,8 @@ final class AutoTest {
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);
+		crystalGlowTest(mc);
+		studioTest(mc);
 		step("quit", 40, () -> {
 			mc.gui.setScreen(null);
 			mc.stop();

@@ -20,7 +20,8 @@
     "KeyMappingAccessor",
     "ContainerScreenAccessor",
     "ItemClusterStateMixin",
-    "ItemLockMixin"
+    "ItemLockMixin",
+    "EndCrystalRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0
