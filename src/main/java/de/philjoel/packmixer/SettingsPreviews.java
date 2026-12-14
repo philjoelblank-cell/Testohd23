@@ -193,7 +193,7 @@ final class SettingsPreviews {
 			st.beamOffset = null;
 			st.boundingBoxWidth = 2f;
 			st.boundingBoxHeight = 2f;
-			float size = Math.min(w * 0.3f, h * 0.27f);
+			float size = Math.min(w * 0.27f, h * 0.24f);
 			org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-14));
 			org.joml.Vector3f translate = new org.joml.Vector3f(0, 1.35f, 0);
 			g.submitEntityRenderState(st, size, translate, rot, null, x, y, x + w, y + h);
