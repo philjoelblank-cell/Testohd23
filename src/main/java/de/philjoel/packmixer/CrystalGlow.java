@@ -132,7 +132,9 @@ public final class CrystalGlow {
 		if (s.crystalGlint) {
 			// (here the shine comes with the texture, so only on glass that is not see-through)
 			if (glassA > 0.97f) c.submitModel(glass, st, pose, RenderTypes.armorCutoutNoCullGlint(TEX), light, overlay, -1, null, 0);
-			c.submitModel(glowCore, st, pose, RenderTypes.armorCutoutNoCullGlint(coreTexture()), BRIGHT, overlay, argb(1f, color()), null, 0); // (here the shine comes with a texture: the coloured core one)
+			// (here the shine comes with a texture: with glow on the coloured core one, so the colour stays)
+			if (k > 0.01f) c.submitModel(glowCore, st, pose, RenderTypes.armorCutoutNoCullGlint(coreTexture()), BRIGHT, overlay, argb(1f, color()), null, 0);
+			else c.submitModel(glowCore, st, pose, RenderTypes.armorCutoutNoCullGlint(TEX), light, overlay, -1, null, 0);
 		}
 	}
 
