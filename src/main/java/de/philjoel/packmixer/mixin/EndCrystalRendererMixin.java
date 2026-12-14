@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class EndCrystalRendererMixin {
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	@Redirect(method = "submit", require = 0, at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/resources/Identifier;IIILnet/minecraft/client/renderer/feature/ModelFeatureRenderer\$CrumblingOverlay;)V"))
+			target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/resources/Identifier;IIILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"))
 	private void testo$crystalGlow(SubmitNodeCollector c, Model model, Object state, PoseStack pose, net.minecraft.resources.Identifier tex, int light, int overlay,
 			int outline, ModelFeatureRenderer.CrumblingOverlay crumbling) {
 		if (state instanceof EndCrystalRenderState s && de.philjoel.packmixer.CrystalGlow.active()) {
