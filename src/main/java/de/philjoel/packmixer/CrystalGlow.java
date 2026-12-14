@@ -127,7 +127,7 @@ public final class CrystalGlow {
 		if (k > 0.01f) {
 			int rgb = color();
 			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
-			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(GLOW), BRIGHT, overlay, argb(0.3f + 0.6f * k, rgb), null, 0);
+			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0);
 		}
 		if (s.crystalGlint) {
 			// (here the shine comes with the texture, so only on glass that is not see-through)
