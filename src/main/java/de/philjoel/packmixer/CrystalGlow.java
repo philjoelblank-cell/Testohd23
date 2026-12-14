@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
- * Crystal Glow (our own): the core of a placed end crystal glows in a colour you choose, with a soft glow
- * around it; the glass can be made see-through and get an enchantment shine. Everything is drawn with the
+ * Crystal Glow (our own): the inner core of a placed end crystal glows in a colour you choose (nothing around
+ * it); the glass can be made see-through and get an enchantment shine. Everything is drawn with the
  * crystal's own moving parts, so it turns and bobs exactly like the crystal.
  */
 public final class CrystalGlow {
@@ -22,6 +22,44 @@ public final class CrystalGlow {
 	static final int[] COLORS = {0xFF5AE0, 0xC86BFF, 0x7A5CFF, 0x4FD8FF, 0x4F8CFF, 0x5CFF8A, 0xFFE05A, 0xFF8A3A, 0xFF4A4A, 0xFFFFFF};
 	static final String[] NAMES = {"pink", "purple", "violet", "cyan", "blue", "green", "yellow", "orange", "red", "white"};
 	private static final int BRIGHT = 15728880;
+	/** A grey copy of the crystal texture of your packs: coloured in, it makes the core glow in exactly your colour. */
+	private static final Identifier CORE = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "dynamic/crystal_core_glow");
+	private static net.minecraft.client.renderer.texture.DynamicTexture coreTex;
+	/** The game's crystal texture the grey copy was made from (after a pack change it is a new one). */
+	private static Object coreSource;
+
+	/** The grey core texture, made again when the crystal texture changed (other pack chosen, Studio, F3+T). */
+	private static Identifier coreTexture() {
+		Minecraft mc = Minecraft.getInstance();
+		Object src = null;
+		try {
+			src = mc.getTextureManager().getTexture(TEX).getTexture();
+		} catch (Throwable ignored) {
+		}
+		if (coreTex != null && src == coreSource) return CORE;
+		com.mojang.blaze3d.platform.NativeImage img = null;
+		try {
+			var res = mc.getResourceManager().getResource(TEX);
+			if (res.isPresent()) try (java.io.InputStream in = res.get().open()) {
+				img = com.mojang.blaze3d.platform.NativeImage.read(in);
+			}
+		} catch (Exception ignored) {
+		}
+		if (img == null) img = BuiltinPacks.vanilla("entity/end_crystal/end_crystal.png");
+		if (img == null) return GLOW;
+		for (int y = 0; y < img.getHeight(); y++)
+			for (int x = 0; x < img.getWidth(); x++) {
+				int c = img.getPixel(x, y);
+				int lum = Math.round(((c >> 16) & 255) * 0.3f + ((c >> 8) & 255) * 0.59f + (c & 255) * 0.11f);
+				int v = Math.min(255, 70 + lum); // a little brighter, so dark cores glow too
+				img.setPixel(x, y, (c & 0xFF000000) | v << 16 | v << 8 | v);
+			}
+		// a new texture under the same name (the texture manager closes the old one)
+		coreTex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "crystal glow core", img);
+		mc.getTextureManager().register(CORE, coreTex);
+		coreSource = src;
+		return CORE;
+	}
 
 	private static Part core, glass, glowCore;
 
@@ -89,7 +127,7 @@ public final class CrystalGlow {
 		if (k > 0.01f) {
 			int rgb = color();
 			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
-			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(GLOW), BRIGHT, overlay, argb(0.3f + 0.6f * k, rgb), null, 0, null);
+			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0, null);
 		}
 		if (s.crystalGlint) {
 			c.submitModel(glass, st, pose, RenderTypes.entityGlint(), light, overlay, -1, null, 0, null);
