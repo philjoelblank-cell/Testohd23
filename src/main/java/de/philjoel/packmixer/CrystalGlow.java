@@ -23,8 +23,8 @@ public final class CrystalGlow {
 	static final String[] NAMES = {"pink", "purple", "violet", "cyan", "blue", "green", "yellow", "orange", "red", "white"};
 	private static final int BRIGHT = 15728880;
 	/** Soft glow around the core: bigger and fainter shells. */
-	private static final float[] SHELL_SCALE = {1.4f, 1.85f, 2.4f};
-	private static final float[] SHELL_ALPHA = {0.42f, 0.24f, 0.12f};
+	private static final float[] SHELL_SCALE = {1.35f, 1.8f, 2.4f, 3.2f};
+	private static final float[] SHELL_ALPHA = {0.6f, 0.36f, 0.2f, 0.09f};
 
 	private static Part core, glass, glowCore;
 	private static Part[] shells;

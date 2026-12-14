@@ -712,6 +712,41 @@ final class AutoTest {
 		command("kill @e[type=minecraft:end_crystal]");
 	}
 
+	/** Studio: paint a totem and a placed crystal, save; the totem is then used in the game. */
+	private static void studioTest(Minecraft mc) {
+		step("studio open", 25, () -> mc.setScreen(new StudioScreen(null)));
+		step("studio totem", 10, () -> {
+			if (mc.screen instanceof StudioScreen st) {
+				st.testSelect(0);
+				st.testPaint();
+				PackMixerClient.LOGGER.info("autotest: STUDIO painted {}", st.testInfo());
+			}
+		});
+		shot("studio_totem");
+		step("studio save", 5, () -> {
+			if (mc.screen instanceof StudioScreen st) st.testSave();
+		});
+		when("studio reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("studio check", 20, () -> PackMixerClient.LOGGER.info("autotest: STUDIO saved file={} chosen={} (want true / Testo Studio)",
+				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/totem_of_undying.png")),
+				PackMixerConfig.loadSelection().get("totem")));
+		shot("studio_saved");
+		step("studio crystal", 15, () -> {
+			if (mc.screen instanceof StudioScreen st) {
+				st.testSelect(2);
+				PackMixerClient.LOGGER.info("autotest: STUDIO crystal {}", st.testInfo());
+			}
+		});
+		shot("studio_crystal");
+		step("studio close", 5, () -> mc.setScreen(null));
+		command("item replace entity @p weapon.mainhand with totem_of_undying");
+		step("studio hand", 20, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setXRot(10);
+		});
+		shot("studio_totem_in_hand");
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -1140,6 +1175,7 @@ final class AutoTest {
 			cosmetics3d(mc);
 			cobwebTest(mc);
 			crystalGlowTest(mc);
+			studioTest(mc);
 			mem(mc, "end");
 			step("quit", 40, mc::stop);
 			return;
@@ -1750,6 +1786,7 @@ final class AutoTest {
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);
 		crystalGlowTest(mc);
+		studioTest(mc);
 		step("quit", 40, () -> {
 			mc.setScreen(null);
 			mc.stop();

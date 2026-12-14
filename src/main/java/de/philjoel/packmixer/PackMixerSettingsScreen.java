@@ -92,6 +92,7 @@ public class PackMixerSettingsScreen extends Screen {
 				v -> s.durabilityActive = v, () -> s.durabilityActive ? limitText(s) : ""));
 		settingsEntries.add(new Entry("drop_protection", "items", Ui.icon(Items.TRIPWIRE_HOOK), () -> s.dropProtection,
 				v -> s.dropProtection = v, null));
+		settingsEntries.add(new Entry("studio", "items", Ui.icon(Items.PAINTING), null, null, null));
 		settingsEntries.add(new Entry("no_hotbar_drop", "items", Ui.icon(Items.BARRIER), () -> s.noHotbarDrop,
 				v -> s.noHotbarDrop = v, null));
 		settingsEntries.add(new Entry("hit_effects", "pvp", Ui.icon(Items.NETHER_STAR), null, null, () -> {
@@ -405,6 +406,10 @@ public class PackMixerSettingsScreen extends Screen {
 					s.cobwebShowWeb = v;
 					cobwebDirty = System.currentTimeMillis();
 				})); y += 18;
+			}
+			case "studio" -> {
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.studio.open"), b -> this.minecraft.setScreen(new StudioScreen(this)))
+						.bounds(x, y, cw, 16).light().build()); y += 20;
 			}
 			case "crystal_glow" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.strength"), s.crystalGlowStrength, 0, 100,
