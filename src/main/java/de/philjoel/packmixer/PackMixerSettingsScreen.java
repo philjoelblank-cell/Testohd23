@@ -414,6 +414,8 @@ public class PackMixerSettingsScreen extends Screen {
 			case "crystal_glow" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.strength"), s.crystalGlowStrength, 0, 100,
 						v -> s.crystalGlowStrength = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.spread"), s.crystalGlowSpread, 0, 100,
+						v -> s.crystalGlowSpread = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.glass"), s.crystalGlassOpacity, 0, 100,
 						v -> s.crystalGlassOpacity = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
 				int bw = (cw - 4) / 2;
@@ -768,7 +770,7 @@ public class PackMixerSettingsScreen extends Screen {
 				}
 			}
 			case "crystal_fx" -> { s.crystalFx = false; PackBuilder.rebuildAndApply(); }
-			case "crystal_glow" -> { s.crystalGlow = false; s.crystalGlowColor = 0xFF5AE0; s.crystalGlowStrength = 70; s.crystalGlassOpacity = 100; s.crystalGlint = false; }
+			case "crystal_glow" -> { s.crystalGlow = false; s.crystalGlowColor = 0xFF5AE0; s.crystalGlowStrength = 70; s.crystalGlowSpread = 45; s.crystalGlassOpacity = 100; s.crystalGlint = false; }
 			case "tt" -> { s.totemTracker = true; TotemTracker.reset(); }
 			case "controls" -> {
 				PackMixerClient.openKey().setKey(PackMixerClient.openKey().getDefaultKey());

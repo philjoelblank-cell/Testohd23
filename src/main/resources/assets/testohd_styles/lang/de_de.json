@@ -693,6 +693,7 @@
   "packmixer.update.dev": "v%s (Testversion)",
   "packmixer.update.tooltip": "Sucht beim Start und alle 15 Minuten nach Updates.\nKlicken = jetzt suchen. Ein Update ist nach dem Neustart aktiv.",
   "packmixer.changelog.1.16.3": "Neu in 1.16.3\n• Cosmetics-Menü läuft flüssiger\n• Effekte siehst du jetzt in der Vorschau\n• Maske sitzt schmal über dem Mund\n• Mace-Effekt bei schnellen Treffern (z. B. mit Elytra): der neue ersetzt den alten",
+  "packmixer.changelog.1.16.7": "Neu in 1.16.7\n• Crystal Glow: der Kern strahlt jetzt von innen nach außen, mit Regler „Ausstrahlung“",
   "packmixer.changelog.1.16.6": "Neu in 1.16.6\n• Trailer: chillige Hintergrundmusik, ein ganz neuer Look und immer die aktuellen Features",
   "packmixer.changelog.1.16.5": "Neu in 1.16.5\n• No Hotbar Dropping: Items aus der Hotbar können nicht mehr aus Versehen gedroppt werden\n• Crystal Glow: der innere Kern von End-Kristallen leuchtet in deiner Farbe, Glas durchsichtig und Glanz einstellbar\n• Studio: pixel deine eigenen Texturen für Totems, Kristalle, Äpfel, Schwerter und mehr",
   "packmixer.changelog.1.16.4": "Neu in 1.16.4\n• Cosmetics-Vorschau zeigt deine Effekte genau wie im Spiel\n• Mace-Effekt folgt dem Gegner, wenn er weggeschleudert wird\n• Totem-Pop- oder Kill-Effekt aus: der Mace-Effekt kommt trotzdem",
@@ -701,7 +702,7 @@
   "packmixer.feature.no_hotbar_drop.short": "Q droppt nichts aus der Hotbar",
   "packmixer.no_hotbar_drop.blocked": "Droppen aus der Hotbar ist aus – im Inventar geht es",
   "packmixer.feature.crystal_glow": "Crystal Glow",
-  "packmixer.feature.crystal_glow.desc": "Der innere Kern von Endkristallen leuchtet in deiner Farbe. Glas durchsichtig und Glanz einstellbar.",
+  "packmixer.feature.crystal_glow.desc": "Der innere Kern von Endkristallen leuchtet in deiner Farbe und strahlt weich nach außen. Ausstrahlung, Glas und Glanz einstellbar.",
   "packmixer.feature.crystal_glow.short": "Leuchtende Endkristalle",
   "packmixer.crystal_glow.strength": "Leuchten",
   "packmixer.crystal_glow.glass": "Glas sichtbar",
@@ -758,5 +759,6 @@
   "packmixer.picker.found": "%s Items",
   "packmixer.trailer.new": "NEU",
   "packmixer.trailer.studio_live": "Sofort im Spiel",
-  "packmixer.trailer.hotbar_kept": "Bleibt in deiner Hotbar"
+  "packmixer.trailer.hotbar_kept": "Bleibt in deiner Hotbar",
+  "packmixer.crystal_glow.spread": "Ausstrahlung"
 }

@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
- * Crystal Glow (our own): the inner core of a placed end crystal glows in a colour you choose (nothing around
- * it); the glass can be made see-through and get an enchantment shine. Everything is drawn with the
+ * Crystal Glow (our own): the inner core of a placed end crystal glows in a colour you choose and its light
+ * shines softly out through the glass (as far as the "Spread" slider says); the glass can be made see-through and get an enchantment shine. Everything is drawn with the
  * crystal's own moving parts, so it turns and bobs exactly like the crystal.
  */
 public final class CrystalGlow {
@@ -62,12 +62,24 @@ public final class CrystalGlow {
 	}
 
 	private static Part core, glass, glowCore;
+	/** Soft light around the core, from small to big: the core shines out through the glass (added light, like a bloom). */
+	private static final Part[] bloom = new Part[4];
+	private static final float[] BLOOM_LIGHT = {0.5f, 0.34f, 0.22f, 0.12f};
+	static final Identifier BLOOM = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/entity/crystal_bloom.png");
+
+	/** How far the light reaches (core size = 1): set by the "Spread" slider. */
+	static float bloomReach() {
+		int sp = trailerColor >= 0 ? 55 : Math.max(0, Math.min(100, PackMixerConfig.settings().crystalGlowSpread));
+		return 0.12f + 1.1f * sp / 100f;
+	}
 
 	/** One way of drawing the crystal: only some of its parts, the core maybe bigger. */
 	static final class Part extends EndCrystalModel {
 		/** 0 = core + base (no glass), 1 = only the glass, 2 = only the core (no base). */
 		private final int mode;
 		private final float scale;
+		/** 1..4 = a bloom layer (its size follows the slider), 0 = none. */
+		int layer;
 
 		Part(ModelPart root, int mode, float scale) {
 			super(root);
@@ -83,10 +95,11 @@ public final class CrystalGlow {
 			this.innerGlass.skipDraw = !glassOnly;
 			this.cube.visible = !glassOnly;
 			if (mode != 0) this.base.visible = false;
-			if (scale != 1f) {
-				this.cube.xScale *= scale;
-				this.cube.yScale *= scale;
-				this.cube.zScale *= scale;
+			float sc = layer > 0 ? 1f + bloomReach() * layer / 4f : scale;
+			if (sc != 1f) {
+				this.cube.xScale *= sc;
+				this.cube.yScale *= sc;
+				this.cube.zScale *= sc;
 			}
 		}
 	}
@@ -100,6 +113,10 @@ public final class CrystalGlow {
 		core = bake(0, 1f);
 		glass = bake(1, 1f);
 		glowCore = bake(2, 1f);
+		for (int i = 0; i < bloom.length; i++) {
+			bloom[i] = bake(2, 1f);
+			bloom[i].layer = i + 1;
+		}
 	}
 
 	/** True when Crystal Glow is on (then it draws the crystal instead of Minecraft). */
@@ -131,6 +148,15 @@ public final class CrystalGlow {
 			int rgb = color();
 			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
 			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0, null);
+			// the light shines out of the core: soft layers, each a bit bigger and fainter (added on top, like real light)
+			float reach = bloomReach();
+			if (reach > 0.13f) {
+				for (int i = 0; i < bloom.length; i++) {
+					float l = BLOOM_LIGHT[i] * k;
+					int tint = 0xFF000000 | Math.round(((rgb >> 16) & 255) * l) << 16 | Math.round(((rgb >> 8) & 255) * l) << 8 | Math.round((rgb & 255) * l);
+					c.submitModel(bloom[i], st, pose, RenderTypes.eyes(BLOOM), BRIGHT, overlay, tint, null, 0, null);
+				}
+			}
 		}
 		if (s.crystalGlint && trailerColor < 0) {
 			c.submitModel(glass, st, pose, RenderTypes.entityGlint(), light, overlay, -1, null, 0, null);
