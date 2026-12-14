@@ -754,5 +754,8 @@
   "packmixer.studio.table": "Which item do you want to pixel?",
   "packmixer.studio.no_texture": "This item has no simple picture to pixel",
   "packmixer.studio.placed": "placed",
-  "packmixer.picker.found": "%s items"
+  "packmixer.picker.found": "%s items",
+  "packmixer.trailer.new": "NEW",
+  "packmixer.trailer.studio_live": "Instantly in the game",
+  "packmixer.trailer.hotbar_kept": "Stays in your hotbar"
 }

@@ -104,11 +104,14 @@ public final class CrystalGlow {
 
 	/** True when Crystal Glow is on (then it draws the crystal instead of Minecraft). */
 	public static boolean active() {
-		return PackMixerConfig.settings().crystalGlow;
+		return trailerColor >= 0 || PackMixerConfig.settings().crystalGlow;
 	}
 
+	/** The trailer shows Crystal Glow in changing colours (whatever your settings are); -1 = not in the trailer. */
+	static int trailerColor = -1;
+
 	static int color() {
-		return PackMixerConfig.settings().crystalGlowColor & 0xFFFFFF;
+		return trailerColor >= 0 ? trailerColor : PackMixerConfig.settings().crystalGlowColor & 0xFFFFFF;
 	}
 
 	private static int argb(float a, int rgb) {
@@ -120,16 +123,16 @@ public final class CrystalGlow {
 		ensure();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		c.submitModel(core, st, pose, normal, light, overlay, -1, null, outline, null);
-		float glassA = Math.max(0, Math.min(100, s.crystalGlassOpacity)) / 100f;
+		float glassA = trailerColor >= 0 ? 0.55f : Math.max(0, Math.min(100, s.crystalGlassOpacity)) / 100f;
 		if (glassA > 0.97f) c.submitModel(glass, st, pose, normal, light, overlay, -1, null, outline, null);
 		else if (glassA > 0.02f) c.submitModel(glass, st, pose, RenderTypes.entityTranslucent(TEX), light, overlay, argb(glassA, 0xFFFFFF), null, outline, null);
-		float k = Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f);
+		float k = trailerColor >= 0 ? 1f : Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f);
 		if (k > 0.01f) {
 			int rgb = color();
 			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
 			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0, null);
 		}
-		if (s.crystalGlint) {
+		if (s.crystalGlint && trailerColor < 0) {
 			c.submitModel(glass, st, pose, RenderTypes.entityGlint(), light, overlay, -1, null, 0, null);
 			c.submitModel(glowCore, st, pose, RenderTypes.entityGlint(), light, overlay, -1, null, 0, null);
 		}
