@@ -697,5 +697,22 @@
   "packmixer.feature.no_hotbar_drop": "No Hotbar Dropping",
   "packmixer.feature.no_hotbar_drop.desc": "Q never throws anything out of the hotbar. In the inventory you can still drop.",
   "packmixer.feature.no_hotbar_drop.short": "Q drops nothing from the hotbar",
-  "packmixer.no_hotbar_drop.blocked": "Dropping from the hotbar is off – use the inventory"
+  "packmixer.no_hotbar_drop.blocked": "Dropping from the hotbar is off – use the inventory",
+  "packmixer.feature.crystal_glow": "Crystal Glow",
+  "packmixer.feature.crystal_glow.desc": "The core of end crystals glows in your colour with a soft glow. Glass see-through and shine adjustable.",
+  "packmixer.feature.crystal_glow.short": "Glowing end crystals",
+  "packmixer.crystal_glow.strength": "Glow",
+  "packmixer.crystal_glow.glass": "Glass visible",
+  "packmixer.crystal_glow.color": "Colour: %s",
+  "packmixer.crystal_glow.glint": "Shine",
+  "packmixer.crystal_glow.color.pink": "Pink",
+  "packmixer.crystal_glow.color.purple": "Purple",
+  "packmixer.crystal_glow.color.violet": "Violet",
+  "packmixer.crystal_glow.color.cyan": "Cyan",
+  "packmixer.crystal_glow.color.blue": "Blue",
+  "packmixer.crystal_glow.color.green": "Green",
+  "packmixer.crystal_glow.color.yellow": "Yellow",
+  "packmixer.crystal_glow.color.orange": "Orange",
+  "packmixer.crystal_glow.color.red": "Red",
+  "packmixer.crystal_glow.color.white": "White"
 }

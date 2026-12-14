@@ -697,5 +697,22 @@
   "packmixer.feature.no_hotbar_drop": "No Hotbar Dropping",
   "packmixer.feature.no_hotbar_drop.desc": "Mit Q fliegt nichts mehr aus der Hotbar. Im Inventar kannst du weiter droppen.",
   "packmixer.feature.no_hotbar_drop.short": "Q droppt nichts aus der Hotbar",
-  "packmixer.no_hotbar_drop.blocked": "Droppen aus der Hotbar ist aus – im Inventar geht es"
+  "packmixer.no_hotbar_drop.blocked": "Droppen aus der Hotbar ist aus – im Inventar geht es",
+  "packmixer.feature.crystal_glow": "Crystal Glow",
+  "packmixer.feature.crystal_glow.desc": "Der Kern von Endkristallen leuchtet in deiner Farbe mit weichem Glow. Glas durchsichtig und Glanz einstellbar.",
+  "packmixer.feature.crystal_glow.short": "Leuchtende Endkristalle",
+  "packmixer.crystal_glow.strength": "Leuchten",
+  "packmixer.crystal_glow.glass": "Glas sichtbar",
+  "packmixer.crystal_glow.color": "Farbe: %s",
+  "packmixer.crystal_glow.glint": "Glanz",
+  "packmixer.crystal_glow.color.pink": "Pink",
+  "packmixer.crystal_glow.color.purple": "Lila",
+  "packmixer.crystal_glow.color.violet": "Violett",
+  "packmixer.crystal_glow.color.cyan": "Cyan",
+  "packmixer.crystal_glow.color.blue": "Blau",
+  "packmixer.crystal_glow.color.green": "Grün",
+  "packmixer.crystal_glow.color.yellow": "Gelb",
+  "packmixer.crystal_glow.color.orange": "Orange",
+  "packmixer.crystal_glow.color.red": "Rot",
+  "packmixer.crystal_glow.color.white": "Weiß"
 }

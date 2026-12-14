@@ -667,6 +667,51 @@ final class AutoTest {
 		when("fps restored", () -> mc.getOverlay() == null, () -> { });
 	}
 
+	/** Crystal Glow: a placed end crystal without and with the glow (colours, see-through glass, shine). */
+	private static void crystalGlowTest(Minecraft mc) {
+		command("kill @e[type=minecraft:end_crystal]");
+		step("cg look", 5, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(8);
+		});
+		command("summon minecraft:end_crystal ~ ~ ~4 {ShowBottom:1b}");
+		step("cg off", 30, () -> PackMixerConfig.settings().crystalGlow = false);
+		shot("cglow_off");
+		step("cg pink", 30, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlow = true;
+			s.crystalGlowColor = 0xFF5AE0;
+			s.crystalGlowStrength = 70;
+			s.crystalGlassOpacity = 100;
+			s.crystalGlint = false;
+		});
+		shot("cglow_pink");
+		step("cg cyan glass", 30, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlowColor = 0x4FD8FF;
+			s.crystalGlowStrength = 100;
+			s.crystalGlassOpacity = 30;
+			s.crystalGlint = true;
+		});
+		shot("cglow_cyan_glass_shine");
+		command("time set midnight");
+		step("cg night", 30, () -> PackMixerConfig.settings().crystalGlowColor = 0xFF4A4A);
+		shot("cglow_red_night");
+		command("time set noon");
+		step("cg page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "crystal_glow";
+			PackMixerSettingsScreen.openDetail = true;
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_crystal_glow");
+		step("cg reset", 5, () -> {
+			mc.setScreen(null);
+			PackMixerConfig.settings().crystalGlow = false;
+		});
+		command("kill @e[type=minecraft:end_crystal]");
+	}
+
 	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
 	private static void cobwebTest(Minecraft mc) {
 		step("cobweb page", 25, () -> {
@@ -1085,47 +1130,7 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
-			step("mem third person", 1, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-			// stutters: how much garbage the game makes per second (the more, the more the cleanup pauses the game),
-			// with everything on and with the mod's cosmetics / effects off
-			alloc(mc, "all on (lightwings)", () -> Cosmetics.Slot.EFFECT.set("fx_lightwings"));
-			alloc(mc, "only effect (lightwings)", () -> {
-				Cosmetics.Slot.HEAD.set("");
-				Cosmetics.Slot.BACK.set("");
-			});
-			alloc(mc, "only crown", () -> {
-				Cosmetics.Slot.EFFECT.set("");
-				Cosmetics.Slot.HEAD.set("crown");
-			});
-			alloc(mc, "only phoenix wings", () -> {
-				Cosmetics.Slot.HEAD.set("");
-				Cosmetics.Slot.BACK.set("phoenix_wings");
-			});
-			alloc(mc, "only cape", () -> {
-				Cosmetics.Slot.BACK.set("");
-				Cosmetics.Slot.CAPE.set("cape_testo");
-			});
-			alloc(mc, "only orbs (orb_rings)", () -> {
-				Cosmetics.Slot.CAPE.set("");
-				Cosmetics.Slot.EFFECT.set("orb_rings");
-			});
-			alloc(mc, "nothing worn", () -> Cosmetics.Slot.EFFECT.set(""));
-			alloc(mc, "cosmetics off", () -> PackMixerConfig.settings().cosmeticsEnabled = false);
-			step("alloc back", 1, () -> {
-				PackMixerConfig.settings().cosmeticsEnabled = true;
-				Cosmetics.Slot.HEAD.set("crown");
-				Cosmetics.Slot.BACK.set("phoenix_wings");
-				Cosmetics.Slot.EFFECT.set("fx_lightwings");
-			});
-			step("mem packs open", 40, () -> mc.setScreen(new PackMixerScreen(null)));
-			for (int c = 0; c < 12; c++) {
-				final int cat = c;
-				step("mem packs cat " + c, 30, () -> {
-					if (mc.screen instanceof PackMixerScreen s) s.testSelect(cat);
-				});
-			}
-			step("mem packs close", 20, () -> mc.setScreen(null));
-			mem(mc, "after pack menu (12 categories)");
+			// (RAM / garbage checks: mem(...) and alloc(...), used when looking into lag)
 			basicTotems();
 			glideTest(mc);
 			resetTest(mc);
@@ -1134,6 +1139,7 @@ final class AutoTest {
 			trailerSkip(mc);
 			cosmetics3d(mc);
 			cobwebTest(mc);
+			crystalGlowTest(mc);
 			mem(mc, "end");
 			step("quit", 40, mc::stop);
 			return;
@@ -1743,6 +1749,7 @@ final class AutoTest {
 		trailerSkip(mc);
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);
+		crystalGlowTest(mc);
 		step("quit", 40, () -> {
 			mc.setScreen(null);
 			mc.stop();
