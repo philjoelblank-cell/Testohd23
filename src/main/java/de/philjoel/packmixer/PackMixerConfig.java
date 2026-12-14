@@ -212,7 +212,8 @@ public final class PackMixerConfig {
 		public java.util.List<String> dropProtectedItems = new java.util.ArrayList<>();
 		/** Small lock on protected items in the hotbar and inventories. */
 		public boolean dropLockIcon = true;
-		public boolean dropInventory = true;           // also no throwing out of the inventory (Q over a slot, click outside, close with it on the cursor)
+		public boolean dropInventory = true;
+		public boolean noHotbarDrop = false;           // Q never drops from the hotbar (inventory still works)           // also no throwing out of the inventory (Q over a slot, click outside, close with it on the cursor)
 		/** Dropped Items: only these items get the chosen look (empty = all). */
 		public java.util.List<String> lootItems = new java.util.ArrayList<>();
 		/** Dropped Items: these items are drawn bigger (e.g. an elytra), by lootBigScale. */

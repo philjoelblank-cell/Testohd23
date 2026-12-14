@@ -219,6 +219,18 @@ final class AutoTest {
 		// --- drop protection: first press keeps the sword, the second (after letting go) drops it
 		command("gamemode survival");
 		command("item replace entity @p weapon.mainhand with netherite_sword");
+		// No Hotbar Dropping: Q (even twice) never drops anything from the hotbar
+		step("nohot on", 2, () -> PackMixerConfig.settings().noHotbarDrop = true);
+		command("item replace entity @p weapon.mainhand with stone 5");
+		for (int i = 0; i < 2; i++) {
+			step("nohot press " + i, 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		}
+		step("nohot check", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: NOHOTBAR kept={} (want true)", mc.player.getMainHandItem().is(net.minecraft.world.item.Items.STONE)
+					&& mc.player.getMainHandItem().getCount() == 5);
+			PackMixerConfig.settings().noHotbarDrop = false;
+		});
+		command("item replace entity @p weapon.mainhand with netherite_sword");
 		step("drop 1", 5, () -> ((de.philjoel.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
 		step("drop 1 check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP first press kept={}", mc.player.getMainHandItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD)));
 		shot("drop_protect_message");
