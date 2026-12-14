@@ -110,6 +110,7 @@ public final class TrailerScreen extends Screen {
 		if (l.contains("studio") || l.contains("pixel")) return "studio";
 		if (l.contains("crystal glow") || l.contains("kristall") && l.contains("leucht") || l.contains("crystals glow")) return "crystal";
 		if (l.contains("hotbar")) return "hotbar";
+		if (l.contains("trailer") || l.contains("musik") || l.contains("music")) return "music";
 		if (l.contains("cosmetic")) return "cosmetics";
 		if (l.contains("mace")) return "mace";
 		if (l.contains("drop") || l.contains("schloss") || l.contains("lock") || l.contains("werfen") || l.contains("thrown")) return "lock";
@@ -199,6 +200,7 @@ public final class TrailerScreen extends Screen {
 			case "studio" -> sceneStudio(g, t, p, f, W, H);
 			case "crystal" -> sceneCrystal(g, t, p, f, W, H);
 			case "hotbar" -> sceneHotbar(g, t, p, f, W, H);
+			case "music" -> sceneMusic(g, t, p, f, W, H);
 			case "generic" -> sceneGeneric(g, t, p, f, W, H);
 			case "cosmetics" -> sceneCosmetics(g, t, p, f, W, H, scene);
 			default -> sceneOutro(g, t, p, f, W, H);
@@ -730,6 +732,54 @@ public final class TrailerScreen extends Screen {
 			if (i == k) tex(g, GLOW, ddx, y + bh + 20, 22, 22, TRAILER_COLOURS[i], 0.7f * f);
 			g.fill(Math.round(ddx - sz / 2), Math.round(y + bh + 20 - sz / 2), Math.round(ddx + sz / 2), Math.round(y + bh + 20 + sz / 2),
 					(int) (f * 255) << 24 | TRAILER_COLOURS[i]);
+		}
+	}
+
+	static final net.minecraft.resources.Identifier NOTE = fx("note");
+
+	/** The trailer itself: a record turning, an equalizer to the music, notes floating up. */
+	private void sceneMusic(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		float e = ease(p * 3);
+		int stage = bottom - top;
+		float r = Math.min(stage * 0.42f, W * 0.14f) * e;
+		float cx = W / 2f - r * 1.3f, cy = top + stage / 2f;
+		// the record
+		tex(g, GLOW, cx, cy, r * 3.2f, r * 3.2f, 0x8A5CFF, 0.5f * f);
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().rotate(t * 2.2f);
+		int ri = Math.round(r);
+		for (int y = -ri; y <= ri; y++) { // a round black disc with grooves
+			int half = (int) Math.sqrt(Math.max(0, r * r - y * y));
+			g.fill(-half, y, half, y + 1, (int) (f * 255) << 24 | (Math.abs(y) % 4 == 0 ? 0x24202E : 0x14121C));
+		}
+		int lab = Math.max(2, ri / 3);
+		for (int y = -lab; y <= lab; y++) {
+			int half = (int) Math.sqrt(Math.max(0, lab * lab - y * y));
+			g.fill(-half, y, half, y + 1, (int) (f * 255) << 24 | (y < 0 ? 0xFF6FD8 : 0xB98CFF));
+		}
+		g.fill(-1, -1, 1, 1, 0xFF000000);
+		g.fill(-ri / 2, -ri / 8, -ri / 2 + 2, ri / 8, 0x40FFFFFF); // light on the record
+		g.pose().popMatrix();
+		// equalizer
+		int bars = 14, bw = Math.max(3, (int) (r * 0.18f)), gap = Math.max(2, bw / 2);
+		float ex = W / 2f + r * 0.2f, base = cy + r * 0.8f;
+		for (int i = 0; i < bars; i++) {
+			float v = 0.25f + 0.75f * Math.abs((float) (Math.sin(t * 5.3 + i * 0.7) * 0.6 + Math.sin(t * 8.1 + i * 1.9) * 0.4));
+			int h = Math.round(r * 1.6f * v * e);
+			int x = Math.round(ex + i * (bw + gap));
+			int c = Ui.mix(0xFF6FD8FF, 0xFFB98CFF, i / (float) bars);
+			tex(g, GLOW, x + bw / 2f, base - h / 2f, bw * 3, h + 10, c & 0xFFFFFF, 0.35f * f);
+			g.fill(x, Math.round(base) - h, x + bw, Math.round(base), (int) (f * 255) << 24 | (c & 0xFFFFFF));
+		}
+		// notes floating up
+		for (int i = 0; i < 10; i++) {
+			float ph = (i * 0.173f + (t - sceneStart) * 0.35f) % 1f;
+			float nx = cx + ((i * 37 % 100) / 100f - 0.3f) * r * 4.5f + (float) Math.sin(t * 2 + i) * 6;
+			float ny = base - ph * stage * 0.9f;
+			tex(g, NOTE, nx, ny, r * 0.3f, r * 0.3f, i % 2 == 0 ? 0xFFB0F0 : 0x9AD8FF, f * (float) Math.sin(ph * Math.PI));
 		}
 	}
 
