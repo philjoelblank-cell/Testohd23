@@ -34,7 +34,7 @@ public final class DropProtection {
 			long now = System.currentTimeMillis();
 			if (now - lastNoDropHint > 3000 && !mc.player.getMainHandItem().isEmpty()) {
 				lastNoDropHint = now;
-				mc.player.displayClientMessage(Component.translatable("packmixer.no_hotbar_drop.blocked").withStyle(ChatFormatting.GRAY), true);
+				mc.player.sendOverlayMessage(Component.translatable("packmixer.no_hotbar_drop.blocked").withStyle(ChatFormatting.GRAY));
 			}
 			return;
 		}
