@@ -92,6 +92,8 @@ public class PackMixerSettingsScreen extends Screen {
 				v -> s.durabilityActive = v, () -> s.durabilityActive ? limitText(s) : ""));
 		settingsEntries.add(new Entry("drop_protection", "items", Ui.icon(Items.TRIPWIRE_HOOK), () -> s.dropProtection,
 				v -> s.dropProtection = v, null));
+		settingsEntries.add(new Entry("no_hotbar_drop", "items", Ui.icon(Items.BARRIER), () -> s.noHotbarDrop,
+				v -> s.noHotbarDrop = v, null));
 		settingsEntries.add(new Entry("hit_effects", "pvp", Ui.icon(Items.NETHER_STAR), null, null, () -> {
 			int n = (s.killFx.enabled ? 1 : 0) + (s.maceFx.enabled ? 1 : 0) + (s.totemFx.enabled ? 1 : 0);
 			return n + " / 3";
@@ -726,6 +728,7 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 			case "ancient_debris" -> { s.ancientDebris = false; PackBuilder.rebuildAndApply(); }
 			case "dropped_loot" -> { s.lootMode = "VANILLA"; s.lootScale = 1.0; s.lootItems = new ArrayList<>(); s.lootBigItems = new ArrayList<>(); s.lootBigScale = 1.8; }
+			case "no_hotbar_drop" -> s.noHotbarDrop = false;
 			case "drop_protection" -> {
 				s.dropProtection = true; s.dropMode = "CONFIRM"; s.dropProtectValuable = true; s.dropProtectEnchanted = true; s.dropInventory = true;
 				s.dropProtectedItems = new ArrayList<>();
