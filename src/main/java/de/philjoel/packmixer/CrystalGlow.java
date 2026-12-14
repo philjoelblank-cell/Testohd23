@@ -64,7 +64,7 @@ public final class CrystalGlow {
 	private static Part core, glass, glowCore;
 	/** Soft light around the core, from small to big: the core shines out through the glass (added light, like a bloom). */
 	private static final Part[] bloom = new Part[4];
-	private static final float[] BLOOM_LIGHT = {0.5f, 0.34f, 0.22f, 0.12f};
+	private static final float[] BLOOM_LIGHT = {0.55f, 0.4f, 0.27f, 0.16f};
 	static final Identifier BLOOM = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/entity/crystal_bloom.png");
 
 	/** How far the light reaches (core size = 1): set by the "Spread" slider. */
@@ -154,7 +154,7 @@ public final class CrystalGlow {
 				for (int i = 0; i < bloom.length; i++) {
 					float l = BLOOM_LIGHT[i] * k;
 					int tint = 0xFF000000 | Math.round(((rgb >> 16) & 255) * l) << 16 | Math.round(((rgb >> 8) & 255) * l) << 8 | Math.round((rgb & 255) * l);
-					c.submitModel(bloom[i], st, pose, RenderTypes.eyes(BLOOM), BRIGHT, overlay, tint, null, 0);
+					c.submitModel(bloom[i], st, pose, RenderTypes.energySwirl(BLOOM, 0f, 0f), BRIGHT, overlay, tint, null, 0);
 				}
 			}
 		}
