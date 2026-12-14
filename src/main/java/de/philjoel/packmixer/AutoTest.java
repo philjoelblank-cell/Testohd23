@@ -983,6 +983,11 @@ final class AutoTest {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
 			shot("trailer_" + String.format(java.util.Locale.ROOT, "%04.1f", tt));
 		}
+		step("trailer music", 8, () -> { // the 1.16.6 trailer: its scene for the new trailer
+			TrailerScreen.testTime = 8.0f;
+			mc.gui.setScreen(new TrailerScreen(null, "1.16.6", "1.16.5"));
+		});
+		shot("trailer_music");
 		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
 		step("mods grid done", 2, () -> {
 			PackMixerSettingsScreen.openDetail = true;
