@@ -92,6 +92,7 @@ public class PackMixerSettingsScreen extends Screen {
 				v -> s.durabilityActive = v, () -> s.durabilityActive ? limitText(s) : ""));
 		settingsEntries.add(new Entry("drop_protection", "items", Ui.icon(Items.TRIPWIRE_HOOK), () -> s.dropProtection,
 				v -> s.dropProtection = v, null));
+		settingsEntries.add(new Entry("studio", "items", Ui.icon(Items.PAINTING), null, null, null));
 		settingsEntries.add(new Entry("no_hotbar_drop", "items", Ui.icon(Items.BARRIER), () -> s.noHotbarDrop,
 				v -> s.noHotbarDrop = v, null));
 		settingsEntries.add(new Entry("hit_effects", "pvp", Ui.icon(Items.NETHER_STAR), null, null, () -> {
@@ -122,6 +123,8 @@ public class PackMixerSettingsScreen extends Screen {
 			PackMixerConfig.saveSettings();
 			PackBuilder.rebuildAndApply();
 		}, null));
+		settingsEntries.add(new Entry("crystal_glow", "pvp", Ui.icon(Items.END_CRYSTAL), () -> s.crystalGlow, v -> s.crystalGlow = v,
+				() -> s.crystalGlow ? s.crystalGlowStrength + "%" : ""));
 		settingsEntries.add(new Entry("tt", "pvp", Ui.icon(Items.CLOCK), () -> s.totemTracker, v -> s.totemTracker = v, null));
 		settingsEntries.add(new Entry("language", "menu", Ui.icon(Items.BOOK), null, null,
 				() -> net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected()));
@@ -185,7 +188,7 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
 		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
-				|| selected.equals("cobweb");
+				|| selected.equals("cobweb") || selected.equals("crystal_glow");
 		int innerW = x1 - x0 - 28;
 		int[] leftFree = {x0 + 14 + (int) (innerW * 0.56) + 10, y0 + 40, innerW - (int) (innerW * 0.56) - 10, y1 - 28 - (y0 + 40)};
 		// details (right)
@@ -403,6 +406,27 @@ public class PackMixerSettingsScreen extends Screen {
 					s.cobwebShowWeb = v;
 					cobwebDirty = System.currentTimeMillis();
 				})); y += 18;
+			}
+			case "studio" -> {
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.studio.open"), b -> this.minecraft.gui.setScreen(new StudioScreen(this)))
+						.bounds(x, y, cw, 16).light().build()); y += 20;
+			}
+			case "crystal_glow" -> {
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.strength"), s.crystalGlowStrength, 0, 100,
+						v -> s.crystalGlowStrength = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.glass"), s.crystalGlassOpacity, 0, 100,
+						v -> s.crystalGlassOpacity = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+				int bw = (cw - 4) / 2;
+				int ci = 0;
+				for (int k = 0; k < CrystalGlow.COLORS.length; k++) if (CrystalGlow.COLORS[k] == s.crystalGlowColor) ci = k;
+				final int cur = ci;
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.crystal_glow.color",
+						Component.translatable("packmixer.crystal_glow.color." + CrystalGlow.NAMES[cur])), b -> {
+					s.crystalGlowColor = CrystalGlow.COLORS[(cur + 1) % CrystalGlow.COLORS.length];
+					saved();
+					rebuildWidgets();
+				}).bounds(x, y, bw, 14).build());
+				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.crystal_glow.glint", () -> s.crystalGlint, v -> s.crystalGlint = v)); y += 18;
 			}
 			case "low_shield" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.shield_height"), s.shieldOffset, 0, 0.5, v -> s.shieldOffset = v,
@@ -744,6 +768,7 @@ public class PackMixerSettingsScreen extends Screen {
 				}
 			}
 			case "crystal_fx" -> { s.crystalFx = false; PackBuilder.rebuildAndApply(); }
+			case "crystal_glow" -> { s.crystalGlow = false; s.crystalGlowColor = 0xFF5AE0; s.crystalGlowStrength = 70; s.crystalGlassOpacity = 100; s.crystalGlint = false; }
 			case "tt" -> { s.totemTracker = true; TotemTracker.reset(); }
 			case "controls" -> {
 				PackMixerClient.openKey().setKey(PackMixerClient.openKey().getDefaultKey());
@@ -854,6 +879,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
 			case "cobweb" -> SettingsPreviews.cobweb(g, px, py, pw, ph, s.cobwebOutline ? s.cobwebWidth : 0, s.cobwebColor, s.cobwebShowWeb, t);
+			case "crystal_glow" -> SettingsPreviews.crystalGlow(g, px, py, pw, ph, s.crystalGlow, s.crystalGlowColor, s.crystalGlowStrength, s.crystalGlassOpacity, s.crystalGlint, t);
 			case "hit_effects" -> SettingsPreviews.effect(g, px, py, pw, ph, fx(s), t);
 			default -> {
 			}

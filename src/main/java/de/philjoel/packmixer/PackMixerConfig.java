@@ -213,7 +213,12 @@ public final class PackMixerConfig {
 		/** Small lock on protected items in the hotbar and inventories. */
 		public boolean dropLockIcon = true;
 		public boolean dropInventory = true;
-		public boolean noHotbarDrop = false;           // Q never drops from the hotbar (inventory still works)           // also no throwing out of the inventory (Q over a slot, click outside, close with it on the cursor)
+		public boolean noHotbarDrop = false;
+		public boolean crystalGlow = false;            // Crystal Glow: glowing core, soft glow, see-through glass, shine
+		public int crystalGlowColor = 0xFF5AE0;
+		public int crystalGlowStrength = 70;           // 0..100 %
+		public int crystalGlassOpacity = 100;          // 0..100 % (100 = like Minecraft)
+		public boolean crystalGlint = false;           // Q never drops from the hotbar (inventory still works)           // also no throwing out of the inventory (Q over a slot, click outside, close with it on the cursor)
 		/** Dropped Items: only these items get the chosen look (empty = all). */
 		public java.util.List<String> lootItems = new java.util.ArrayList<>();
 		/** Dropped Items: these items are drawn bigger (e.g. an elytra), by lootBigScale. */

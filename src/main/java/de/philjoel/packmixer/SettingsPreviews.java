@@ -139,6 +139,65 @@ final class SettingsPreviews {
 
 	/** First person view: an opponent in front of you and your shield at the bottom left, lower when it is lowered. */
 	/** Cobweb outline: a cobweb block in front of you, as a frame of the chosen width and colour (0 = off: the normal web). */
+	/**
+	 * Crystal Glow: the crystal from the side (glass, inner glass and core turning), the glow around the core in its
+	 * colour and strength, the glass as see-through as set, the shine running over it.
+	 */
+	static void crystalGlow(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, int rgb, int strength, int glass, boolean glint, float t) {
+		backdrop(g, x, y, w, h, 0xFF100A22, 0xFF2A1A44);
+		float cx = x + w / 2f, cy = y + h / 2f - 4 + (float) Math.sin(t * 1.6) * 4;
+		int s = Math.max(10, Math.min(w, h) * 3 / 10);
+		g.fill(x + w / 2 - s * 3 / 4, y + h - 14, x + w / 2 + s * 3 / 4, y + h - 8, 0xFF3A3A44); // the bedrock base
+		float k = on ? strength / 100f : 0f;
+		int col = rgb & 0xFFFFFF;
+		// glow: soft circles getting bigger and fainter
+		for (int i = 6; i >= 1; i--) {
+			float r = s * (0.35f + 0.22f * i);
+			int a = (int) (k * 110 / (i + 1));
+			if (a <= 2) continue;
+			g.pose().pushMatrix();
+			g.pose().translate(cx, cy);
+			g.pose().rotate(t * 0.4f + i);
+			g.fill(Math.round(-r * 0.7f), Math.round(-r * 0.7f), Math.round(r * 0.7f), Math.round(r * 0.7f), a << 24 | col);
+			g.pose().popMatrix();
+		}
+		int glassA = on ? Math.round(255 * glass / 100f) : 255;
+		cube(g, cx, cy, s, t * 1.2f, glassA, 0xC8D2F0, 0xFFFFFF);          // outer glass
+		cube(g, cx, cy, s * 0.82f, -t * 1.5f + 0.5f, glassA, 0xB4BEE6, 0xFFFFFF); // inner glass
+		int core = on ? mixRgb(0xD24BC8, col, Math.min(1f, 0.4f + k)) : 0xD24BC8;
+		cube(g, cx, cy, s * 0.55f, t * 2.1f, 255, core, on ? 0xFFFFFF : 0xF0A0F0);
+		if (on && glint) { // shine running over the crystal
+			float ph = (t * 0.6f) % 1f;
+			int sx = Math.round(cx - s + ph * s * 2.4f);
+			for (int i = 0; i < 6; i++)
+				g.fill(sx + i - s / 2, Math.round(cy - s + i * 3), sx + i - s / 2 + 3, Math.round(cy + s - i * 3), 0x30B090FF);
+		}
+	}
+
+	/** A turning square with a light rim (one cube of the crystal, seen from the side). */
+	private static void cube(GuiGraphicsExtractor g, float cx, float cy, float size, float ang, int alpha, int fill, int rim) {
+		if (alpha <= 2) return;
+		float r = size / 2f;
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().rotate((float) (Math.PI / 4) + (float) Math.sin(ang) * 0.6f);
+		int a = Math.max(0, Math.min(255, alpha));
+		int ri = Math.round(r);
+		g.fill(-ri, -ri, ri, ri, (a * 3 / 5) << 24 | fill);
+		g.fill(-ri, -ri, ri, -ri + 1, a << 24 | rim);
+		g.fill(-ri, ri - 1, ri, ri, a << 24 | rim);
+		g.fill(-ri, -ri, -ri + 1, ri, a << 24 | rim);
+		g.fill(ri - 1, -ri, ri, ri, a << 24 | rim);
+		g.pose().popMatrix();
+	}
+
+	private static int mixRgb(int a, int b, float t) {
+		int r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+		int gg = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+		int bb = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+		return r << 16 | gg << 8 | bb;
+	}
+
 	private static ItemStack COBWEB;
 
 	/** Straight front view: the real cobweb, the frame around the block edge in the chosen width and colour. */
