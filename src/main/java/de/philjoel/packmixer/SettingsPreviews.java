@@ -151,17 +151,6 @@ final class SettingsPreviews {
 		g.fill(x + w / 2 - s * 3 / 4, y + h - 14, x + w / 2 + s * 3 / 4, y + h - 8, 0xFF3A3A44); // the bedrock base
 		float k = on ? strength / 100f : 0f;
 		int col = rgb & 0xFFFFFF;
-		// glow: soft circles getting bigger and fainter
-		for (int i = 6; i >= 1; i--) {
-			float r = s * (0.35f + 0.22f * i);
-			int a = (int) (k * 110 / (i + 1));
-			if (a <= 2) continue;
-			g.pose().pushMatrix();
-			g.pose().translate(cx, cy);
-			g.pose().rotate(t * 0.4f + i);
-			g.fill(Math.round(-r * 0.7f), Math.round(-r * 0.7f), Math.round(r * 0.7f), Math.round(r * 0.7f), a << 24 | col);
-			g.pose().popMatrix();
-		}
 		int glassA = on ? Math.round(255 * glass / 100f) : 255;
 		cube(g, cx, cy, s, t * 1.2f, glassA, 0xC8D2F0, 0xFFFFFF);          // outer glass
 		cube(g, cx, cy, s * 0.82f, -t * 1.5f + 0.5f, glassA, 0xB4BEE6, 0xFFFFFF); // inner glass

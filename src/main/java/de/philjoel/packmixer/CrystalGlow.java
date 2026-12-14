@@ -22,12 +22,8 @@ public final class CrystalGlow {
 	static final int[] COLORS = {0xFF5AE0, 0xC86BFF, 0x7A5CFF, 0x4FD8FF, 0x4F8CFF, 0x5CFF8A, 0xFFE05A, 0xFF8A3A, 0xFF4A4A, 0xFFFFFF};
 	static final String[] NAMES = {"pink", "purple", "violet", "cyan", "blue", "green", "yellow", "orange", "red", "white"};
 	private static final int BRIGHT = 15728880;
-	/** Soft glow around the core: bigger and fainter shells. */
-	private static final float[] SHELL_SCALE = {1.35f, 1.8f, 2.4f, 3.2f};
-	private static final float[] SHELL_ALPHA = {0.9f, 0.6f, 0.36f, 0.18f};
 
 	private static Part core, glass, glowCore;
-	private static Part[] shells;
 
 	/** One way of drawing the crystal: only some of its parts, the core maybe bigger. */
 	static final class Part extends EndCrystalModel {
@@ -66,8 +62,6 @@ public final class CrystalGlow {
 		core = bake(0, 1f);
 		glass = bake(1, 1f);
 		glowCore = bake(2, 1f);
-		shells = new Part[SHELL_SCALE.length];
-		for (int i = 0; i < shells.length; i++) shells[i] = bake(2, SHELL_SCALE[i]);
 	}
 
 	/** True when Crystal Glow is on (then it draws the crystal instead of Minecraft). */
@@ -94,10 +88,8 @@ public final class CrystalGlow {
 		float k = Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f);
 		if (k > 0.01f) {
 			int rgb = color();
-			// the core itself lights up in the colour, then soft shells around it (a glow that turns with it)
+			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
 			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(GLOW), BRIGHT, overlay, argb(0.3f + 0.6f * k, rgb), null, 0);
-			for (int i = 0; i < shells.length; i++)
-				c.submitModel(shells[i], st, pose, RenderTypes.entityTranslucentEmissive(GLOW), BRIGHT, overlay, argb(SHELL_ALPHA[i] * k, rgb), null, 0);
 		}
 		if (s.crystalGlint) {
 			// (here the shine comes with the texture, so only on glass that is not see-through)
