@@ -171,6 +171,11 @@ final class SettingsPreviews {
 	 * game): it turns and floats over its bedrock base. False if it can't be drawn (then the flat drawing is used).
 	 */
 	static boolean crystal3d(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		return crystal3d(g, x, y, w, h, 1f);
+	}
+
+	/** @param zoom 1 = as in the settings preview, bigger = the crystal fills more of the box */
+	static boolean crystal3d(GuiGraphicsExtractor g, int x, int y, int w, int h, float zoom) {
 		if (crystal3dFailed) return false;
 		try {
 			var st = new net.minecraft.client.renderer.entity.state.EndCrystalRenderState();
@@ -182,9 +187,9 @@ final class SettingsPreviews {
 			st.beamOffset = null;
 			st.boundingBoxWidth = 2f;
 			st.boundingBoxHeight = 2f;
-			float size = Math.min(w * 0.27f, h * 0.24f);
+			float size = Math.min(w * 0.27f, h * 0.24f) * zoom;
 			org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-14));
-			org.joml.Vector3f translate = new org.joml.Vector3f(0, 1.35f, 0);
+			org.joml.Vector3f translate = new org.joml.Vector3f(0, zoom > 1 ? 1.1f : 1.35f, 0); // bigger: a bit higher, so the base stays in the box
 			g.entity(st, size, translate, rot, null, x, y, x + w, y + h);
 			return true;
 		} catch (Throwable e) {
