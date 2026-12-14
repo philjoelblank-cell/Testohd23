@@ -754,5 +754,8 @@
   "packmixer.studio.table": "Welches Item willst du pixeln?",
   "packmixer.studio.no_texture": "Dieses Item hat kein einfaches Bild zum Pixeln",
   "packmixer.studio.placed": "platziert",
-  "packmixer.picker.found": "%s Items"
+  "packmixer.picker.found": "%s Items",
+  "packmixer.trailer.new": "NEU",
+  "packmixer.trailer.studio_live": "Sofort im Spiel",
+  "packmixer.trailer.hotbar_kept": "Bleibt in deiner Hotbar"
 }

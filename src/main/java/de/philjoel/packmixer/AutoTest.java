@@ -1075,7 +1075,7 @@ final class AutoTest {
 			step("trailer start", 30, () -> {
 				TrailerScreen.testTime = 0;
 				TrailerScreen.wantFrame = 0;
-				mc.setScreen(new TrailerScreen(null, "1.16.0", "1.15.1"));
+				mc.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
 			});
 			step("trailer record", 10, () -> {
 				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
@@ -1098,9 +1098,9 @@ final class AutoTest {
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.setScreen(new TrailerScreen(null, "1.16.0", "1.15.1"));
+			mc.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
 		});
-		for (float tt : new float[]{1.6f, 4.2f, 7.4f, 10.8f, 14.4f, 18.0f, 21.6f, 25.2f, 28.4f}) {
+		for (float tt : new float[]{1.6f, 4.4f, 8.6f, 12.0f, 16.4f, 18.6f, 21.0f, 24.8f, 32.0f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
 			shot("trailer_" + String.format(java.util.Locale.ROOT, "%04.1f", tt));
 		}

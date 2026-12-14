@@ -170,7 +170,7 @@ final class SettingsPreviews {
 	 * The real end crystal, drawn by Minecraft's own crystal renderer (with Crystal Glow on it, exactly like in the
 	 * game): it turns and floats over its bedrock base. False if it can't be drawn (then the flat drawing is used).
 	 */
-	private static boolean crystal3d(GuiGraphics g, int x, int y, int w, int h) {
+	static boolean crystal3d(GuiGraphics g, int x, int y, int w, int h) {
 		if (crystal3dFailed) return false;
 		try {
 			var st = new net.minecraft.client.renderer.entity.state.EndCrystalRenderState();
