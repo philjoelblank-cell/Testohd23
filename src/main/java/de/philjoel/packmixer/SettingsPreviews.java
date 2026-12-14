@@ -185,7 +185,7 @@ final class SettingsPreviews {
 		if (crystal3dFailed) return false;
 		try {
 			var st = new net.minecraft.client.renderer.entity.state.EndCrystalRenderState();
-			st.entityType = net.minecraft.world.entity.EntityType.END_CRYSTAL;
+			st.entityType = net.minecraft.world.entity.EntityTypes.END_CRYSTAL;
 			st.ageInTicks = Ui.time() * 20f;
 			st.lightCoords = 15728880;
 			st.outlineColor = 0;
@@ -193,7 +193,7 @@ final class SettingsPreviews {
 			st.beamOffset = null;
 			st.boundingBoxWidth = 2f;
 			st.boundingBoxHeight = 2f;
-			float size = Math.min(w * 0.3f, h * 0.27f);
+			float size = Math.min(w * 0.27f, h * 0.24f);
 			org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-14));
 			org.joml.Vector3f translate = new org.joml.Vector3f(0, 1.35f, 0);
 			g.entity(st, size, translate, rot, null, x, y, x + w, y + h);

@@ -280,6 +280,8 @@ public class StudioScreen extends Screen {
 					  }
 					}
 					""", StandardCharsets.UTF_8);
+			// the pack list is only read again when a pack folder changes: mark the folder as changed
+			Files.setLastModifiedTime(dir, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
 			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
 			sel.remove(DefaultCategories.FULL_PACK); // a whole pack would cover your own work
 			if (t().cat() != null) sel.put(t().cat(), PACK); // (no category: always used from the Studio pack)
