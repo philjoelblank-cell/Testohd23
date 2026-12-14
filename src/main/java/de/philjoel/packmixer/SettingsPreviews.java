@@ -145,6 +145,7 @@ final class SettingsPreviews {
 	 */
 	static void crystalGlow(GuiGraphics g, int x, int y, int w, int h, boolean on, int rgb, int strength, int glass, boolean glint, float t) {
 		backdrop(g, x, y, w, h, 0xFF100A22, 0xFF2A1A44);
+		if (crystal3d(g, x, y, w, h)) return;
 		float cx = x + w / 2f, cy = y + h / 2f - 4 + (float) Math.sin(t * 1.6) * 4;
 		int s = Math.max(10, Math.min(w, h) * 3 / 10);
 		g.fill(x + w / 2 - s * 3 / 4, y + h - 14, x + w / 2 + s * 3 / 4, y + h - 8, 0xFF3A3A44); // the bedrock base
@@ -171,6 +172,36 @@ final class SettingsPreviews {
 			int sx = Math.round(cx - s + ph * s * 2.4f);
 			for (int i = 0; i < 6; i++)
 				g.fill(sx + i - s / 2, Math.round(cy - s + i * 3), sx + i - s / 2 + 3, Math.round(cy + s - i * 3), 0x30B090FF);
+		}
+	}
+
+	private static boolean crystal3dFailed;
+
+	/**
+	 * The real end crystal, drawn by Minecraft's own crystal renderer (with Crystal Glow on it, exactly like in the
+	 * game): it turns and floats over its bedrock base. False if it can't be drawn (then the flat drawing is used).
+	 */
+	private static boolean crystal3d(GuiGraphics g, int x, int y, int w, int h) {
+		if (crystal3dFailed) return false;
+		try {
+			var st = new net.minecraft.client.renderer.entity.state.EndCrystalRenderState();
+			st.entityType = net.minecraft.world.entity.EntityType.END_CRYSTAL;
+			st.ageInTicks = Ui.time() * 20f;
+			st.lightCoords = 15728880;
+			st.outlineColor = 0;
+			st.showsBottom = true;
+			st.beamOffset = null;
+			st.boundingBoxWidth = 2f;
+			st.boundingBoxHeight = 2f;
+			float size = Math.min(w * 0.3f, h * 0.27f);
+			org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-14));
+			org.joml.Vector3f translate = new org.joml.Vector3f(0, 1.35f, 0);
+			g.submitEntityRenderState(st, size, translate, rot, null, x, y, x + w, y + h);
+			return true;
+		} catch (Throwable e) {
+			crystal3dFailed = true;
+			PackMixerClient.LOGGER.warn("Crystal preview could not be drawn in 3D", e);
+			return false;
 		}
 	}
 

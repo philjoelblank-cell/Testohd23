@@ -60,7 +60,14 @@ public class StudioScreen extends Screen {
 
 	enum Tool { PEN, ERASER, FILL, PICKER }
 
-	private static int lastTarget;
+	private static String lastKey = "totem";
+	/** What is in the table: the quick picks and the items you added (newest last). */
+	private final java.util.List<Target> targets = new java.util.ArrayList<>();
+	private Target hoveredTarget;
+	private static final java.util.regex.Pattern MODEL = java.util.regex.Pattern.compile("\"model\"\\s*:\\s*\"(?:minecraft:)?([a-z0-9_./-]+)\"");
+	private static final java.util.regex.Pattern LAYER0 = java.util.regex.Pattern.compile("\"layer0\"\\s*:\\s*\"(?:minecraft:)?([a-z0-9_./-]+)\"");
+	private static final java.util.regex.Pattern ANY_TEXTURE = java.util.regex.Pattern.compile(
+			"\"(?:all|side|texture|top|front|end|cross|particle)\"\\s*:\\s*\"(?:minecraft:)?([a-z0-9_./-]+)\"");
 	private static int color = 0xFFE03ACB;
 	private static Tool tool = Tool.PEN;
 	private static boolean mirror, grid = true;
@@ -87,14 +94,131 @@ public class StudioScreen extends Screen {
 	public StudioScreen(Screen parent) {
 		super(Component.translatable("packmixer.studio"));
 		this.parent = parent;
-		this.target = lastTarget;
+		refreshTargets();
+		this.target = Math.max(0, indexOf(lastKey));
 		load(true);
 	}
 
 	// ------------------------------------------------------------------ loading / saving
 
 	private Target t() {
-		return TARGETS.get(target);
+		return targets.get(Math.min(target, targets.size() - 1));
+	}
+
+	private int indexOf(String key) {
+		for (int i = 0; i < targets.size(); i++) if (targets.get(i).key().equals(key)) return i;
+		return -1;
+	}
+
+	/** Quick picks + your own items from the settings (items whose texture can't be found are left out). */
+	private void refreshTargets() {
+		targets.clear();
+		targets.addAll(TARGETS);
+		java.util.List<Category> cats = PackMixerConfig.loadCategories();
+		for (String id : PackMixerConfig.settings().studioItems) {
+			Item item = itemById(id);
+			if (item == null) continue;
+			String path = texturePath(item);
+			if (path == null) continue;
+			String key = "item:" + plain(id);
+			if (indexOf(key) >= 0) continue;
+			targets.add(new Target(key, categoryFor(cats, path), path, item));
+		}
+	}
+
+	static String plain(String id) {
+		return id.startsWith("minecraft:") ? id.substring(10) : id;
+	}
+
+	static Item itemById(String id) {
+		String full = id.contains(":") ? id : "minecraft:" + id;
+		for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM)
+			if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString().equals(full)) return item;
+		return null;
+	}
+
+	/** The category a texture belongs to (null = none: then it is always used from the Studio pack). */
+	static String categoryFor(java.util.List<Category> cats, String path) {
+		for (Category c : cats) {
+			if (c.id.equals(DefaultCategories.FULL_PACK)) continue;
+			if (c.matches(path)) return c.id;
+		}
+		return null;
+	}
+
+	private static String readText(String path) {
+		try {
+			var res = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(Identifier.withDefaultNamespace(path));
+			if (res.isEmpty()) return null;
+			try (InputStream in = res.get().open()) {
+				return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			}
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	private static boolean exists(String path) {
+		return net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(Identifier.withDefaultNamespace(path)).isPresent();
+	}
+
+	/** Finds the picture of an item: its item file -> model -> texture (like "textures/item/blaze_rod.png"). */
+	static String texturePath(Item item) {
+		String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
+		String def = readText("items/" + id + ".json");
+		java.util.regex.Matcher m = def == null ? null : MODEL.matcher(def);
+		if (m != null && m.find()) {
+			String model = readText("models/" + m.group(1) + ".json");
+			if (model != null) {
+				java.util.regex.Matcher t = LAYER0.matcher(model);
+				if (!t.find()) t = ANY_TEXTURE.matcher(model);
+				else t.reset();
+				if (t.find()) {
+					String tex = "textures/" + t.group(1) + ".png";
+					if (exists(tex)) return tex;
+				}
+			}
+		}
+		for (String tex : new String[]{"textures/item/" + id + ".png", "textures/block/" + id + ".png"})
+			if (exists(tex)) return tex;
+		return null;
+	}
+
+	/** From the item table: adds the item to your list and opens it. */
+	private void addItem(String id) {
+		Item item = itemById(id);
+		if (item == null) return;
+		if (texturePath(item) == null) {
+			setStatus(Component.translatable("packmixer.studio.no_texture").getString());
+			return;
+		}
+		String key = "item:" + plain(id);
+		boolean quick = false;
+		for (Target q : TARGETS) // a quick pick that is this item: just open that one
+			if (q.icon() == item && !q.path().contains("entity/")) {
+				key = q.key();
+				quick = true;
+				break;
+			}
+		if (!quick) {
+			java.util.List<String> list = PackMixerConfig.settings().studioItems;
+			list.removeIf(s -> plain(s).equals(plain(id)));
+			list.add(plain(id));
+			while (list.size() > 30) list.remove(0);
+			PackMixerConfig.saveSettings();
+			refreshTargets();
+		}
+		int i = indexOf(key);
+		if (i >= 0) {
+			target = i;
+			lastKey = key;
+			load(true);
+		}
+	}
+
+	private Component targetName(Target tg) {
+		return tg.key().startsWith("item:") ? tg.icon().getName(new net.minecraft.world.item.ItemStack(tg.icon()))
+				: Component.translatable("packmixer.studio.t." + tg.key());
 	}
 
 	/** Loads the texture as it is in the game right now (your packs), or Minecraft's own one. */
@@ -158,7 +282,7 @@ public class StudioScreen extends Screen {
 					""", StandardCharsets.UTF_8);
 			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
 			sel.remove(DefaultCategories.FULL_PACK); // a whole pack would cover your own work
-			sel.put(t().cat(), PACK);
+			if (t().cat() != null) sel.put(t().cat(), PACK); // (no category: always used from the Studio pack)
 			PackMixerConfig.saveSelection(sel);
 			PackBuilder.rebuildAndApply();
 			unsaved = false;
@@ -169,7 +293,12 @@ public class StudioScreen extends Screen {
 		}
 	}
 
-	private void setStatus(String s) {
+	private void openTable() {
+		this.minecraft.setScreen(ItemPickerScreen.single(this, Component.translatable("packmixer.studio.table"),
+				t().key().startsWith("item:") ? t().key().substring(5) : null, this::addItem));
+	}
+
+		private void setStatus(String s) {
 		status = s;
 		statusUntil = System.currentTimeMillis() + 3500;
 	}
@@ -287,18 +416,55 @@ public class StudioScreen extends Screen {
 		y0 = Math.max(18, (this.height - wh) / 2);
 		x1 = x0 + ww;
 		y1 = y0 + wh;
-		// left: what you paint
-		int lw = 104, ly = y0 + 26;
-		int pitch = Math.max(12, Math.min(16, (y1 - 30 - ly) / TARGETS.size()));
-		for (int i = 0; i < TARGETS.size(); i++) {
-			final int k = i;
-			addRenderableWidget(new Ui.TextButton(x0 + 8, ly + i * pitch, lw, pitch - 2,
-					Component.translatable("packmixer.studio.t." + TARGETS.get(i).key()), i == target, Ui.TEXT, () -> {
+		// left: a table of what you can paint (like the Drop Protection table), "+" opens every item of the game
+		int lw = 104, ly = y0 + 26, tc = 20;
+		int tcols = lw / tc, trows = Math.max(1, (y1 - 26 - ly) / tc);
+		int fit = tcols * trows - 1;
+		java.util.List<Integer> show = new java.util.ArrayList<>();
+		for (int i = 0; i < TARGETS.size() && show.size() < fit; i++) show.add(i);
+		// your own items: the newest that fit (with lots of them the oldest are not shown)
+		for (int i = Math.max(TARGETS.size(), targets.size() - Math.max(0, fit - show.size())); i < targets.size(); i++) show.add(i);
+		for (int n = 0; n <= show.size(); n++) {
+			int bx = x0 + 8 + (n % tcols) * tc, by = ly + (n / tcols) * tc;
+			if (n == show.size()) { // the "+" cell
+				addRenderableWidget(new Ui.FlatButton(bx, by, tc - 2, tc - 2, Component.translatable("packmixer.studio.add"), this::openTable) {
+					@Override
+					protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+						boolean hover = isHoveredOrFocused();
+						if (hover) hoveredTarget = null;
+						g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), hover ? 0x5070C0FF : 0x30101624);
+						Ice.frame(g, getX(), getY(), getX() + getWidth(), getY() + getHeight(), hover ? 0xFFDCE8FA : 0x80A9D2F2, 1);
+						int mx = getX() + getWidth() / 2, my = getY() + getHeight() / 2;
+						g.fill(mx - 5, my - 1, mx + 5, my + 1, 0xFFFFFFFF);
+						g.fill(mx - 1, my - 5, mx + 1, my + 5, 0xFFFFFFFF);
+					}
+				});
+				break;
+			}
+			final int k = show.get(n);
+			final Target tg = targets.get(k);
+			final Ui.Icon icon = new Ui.Icon(tg.icon());
+			icon.preload();
+			addRenderableWidget(new Ui.FlatButton(bx, by, tc - 2, tc - 2, targetName(tg), () -> {
 				if (k == target) return;
-				target = lastTarget = k;
+				target = k;
+				lastKey = tg.key();
 				load(true);
 				rebuildWidgets();
-			}));
+			}) {
+				@Override
+				protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+					boolean on = k == target, hover = isHoveredOrFocused();
+					if (hover) hoveredTarget = tg;
+					float a = Ui.anim("studio" + tg.key(), on, 10f);
+					g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), on ? Ui.mix(0x30101624, 0xA06A9CD0, a) : hover ? 0x40FFFFFF : 0x30101624);
+					if (a > 0.02f) Ice.frame(g, getX(), getY(), getX() + getWidth(), getY() + getHeight(), (int) (a * 255) << 24 | 0xDCE8FA, 1);
+					Ui.item(g, icon, getX() + 1, getY() + 1, 16);
+					if (tg.path().contains("entity/")) { // the placed crystal: a little "3D" mark
+						Ui.small(g, "3D", getX() + getWidth() - 9, getY() + getHeight() - 7, 0xFFFFD25A);
+					}
+				}
+			});
 		}
 		// right: colours, colour square, rainbow bar and preview, all above the Back button
 		int rw = 112, rx = x1 - 8 - rw;
@@ -492,6 +658,11 @@ public class StudioScreen extends Screen {
 			g.drawString(this.font, Component.translatable("packmixer.studio"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 			Ui.small(g, Component.translatable("packmixer.studio.sub").getString(), x0 + 18 + this.font.width(Component.translatable("packmixer.studio")),
 					y0 + 10, 0xFFC9D4E6);
+			Target shownTarget = hoveredTarget != null ? hoveredTarget : t();
+			hoveredTarget = null;
+			String nm = targetName(shownTarget).getString() + (shownTarget.path().contains("entity/")
+					? " · " + Component.translatable("packmixer.studio.placed").getString() : "");
+			g.drawString(this.font, nm, x1 - 12 - this.font.width(nm), y0 + 9, 0xFFDCE8FA, true);
 			drawCanvas(g, mouseX, mouseY);
 			drawColors(g);
 			drawPreview(g);
@@ -614,13 +785,23 @@ public class StudioScreen extends Screen {
 	}
 
 	void testSelect(int i) {
-		target = lastTarget = i;
+		target = i;
+		lastKey = targets.get(i).key();
 		load(true);
 		rebuildWidgets();
 	}
 
 	void testSave() {
 		save();
+	}
+
+	void testAdd(String id) {
+		addItem(id);
+		rebuildWidgets();
+	}
+
+	int testTargets() {
+		return targets.size();
 	}
 
 	String testInfo() {

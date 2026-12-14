@@ -253,6 +253,8 @@ public final class PackMixerConfig {
 
 		// Favourite packs (by name), toggled with right-click
 		public java.util.List<String> favorites = new java.util.ArrayList<>();
+		/** Studio: your own items in the table (ids, newest last). */
+		public java.util.List<String> studioItems = new java.util.ArrayList<>();
 
 		// Built-in packs
 		public int builtinPacksVersion = 0;
