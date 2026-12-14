@@ -1,7 +1,4 @@
 set +e
 f(){ find . -name "$1.java" | head -1; }
-echo "### SS"; grep -n "(\"" $(f SoundSource) | head -14
-echo "### ATSI"; grep -n "protected\|public" $(f AbstractTickableSoundInstance) | head
-echo "### ASI"; grep -n "protected [a-zA-Z.]* [a-z]*;\|protected [a-zA-Z.]* [a-z]* =\|protected AbstractSoundInstance(" $(f AbstractSoundInstance) | head -20
-echo "### PAUSE"; grep -rn "pauseAllExcept" --include=Minecraft.java . | head -3
-echo "### MM"; grep -n "public void stopPlaying" $(f MusicManager)
+echo "### RT"; grep -n "public static RenderType eyes\|public static RenderType entityTranslucentEmissive\|public static RenderType energySwirl\|public static RenderType beaconBeam\|public static RenderType breezeWind" $(f RenderTypes) | head
+echo "### EYES"; grep -n "\"eyes\"" -A8 $(f RenderTypes) | head -14
