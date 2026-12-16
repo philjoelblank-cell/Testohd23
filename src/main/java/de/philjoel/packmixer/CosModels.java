@@ -44,16 +44,18 @@ final class CosModels {
 		float flap;
 		float crouch;
 		float speed;
+		/** How far back the legs swing (smoothed, never below the leg that is behind), for cloaks: see work/mantle/sim.py. */
+		float leg;
 	}
 
-	record Anim(int type, int axis, float amp, float amp2, float speed, float speed2, float phase, float open, float fold, float walk) {
+	record Anim(int type, int axis, float amp, float amp2, float speed, float speed2, float phase, float open, float fold, float walk, float leg) {
 		static final int ROT = 0, POS = 1, SPIN = 2;
 
 		float value(State s) {
 			float sp = speed + (speed2 - speed) * s.flap;
 			if (type == SPIN) return s.t * sp;
 			float a = amp + (amp2 - amp) * s.flap;
-			return a * (float) Math.sin(s.t * sp + phase) + open * s.flap + fold * s.crouch + walk * s.speed;
+			return a * (float) Math.sin(s.t * sp + phase) + open * s.flap + fold * s.crouch + walk * s.speed + leg * s.leg;
 		}
 	}
 
@@ -154,7 +156,7 @@ final class CosModels {
 				float speed = f(a, "speed", 0);
 				list.add(new Anim(type.equals("spin") ? Anim.SPIN : type.equals("pos") ? Anim.POS : Anim.ROT,
 						a.has("axis") ? a.get("axis").getAsInt() : 1, amp, f(a, "amp2", amp), speed, f(a, "speed2", speed),
-						f(a, "phase", 0), f(a, "open", 0), f(a, "fold", 0), f(a, "walk", 0)));
+						f(a, "phase", 0), f(a, "open", 0), f(a, "fold", 0), f(a, "walk", 0), f(a, "leg", 0)));
 			}
 			anims.put(name, list);
 		}

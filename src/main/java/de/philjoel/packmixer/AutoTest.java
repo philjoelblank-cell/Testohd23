@@ -1087,6 +1087,7 @@ final class AutoTest {
 		step("doom set", 12, () -> { // helmet + cape that go with the Doom pack
 			Cosmetics.Slot.FACE.set("doom_mask");
 			Cosmetics.Slot.BACK.set("doom_mantle");
+			Cosmetics.Slot.CAPE.set("");
 			mc.setScreen(new TestViewScreen(0, 35, 150, 200));
 		});
 		shot("doom_set");
