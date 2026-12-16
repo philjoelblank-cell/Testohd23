@@ -327,6 +327,10 @@ public final class Cosmetics {
 			// vanilla legs: xRot = cos(pos * 0.6662) * 1.4 * speed, one of them is always behind
 			float legBack = 1.4F * cs.speed * Math.abs((float) Math.cos(state.walkAnimationPos * 0.6662F));
 			cs.leg = 0.77F * cs.speed + 0.45F * legBack;
+			// vanilla arms: right xRot = -cos(pos * 0.6662) * speed, left = +cos(...) * speed (positive = to the back)
+			float armSwing = (float) Math.cos(state.walkAnimationPos * 0.6662F) * cs.speed;
+			cs.armL = Math.max(0.0F, armSwing);
+			cs.armR = Math.max(0.0F, -armSwing);
 			if (WINGS.contains(back)) {
 				CosModels.Def wd = CosModels.get(back);
 				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
@@ -361,6 +365,8 @@ public final class Cosmetics {
 					one.crouch = cs.crouch;
 					one.speed = cs.speed;
 					one.leg = cs.leg;
+					one.armL = cs.armL;
+					one.armR = cs.armR;
 					CosModels.submit(def, pose, collector, light, state.outlineColor, one);
 					pose.popPose();
 					continue;
