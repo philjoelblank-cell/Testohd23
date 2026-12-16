@@ -314,6 +314,9 @@ public final class Cosmetics {
 			cs.flap = state.isFallFlying ? 1.0F : 0.0F;
 			cs.crouch = state.isCrouching ? 1.0F : 0.0F;
 			cs.speed = Math.min(1.0F, state.walkAnimationSpeed);
+			// vanilla legs: xRot = cos(pos * 0.6662) * 1.4 * speed, one of them is always behind
+			float legBack = 1.4F * cs.speed * Math.abs((float) Math.cos(state.walkAnimationPos * 0.6662F));
+			cs.leg = 0.77F * cs.speed + 0.45F * legBack;
 			if (WINGS.contains(back)) {
 				CosModels.Def wd = CosModels.get(back);
 				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
@@ -346,6 +349,7 @@ public final class Cosmetics {
 					one.flap = cs.flap;
 					one.crouch = cs.crouch;
 					one.speed = cs.speed;
+					one.leg = cs.leg;
 					CosModels.submit(def, pose, collector, light, state.outlineColor, one);
 					pose.popPose();
 					continue;
