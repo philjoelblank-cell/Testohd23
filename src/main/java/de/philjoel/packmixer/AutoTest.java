@@ -727,9 +727,9 @@ final class AutoTest {
 			s.popChamsColor = PopChams.COLORS[0];
 			s.popChamsSeconds = 3;
 			var z = nearestZombie(mc);
-			int before = FxParticle.LIVE;
+			PopChams.lastCount = 0;
 			if (z != null) HitEffects.onEntityEvent(z, (byte) 35); // the real totem pop path
-			PackMixerClient.LOGGER.info("autotest: CHAMS pop pieces={} (want > 300)", FxParticle.LIVE - before);
+			PackMixerClient.LOGGER.info("autotest: CHAMS pop pieces={} (want 256)", PopChams.lastCount);
 		});
 		command("kill @e[tag=chamstest]");
 		step("chams show", 4, () -> { });

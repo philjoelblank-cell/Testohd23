@@ -39,36 +39,44 @@ final class PopChams {
 		spawn(le.getX(), le.getY(), le.getZ(), le.yBodyRot, scale, color(), Math.max(1, Math.min(8, PackMixerConfig.settings().popChamsSeconds)));
 	}
 
-	/** The outline at x / y / z, turned like the body (yaw in degrees). */
+	/** How many pieces the last outline had (tests). */
+	static int lastCount;
+
+	/**
+	 * The outline at x / y / z, turned like the body (yaw in degrees): every edge is a sharp neon line with a soft glow,
+	 * made of short straight pieces that always face you.
+	 */
 	static int spawn(double x, double y, double z, float yaw, float scale, int rgb, int seconds) {
 		int life = seconds * 20;
 		double rad = Math.toRadians(-yaw);
-		double cos = Math.cos(rad), sin = Math.sin(rad);
-		int core = mix(rgb, 0xFFFFFF, 0.35f); // the middle of a neon line is lighter
+		float cos = (float) Math.cos(rad), sin = (float) Math.sin(rad);
+		int core = mix(rgb, 0xFFFFFF, 0.45f); // the middle of a neon line is lighter
 		int n = 0;
 		for (float[] b : BOXES) {
 			for (int[] edge : EDGES) {
 				float[] a = corner(b, edge[0]), c = corner(b, edge[1]);
-				float len = (float) Math.sqrt(sq(c[0] - a[0]) + sq(c[1] - a[1]) + sq(c[2] - a[2])) * scale;
-				int steps = Math.max(2, Math.round(len / 0.028f)); // close together: one smooth line, not beads
-				for (int i = 0; i <= steps; i++) {
-					float t = i / (float) steps;
-					double lx = (a[0] + (c[0] - a[0]) * t) * scale, ly = (a[1] + (c[1] - a[1]) * t) * scale, lz = (a[2] + (c[2] - a[2]) * t) * scale;
+				float dx = (c[0] - a[0]) * scale, dy = (c[1] - a[1]) * scale, dz = (c[2] - a[2]) * scale;
+				float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+				if (len < 1e-4f) continue;
+				// turned like the body
+				org.joml.Vector3f dir = new org.joml.Vector3f(dx * cos - dz * sin, dy, dx * sin + dz * cos);
+				int pieces = Math.max(1, (int) Math.ceil(len / 0.25f));
+				float half = len / pieces / 2f;
+				for (int i = 0; i < pieces; i++) {
+					float t = (i + 0.5f) / pieces;
+					float lx = (a[0] * scale + dx * t), ly = (a[1] * scale + dy * t), lz = (a[2] * scale + dz * t);
 					double wx = x + lx * cos - lz * sin, wz = z + lx * sin + lz * cos, wy = y + ly;
-					if (FxParticle.spawn("orb", FxParticle.Face.CAMERA, wx, wy, wz, core, 0.04f * scale, 0.04f * scale, 0.95f, life, 2) != null) n++;
-					if (i % 2 == 0 && FxParticle.spawn("glow", FxParticle.Face.CAMERA, wx, wy, wz, rgb, 0.12f * scale, 0.12f * scale, 0.22f, life, 2) != null) n++;
+					if (FxParticle.line("chams_glow", wx, wy, wz, dir, rgb, half, 0.55f, life, 2) != null) n++;
+					if (FxParticle.line("chams_core", wx, wy, wz, dir, core, half, 1f, life, 2) != null) n++;
 				}
 			}
 		}
+		lastCount = n;
 		return n;
 	}
 
 	private static float[] corner(float[] b, int i) {
 		return new float[]{(i & 1) == 0 ? b[0] : b[3], (i & 2) == 0 ? b[1] : b[4], (i & 4) == 0 ? b[2] : b[5]};
-	}
-
-	private static float sq(float v) {
-		return v * v;
 	}
 
 	static int mix(int a, int b, float t) {
