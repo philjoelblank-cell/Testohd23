@@ -976,6 +976,13 @@ final class AutoTest {
 			});
 			shot("c3_" + cape);
 		}
+		step("doom set", 12, () -> { // helmet + cape that go with the Doom pack
+			Cosmetics.Slot.HEAD.set("doom_helm");
+			Cosmetics.Slot.CAPE.set("cape_doom");
+			mc.gui.setScreen(new TestViewScreen(0, 35, 150, 200));
+		});
+		shot("doom_set");
+		step("doom set off", 2, () -> Cosmetics.Slot.HEAD.set(""));
 		step("c3 cape off", 2, () -> Cosmetics.Slot.CAPE.set(""));
 		// in the world: standing, crouching and running with wings + crown
 		step("c3 world", 20, () -> {
