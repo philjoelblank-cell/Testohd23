@@ -494,6 +494,10 @@ final class PackExtras {
 	static void sky(BuiltinPacks.Theme th, Path root) throws Exception {
 		Path dir = root.resolve("assets/minecraft/optifine/sky/world0");
 		Files.createDirectories(dir);
+		if (th.name().equals("Testo Doom")) { // its own painted sky (work/doomsky/gen.py), shipped in the mod
+			doomSky(dir, root);
+			return;
+		}
 		int[] c = skyColors(th);
 		int seed = Math.floorMod(th.name().hashCode(), 997);
 		boolean xmas = th.style().christmas();
@@ -733,6 +737,56 @@ final class PackExtras {
 			}
 		}
 		return 0xFF000000 | sky;
+	}
+
+	/**
+	 * Doom sky: a green storm by day with the eye of the storm over you, at night an eclipsed green moon with
+	 * aurora and lightning, and a green vortex around the zenith that slowly turns (additive layer).
+	 */
+	private static void doomSky(Path dir, Path root) throws Exception {
+		for (String n : new String[]{"sky1", "sky2", "sky3"}) {
+			try (java.io.InputStream in = PackExtras.class.getResourceAsStream("/assets/testohd_styles/skies/doom/" + n + ".png")) {
+				if (in == null) throw new java.io.IOException("doom sky " + n + " missing in the mod");
+				Files.copy(in, dir.resolve(n + ".png"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			}
+			smoothTexture(dir.resolve(n + ".png"));
+		}
+		Files.writeString(dir.resolve("sky1.properties"), """
+				# Made by Testo – Doom: green storm by day
+				source=./sky1.png
+				startFadeIn=4:30
+				endFadeIn=5:40
+				startFadeOut=18:20
+				endFadeOut=19:30
+				blend=replace
+				rotate=false
+				""", StandardCharsets.UTF_8);
+		Files.writeString(dir.resolve("sky2.properties"), """
+				# Made by Testo – Doom: eclipsed green moon by night
+				source=./sky2.png
+				startFadeIn=18:20
+				endFadeIn=19:30
+				startFadeOut=4:30
+				endFadeOut=5:40
+				blend=replace
+				rotate=false
+				""", StandardCharsets.UTF_8);
+		Files.writeString(dir.resolve("sky3.properties"), """
+				# Made by Testo – Doom: green vortex over you, always turning
+				source=./sky3.png
+				blend=add
+				rotate=true
+				speed=6
+				axis=0.0 1.0 0.0
+				""", StandardCharsets.UTF_8);
+		for (String old : new String[]{"sky4"}) {
+			Files.deleteIfExists(dir.resolve(old + ".png"));
+			Files.deleteIfExists(dir.resolve(old + ".png.mcmeta"));
+			Files.deleteIfExists(dir.resolve(old + ".properties"));
+		}
+		NativeImage none = new NativeImage(1, 1, true);
+		none.setPixel(0, 0, 0);
+		save(none, root.resolve("assets/minecraft/textures/environment/clouds.png"));
 	}
 
 	/** Smooth (linear) filtering for the sky boxes instead of hard pixels. */

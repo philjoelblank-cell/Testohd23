@@ -1154,6 +1154,48 @@ final class AutoTest {
 		});
 	}
 
+	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
+	private static void doomSkyTest(Minecraft mc) {
+		Map<String, String> before = new LinkedHashMap<>();
+		step("doom sky pack", 2, () -> {
+			before.putAll(PackMixerConfig.loadSelection());
+			Map<String, String> sel = new LinkedHashMap<>();
+			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testo Doom");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		when("doom sky reload", () -> mc.getOverlay() == null, () -> { });
+		command("gamemode creative");
+		command("weather clear");
+		command("tp @p ~ 220 ~");
+		command("time set 6000");
+		step("doom sky day", 30, () -> {
+			mc.setScreen(null);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(-12);
+		});
+		shot("doomsky_day");
+		step("doom sky up", 10, () -> mc.player.setXRot(-88));
+		shot("doomsky_up");
+		command("time set 18000");
+		for (int yaw : new int[]{0, 90, 180, 270}) {
+			step("doom sky night " + yaw, 24, () -> {
+				mc.player.setYRot(yaw);
+				mc.player.setXRot(-22);
+			});
+			shot("doomsky_night_" + yaw);
+		}
+		step("doom sky night up", 10, () -> mc.player.setXRot(-88));
+		shot("doomsky_night_up");
+		command("time set 6000");
+		step("doom sky back", 2, () -> {
+			PackMixerConfig.saveSelection(before);
+			PackBuilder.rebuildAndApply();
+		});
+		when("doom sky back reload", () -> mc.getOverlay() == null, () -> { });
+	}
+
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
 	private static void perfTour(Minecraft mc) {
 		step("perf open", 60, () -> mc.setScreen(new PackMixerScreen(null)));
@@ -1360,6 +1402,7 @@ final class AutoTest {
 			cobwebTest(mc);
 			crystalGlowTest(mc);
 			popChamsXmasTest(mc);
+			doomSkyTest(mc);
 			studioTest(mc);
 			mem(mc, "end");
 			step("quit", 40, mc::stop);
