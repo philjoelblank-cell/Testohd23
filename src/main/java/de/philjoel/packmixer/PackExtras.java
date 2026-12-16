@@ -787,6 +787,19 @@ final class PackExtras {
 		NativeImage none = new NativeImage(1, 1, true);
 		none.setPixel(0, 0, 0);
 		save(none, root.resolve("assets/minecraft/textures/environment/clouds.png"));
+		// no vanilla sun and moon in front of the vortex and the eclipsed moon (old and new texture paths)
+		java.util.List<String> celestial = new java.util.ArrayList<>(java.util.List.of("textures/environment/sun.png",
+				"textures/environment/moon_phases.png", "textures/environment/celestial/sun.png"));
+		for (String ph : new String[]{"full_moon", "waning_gibbous", "third_quarter", "waning_crescent", "new_moon",
+				"waxing_crescent", "first_quarter", "waxing_gibbous"})
+			celestial.add("textures/environment/celestial/moon/" + ph + ".png");
+		for (String c : celestial) {
+			NativeImage clear = new NativeImage(32, 32, true);
+			clear.fillRect(0, 0, 32, 32, 0);
+			Path f = root.resolve("assets/minecraft/" + c);
+			Files.createDirectories(f.getParent());
+			save(clear, f);
+		}
 	}
 
 	/** Smooth (linear) filtering for the sky boxes instead of hard pixels. */
