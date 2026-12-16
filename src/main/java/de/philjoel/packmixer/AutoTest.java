@@ -1175,7 +1175,7 @@ final class AutoTest {
 	}
 
 	/** Leg accessories: each on the right thigh, close up, then walking and sneaking (must stay on the leg). */
-	private void legTest(Minecraft mc) {
+	private static void legTest(Minecraft mc) {
 		command("tp @p 50.5 200 5.5 0 10");
 		step("leg clean", 4, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
