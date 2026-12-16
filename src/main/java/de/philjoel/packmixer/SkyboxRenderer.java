@@ -224,6 +224,44 @@ public final class SkyboxRenderer {
 		}
 	}
 
+	private static com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline;
+	private static boolean pipelineFailed;
+
+	/**
+	 * Like the end sky, but it checks the depth and never writes it: the sky box sits behind everything (further than
+	 * the render distance), so it only shows where nothing else is - also when Sodium / Iris draw the sky after the
+	 * world (then a sky without depth check would cover the whole world).
+	 */
+	private static com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline() {
+		if (pipeline != null) return pipeline;
+		if (!pipelineFailed) {
+			try {
+				pipeline = com.mojang.renderpearl.api.pipeline.RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+						.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.PROJECTION)
+						.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.DYNAMIC_TRANSFORMS)
+						.withLocation(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "pipeline/custom_sky"))
+						.withVertexShader("core/position_tex_color")
+						.withFragmentShader("core/position_tex_color")
+						.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0)
+						.withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(com.mojang.renderpearl.api.pipeline.BlendFunction.TRANSLUCENT))
+						.withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, false))
+						.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+						.withPrimitiveTopology(PrimitiveTopology.QUADS)
+						.build();
+				return pipeline;
+			} catch (Throwable e) {
+				pipelineFailed = true;
+				PackMixerClient.LOGGER.warn("Custom sky pipeline could not be made, using the end sky one", e);
+			}
+		}
+		return RenderPipelines.END_SKY;
+	}
+
+	/** How far away the sky box is: behind the furthest chunks, but in front of the far plane (4 x render distance). */
+	private static float boxDistance(Minecraft mc) {
+		return Math.max(160f, mc.options.getEffectiveRenderDistance() * 16f * 1.6f);
+	}
+
 	private static void render(RenderPass pass, List<Layer> layers, float sunAngle, float rain) {
 		if (layers.isEmpty()) return;
 		Minecraft mc = Minecraft.getInstance();
@@ -242,10 +280,11 @@ public final class SkyboxRenderer {
 				mv.pushMatrix();
 				if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
 				mv.rotateY((float) Math.toRadians(-90));
+				mv.scale(boxDistance(mc) / 100f); // the box is 100 big: move it behind the world
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv), new Vector4f(1f, 1f, 1f, b));
 				mv.popMatrix();
 				pass.pushDebugGroup(() -> "Testohd sky");
-				pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.END_SKY));
+				pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline()));
 				RenderSystem.bindDefaultUniforms(pass);
 				pass.setUniform("DynamicTransforms", transform);
 				pass.setUniform("Sampler0", tex.getTextureView(), tex.getSampler());
