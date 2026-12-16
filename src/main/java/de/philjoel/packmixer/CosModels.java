@@ -46,14 +46,14 @@ final class CosModels {
 		float speed;
 	}
 
-	record Anim(int type, int axis, float amp, float amp2, float speed, float speed2, float phase, float open, float fold) {
+	record Anim(int type, int axis, float amp, float amp2, float speed, float speed2, float phase, float open, float fold, float walk) {
 		static final int ROT = 0, POS = 1, SPIN = 2;
 
 		float value(State s) {
 			float sp = speed + (speed2 - speed) * s.flap;
 			if (type == SPIN) return s.t * sp;
 			float a = amp + (amp2 - amp) * s.flap;
-			return a * (float) Math.sin(s.t * sp + phase) + open * s.flap + fold * s.crouch;
+			return a * (float) Math.sin(s.t * sp + phase) + open * s.flap + fold * s.crouch + walk * s.speed;
 		}
 	}
 
@@ -154,7 +154,7 @@ final class CosModels {
 				float speed = f(a, "speed", 0);
 				list.add(new Anim(type.equals("spin") ? Anim.SPIN : type.equals("pos") ? Anim.POS : Anim.ROT,
 						a.has("axis") ? a.get("axis").getAsInt() : 1, amp, f(a, "amp2", amp), speed, f(a, "speed2", speed),
-						f(a, "phase", 0), f(a, "open", 0), f(a, "fold", 0)));
+						f(a, "phase", 0), f(a, "open", 0), f(a, "fold", 0), f(a, "walk", 0)));
 			}
 			anims.put(name, list);
 		}
