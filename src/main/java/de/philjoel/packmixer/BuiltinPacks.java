@@ -772,7 +772,7 @@ public final class BuiltinPacks {
 	static final String XMAS_TOTEM = "Weihnachtstotem ";
 	static final String[] XMAS_TOTEM_NAMES = {"Lila", "Blau", "Rot", "Grün", "Pink", "Orange", "Gelb", "Türkis"};
 	static final int[] XMAS_TOTEM_EYES = {0xB43CFF, 0x3C7BFF, 0xFF3434, 0x3CE05A, 0xFF4FC8, 0xFF9A2A, 0xFFE23C, 0x2EE0DA};
-	private static final String XMAS_TOTEM_VERSION = "1";
+	private static final String XMAS_TOTEM_VERSION = "2";
 
 	/** Writes the christmas totem packs if they are missing or from an older design (a few tiny files, quick). */
 	static void christmasTotems() {
@@ -787,6 +787,7 @@ public final class BuiltinPacks {
 				NativeImage img = new NativeImage(base.getWidth(), base.getHeight(), true);
 				img.copyFrom(base);
 				totemEyes(img, XMAS_TOTEM_EYES[i]);
+				christmasEyes(img, XMAS_TOTEM_EYES[i]);
 				christmasHat(img);
 				Path tex = dir.resolve("assets/minecraft/textures/item/totem_of_undying.png");
 				Files.createDirectories(tex.getParent());
@@ -812,19 +813,33 @@ public final class BuiltinPacks {
 	}
 
 	/**
-	 * A Santa hat that sits on the head and leans to the right, with a white pompom and a soft white brim
-	 * (red with a light and a dark side).
+	 * A big Santa hat over the whole head: red cap with a light and a dark side, the tip falls to the left with a
+	 * white pompom, a white brim right above the eyes.
 	 */
 	static void christmasHat(NativeImage img) {
 		if (img.getWidth() != 16) return;
 		String[] hat = {
-				"...........RDPP.",
-				".........LRRDpP.",
-				".......LRRRRD...",
-				".....WWWWWWS....",
+				".....LRRRRRL....",
+				"..PPDRRRRRRRL...",
+				"..PpDDRRRRRRRL..",
+				"....WWWWWWWWS...",
 		};
 		paint(img, hat, Map.of('R', 0xFFD8202E, 'L', 0xFFF2505A, 'D', 0xFF94101E, 'W', 0xFFFFFFFF, 'S', 0xFFD6DCE8,
 				'P', 0xFFFFFFFF, 'p', 0xFFE4E8F0), 0, 0);
+	}
+
+	/** Bigger, two-tone eyes: colour, a white shine top right, a brighter second colour below, a darker corner. */
+	static void christmasEyes(NativeImage img, int eye) {
+		if (img.getWidth() != 16) return;
+		float[] hsb = java.awt.Color.RGBtoHSB((eye >> 16) & 255, (eye >> 8) & 255, eye & 255, null);
+		int second = java.awt.Color.HSBtoRGB(hsb[0] + 0.06f, Math.min(1f, hsb[1] * 0.9f), 1f) & 0xFFFFFF;
+		int dark = darker(eye, 0.6);
+		for (int ex : new int[]{5, 9}) {
+			img.setPixel(ex, 5, 0xFF000000 | eye);
+			img.setPixel(ex + 1, 5, 0xFFFFFFFF);
+			img.setPixel(ex, 6, 0xFF000000 | second);
+			img.setPixel(ex + 1, 6, 0xFF000000 | dark);
+		}
 	}
 
 	// ======================================================================= helpers
