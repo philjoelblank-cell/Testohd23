@@ -125,6 +125,7 @@ public class PackMixerSettingsScreen extends Screen {
 		}, null));
 		settingsEntries.add(new Entry("crystal_glow", "pvp", Ui.icon(Items.END_CRYSTAL), () -> s.crystalGlow, v -> s.crystalGlow = v,
 				() -> s.crystalGlow ? s.crystalGlowStrength + "%" : ""));
+		settingsEntries.add(new Entry("pop_chams", "pvp", Ui.icon(Items.ARMOR_STAND), () -> s.popChams, v -> s.popChams = v, null));
 		settingsEntries.add(new Entry("tt", "pvp", Ui.icon(Items.CLOCK), () -> s.totemTracker, v -> s.totemTracker = v, null));
 		settingsEntries.add(new Entry("language", "menu", Ui.icon(Items.BOOK), null, null,
 				() -> net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected()));
@@ -188,7 +189,7 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
 		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
-				|| selected.equals("cobweb") || selected.equals("crystal_glow");
+				|| selected.equals("cobweb") || selected.equals("crystal_glow") || selected.equals("pop_chams");
 		int innerW = x1 - x0 - 28;
 		int[] leftFree = {x0 + 14 + (int) (innerW * 0.56) + 10, y0 + 40, innerW - (int) (innerW * 0.56) - 10, y1 - 28 - (y0 + 40)};
 		// details (right)
@@ -429,6 +430,19 @@ public class PackMixerSettingsScreen extends Screen {
 					rebuildWidgets();
 				}).bounds(x, y, bw, 14).build());
 				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.crystal_glow.glint", () -> s.crystalGlint, v -> s.crystalGlint = v)); y += 18;
+			}
+			case "pop_chams" -> {
+				int pi = 0;
+				for (int k = 0; k < PopChams.COLORS.length; k++) if (PopChams.COLORS[k] == s.popChamsColor) pi = k;
+				final int pcur = pi;
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.pop_chams.color",
+						Component.translatable("packmixer.pop_chams.color." + PopChams.NAMES[pcur])), b -> {
+					s.popChamsColor = PopChams.COLORS[(pcur + 1) % PopChams.COLORS.length];
+					saved();
+					rebuildWidgets();
+				}).bounds(x, y, cw, 14).build()); y += 18;
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.pop_chams.seconds"), s.popChamsSeconds, 1, 8,
+						v -> s.popChamsSeconds = (int) Math.round(v), v -> Math.round(v) + " s")); y += 18;
 			}
 			case "low_shield" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.shield_height"), s.shieldOffset, 0, 0.5, v -> s.shieldOffset = v,
@@ -770,6 +784,7 @@ public class PackMixerSettingsScreen extends Screen {
 				}
 			}
 			case "crystal_fx" -> { s.crystalFx = false; PackBuilder.rebuildAndApply(); }
+			case "pop_chams" -> { s.popChams = false; s.popChamsColor = 0xB026FF; s.popChamsSeconds = 3; }
 			case "crystal_glow" -> { s.crystalGlow = false; s.crystalGlowColor = 0xFF5AE0; s.crystalGlowStrength = 70; s.crystalGlowSpread = 45; s.crystalGlassOpacity = 100; s.crystalGlint = false; }
 			case "tt" -> { s.totemTracker = true; TotemTracker.reset(); }
 			case "controls" -> {
@@ -880,6 +895,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
+			case "pop_chams" -> SettingsPreviews.popChams(g, px, py, pw, ph, s.popChams, s.popChamsColor, s.popChamsSeconds, t);
 			case "cobweb" -> SettingsPreviews.cobweb(g, px, py, pw, ph, s.cobwebOutline ? s.cobwebWidth : 0, s.cobwebColor, s.cobwebShowWeb, t);
 			case "crystal_glow" -> SettingsPreviews.crystalGlow(g, px, py, pw, ph, s.crystalGlow, s.crystalGlowColor, s.crystalGlowStrength, s.crystalGlassOpacity, s.crystalGlint, t);
 			case "hit_effects" -> SettingsPreviews.effect(g, px, py, pw, ph, fx(s), t);
