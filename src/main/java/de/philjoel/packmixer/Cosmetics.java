@@ -73,6 +73,7 @@ public final class Cosmetics {
 			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
 			Map.entry("neon_visor", Rarity.EPIC),
 			Map.entry("doom_hood", Rarity.LEGENDARY),
+			Map.entry("mantle_lava", Rarity.LEGENDARY), Map.entry("mantle_royal", Rarity.LEGENDARY), Map.entry("mantle_swirl", Rarity.LEGENDARY), Map.entry("mantle_bloodlord", Rarity.LEGENDARY), Map.entry("mantle_crystal", Rarity.LEGENDARY), Map.entry("mantle_voidking", Rarity.LEGENDARY), Map.entry("mantle_storm", Rarity.LEGENDARY), Map.entry("mantle_shadow", Rarity.EPIC), Map.entry("mantle_ghost", Rarity.EPIC), Map.entry("mantle_dragon", Rarity.LEGENDARY),
 			Map.entry("fx_cursed_aura", Rarity.LEGENDARY), Map.entry("fx_domain", Rarity.LEGENDARY), Map.entry("fx_orbit_rings", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_thunder_aura", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_void_aura", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_flame_pillars", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_paper", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_demon", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_lightning_burst", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("fx_matrix", Rarity.EPIC));
 
@@ -125,7 +126,7 @@ public final class Cosmetics {
 				"devil_wings", "backpack")),
 		EFFECT(List.of("fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "orb_ghosts", "fx_thunder", "fx_matrix")),
 		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
-		MANTLE(List.of("doom_mantle"));
+		MANTLE(List.of("doom_mantle", "mantle_lava", "mantle_royal", "mantle_swirl", "mantle_bloodlord", "mantle_crystal", "mantle_voidking", "mantle_storm", "mantle_shadow", "mantle_ghost", "mantle_dragon"));
 
 		public final List<String> items;
 
