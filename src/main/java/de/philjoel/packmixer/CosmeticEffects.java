@@ -476,7 +476,7 @@ public final class CosmeticEffects {
 					case "fx_demon" -> { c1 = 0xE0120E; c2 = 0xFF9A3A; sm = 0x2A0406; }
 					default -> { c1 = 0x8A3CFF; c2 = 0xE0CCFF; sm = 0x14081E; }
 				}
-				tongues(16, 0.86, fx.equals("fx_demon") || fx.equals("fx_fire_aura") ? 1.6 : 1.35, c1, c2, 0.36f, 0.012);
+				tongues(18, 0.86, fx.equals("fx_shadow") ? 1.3 : 1.85, c1, c2, 0.38f, 0.012);
 				tongues(10, 1.0, 0.7, c1, c2, 0.26f, -0.01);
 				if (t % 2 == 0) {
 					double a = ra(), y = h * (0.4 + rnd() * 0.7), r = out(0.95, y, 0.2);
@@ -517,16 +517,15 @@ public final class CosmeticEffects {
 			case "fx_thunder_aura", "fx_lightning_burst" -> {
 				boolean blue = fx.equals("fx_lightning_burst");
 				int c = blue ? 0x8FE8FF : 0xFFE84A;
-				for (int b = 0; b < (blue ? 3 : 2); b++) {
-					double a = ra(), r = out(0.95, h * 0.5, 0.08);
-					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h * (0.2 + rnd() * 0.6), cz(a, r), c, 0.5f, 0.45f, 1f, 3, 0).flickering();
+				if (t % 2 == 0) { // small bolts crackling close around you
+					double a = ra(), r = out(0.92, h * 0.5, 0.06);
+					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h * (0.25 + rnd() * 0.5), cz(a, r), c, 0.26f, 0.24f, 1f, 3, 0).flickering();
 				}
-				if (t % 6 == 0) {
-					double a = ra(), r = 1.3;
-					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h + 0.4, cz(a, r), 0xFFFFFF, 1.5f, 1.4f, 1f, 4, 0).flickering();
-					glow(cx(a, r), 0.1, cz(a, r), c, 0.9f, 0.2f, 0.7f, 6);
+				if (t % 3 == 0) {
+					double a = ra(), y = rnd() * h, r = out(0.95, y, 0.04);
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xFFFFFF, 0.08f, 0.0f, 1f, 4, 0);
 				}
-				glow(0, h * 0.5, 0, c, 1.4f, 1.4f, 0.16f, 2);
+				glow(0, h * 0.5, 0, c, 1.0f, 1.0f, 0.1f, 2);
 			}
 			case "fx_ice_aura" -> {
 				if (t % 2 == 0) {
