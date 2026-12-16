@@ -49,21 +49,16 @@ public final class Cosmetics {
 
 	private static final Map<String, Rarity> RARITY = Map.ofEntries(
 			Map.entry("crown", Rarity.LEGENDARY), Map.entry("halo", Rarity.LEGENDARY), Map.entry("angel_wings", Rarity.LEGENDARY),
-			Map.entry("devil_wings", Rarity.LEGENDARY), Map.entry("fx_sparkle", Rarity.LEGENDARY), Map.entry("fx_souls", Rarity.LEGENDARY),
+			Map.entry("devil_wings", Rarity.LEGENDARY),
 			Map.entry("horns", Rarity.EPIC), Map.entry("top_hat", Rarity.EPIC), Map.entry("santa_hat", Rarity.EPIC),
-			Map.entry("sunglasses", Rarity.EPIC), Map.entry("fx_flames", Rarity.EPIC), Map.entry("fx_snow", Rarity.EPIC),
-			Map.entry("fx_cherry", Rarity.EPIC), Map.entry("fx_enchant", Rarity.EPIC),
+			Map.entry("sunglasses", Rarity.EPIC),
 			Map.entry("cat_ears", Rarity.RARE), Map.entry("straw_hat", Rarity.RARE), Map.entry("monocle", Rarity.RARE),
-			Map.entry("backpack", Rarity.RARE), Map.entry("fx_hearts", Rarity.RARE), Map.entry("fx_notes", Rarity.RARE),
+			Map.entry("backpack", Rarity.RARE),
 			Map.entry("mask", Rarity.COMMON),
 			Map.entry("wizard_hat", Rarity.EPIC), Map.entry("headphones", Rarity.RARE), Map.entry("viking_helmet", Rarity.EPIC),
 			Map.entry("phoenix_wings", Rarity.LEGENDARY),
-			Map.entry("fx_rainbow", Rarity.LEGENDARY), Map.entry("fx_galaxy", Rarity.LEGENDARY), Map.entry("fx_totem", Rarity.LEGENDARY),
-			Map.entry("fx_lightwings", Rarity.LEGENDARY), Map.entry("fx_lightning", Rarity.EPIC), Map.entry("fx_void", Rarity.EPIC),
 			Map.entry("plasma_wings", Rarity.LEGENDARY), Map.entry("inferno_wings", Rarity.LEGENDARY), Map.entry("void_wings", Rarity.LEGENDARY),
 			Map.entry("energy_wings", Rarity.LEGENDARY), Map.entry("frost_wings", Rarity.LEGENDARY),
-			Map.entry("fx_inferno", Rarity.LEGENDARY), Map.entry("fx_plasma", Rarity.LEGENDARY), Map.entry("fx_frost", Rarity.EPIC),
-			Map.entry("fx_energy", Rarity.EPIC),
 			Map.entry("inferno_crown", Rarity.LEGENDARY), Map.entry("plasma_crown", Rarity.LEGENDARY), Map.entry("frost_crown", Rarity.LEGENDARY),
 			Map.entry("void_crown", Rarity.LEGENDARY), Map.entry("energy_halo", Rarity.LEGENDARY), Map.entry("void_halo", Rarity.LEGENDARY),
 			Map.entry("divine_halo", Rarity.LEGENDARY),
@@ -71,7 +66,7 @@ public final class Cosmetics {
 			Map.entry("cape_galaxy", Rarity.LEGENDARY), Map.entry("cape_rainbow", Rarity.LEGENDARY), Map.entry("cape_thunder", Rarity.LEGENDARY),
 			Map.entry("cape_holy", Rarity.EPIC), Map.entry("cape_energy", Rarity.EPIC), Map.entry("cape_frost", Rarity.EPIC),
 			Map.entry("cape_testo", Rarity.LEGENDARY), Map.entry("cape_matrix", Rarity.EPIC), Map.entry("cape_sakura", Rarity.EPIC), Map.entry("cape_ocean", Rarity.EPIC),
-			Map.entry("fx_thunder", Rarity.LEGENDARY), Map.entry("fx_blackhole", Rarity.LEGENDARY), Map.entry("fx_holo", Rarity.LEGENDARY),
+			Map.entry("fx_thunder", Rarity.LEGENDARY),
 			Map.entry("thunder_wings", Rarity.LEGENDARY), Map.entry("galaxy_wings", Rarity.LEGENDARY), Map.entry("holo_wings", Rarity.LEGENDARY),
 			Map.entry("toxic_wings", Rarity.LEGENDARY),
 			Map.entry("space_helmet", Rarity.LEGENDARY), Map.entry("dragon_horns", Rarity.LEGENDARY), Map.entry("fox_beanie", Rarity.EPIC),
@@ -79,11 +74,7 @@ public final class Cosmetics {
 			Map.entry("neon_visor", Rarity.EPIC),
 			Map.entry("doom_hood", Rarity.LEGENDARY),
 			Map.entry("fx_cursed_aura", Rarity.LEGENDARY), Map.entry("fx_domain", Rarity.LEGENDARY), Map.entry("fx_orbit_rings", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_thunder_aura", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_void_aura", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_flame_pillars", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_paper", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_demon", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_lightning_burst", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
-			Map.entry("trail_plasma", Rarity.LEGENDARY), Map.entry("trail_inferno", Rarity.LEGENDARY), Map.entry("trail_frost", Rarity.LEGENDARY),
-			Map.entry("trail_void", Rarity.LEGENDARY), Map.entry("trail_yinyang", Rarity.LEGENDARY), Map.entry("trail_rainbow", Rarity.LEGENDARY),
-			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("orb_crystals", Rarity.LEGENDARY), Map.entry("orb_rings", Rarity.LEGENDARY),
-			Map.entry("orb_wisps", Rarity.EPIC), Map.entry("orb_hearts", Rarity.EPIC),
-			Map.entry("fx_toxic", Rarity.EPIC), Map.entry("fx_matrix", Rarity.EPIC), Map.entry("fx_heartbeat", Rarity.EPIC));
+			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("fx_matrix", Rarity.EPIC));
 
 	/** Textured, glowing cosmetics: no enchantment shimmer on top. */
 	static final java.util.Set<String> TEXTURED = java.util.Set.of("inferno_crown", "plasma_crown", "frost_crown", "void_crown",
@@ -132,8 +123,7 @@ public final class Cosmetics {
 		FACE(List.of("neon_visor", "sunglasses", "monocle", "mask")),
 		BACK(List.of("thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
 				"devil_wings", "backpack")),
-		EFFECT(List.of("fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow", "orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts", "fx_thunder", "fx_blackhole", "fx_holo", "fx_toxic", "fx_matrix", "fx_heartbeat", "fx_inferno", "fx_plasma", "fx_frost", "fx_energy", "fx_lightwings", "fx_rainbow", "fx_galaxy", "fx_totem", "fx_sparkle", "fx_souls", "fx_lightning", "fx_void",
-				"fx_flames", "fx_snow", "fx_cherry", "fx_enchant", "fx_hearts", "fx_notes")),
+		EFFECT(List.of("fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "orb_ghosts", "fx_thunder", "fx_matrix")),
 		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
 		MANTLE(List.of("doom_mantle"));
 
@@ -153,7 +143,9 @@ public final class Cosmetics {
 				case CAPE -> s.cape;
 				case MANTLE -> s.mantle;
 			};
-			return v == null ? "" : v;
+			if (v == null) return "";
+			// effects that were taken out of the mod: worn as none
+			return this == EFFECT && !v.isEmpty() && !items.contains(v) ? "" : v;
 		}
 
 		public void set(String id) {
