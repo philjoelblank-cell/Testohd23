@@ -1267,6 +1267,32 @@ final class AutoTest {
 			step("mantle land " + id, 6, () -> { });
 		}
 		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
+		animeFxTest(mc);
+	}
+
+	/** The anime-inspired effects: standing (from behind and in front) and sprinting, so they stay around you. */
+	private static void animeFxTest(Minecraft mc) {
+		for (String fx : new String[]{"fx_chakra", "fx_dragonfire", "fx_dragonspirit", "fx_thunderclouds", "fx_cursedflames", "fx_domain",
+				"fx_violetrings", "fx_distortion", "fx_blacklightning", "fx_goldthunder", "fx_tidal", "fx_smoke"}) {
+			command("tp @p 50.5 149 5.5 0 15");
+			step("afx " + fx, 40, () -> {
+				mc.setScreen(null);
+				Cosmetics.Slot.EFFECT.set(fx);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("afx_" + fx);
+			step("afx hold " + fx, 10, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			step("afx run " + fx, 14, () -> {
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("afx_" + fx + "_run");
+			step("afx stop " + fx, 10, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+		}
+		step("afx off", 2, () -> Cosmetics.Slot.EFFECT.set(""));
 	}
 
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
