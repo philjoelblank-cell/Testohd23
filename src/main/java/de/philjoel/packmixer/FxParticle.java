@@ -18,13 +18,15 @@ import org.joml.Quaternionf;
  * on the ground, standing upright or facing the camera. Always fully lit, no Minecraft particle textures.
  */
 final class FxParticle extends SingleQuadParticle {
-	enum Face { FLAT, CAMERA, UPRIGHT }
+	enum Face { FLAT, CAMERA, UPRIGHT, LINE }
 
 	private static final SingleQuadParticle.Layer LAYER = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_ITEMS, RenderPipelines.TRANSLUCENT_PARTICLE);
 	private static final Quaternionf FLAT_UP = new Quaternionf().rotationX((float) Math.toRadians(-90));
 	private static final Quaternionf FLAT_DOWN = new Quaternionf().rotationX((float) Math.toRadians(90));
 
 	private final Face face;
+	/** LINE: the direction the line runs in (the picture's line lies along it and turns to face you around it). */
+	private org.joml.Vector3f axis;
 	private final float size0, size1, peak;
 	private final int fadeIn;
 	private float turn;
@@ -79,6 +81,13 @@ final class FxParticle extends SingleQuadParticle {
 		mc.particleEngine.add(p);
 		if (collect != null) collect.add(p);
 		if (FOLLOW != null) p.followGround(FOLLOW);
+		return p;
+	}
+
+	/** A piece of a glowing line from the middle (x, y, z) along {@code dir}, {@code half} long to each side. */
+	static FxParticle line(String texture, double x, double y, double z, org.joml.Vector3f dir, int rgb, float half, float peak, int life, int fadeIn) {
+		FxParticle p = spawn(texture, Face.LINE, x, y, z, rgb, half, half, peak, life, fadeIn);
+		if (p != null) p.axis = new org.joml.Vector3f(dir).normalize();
 		return p;
 	}
 
@@ -282,6 +291,19 @@ final class FxParticle extends SingleQuadParticle {
 				// both sides, so it shows from above and below whatever the culling does
 				this.extractRotatedQuad(state, camera, new Quaternionf().rotationY(r).mul(FLAT_UP), partial);
 				this.extractRotatedQuad(state, camera, new Quaternionf().rotationY(r).mul(FLAT_DOWN), partial);
+				return;
+			}
+			case LINE -> {
+				if (axis == null) return;
+				// the quad's x runs along the line, its front turns to the camera around the line
+				org.joml.Vector3f toCam = new org.joml.Vector3f(0, 0, 1).rotate(camera.rotation());
+				org.joml.Vector3f n = new org.joml.Vector3f(toCam).sub(new org.joml.Vector3f(axis).mul(toCam.dot(axis)));
+				if (n.lengthSquared() < 1e-6f) n.set(Math.abs(axis.y) < 0.9f ? 0 : 1, Math.abs(axis.y) < 0.9f ? 1 : 0, 0)
+						.sub(new org.joml.Vector3f(axis).mul(Math.abs(axis.y) < 0.9f ? axis.y : axis.x));
+				n.normalize();
+				org.joml.Vector3f up = new org.joml.Vector3f(n).cross(axis).normalize();
+				q.setFromNormalized(new org.joml.Matrix3f(axis, up, n));
+				this.extractRotatedQuad(state, camera, q, partial);
 				return;
 			}
 			case UPRIGHT -> {
