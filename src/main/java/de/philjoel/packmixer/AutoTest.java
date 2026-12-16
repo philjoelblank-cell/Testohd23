@@ -986,12 +986,12 @@ final class AutoTest {
 		}
 		step("doom set", 12, () -> { // helmet + cape that go with the Doom pack
 			Cosmetics.Slot.HEAD.set("doom_hood");
-			Cosmetics.Slot.BACK.set("doom_mantle");
+			Cosmetics.Slot.MANTLE.set("doom_mantle");
 			Cosmetics.Slot.CAPE.set("");
 			mc.gui.setScreen(new TestViewScreen(0, 35, 150, 200));
 		});
 		shot("doom_set");
-		step("doom set off", 2, () -> { Cosmetics.Slot.FACE.set(""); Cosmetics.Slot.BACK.set(""); });
+		step("doom set off", 2, () -> { Cosmetics.Slot.HEAD.set(""); Cosmetics.Slot.MANTLE.set(""); });
 		step("c3 cape off", 2, () -> Cosmetics.Slot.CAPE.set(""));
 		// in the world: standing, crouching and running with wings + crown
 		step("c3 world", 20, () -> {
@@ -1025,7 +1025,7 @@ final class AutoTest {
 			mc.gui.setScreen(null);
 			Cosmetics.Slot.HEAD.set("");
 			Cosmetics.Slot.HEAD.set("doom_hood");
-			Cosmetics.Slot.BACK.set("doom_mantle");
+			Cosmetics.Slot.MANTLE.set("doom_mantle");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
 		shot("doomw_stand_back");
@@ -1049,9 +1049,10 @@ final class AutoTest {
 			mc.options.keySprint.setDown(false);
 		});
 		step("doom off", 2, () -> {
-			Cosmetics.Slot.FACE.set("");
-			Cosmetics.Slot.BACK.set("");
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.MANTLE.set("");
 		});
+		mantleTest(mc);
 	}
 
 	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
@@ -1094,6 +1095,71 @@ final class AutoTest {
 			PackBuilder.rebuildAndApply();
 		});
 		when("doom sky back reload", () -> mc.gui.overlay() == null, () -> { });
+	}
+
+	/**
+	 * Every mantle close up, then in the world: standing, sprinting, sneaking, jumping, swimming and gliding with an
+	 * elytra (the cloth must stay behind the legs and on the back, nothing may go through the body).
+	 */
+	private static void mantleTest(Minecraft mc) {
+		command("gamemode creative");
+		command("fill 39 148 -2 61 160 56 air");
+		command("fill 39 148 -2 61 148 56 smooth_quartz");
+		command("fill 39 149 31 61 153 53 glass");
+		command("fill 40 150 32 60 153 52 water");
+		step("mantle clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+		});
+		for (String id : Cosmetics.Slot.MANTLE.items) {
+			if (CosModels.get(id) == null) continue;
+			step("mantle " + id, 12, () -> {
+				Cosmetics.Slot.MANTLE.set(id);
+				mc.gui.setScreen(new TestViewScreen(30, 120, 180, 250));
+			});
+			shot("mt_" + id);
+			command("tp @p 50.5 149 5.5 0 10");
+			step("mantle stand " + id, 14, () -> {
+				mc.gui.setScreen(null);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			});
+			shot("mtw_" + id + "_stand");
+			step("mantle run " + id, 10, () -> {
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("mtw_" + id + "_run");
+			step("mantle stop " + id, 6, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+			step("mantle sneak " + id, 10, () -> mc.options.keyShift.setDown(true));
+			shot("mtw_" + id + "_sneak");
+			step("mantle sneak off " + id, 4, () -> mc.options.keyShift.setDown(false));
+			step("mantle jump " + id, 2, () -> mc.options.keyJump.setDown(true));
+			step("mantle jump up " + id, 4, () -> mc.options.keyJump.setDown(false));
+			shot("mtw_" + id + "_jump");
+			command("tp @p 50.5 151 36.5 0 10");
+			step("mantle swim " + id, 14, () -> {
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("mtw_" + id + "_swim");
+			step("mantle swim stop " + id, 4, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+			command("item replace entity @p armor.chest with elytra");
+			command("tp @p 50.5 210 5.5 0 10");
+			step("mantle fall " + id, 6, () -> { });
+			step("mantle glide " + id, 2, () -> mc.options.keyJump.setDown(true));
+			step("mantle glide on " + id, 14, () -> mc.options.keyJump.setDown(false));
+			shot("mtw_" + id + "_glide");
+			step("mantle log " + id, 1, () -> PackMixerClient.LOGGER.info("autotest: MANTLE {} gliding={}", id, mc.player != null && mc.player.isFallFlying()));
+			command("item replace entity @p armor.chest with air");
+			command("tp @p 50.5 149 5.5 0 10");
+			step("mantle land " + id, 6, () -> { });
+		}
+		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
 	}
 
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
