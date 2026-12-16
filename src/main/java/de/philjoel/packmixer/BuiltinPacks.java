@@ -392,6 +392,7 @@ public final class BuiltinPacks {
 	public static void generateIfNeeded(java.util.function.Consumer<java.util.Set<String>> whenDone, boolean force) {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (generating) return;
+		christmasTotems();
 		boolean current = !force && s.builtinPacksVersion >= VERSION; // packs written by this VERSION before the markers existed
 		List<Theme> todo = new ArrayList<>();
 		List<Path> unmarked = new ArrayList<>();
@@ -489,12 +490,14 @@ public final class BuiltinPacks {
 			builtinNames = n;
 		}
 		if (packName != null && packName.endsWith(BASIC)) return builtinNames.contains(packName.substring(0, packName.length() - BASIC.length()));
+		if (packName != null && packName.startsWith(XMAS_TOTEM)) return true;
 		return builtinNames.contains(packName);
 	}
 
 	/** Everything again (settings button / tests). */
 	public static void generateAll() throws Exception {
 		cleanupOldPacks();
+		christmasTotems();
 		// (re)generate every pack; one broken texture must never stop the rest
 		for (Theme theme : THEMES) {
 			Path dir = PackMixerConfig.packsDir().resolve(folder(theme));
@@ -762,6 +765,67 @@ public final class BuiltinPacks {
 
 	/** Ending of the totem-only "Basic" packs. */
 	static final String BASIC = " Basic";
+
+	// ======================================================================= christmas totem (8 eye colours)
+
+	/** Folder names start with this; one small pack per eye colour, so each is a choice under Totems. */
+	static final String XMAS_TOTEM = "Weihnachtstotem ";
+	static final String[] XMAS_TOTEM_NAMES = {"Lila", "Blau", "Rot", "Grün", "Pink", "Orange", "Gelb", "Türkis"};
+	static final int[] XMAS_TOTEM_EYES = {0xB43CFF, 0x3C7BFF, 0xFF3434, 0x3CE05A, 0xFF4FC8, 0xFF9A2A, 0xFFE23C, 0x2EE0DA};
+	private static final String XMAS_TOTEM_VERSION = "1";
+
+	/** Writes the christmas totem packs if they are missing or from an older design (a few tiny files, quick). */
+	static void christmasTotems() {
+		NativeImage base = null;
+		try {
+			for (int i = 0; i < XMAS_TOTEM_NAMES.length; i++) {
+				Path dir = PackMixerConfig.packsDir().resolve(XMAS_TOTEM + XMAS_TOTEM_NAMES[i]);
+				Path mark = dir.resolve(MARKER);
+				if (Files.isRegularFile(mark) && Files.readString(mark).trim().equals("xmas" + XMAS_TOTEM_VERSION)) continue;
+				if (base == null) base = vanilla("item/totem_of_undying.png");
+				if (base == null) return;
+				NativeImage img = new NativeImage(base.getWidth(), base.getHeight(), true);
+				img.copyFrom(base);
+				totemEyes(img, XMAS_TOTEM_EYES[i]);
+				christmasHat(img);
+				Path tex = dir.resolve("assets/minecraft/textures/item/totem_of_undying.png");
+				Files.createDirectories(tex.getParent());
+				img.writeToFile(tex);
+				img.writeToFile(dir.resolve("pack.png"));
+				img.close();
+				Files.writeString(dir.resolve("pack.mcmeta"), """
+						{
+						  "pack": {
+						    "description": "Made by Testo",
+						    "min_format": 75,
+						    "max_format": 75
+						  }
+						}
+						""", StandardCharsets.UTF_8);
+				Files.writeString(mark, "xmas" + XMAS_TOTEM_VERSION);
+			}
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("Christmas totems could not be written", e);
+		} finally {
+			if (base != null) base.close();
+		}
+	}
+
+	/**
+	 * A Santa hat that sits on the head and leans to the right, with a white pompom and a soft white brim
+	 * (red with a light and a dark side).
+	 */
+	static void christmasHat(NativeImage img) {
+		if (img.getWidth() != 16) return;
+		String[] hat = {
+				"...........RDPP.",
+				".........LRRDpP.",
+				".......LRRRRD...",
+				".....WWWWWWS....",
+		};
+		paint(img, hat, Map.of('R', 0xFFD8202E, 'L', 0xFFF2505A, 'D', 0xFF94101E, 'W', 0xFFFFFFFF, 'S', 0xFFD6DCE8,
+				'P', 0xFFFFFFFF, 'p', 0xFFE4E8F0), 0, 0);
+	}
 
 	// ======================================================================= helpers
 

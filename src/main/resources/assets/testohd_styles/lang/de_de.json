@@ -760,5 +760,15 @@
   "packmixer.trailer.new": "NEU",
   "packmixer.trailer.studio_live": "Sofort im Spiel",
   "packmixer.trailer.hotbar_kept": "Bleibt in deiner Hotbar",
-  "packmixer.crystal_glow.spread": "Ausstrahlung"
+  "packmixer.crystal_glow.spread": "Ausstrahlung",
+  "packmixer.feature.pop_chams": "Pop Chams",
+  "packmixer.feature.pop_chams.desc": "Wenn jemand ein Totem poppt, bleibt ein Neon-Umriss von ihm stehen und blendet langsam aus.",
+  "packmixer.feature.pop_chams.short": "Neon-Umriss beim Totem-Pop",
+  "packmixer.pop_chams.color": "Farbe: %s",
+  "packmixer.pop_chams.seconds": "Ausblenden",
+  "packmixer.pop_chams.color.purple": "Lila",
+  "packmixer.pop_chams.color.pink": "Pink",
+  "packmixer.pop_chams.color.blue": "Blau",
+  "packmixer.pop_chams.color.red": "Rot",
+  "packmixer.pop_chams.color.green": "Grün"
 }
