@@ -1203,10 +1203,10 @@ final class AutoTest {
 	 */
 	private static void mantleTest(Minecraft mc) {
 		command("gamemode creative");
-		command("fill 39 148 -2 61 160 56 air");
-		command("fill 39 148 -2 61 148 56 smooth_quartz");
-		command("fill 39 149 31 61 153 53 glass");
-		command("fill 40 150 32 60 153 52 water");
+		command("fill 39 196 -2 61 215 56 air");
+		command("fill 39 199 -2 61 199 56 smooth_quartz");
+		command("fill 39 200 31 61 204 53 glass");
+		command("fill 40 201 32 60 204 52 water");
 		step("mantle clean", 4, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
 		});
@@ -1217,7 +1217,7 @@ final class AutoTest {
 				mc.setScreen(new TestViewScreen(30, 120, 180, 250));
 			});
 			shot("mt_" + id);
-			command("tp @p 50.5 149 5.5 0 10");
+			command("tp @p 50.5 200 5.5 0 10");
 			step("mantle stand " + id, 14, () -> {
 				mc.setScreen(null);
 				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -1242,7 +1242,7 @@ final class AutoTest {
 			step("mantle jump up " + id, 4, () -> mc.options.keyJump.setDown(false));
 			shot("mtw_" + id + "_jump");
 			step("mantle hold jump " + id, 14, () -> { });
-			command("tp @p 50.5 151 36.5 0 10");
+			command("tp @p 50.5 202 36.5 0 10");
 			step("mantle in water " + id, 12, () -> { });
 			step("mantle swim " + id, 20, () -> {
 				mc.options.keyUp.setDown(true);
@@ -1255,7 +1255,7 @@ final class AutoTest {
 				mc.options.keySprint.setDown(false);
 			});
 			command("item replace entity @p armor.chest with elytra");
-			command("tp @p 50.5 210 5.5 0 10");
+			command("tp @p 50.5 245 5.5 0 10");
 			step("mantle fall " + id, 6, () -> { });
 			step("mantle glide " + id, 2, () -> mc.options.keyJump.setDown(true));
 			step("mantle glide on " + id, 14, () -> mc.options.keyJump.setDown(false));
@@ -1263,7 +1263,7 @@ final class AutoTest {
 			step("mantle hold glide " + id, 14, () -> { });
 			step("mantle log " + id, 1, () -> PackMixerClient.LOGGER.info("autotest: MANTLE {} gliding={}", id, mc.player != null && mc.player.isFallFlying()));
 			command("item replace entity @p armor.chest with air");
-			command("tp @p 50.5 149 5.5 0 10");
+			command("tp @p 50.5 200 5.5 0 10");
 			step("mantle land " + id, 6, () -> { });
 		}
 		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
@@ -1274,7 +1274,7 @@ final class AutoTest {
 	private static void animeFxTest(Minecraft mc) {
 		for (String fx : new String[]{"fx_chakra", "fx_dragonfire", "fx_dragonspirit", "fx_thunderclouds", "fx_cursedflames", "fx_domain",
 				"fx_violetrings", "fx_distortion", "fx_blacklightning", "fx_goldthunder", "fx_tidal", "fx_smoke"}) {
-			command("tp @p 50.5 149 5.5 0 15");
+			command("tp @p 50.5 200 5.5 0 15");
 			step("afx " + fx, 40, () -> {
 				mc.setScreen(null);
 				Cosmetics.Slot.EFFECT.set(fx);
