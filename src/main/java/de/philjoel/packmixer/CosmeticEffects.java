@@ -472,7 +472,7 @@ public final class CosmeticEffects {
 				int c1, c2, sm;
 				switch (fx) {
 					case "fx_fire_aura" -> { c1 = 0xFF5A12; c2 = 0xFFE27A; sm = 0x2A1A14; }
-					case "fx_shadow" -> { c1 = 0x140820; c2 = 0x7A3CC8; sm = 0x0A0610; }
+					case "fx_shadow" -> { c1 = 0x1A0A2A; c2 = 0x9A5CFF; sm = 0x0A0610; }
 					case "fx_demon" -> { c1 = 0xE0120E; c2 = 0xFF9A3A; sm = 0x2A0406; }
 					default -> { c1 = 0x8A3CFF; c2 = 0xE0CCFF; sm = 0x14081E; }
 				}
@@ -562,7 +562,7 @@ public final class CosmeticEffects {
 					fx("shard", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? 0x0A0410 : 0x7A3CFF, 0.12f, 0.03f, 1f, 18, 2)
 							.velocity(cx(a, -0.04), fx.equals("fx_rising_cubes") ? 0.04 : -0.005, cz(a, -0.04), 1f).turning(0.2f);
 				}
-				if (fx.equals("fx_void_aura")) tongues(14, 0.88, 1.1, 0x0A0412, 0x6A2AB8, 0.34f, 0.01);
+				if (fx.equals("fx_void_aura")) tongues(16, 0.88, 1.3, 0x1A0830, 0xA070FF, 0.36f, 0.01);
 				if (!fx.equals("fx_gravity") && t % 2 == 0) {
 					double a = ra(), y = rnd() * h * 0.6, r = out(1.0, y, 0.2);
 					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0x0E0618, 0.25f, 0.5f, 0.7f, 20, 4).velocity(0, 0.02, 0, 0.98f);
