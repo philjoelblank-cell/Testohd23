@@ -1198,6 +1198,25 @@ final class AutoTest {
 			step("leg stop " + id, 6, () -> mc.options.keyUp.setDown(false));
 			command("tp @p 50.5 200 5.5 0 10");
 		}
+		// the new hats and face pieces in the world, with their particles (front view)
+		command("tp @p 50.5 200 5.5 180 10");
+		for (String id : new java.util.ArrayList<String>() {{
+			for (String h : Cosmetics.Slot.HEAD.items) if (h.startsWith("hat_")) add(h);
+			for (String f : Cosmetics.Slot.FACE.items) if (f.startsWith("face_")) add(f);
+		}}) {
+			step("hw " + id, 16, () -> {
+				mc.gui.setScreen(null);
+				Cosmetics.Slot.LEG.set("");
+				Cosmetics.Slot.HEAD.set(id.startsWith("hat_") ? id : "");
+				Cosmetics.Slot.FACE.set(id.startsWith("face_") ? id : "");
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("hw_" + id);
+		}
+		step("hw off", 2, () -> {
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
 		step("leg off", 2, () -> {
 			Cosmetics.Slot.LEG.set("");
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
