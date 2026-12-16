@@ -774,7 +774,7 @@ final class PackExtras {
 		Files.writeString(dir.resolve("sky3.properties"), """
 				# Made by Testo – Doom: green vortex over you, always turning
 				source=./sky3.png
-				blend=add
+				blend=alpha
 				rotate=true
 				speed=6
 				axis=0.0 1.0 0.0
