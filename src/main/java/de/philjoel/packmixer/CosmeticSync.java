@@ -79,7 +79,7 @@ public final class CosmeticSync {
 	}
 
 	private static String line(UUID uuid, Cosmetics.Loadout l) {
-		return "ts2;" + uuid + ";" + l.head() + ";" + l.face() + ";" + l.back() + ";" + l.effect() + ";" + l.cape();
+		return "ts3;" + uuid + ";" + l.head() + ";" + l.face() + ";" + l.back() + ";" + l.effect() + ";" + l.cape() + ";" + l.mantle();
 	}
 
 	private static void poll() throws Exception {
@@ -160,9 +160,10 @@ public final class CosmeticSync {
 			if (ageSeconds <= 8) Emotes.received(p[1], p[2]);
 			return;
 		}
-		boolean v1 = p.length == 6 && p[0].equals("ts1"), v2 = p.length == 7 && p[0].equals("ts2");
-		if (!v1 && !v2) return;
-		String cape = v2 ? p[6] : "";
+		boolean v1 = p.length == 6 && p[0].equals("ts1"), v2 = p.length == 7 && p[0].equals("ts2"), v3 = p.length == 8 && p[0].equals("ts3");
+		if (!v1 && !v2 && !v3) return;
+		String cape = v2 || v3 ? p[6] : "";
+		String mantle = v3 ? p[7] : "";
 		UUID uuid;
 		try {
 			uuid = UUID.fromString(p[1]);
@@ -170,10 +171,10 @@ public final class CosmeticSync {
 			return;
 		}
 		users.add(uuid); // uses the mod -> "T" badge
-		if (!Cosmetics.valid(Cosmetics.Slot.CAPE, cape)) return;
+		if (!Cosmetics.valid(Cosmetics.Slot.CAPE, cape) || !Cosmetics.valid(Cosmetics.Slot.MANTLE, mantle)) return;
 		if (!Cosmetics.valid(Cosmetics.Slot.HEAD, p[2]) || !Cosmetics.valid(Cosmetics.Slot.FACE, p[3])
 				|| !Cosmetics.valid(Cosmetics.Slot.BACK, p[4]) || !Cosmetics.valid(Cosmetics.Slot.EFFECT, p[5])) return;
-		Cosmetics.Loadout l = new Cosmetics.Loadout(p[2], p[3], p[4], p[5], cape);
+		Cosmetics.Loadout l = new Cosmetics.Loadout(p[2], p[3], p[4], p[5], cape, mantle);
 		if (l.isEmpty()) remote.remove(uuid);
 		else remote.put(uuid, l);
 	}
