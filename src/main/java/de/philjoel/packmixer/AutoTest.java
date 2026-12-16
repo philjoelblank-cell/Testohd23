@@ -1283,6 +1283,10 @@ final class AutoTest {
 				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 			});
 			shot("afx_" + fx);
+			command("time set 18000");
+			step("afx night " + fx, 12, () -> { });
+			shot("afx_" + fx + "_night");
+			command("time set 6000");
 			step("afx hold " + fx, 10, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			step("afx run " + fx, 14, () -> {
 				mc.options.keyUp.setDown(true);
