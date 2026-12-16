@@ -50,13 +50,13 @@ final class PopChams {
 			for (int[] edge : EDGES) {
 				float[] a = corner(b, edge[0]), c = corner(b, edge[1]);
 				float len = (float) Math.sqrt(sq(c[0] - a[0]) + sq(c[1] - a[1]) + sq(c[2] - a[2])) * scale;
-				int steps = Math.max(2, Math.round(len / 0.045f));
+				int steps = Math.max(2, Math.round(len / 0.028f)); // close together: one smooth line, not beads
 				for (int i = 0; i <= steps; i++) {
 					float t = i / (float) steps;
 					double lx = (a[0] + (c[0] - a[0]) * t) * scale, ly = (a[1] + (c[1] - a[1]) * t) * scale, lz = (a[2] + (c[2] - a[2]) * t) * scale;
 					double wx = x + lx * cos - lz * sin, wz = z + lx * sin + lz * cos, wy = y + ly;
-					if (FxParticle.spawn("orb", FxParticle.Face.CAMERA, wx, wy, wz, core, 0.05f * scale, 0.05f * scale, 0.95f, life, 2) != null) n++;
-					if (i % 3 == 0 && FxParticle.spawn("glow", FxParticle.Face.CAMERA, wx, wy, wz, rgb, 0.2f * scale, 0.2f * scale, 0.45f, life, 2) != null) n++;
+					if (FxParticle.spawn("orb", FxParticle.Face.CAMERA, wx, wy, wz, core, 0.04f * scale, 0.04f * scale, 0.95f, life, 2) != null) n++;
+					if (i % 2 == 0 && FxParticle.spawn("glow", FxParticle.Face.CAMERA, wx, wy, wz, rgb, 0.12f * scale, 0.12f * scale, 0.22f, life, 2) != null) n++;
 				}
 			}
 		}
