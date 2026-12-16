@@ -246,6 +246,7 @@ public final class PackMixerConfig {
 		public String back = "";
 		public boolean cosmeticsEnabled = true;
 		public String effect = "";                     // particle aura
+		public String leg = "";                        // leg accessory (right thigh)
 		public String mantle = "";                     // 3D mantle (own slot)
 		public String cape = "";                       // animated cape
 		public boolean effectsFirstPerson = false;     // also show auras in first person

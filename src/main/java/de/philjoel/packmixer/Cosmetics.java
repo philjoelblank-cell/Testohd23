@@ -73,6 +73,7 @@ public final class Cosmetics {
 			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
 			Map.entry("neon_visor", Rarity.EPIC),
 			Map.entry("doom_hood", Rarity.LEGENDARY),
+			Map.entry("leg_katana", Rarity.LEGENDARY), Map.entry("leg_dagger", Rarity.EPIC), Map.entry("leg_sai", Rarity.EPIC), Map.entry("leg_kunai", Rarity.EPIC), Map.entry("leg_chain", Rarity.RARE), Map.entry("leg_shuriken", Rarity.EPIC), Map.entry("leg_scroll", Rarity.RARE), Map.entry("leg_pouch", Rarity.COMMON), Map.entry("leg_potion", Rarity.RARE), Map.entry("leg_lantern", Rarity.EPIC), Map.entry("leg_claws", Rarity.EPIC), Map.entry("leg_skull", Rarity.RARE), Map.entry("leg_cross", Rarity.RARE), Map.entry("leg_mask", Rarity.LEGENDARY), Map.entry("leg_flower", Rarity.RARE), Map.entry("leg_keys", Rarity.COMMON), Map.entry("leg_crystal", Rarity.EPIC), Map.entry("leg_shortsword", Rarity.LEGENDARY), Map.entry("leg_talisman", Rarity.RARE), Map.entry("leg_morningstar", Rarity.LEGENDARY),
 			Map.entry("mantle_lava", Rarity.LEGENDARY), Map.entry("mantle_royal", Rarity.LEGENDARY), Map.entry("mantle_swirl", Rarity.LEGENDARY), Map.entry("mantle_bloodlord", Rarity.LEGENDARY), Map.entry("mantle_crystal", Rarity.LEGENDARY), Map.entry("mantle_voidking", Rarity.LEGENDARY), Map.entry("mantle_storm", Rarity.LEGENDARY), Map.entry("mantle_shadow", Rarity.EPIC), Map.entry("mantle_ghost", Rarity.EPIC), Map.entry("mantle_dragon", Rarity.LEGENDARY),
 			Map.entry("fx_cursed_aura", Rarity.LEGENDARY), Map.entry("fx_domain", Rarity.LEGENDARY), Map.entry("fx_orbit_rings", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_thunder_aura", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_void_aura", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_flame_pillars", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_paper", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_demon", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_lightning_burst", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("fx_matrix", Rarity.EPIC));
@@ -126,7 +127,8 @@ public final class Cosmetics {
 				"devil_wings", "backpack")),
 		EFFECT(List.of("fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "orb_ghosts", "fx_thunder", "fx_matrix")),
 		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
-		MANTLE(List.of("doom_mantle", "mantle_lava", "mantle_royal", "mantle_swirl", "mantle_bloodlord", "mantle_crystal", "mantle_voidking", "mantle_storm", "mantle_shadow", "mantle_ghost", "mantle_dragon"));
+		MANTLE(List.of("doom_mantle", "mantle_lava", "mantle_royal", "mantle_swirl", "mantle_bloodlord", "mantle_crystal", "mantle_voidking", "mantle_storm", "mantle_shadow", "mantle_ghost", "mantle_dragon")),
+		LEG(List.of("leg_katana", "leg_dagger", "leg_sai", "leg_kunai", "leg_chain", "leg_shuriken", "leg_scroll", "leg_pouch", "leg_potion", "leg_lantern", "leg_claws", "leg_skull", "leg_cross", "leg_mask", "leg_flower", "leg_keys", "leg_crystal", "leg_shortsword", "leg_talisman", "leg_morningstar"));
 
 		public final List<String> items;
 
@@ -143,6 +145,7 @@ public final class Cosmetics {
 				case EFFECT -> s.effect;
 				case CAPE -> s.cape;
 				case MANTLE -> s.mantle;
+				case LEG -> s.leg;
 			};
 			if (v == null) return "";
 			// effects that were taken out of the mod: worn as none
@@ -158,6 +161,7 @@ public final class Cosmetics {
 				case EFFECT -> s.effect = id;
 				case CAPE -> s.cape = id;
 				case MANTLE -> s.mantle = id;
+				case LEG -> s.leg = id;
 			}
 			PackMixerConfig.saveSettings();
 			CosmeticSync.publishSoon();
@@ -165,8 +169,8 @@ public final class Cosmetics {
 	}
 
 	/** What one player wears. */
-	public record Loadout(String head, String face, String back, String effect, String cape, String mantle) {
-		public static final Loadout NONE = new Loadout("", "", "", "", "", "");
+	public record Loadout(String head, String face, String back, String effect, String cape, String mantle, String leg) {
+		public static final Loadout NONE = new Loadout("", "", "", "", "", "", "");
 
 		public String get(Slot slot) {
 			return switch (slot) {
@@ -176,18 +180,19 @@ public final class Cosmetics {
 				case EFFECT -> effect;
 				case CAPE -> cape;
 				case MANTLE -> mantle;
+				case LEG -> leg;
 			};
 		}
 
 		public boolean isEmpty() {
-			return head.isEmpty() && face.isEmpty() && back.isEmpty() && effect.isEmpty() && cape.isEmpty() && mantle.isEmpty();
+			return head.isEmpty() && face.isEmpty() && back.isEmpty() && effect.isEmpty() && cape.isEmpty() && mantle.isEmpty() && leg.isEmpty();
 		}
 	}
 
 	/** Your own cosmetics. */
 	public static Loadout own() {
 		if (!PackMixerConfig.settings().cosmeticsEnabled) return Loadout.NONE;
-		return new Loadout(Slot.HEAD.get(), Slot.FACE.get(), Slot.BACK.get(), Slot.EFFECT.get(), Slot.CAPE.get(), Slot.MANTLE.get());
+		return new Loadout(Slot.HEAD.get(), Slot.FACE.get(), Slot.BACK.get(), Slot.EFFECT.get(), Slot.CAPE.get(), Slot.MANTLE.get(), Slot.LEG.get());
 	}
 
 	/** Cosmetics of any player: yours from the settings, other mod users' from {@link CosmeticSync}. */
@@ -336,7 +341,7 @@ public final class Cosmetics {
 				CosModels.submit(aura, pose, collector, 15728880, state.outlineColor, cs);
 				pose.popPose();
 			}
-			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK, Slot.MANTLE}) {
+			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK, Slot.MANTLE, Slot.LEG}) {
 				String id = loadout.get(slot);
 				if (id.isEmpty() || WINGS.contains(id)) continue;
 				CosModels.Def def = CosModels.get(id);
@@ -350,6 +355,9 @@ public final class Cosmetics {
 							pose.scale(1.15F, 1.15F, 1.15F);
 							pose.translate(0.0F, 0.25F, 0.0F);
 						}
+					} else if (def.attach.equals("leg")) { // leg accessories: on the right thigh, moving with the leg
+						model.rightLeg.translateAndRotate(pose);
+						if (!state.legsEquipment.isEmpty()) pose.scale(1.12F, 1.0F, 1.12F); // over leggings
 					} else {
 						model.body.translateAndRotate(pose);
 						if (slot == Slot.MANTLE && slim(state)) pose.scale(0.88F, 1.0F, 1.0F); // slim arms are 1 px thinner
