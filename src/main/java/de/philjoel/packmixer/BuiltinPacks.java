@@ -21,7 +21,7 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 22;
+	public static final int VERSION = 23;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;
@@ -306,6 +306,7 @@ public final class BuiltinPacks {
 			v1("Testo V3 Prism", "v3_prism", "circle", Style.DUO, 0x3CCB9B, 0xB5F5DC),
 			v1("Testo V3 Rose", "v3_rose", "circle", Style.DUO, 0xEE7BAE, 0xFFC9DE),
 			v1("Testo V3 Warp", "v3_warp", "circle", Style.DUO, 0x5B9DF5, 0xB9D8FF),
+			v1("Testo Doom", "doom", "circle", Style.DUO, 0x2E7A3A, 0x6CFF5A),
 			// ---- duo: clean colour + matching colour shift in the highlights
 			duo("Testo Duo Lila Pink", "d_purplepink", "ring_dot", 0x7B2FE0, 0xFF7AD9),
 			duo("Testo Duo Blau Cyan", "d_bluecyan", "small_plus", 0x1F4FE0, 0x5CF0FF),
