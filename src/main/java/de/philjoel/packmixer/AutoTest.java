@@ -1085,7 +1085,7 @@ final class AutoTest {
 			shot("c3_" + cape);
 		}
 		step("doom set", 12, () -> { // helmet + cape that go with the Doom pack
-			Cosmetics.Slot.FACE.set("doom_mask");
+			Cosmetics.Slot.HEAD.set("doom_hood");
 			Cosmetics.Slot.BACK.set("doom_mantle");
 			Cosmetics.Slot.CAPE.set("");
 			mc.setScreen(new TestViewScreen(0, 35, 150, 200));
@@ -1124,7 +1124,7 @@ final class AutoTest {
 		step("doom world", 20, () -> {
 			mc.setScreen(null);
 			Cosmetics.Slot.HEAD.set("");
-			Cosmetics.Slot.FACE.set("doom_mask");
+			Cosmetics.Slot.HEAD.set("doom_hood");
 			Cosmetics.Slot.BACK.set("doom_mantle");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
