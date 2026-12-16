@@ -1223,27 +1223,33 @@ final class AutoTest {
 				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			});
 			shot("mtw_" + id + "_stand");
+			step("mantle hold stand " + id, 14, () -> { });
 			step("mantle run " + id, 10, () -> {
 				mc.options.keyUp.setDown(true);
 				mc.options.keySprint.setDown(true);
 			});
 			shot("mtw_" + id + "_run");
+			step("mantle hold run " + id, 14, () -> { });
 			step("mantle stop " + id, 6, () -> {
 				mc.options.keyUp.setDown(false);
 				mc.options.keySprint.setDown(false);
 			});
 			step("mantle sneak " + id, 10, () -> mc.options.keyShift.setDown(true));
 			shot("mtw_" + id + "_sneak");
+			step("mantle hold sneak " + id, 14, () -> { });
 			step("mantle sneak off " + id, 4, () -> mc.options.keyShift.setDown(false));
 			step("mantle jump " + id, 2, () -> mc.options.keyJump.setDown(true));
 			step("mantle jump up " + id, 4, () -> mc.options.keyJump.setDown(false));
 			shot("mtw_" + id + "_jump");
+			step("mantle hold jump " + id, 14, () -> { });
 			command("tp @p 50.5 151 36.5 0 10");
-			step("mantle swim " + id, 14, () -> {
+			step("mantle in water " + id, 12, () -> { });
+			step("mantle swim " + id, 20, () -> {
 				mc.options.keyUp.setDown(true);
 				mc.options.keySprint.setDown(true);
 			});
 			shot("mtw_" + id + "_swim");
+			step("mantle hold swim " + id, 14, () -> { });
 			step("mantle swim stop " + id, 4, () -> {
 				mc.options.keyUp.setDown(false);
 				mc.options.keySprint.setDown(false);
@@ -1254,6 +1260,7 @@ final class AutoTest {
 			step("mantle glide " + id, 2, () -> mc.options.keyJump.setDown(true));
 			step("mantle glide on " + id, 14, () -> mc.options.keyJump.setDown(false));
 			shot("mtw_" + id + "_glide");
+			step("mantle hold glide " + id, 14, () -> { });
 			step("mantle log " + id, 1, () -> PackMixerClient.LOGGER.info("autotest: MANTLE {} gliding={}", id, mc.player != null && mc.player.isFallFlying()));
 			command("item replace entity @p armor.chest with air");
 			command("tp @p 50.5 149 5.5 0 10");
