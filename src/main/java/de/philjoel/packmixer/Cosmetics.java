@@ -78,7 +78,7 @@ public final class Cosmetics {
 			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
 			Map.entry("neon_visor", Rarity.EPIC),
 			Map.entry("doom_hood", Rarity.LEGENDARY),
-			Map.entry("fx_chakra", Rarity.EPIC), Map.entry("fx_dragonfire", Rarity.LEGENDARY), Map.entry("fx_dragonspirit", Rarity.LEGENDARY), Map.entry("fx_thunderclouds", Rarity.LEGENDARY), Map.entry("fx_cursedflames", Rarity.LEGENDARY), Map.entry("fx_domain", Rarity.LEGENDARY), Map.entry("fx_violetrings", Rarity.EPIC), Map.entry("fx_distortion", Rarity.LEGENDARY), Map.entry("fx_blacklightning", Rarity.EPIC), Map.entry("fx_goldthunder", Rarity.LEGENDARY), Map.entry("fx_tidal", Rarity.EPIC), Map.entry("fx_smoke", Rarity.RARE), Map.entry("doom_mantle", Rarity.LEGENDARY),
+			Map.entry("fx_cursed_aura", Rarity.LEGENDARY), Map.entry("fx_domain", Rarity.LEGENDARY), Map.entry("fx_orbit_rings", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_thunder_aura", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_void_aura", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_flame_pillars", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_paper", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_demon", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_lightning_burst", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
 			Map.entry("trail_plasma", Rarity.LEGENDARY), Map.entry("trail_inferno", Rarity.LEGENDARY), Map.entry("trail_frost", Rarity.LEGENDARY),
 			Map.entry("trail_void", Rarity.LEGENDARY), Map.entry("trail_yinyang", Rarity.LEGENDARY), Map.entry("trail_rainbow", Rarity.LEGENDARY),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("orb_crystals", Rarity.LEGENDARY), Map.entry("orb_rings", Rarity.LEGENDARY),
@@ -132,7 +132,7 @@ public final class Cosmetics {
 		FACE(List.of("neon_visor", "sunglasses", "monocle", "mask")),
 		BACK(List.of("thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
 				"devil_wings", "backpack")),
-		EFFECT(List.of("fx_chakra", "fx_dragonfire", "fx_dragonspirit", "fx_thunderclouds", "fx_cursedflames", "fx_domain", "fx_violetrings", "fx_distortion", "fx_blacklightning", "fx_goldthunder", "fx_tidal", "fx_smoke", "trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow", "orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts", "fx_thunder", "fx_blackhole", "fx_holo", "fx_toxic", "fx_matrix", "fx_heartbeat", "fx_inferno", "fx_plasma", "fx_frost", "fx_energy", "fx_lightwings", "fx_rainbow", "fx_galaxy", "fx_totem", "fx_sparkle", "fx_souls", "fx_lightning", "fx_void",
+		EFFECT(List.of("fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow", "orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts", "fx_thunder", "fx_blackhole", "fx_holo", "fx_toxic", "fx_matrix", "fx_heartbeat", "fx_inferno", "fx_plasma", "fx_frost", "fx_energy", "fx_lightwings", "fx_rainbow", "fx_galaxy", "fx_totem", "fx_sparkle", "fx_souls", "fx_lightning", "fx_void",
 				"fx_flames", "fx_snow", "fx_cherry", "fx_enchant", "fx_hearts", "fx_notes")),
 		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
 		MANTLE(List.of("doom_mantle"));
@@ -335,6 +335,13 @@ public final class Cosmetics {
 				CosModels.Def wd = CosModels.get(back);
 				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
 				else wings(pose, collector, light, state, model, mc, back, t, capeOn);
+			}
+			CosModels.Def aura = loadout.effect().isEmpty() ? null : CosModels.get(loadout.effect());
+			if (aura != null && aura.attach.equals("aura")) { // effects with 3D parts around you (flames, rings, chains ...)
+				pose.pushPose();
+				model.root().translateAndRotate(pose);
+				CosModels.submit(aura, pose, collector, 15728880, state.outlineColor, cs);
+				pose.popPose();
 			}
 			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK, Slot.MANTLE}) {
 				String id = loadout.get(slot);

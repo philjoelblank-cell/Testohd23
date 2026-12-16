@@ -467,153 +467,169 @@ public final class CosmeticEffects {
 					glow(cx(a, rad), y - rad * 0.25, cz(a, rad), i == 0 ? 0xB45CFF : 0xFFFFFF, 0.06f, 0.02f, 0.9f, 4);
 				}
 			}
-			// ---- anime-inspired (own designs) ----
-			case "fx_chakra" -> { // blue energy flames hugging your whole body, flickering upwards
-				for (int i = 0; i < 6; i++) {
-					double a = ra(), y = rnd() * h * 0.95, r = out(0.42, y, 0.12);
-					int c = rnd() < 0.6 ? 0x3AA8FF : 0x9FE8FF;
-					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), c, 0.26f, 0.06f, 0.9f, 10, 2).velocity(0, 0.05, 0, 0.96f);
+			// ---- anime-style effects after the effect sheet (3D parts: designs7.py, drawn by Cosmetics) ----
+			case "fx_cursed_aura", "fx_fire_aura", "fx_shadow", "fx_demon" -> { // flames climbing around you, embers, smoke
+				int c1, c2, sm;
+				switch (fx) {
+					case "fx_fire_aura" -> { c1 = 0xFF6A16; c2 = 0xFFD050; sm = 0x2A1A14; }
+					case "fx_shadow" -> { c1 = 0x2A0A4A; c2 = 0x6A2AB8; sm = 0x0A0610; }
+					case "fx_demon" -> { c1 = 0xD8100E; c2 = 0xFF7A2A; sm = 0x2A0406; }
+					default -> { c1 = 0x7A3CFF; c2 = 0xC8A8FF; sm = 0x14081E; }
 				}
-				glow(0, h * 0.5, 0, 0x2E7BFF, 1.0f, 1.0f, 0.18f, 2);
-				if (t % 2 == 0) {
-					double a = ra(), y = rnd() * h, r = out(0.55, y, 0.2);
-					glow(cx(a, r), y, cz(a, r), 0x2E7BFF, 0.35f, 0.1f, 0.35f, 10).velocity(0, 0.03, 0, 1f);
-				}
-				if (t % 4 == 0) ring("ring_glow", 0.04, 0.72, 0x3AA8FF, 0.55f, 6);
-			}
-			case "fx_dragonfire", "fx_dragonspirit" -> { // a dragon of light winding around you, its body following its head
-				boolean fire = fx.equals("fx_dragonfire");
-				int head = fire ? 0xFFE27A : 0xE8C8FF, body = fire ? 0xFF6A12 : 0x9A3CFF, tail = fire ? 0xC8200A : 0x4A1A9A;
-				for (int k = 0; k < 20; k++) {
-					double tt = t - k * 1.8;
-					double a = tt * 0.11, y = h * 0.55 + Math.sin(tt * 0.045) * h * 0.38;
-					double r = out(1.05 + Math.sin(tt * 0.07) * 0.12, y, 0.2);
-					float s = (float) (0.46 - k * 0.017);
-					int c = k == 0 ? head : PackExtras.mix(body, tail, k / 19.0);
-					glow(cx(a, r), y, cz(a, r), c, s, s * 0.7f, k == 0 ? 1f : 0.85f, 3);
-					if (k == 0) { // two horns of light on the head
-						for (int sd = -1; sd <= 1; sd += 2) {
-							double ha = a + sd * 0.09;
-							fx("twinkle", FxParticle.Face.CAMERA, cx(ha, r + 0.05), y + 0.16, cz(ha, r + 0.05), 0xFFFFFF, 0.12f, 0.04f, 1f, 3, 0);
-						}
-					}
-				}
-				if (t % 3 == 0) { // sparks falling off the body
-					double tt = t - rnd() * 25, a = tt * 0.11, y = h * 0.55 + Math.sin(tt * 0.045) * h * 0.38, r = out(1.05, y, 0.2);
-					fx(fire ? "ember" : "twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), body, 0.08f, 0.0f, 1f, 16, 0).falling(0.4f);
-				}
-			}
-			case "fx_thunderclouds" -> { // dark clouds turning over your head, lightning striking down next to you
 				for (int i = 0; i < 4; i++) {
-					double a = t * 0.05 + i * Math.PI / 2 + rnd() * 0.6, r = 0.3 + rnd() * 0.7;
-					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), h + 0.55 + rnd() * 0.2, cz(a, r), rnd() < 0.5 ? 0x1E2128 : 0x0E1014, 0.4f, 0.55f, 0.95f, 18, 4);
+					double a = ra(), y = rnd() * h * 0.9, r = out(0.85 + rnd() * 0.15, y, 0.16);
+					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? c1 : c2, 0.3f, 0.06f, 0.95f, 12, 2).velocity(0, 0.06, 0, 0.95f);
 				}
-				if (t % 3 == 0) glow(cx(ra(), 0.5), h + 0.6, cz(ra(), 0.5), 0x8AA8FF, 0.5f, 0.2f, 0.25f, 3).flickering();
-				if (t % 8 == 0) {
-					double a = ra(), r = 1.1;
-					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), (h + 0.5) / 2, cz(a, r), 0xFFF6B0, 0.9f, 0.85f, 1f, 4, 0).flickering();
-					glow(cx(a, r), 0.1, cz(a, r), 0xFFE27A, 0.7f, 0.2f, 0.6f, 6);
-					glow(0, h + 0.6, 0, 0xFFF6C8, 0.8f, 0.3f, 0.35f, 4);
-				}
-			}
-			case "fx_cursedflames" -> { // black and violet flames rising around you, dark smoke above them
-				for (int i = 0; i < 5; i++) {
-					double a = ra(), y = rnd() * h * 0.8, r = out(0.6, y, 0.14);
-					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? 0x7A3CFF : 0x2A0A4A, 0.3f, 0.06f, 0.95f, 12, 2).velocity(0, 0.055, 0, 0.95f);
-				}
-				glow(0, h * 0.45, 0, 0x5A1ACC, 1.1f, 1.1f, 0.16f, 2);
 				if (t % 2 == 0) {
-					double a = ra(), y = h * (0.5 + rnd() * 0.5), r = out(0.7, y, 0.15);
-					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0x14081E, 0.18f, 0.36f, 0.75f, 18, 4).velocity(0, 0.035, 0, 0.97f);
+					double a = ra(), y = h * (0.4 + rnd() * 0.7), r = out(0.95, y, 0.2);
+					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), sm, 0.2f, 0.42f, 0.7f, 18, 4).velocity(0, 0.04, 0, 0.97f);
+				}
+				if (t % 2 == 0) {
+					double a = ra(), y = rnd() * h, r = out(1.0, y, 0.05);
+					fx("ember", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), c2, 0.07f, 0.0f, 1f, 16, 0).velocity(0, 0.05, 0, 1f);
+				}
+				glow(0, h * 0.45, 0, c1, 1.3f, 1.3f, 0.14f, 2);
+			}
+			case "fx_domain" -> {
+				if (t % 2 == 0) {
+					double a = ra(), r = 1.2 + rnd() * 0.3;
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), 0.1, cz(a, r), 0xD8C0FF, 0.1f, 0.02f, 1f, 22, 0).velocity(0, 0.06, 0, 1f);
+				}
+				glow(0, 0.05, 0, 0x7A3CFF, 2.6f, 2.6f, 0.12f, 2);
+			}
+			case "fx_orbit_rings", "fx_red_rings" -> {
+				int c = fx.equals("fx_red_rings") ? 0xFF2A3A : 0xB070FF;
+				if (t % 2 == 0) {
+					double a = ra(), y = h * (0.2 + rnd() * 0.7), r = out(1.0, y, 0.06);
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), c, 0.1f, 0.0f, 1f, 10, 0);
+				}
+				glow(0, h * 0.55, 0, c, 1.4f, 1.4f, 0.12f, 2);
+			}
+			case "fx_heavenly" -> {
+				if (t % 2 == 0) {
+					double a = ra(), y = rnd() * h * 0.5, r = out(1.0 + rnd() * 0.2, y, 0.3);
+					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xF4F6FF, 0.3f, 0.5f, 0.6f, 24, 6).velocity(cx(a + 1.57, 0.02), 0.01, cz(a + 1.57, 0.02), 0.98f);
 				}
 				if (t % 3 == 0) {
-					double a = ra(), y = rnd() * h, r = out(0.85, y, 0.05);
-					fx("ember", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xB48CFF, 0.06f, 0.0f, 1f, 14, 0).velocity(0, 0.04, 0, 1f);
+					double a = ra(), y = rnd() * h, r = out(1.05, y, 0.05);
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xFFE89A, 0.1f, 0.0f, 1f, 12, 0).velocity(0, 0.03, 0, 1f);
 				}
 			}
-			case "fx_domain" -> { // your own domain: a violet circle under you, runes going round, pillars of light
-				if (t % 3 == 0) {
-					ring("ring_core", 0.03, 1.6, 0x9A5CFF, 0.85f, 5).turning(0.02f);
-					ring("ring_glow", 0.03, 1.05, 0x5A2ABF, 0.6f, 5).turning(-0.03f);
+			case "fx_thunder_aura", "fx_lightning_burst" -> {
+				boolean blue = fx.equals("fx_lightning_burst");
+				int c = blue ? 0x8FE8FF : 0xFFE84A;
+				for (int b = 0; b < (blue ? 3 : 2); b++) {
+					double a = ra(), r = out(0.95, h * 0.5, 0.08);
+					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h * (0.2 + rnd() * 0.6), cz(a, r), c, 0.5f, 0.45f, 1f, 3, 0).flickering();
 				}
-				for (int i = 0; i < 6; i++) {
-					double a = t * 0.03 + i * Math.PI / 3, r = 1.32;
-					if (t % 2 == 0) fx("rune", FxParticle.Face.CAMERA, cx(a, r), 0.18, cz(a, r), 0xC8A8FF, 0.12f, 0.12f, 0.9f, 3, 0);
-					if ((t + i * 7) % 42 < 18) {
-						double ph = ((t + i * 7) % 42) / 18.0;
-						fx("beam", FxParticle.Face.UPRIGHT, cx(a, 1.55), h * 0.5, cz(a, 1.55), 0x8A4CFF, 0.12f, 0.12f, (float) (0.55 * Math.sin(ph * Math.PI)), 2, 0);
-					}
-				}
-			}
-			case "fx_violetrings" -> { // three violet rings tilted in different ways, turning around you like a gyroscope
-				for (int i = 0; i < 3; i++) {
-					double tilt = 0.55 + i * 0.35, spin = t * (0.09 + i * 0.02) + i * 2.1, prec = t * 0.02 + i * 2.09;
-					for (int k = 0; k < 16; k++) {
-						double u = spin - k * (Math.PI * 2 / 16);
-						// point on a circle tilted by `tilt` around an axis that slowly turns (prec)
-						double px = Math.cos(u), py = Math.sin(u) * Math.sin(tilt), pz = Math.sin(u) * Math.cos(tilt);
-						double qx = px * Math.cos(prec) - pz * Math.sin(prec), qz = px * Math.sin(prec) + pz * Math.cos(prec);
-						double y = h * 0.55 + py * 0.95, r = out(1.0, y, 0.1);
-						glow(qx * r, y, qz * r, k == 0 ? 0xFFFFFF : (k < 4 ? 0xD8B8FF : 0x8A3CFF), k == 0 ? 0.2f : 0.13f, 0.1f, 0.95f, 2);
-					}
-				}
-			}
-			case "fx_distortion" -> { // space bends around you: a dark swirl at your feet, specks pulled into it
-				fx("swirl", FxParticle.Face.FLAT, 0, 0.04, 0, 0x2A0A40, 1.8f, 1.8f, 0.95f, 2, 0).turning(-0.12f);
-				fx("swirl", FxParticle.Face.FLAT, 0, 0.05, 0, 0x9A5CFF, 1.4f, 1.4f, 0.75f, 2, 0).turning(0.08f);
-				fx("swirl", FxParticle.Face.CAMERA, 0, h + 0.7, 0, 0x7A3CFF, 0.55f, 0.55f, 0.8f, 2, 0).turning(0.2f);
-				for (int sp = 0; sp < 3; sp++) {
-					double a = ra(), r = 1.5, y = rnd() * h;
-					fx("shard", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? 0x0A0410 : 0x5A2A9A, 0.14f, 0.03f, 1f, 18, 2)
-							.velocity(cx(a, -0.045), -0.01, cz(a, -0.045), 1f).turning(0.2f);
-				}
-			}
-			case "fx_blacklightning" -> { // black lightning with a red glow crackling around you
-				if (t % 2 == 0) {
-					double a = ra(), r = out(0.95, h * 0.5, 0.1);
-					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h * (0.3 + rnd() * 0.4), cz(a, r), 0x140306, 0.6f, 0.55f, 1f, 4, 0).flickering();
-					glow(cx(a, r), h * 0.5, cz(a, r), 0xFF1A2A, 0.8f, 0.3f, 0.7f, 4);
-				}
-				if (t % 2 == 0) {
-					double a = ra(), y = rnd() * h, r = out(0.8, y, 0.05);
-					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xFF3A4A, 0.08f, 0.0f, 1f, 4, 0);
-				}
-			}
-			case "fx_goldthunder" -> { // a golden thunder aura: bolts all around you, an electric ring, now and then a strike
-				for (int b = 0; b < 2; b++) {
-					double a = ra(), r = out(0.85, h * 0.5, 0.08);
-					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h * (0.2 + rnd() * 0.6), cz(a, r), 0xFFE84A, 0.42f, 0.4f, 1f, 3, 0).flickering();
-				}
-				if (t % 4 < 2) ring("ring_core", 0.05, 0.8, 0xFFD02A, 0.85f, 2).flickering();
-				if (t % 30 == 0) {
+				if (t % 6 == 0) {
 					double a = ra(), r = 1.3;
-					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h + 0.4, cz(a, r), 0xFFFBD0, 1.4f, 1.3f, 1f, 4, 0).flickering();
-					glow(cx(a, r), 0.1, cz(a, r), 0xFFE27A, 0.9f, 0.2f, 0.7f, 6);
+					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), h + 0.4, cz(a, r), 0xFFFFFF, 1.5f, 1.4f, 1f, 4, 0).flickering();
+					glow(cx(a, r), 0.1, cz(a, r), c, 0.9f, 0.2f, 0.7f, 6);
 				}
-				glow(0, h * 0.5, 0, 0xFFC81E, 1.2f, 1.2f, 0.2f, 2);
-				if (t % 10 == 0) glow(0, h + 0.5, 0, 0xFFF6C8, 1.6f, 0.4f, 0.35f, 4);
+				glow(0, h * 0.5, 0, c, 1.4f, 1.4f, 0.16f, 2);
 			}
-			case "fx_tidal" -> { // a whirl of water rising around you, foam and drops flying off
-				for (int i = 0; i < 3; i++) {
-					double ph = (t * 0.035 + i / 3.0) % 1.0, a = t * 0.24 + i * Math.PI * 2 / 3;
-					double y = ph * h * 1.05, r = out(0.95 - ph * 0.15, y, 0.18);
-					fx("wisp", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), ph < 0.5 ? 0x1E7ACC : 0x4FC8FF, 0.26f, 0.12f, 0.8f, 6, 1);
-					if (t % 2 == 0) fx("twinkle", FxParticle.Face.CAMERA, cx(a, r + 0.05), y + 0.05, cz(a, r + 0.05), 0xF0FBFF, 0.07f, 0.0f, 1f, 5, 0);
+			case "fx_ice_aura" -> {
+				if (t % 2 == 0) {
+					double a = ra(), y = rnd() * h, r = out(1.0, y, 0.08);
+					fx("snowflake", FxParticle.Face.CAMERA, cx(a, r), y + 0.4, cz(a, r), 0xE8FBFF, 0.1f, 0.06f, 1f, 24, 2).falling(0.3f).turning(0.1f);
+				}
+				if (t % 3 == 0) {
+					double a = ra(), r = 0.95;
+					fx("shard", FxParticle.Face.CAMERA, cx(a, r), 0.1, cz(a, r), 0x9FE8FF, 0.1f, 0.02f, 1f, 16, 0).velocity(0, 0.06, 0, 1f).turning(0.2f);
+				}
+				glow(0, 0.4, 0, 0x6FD8FF, 1.6f, 1.6f, 0.14f, 2);
+			}
+			case "fx_wind_aura" -> {
+				for (int i = 0; i < 2; i++) {
+					double a = t * 0.3 + i * Math.PI + rnd() * 0.3, y = rnd() * h, r = out(1.0, y, 0.15);
+					fx("wisp", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xF0F4FF, 0.24f, 0.1f, 0.6f, 8, 1);
+				}
+			}
+			case "fx_blood_aura" -> {
+				if (t % 2 == 0) {
+					double a = ra(), y = h * (0.4 + rnd() * 0.6), r = out(0.95, y, 0.06);
+					fx("orb", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xC0081A, 0.06f, 0.05f, 1f, 18, 0).falling(0.8f);
 				}
 				if (t % 3 == 0) {
 					double a = ra(), r = 1.0;
-					fx("bubble", FxParticle.Face.CAMERA, cx(a, r), h * 0.9, cz(a, r), 0xBFEFFF, 0.06f, 0.04f, 0.9f, 18, 0)
-							.velocity(cx(a, 0.02), 0.04, cz(a, 0.02), 0.97f).falling(0.6f);
+					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), 0.2, cz(a, r), 0x5A0008, 0.3f, 0.5f, 0.6f, 20, 5).velocity(0, 0.015, 0, 0.98f);
 				}
-				if (t % 4 == 0) ring("ring_glow", 0.04, 0.9, 0x2A9AFF, 0.6f, 6).turning(0.06f);
+				glow(0, h * 0.4, 0, 0xD0101E, 1.3f, 1.3f, 0.13f, 2);
 			}
-			case "fx_smoke" -> { // grey smoke slowly swirling around your feet and body
-				for (int i = 0; i < 2; i++) {
-					double a = t * 0.04 + rnd() * Math.PI * 2, y = rnd() * h * 0.6, r = out(0.75 + rnd() * 0.35, y, 0.25);
-					int c = rnd() < 0.5 ? 0x8A8E96 : 0x5A5E66;
-					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), c, 0.22f, 0.5f, 0.55f, 28, 6)
-							.velocity(cx(a + 1.57, 0.01), 0.008, cz(a + 1.57, 0.01), 0.98f);
+			case "fx_gravity", "fx_void_aura", "fx_rising_cubes" -> {
+				if (t % 2 == 0) {
+					double a = ra(), r = 1.6, y = rnd() * h;
+					fx("shard", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? 0x0A0410 : 0x7A3CFF, 0.12f, 0.03f, 1f, 18, 2)
+							.velocity(cx(a, -0.04), fx.equals("fx_rising_cubes") ? 0.04 : -0.005, cz(a, -0.04), 1f).turning(0.2f);
 				}
+				if (!fx.equals("fx_gravity") && t % 2 == 0) {
+					double a = ra(), y = rnd() * h * 0.6, r = out(1.0, y, 0.2);
+					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0x0E0618, 0.25f, 0.5f, 0.7f, 20, 4).velocity(0, 0.02, 0, 0.98f);
+				}
+				glow(0, h * 0.5, 0, 0x6A1FD0, 1.4f, 1.4f, 0.14f, 2);
+			}
+			case "fx_star_aura" -> {
+				if (t % 2 == 0) {
+					double a = ra(), y = rnd() * h, r = out(1.05, y, 0.05);
+					fx("star", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xFFE07A, 0.1f, 0.02f, 1f, 14, 0).turning(0.15f);
+				}
+			}
+			case "fx_waves" -> {
+				if (t % 2 == 0) {
+					double a = ra(), r = 1.0, y = h * rnd() * 0.7;
+					fx("bubble", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xBFEFFF, 0.07f, 0.05f, 0.9f, 18, 0).velocity(cx(a, 0.02), 0.04, cz(a, 0.02), 0.97f).falling(0.5f);
+				}
+				if (t % 3 == 0) ring("ring_glow", 0.04, 0.95, 0x2A9AFF, 0.55f, 6).turning(0.06f);
+			}
+			case "fx_flame_pillars" -> {
+				for (int i = 0; i < 7; i++) {
+					if ((t + i) % 2 != 0) continue;
+					double a = i / 7.0 * Math.PI * 2, r = 1.06;
+					fx("flame", FxParticle.Face.CAMERA, cx(a, r), rnd() * h * 1.3, cz(a, r), rnd() < 0.5 ? 0xFF6A16 : 0xFFD050, 0.32f, 0.06f, 0.95f, 12, 2).velocity(0, 0.07, 0, 0.95f);
+				}
+			}
+			case "fx_sakura" -> {
+				if (t % 2 == 0) {
+					double a = ra(), r = 0.6 + rnd() * 0.8;
+					fx("petal", FxParticle.Face.CAMERA, cx(a, r), h + 0.3, cz(a, r), rnd() < 0.5 ? 0xFFB8D8 : 0xFF8AC0, 0.08f, 0.07f, 1f, 40, 2).falling(0.15f).turning(0.12f);
+				}
+			}
+			case "fx_paper" -> {
+				if (t % 4 == 0) {
+					double a = ra(), y = rnd() * h, r = out(1.0, y, 0.05);
+					fx("rune", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xFF3A2A, 0.1f, 0.04f, 1f, 14, 0).velocity(0, 0.02, 0, 1f);
+				}
+			}
+			case "fx_chains", "fx_cursed_chains" -> {
+				if (fx.equals("fx_cursed_chains") && t % 2 == 0) {
+					double a = ra(), y = rnd() * h, r = out(1.0, y, 0.15);
+					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0x2A0A40, 0.2f, 0.36f, 0.6f, 16, 4).velocity(0, 0.03, 0, 0.98f);
+				}
+				if (t % 5 == 0) {
+					double a = ra(), y = h * (0.3 + rnd() * 0.5), r = 0.9;
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), fx.equals("fx_chains") ? 0xFFE8B0 : 0xC8A8FF, 0.1f, 0.0f, 1f, 6, 0);
+				}
+			}
+			case "fx_spirit" -> {
+				if (t % 2 == 0) {
+					double a = ra(), r = 0.95;
+					fx("soul", FxParticle.Face.CAMERA, cx(a, r), 0.2, cz(a, r), 0x8FE8FF, 0.14f, 0.05f, 0.9f, 20, 2).velocity(0, 0.04, 0, 1f);
+				}
+				glow(0, 0.3, 0, 0x2A7AFF, 1.4f, 1.4f, 0.14f, 2);
+			}
+			case "fx_energy_rings" -> {
+				if (t % 2 == 0) {
+					double a = ra(), y = rnd() * h, r = out(0.95, y, 0.05);
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0x9FFFF0, 0.09f, 0.0f, 1f, 8, 0);
+				}
+			}
+			case "fx_dragon_aura" -> {
+				if (t % 2 == 0) {
+					double a = ra(), y = h * (0.2 + rnd() * 0.8), r = out(1.0, y, 0.08);
+					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xC8A8FF, 0.1f, 0.0f, 1f, 12, 0).velocity(0, 0.02, 0, 1f);
+				}
+				glow(0, h * 0.55, 0, 0x7A2CE0, 1.3f, 1.3f, 0.12f, 2);
 			}
 			default -> {
 			}
