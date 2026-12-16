@@ -77,6 +77,7 @@ public final class Cosmetics {
 			Map.entry("space_helmet", Rarity.LEGENDARY), Map.entry("dragon_horns", Rarity.LEGENDARY), Map.entry("fox_beanie", Rarity.EPIC),
 			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
 			Map.entry("neon_visor", Rarity.EPIC),
+			Map.entry("doom_helm", Rarity.LEGENDARY), Map.entry("cape_doom", Rarity.LEGENDARY),
 			Map.entry("trail_plasma", Rarity.LEGENDARY), Map.entry("trail_inferno", Rarity.LEGENDARY), Map.entry("trail_frost", Rarity.LEGENDARY),
 			Map.entry("trail_void", Rarity.LEGENDARY), Map.entry("trail_yinyang", Rarity.LEGENDARY), Map.entry("trail_rainbow", Rarity.LEGENDARY),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("orb_crystals", Rarity.LEGENDARY), Map.entry("orb_rings", Rarity.LEGENDARY),
@@ -126,13 +127,13 @@ public final class Cosmetics {
 	}
 
 	public enum Slot {
-		HEAD(List.of("space_helmet", "dragon_horns", "fox_beanie", "propeller_cap", "cowboy_hat", "chef_hat", "inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo", "crown", "halo", "wizard_hat", "viking_helmet", "top_hat", "santa_hat", "horns", "headphones", "straw_hat", "cat_ears")),
+		HEAD(List.of("doom_helm", "space_helmet", "dragon_horns", "fox_beanie", "propeller_cap", "cowboy_hat", "chef_hat", "inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo", "crown", "halo", "wizard_hat", "viking_helmet", "top_hat", "santa_hat", "horns", "headphones", "straw_hat", "cat_ears")),
 		FACE(List.of("neon_visor", "sunglasses", "monocle", "mask")),
 		BACK(List.of("thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
 				"devil_wings", "backpack")),
 		EFFECT(List.of("trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow", "orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts", "fx_thunder", "fx_blackhole", "fx_holo", "fx_toxic", "fx_matrix", "fx_heartbeat", "fx_inferno", "fx_plasma", "fx_frost", "fx_energy", "fx_lightwings", "fx_rainbow", "fx_galaxy", "fx_totem", "fx_sparkle", "fx_souls", "fx_lightning", "fx_void",
 				"fx_flames", "fx_snow", "fx_cherry", "fx_enchant", "fx_hearts", "fx_notes")),
-		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean"));
+		CAPE(List.of("cape_testo", "cape_doom", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean"));
 
 		public final List<String> items;
 
