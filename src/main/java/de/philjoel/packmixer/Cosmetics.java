@@ -78,7 +78,6 @@ public final class Cosmetics {
 			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
 			Map.entry("neon_visor", Rarity.EPIC),
 			Map.entry("doom_hood", Rarity.LEGENDARY), Map.entry("doom_mantle", Rarity.LEGENDARY),
-			Map.entry("mantle_shinobi", Rarity.EPIC), Map.entry("mantle_thunder", Rarity.LEGENDARY), Map.entry("mantle_foxfire", Rarity.LEGENDARY), Map.entry("mantle_captain", Rarity.LEGENDARY), Map.entry("mantle_corsair", Rarity.EPIC), Map.entry("mantle_emperor", Rarity.LEGENDARY), Map.entry("mantle_cursed", Rarity.LEGENDARY), Map.entry("mantle_bloodrite", Rarity.LEGENDARY), Map.entry("mantle_spirit", Rarity.EPIC), Map.entry("mantle_celestial", Rarity.LEGENDARY),
 			Map.entry("trail_plasma", Rarity.LEGENDARY), Map.entry("trail_inferno", Rarity.LEGENDARY), Map.entry("trail_frost", Rarity.LEGENDARY),
 			Map.entry("trail_void", Rarity.LEGENDARY), Map.entry("trail_yinyang", Rarity.LEGENDARY), Map.entry("trail_rainbow", Rarity.LEGENDARY),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("orb_crystals", Rarity.LEGENDARY), Map.entry("orb_rings", Rarity.LEGENDARY),
@@ -135,7 +134,7 @@ public final class Cosmetics {
 		EFFECT(List.of("trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow", "orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts", "fx_thunder", "fx_blackhole", "fx_holo", "fx_toxic", "fx_matrix", "fx_heartbeat", "fx_inferno", "fx_plasma", "fx_frost", "fx_energy", "fx_lightwings", "fx_rainbow", "fx_galaxy", "fx_totem", "fx_sparkle", "fx_souls", "fx_lightning", "fx_void",
 				"fx_flames", "fx_snow", "fx_cherry", "fx_enchant", "fx_hearts", "fx_notes")),
 		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
-		MANTLE(List.of("doom_mantle", "mantle_shinobi", "mantle_thunder", "mantle_foxfire", "mantle_captain", "mantle_corsair", "mantle_emperor", "mantle_cursed", "mantle_bloodrite", "mantle_spirit", "mantle_celestial"));
+		MANTLE(List.of("doom_mantle"));
 
 		public final List<String> items;
 
