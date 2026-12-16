@@ -1171,6 +1171,37 @@ final class AutoTest {
 		}
 		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
 		animeFxTest(mc);
+		legTest(mc);
+	}
+
+	/** Leg accessories: each on the right thigh, close up, then walking and sneaking (must stay on the leg). */
+	private void legTest(Minecraft mc) {
+		command("tp @p 50.5 200 5.5 0 10");
+		step("leg clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+		});
+		for (String id : Cosmetics.Slot.LEG.items) {
+			if (CosModels.get(id) == null) continue;
+			step("leg " + id, 12, () -> {
+				Cosmetics.Slot.LEG.set(id);
+				mc.gui.setScreen(new TestViewScreen(0, 90, 180, 270));
+			});
+			shot("lg_" + id);
+			step("leg hold " + id, 14, () -> { });
+			step("leg walk " + id, 10, () -> {
+				mc.gui.setScreen(null);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.options.keyUp.setDown(true);
+			});
+			shot("lgw_" + id + "_walk");
+			step("leg hold walk " + id, 14, () -> { });
+			step("leg stop " + id, 6, () -> mc.options.keyUp.setDown(false));
+			command("tp @p 50.5 200 5.5 0 10");
+		}
+		step("leg off", 2, () -> {
+			Cosmetics.Slot.LEG.set("");
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
 	}
 
 	/** The anime-inspired effects: standing (from behind and in front) and sprinting, so they stay around you. */
