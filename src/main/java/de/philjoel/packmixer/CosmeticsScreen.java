@@ -239,6 +239,7 @@ public class CosmeticsScreen extends Screen {
 	}
 
 	private static final java.util.Map<String, String> EFFECT_GLYPH = java.util.Map.ofEntries(
+			java.util.Map.entry("fx_chakra", "✺"), java.util.Map.entry("fx_dragonfire", "✹"), java.util.Map.entry("fx_dragonspirit", "✦"), java.util.Map.entry("fx_thunderclouds", "☁"), java.util.Map.entry("fx_cursedflames", "✹"), java.util.Map.entry("fx_domain", "◎"), java.util.Map.entry("fx_violetrings", "◎"), java.util.Map.entry("fx_distortion", "●"), java.util.Map.entry("fx_blacklightning", "⚡"), java.util.Map.entry("fx_goldthunder", "⚡"), java.util.Map.entry("fx_tidal", "≈"), java.util.Map.entry("fx_smoke", "☁"),
 			java.util.Map.entry("fx_sparkle", "✦"), java.util.Map.entry("fx_souls", "✺"), java.util.Map.entry("fx_flames", "✹"),
 			java.util.Map.entry("fx_snow", "❄"), java.util.Map.entry("fx_cherry", "✿"), java.util.Map.entry("fx_enchant", "✧"),
 			java.util.Map.entry("fx_hearts", "♥"), java.util.Map.entry("fx_notes", "♪"), java.util.Map.entry("fx_rainbow", "◎"),
@@ -252,6 +253,7 @@ public class CosmeticsScreen extends Screen {
 			java.util.Map.entry("trail_plasma", "✺"), java.util.Map.entry("trail_inferno", "✹"), java.util.Map.entry("trail_frost", "❄"),
 			java.util.Map.entry("trail_void", "●"), java.util.Map.entry("trail_yinyang", "☯"), java.util.Map.entry("trail_rainbow", "◎"));
 	private static final java.util.Map<String, Integer> EFFECT_COLOR = java.util.Map.ofEntries(
+			java.util.Map.entry("fx_chakra", 0xFF3AA8FF), java.util.Map.entry("fx_dragonfire", 0xFFFF7A1E), java.util.Map.entry("fx_dragonspirit", 0xFFB48CFF), java.util.Map.entry("fx_thunderclouds", 0xFFFFE27A), java.util.Map.entry("fx_cursedflames", 0xFF8A4CFF), java.util.Map.entry("fx_domain", 0xFF9A5CFF), java.util.Map.entry("fx_violetrings", 0xFFC8A8FF), java.util.Map.entry("fx_distortion", 0xFF6A3AB8), java.util.Map.entry("fx_blacklightning", 0xFFFF2A3A), java.util.Map.entry("fx_goldthunder", 0xFFFFD02A), java.util.Map.entry("fx_tidal", 0xFF4FC8FF), java.util.Map.entry("fx_smoke", 0xFFA8ACB4),
 			java.util.Map.entry("fx_sparkle", 0xFFFFF4C0), java.util.Map.entry("fx_souls", 0xFF5FE6FF), java.util.Map.entry("fx_flames", 0xFFFF8A2A),
 			java.util.Map.entry("fx_snow", 0xFFDFF4FF), java.util.Map.entry("fx_cherry", 0xFFFFA8D8), java.util.Map.entry("fx_enchant", 0xFFB38CFF),
 			java.util.Map.entry("fx_hearts", 0xFFFF4D6A), java.util.Map.entry("fx_notes", 0xFF6BFF8F), java.util.Map.entry("fx_rainbow", 0xFFFF7AD9),
