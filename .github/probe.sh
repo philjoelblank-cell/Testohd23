@@ -1,7 +1,8 @@
 set +e
 f(){ find . -name "$1.java" | head -1; }
-echo "### BF"; grep -n "public static final BlendFunction" $(f BlendFunction) | head -12
-echo "### PIPES"; grep -n "BlendFunction\.\(ADDITIVE\|LIGHTNING\|GLINT\)\|BlendFunction.ENTITY_OUTLINE_BLIT" $(f RenderPipelines) | head -20
-echo "### EYESPIPE"; grep -n "EYES = " -A8 $(f RenderPipelines) | head -10
-echo "### ENERGY"; grep -n "ENERGY_SWIRL = \|LIGHTNING = \|DRAGON_RAYS = \|BEACON_BEAM_TRANSLUCENT = " -A7 $(f RenderPipelines) | grep -n "Blend\|=" | head -20
-echo "### RTUSE"; grep -n "RenderPipelines.ENERGY_SWIRL\|RenderPipelines.LIGHTNING\|RenderPipelines.DRAGON_RAYS\b" $(f RenderTypes) | head
+echo "### END"; sed -n '/public static final RenderPipeline END_SKY = /,/);/p' $(f RenderPipelines)
+echo "### DTF"; grep -n "_DEPTH_TEST\|enum DepthTestFunction" $(f DepthTestFunction) | head
+echo "### BLD"; grep -n "public RenderPipeline.Builder withDepthTestFunction\|public RenderPipeline.Builder withDepthWrite\|private Optional<DepthTestFunction>\|depthTestFunction = " $(f RenderPipeline) | head
+echo "### FAR"; grep -n "getDepthFar\|depthFar" $(f GameRenderer) | head -4
+echo "### SKY263"; grep -n "createRenderPass\|renderSunMoonAndStars\|depth" $(f SkyRenderer) | head -20
+echo "### LR263"; sed -n '/private void addSkyPass/,/private void addMainPass/p' $(f LevelRenderer) | grep -n "createRenderPass\|depth\|Depth\|renderSunMoon\|RenderPass" | head
