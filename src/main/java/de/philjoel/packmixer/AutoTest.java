@@ -1103,6 +1103,9 @@ final class AutoTest {
 	 */
 	private static void mantleTest(Minecraft mc) {
 		command("gamemode creative");
+		// go there first: fill only works where the chunks are loaded
+		command("tp @p 50.5 220 5.5");
+		step("mantle arena load", 60, () -> { });
 		command("fill 39 196 -2 61 215 56 air");
 		command("fill 39 199 -2 61 199 56 smooth_quartz");
 		command("fill 39 200 31 61 204 53 glass");
