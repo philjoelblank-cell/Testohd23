@@ -471,15 +471,13 @@ public final class CosmeticEffects {
 			case "fx_cursed_aura", "fx_fire_aura", "fx_shadow", "fx_demon" -> { // flames climbing around you, embers, smoke
 				int c1, c2, sm;
 				switch (fx) {
-					case "fx_fire_aura" -> { c1 = 0xFF6A16; c2 = 0xFFD050; sm = 0x2A1A14; }
-					case "fx_shadow" -> { c1 = 0x2A0A4A; c2 = 0x6A2AB8; sm = 0x0A0610; }
-					case "fx_demon" -> { c1 = 0xD8100E; c2 = 0xFF7A2A; sm = 0x2A0406; }
-					default -> { c1 = 0x7A3CFF; c2 = 0xC8A8FF; sm = 0x14081E; }
+					case "fx_fire_aura" -> { c1 = 0xFF5A12; c2 = 0xFFE27A; sm = 0x2A1A14; }
+					case "fx_shadow" -> { c1 = 0x140820; c2 = 0x7A3CC8; sm = 0x0A0610; }
+					case "fx_demon" -> { c1 = 0xE0120E; c2 = 0xFF9A3A; sm = 0x2A0406; }
+					default -> { c1 = 0x8A3CFF; c2 = 0xE0CCFF; sm = 0x14081E; }
 				}
-				for (int i = 0; i < 4; i++) {
-					double a = ra(), y = rnd() * h * 0.9, r = out(0.85 + rnd() * 0.15, y, 0.16);
-					fx("flame", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? c1 : c2, 0.3f, 0.06f, 0.95f, 12, 2).velocity(0, 0.06, 0, 0.95f);
-				}
+				tongues(16, 0.86, fx.equals("fx_demon") || fx.equals("fx_fire_aura") ? 1.6 : 1.35, c1, c2, 0.36f, 0.012);
+				tongues(10, 1.0, 0.7, c1, c2, 0.26f, -0.01);
 				if (t % 2 == 0) {
 					double a = ra(), y = h * (0.4 + rnd() * 0.7), r = out(0.95, y, 0.2);
 					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), sm, 0.2f, 0.42f, 0.7f, 18, 4).velocity(0, 0.04, 0, 0.97f);
@@ -499,6 +497,7 @@ public final class CosmeticEffects {
 			}
 			case "fx_orbit_rings", "fx_red_rings" -> {
 				int c = fx.equals("fx_red_rings") ? 0xFF2A3A : 0xB070FF;
+				if (fx.equals("fx_red_rings")) tongues(10, 0.88, 0.6, 0x8A0010, 0xFF5A5A, 0.24f, 0.02);
 				if (t % 2 == 0) {
 					double a = ra(), y = h * (0.2 + rnd() * 0.7), r = out(1.0, y, 0.06);
 					fx("twinkle", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), c, 0.1f, 0.0f, 1f, 10, 0);
@@ -547,6 +546,7 @@ public final class CosmeticEffects {
 				}
 			}
 			case "fx_blood_aura" -> {
+				tongues(12, 0.88, 0.85, 0x6A0008, 0xE01A2A, 0.28f, 0.01);
 				if (t % 2 == 0) {
 					double a = ra(), y = h * (0.4 + rnd() * 0.6), r = out(0.95, y, 0.06);
 					fx("orb", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0xC0081A, 0.06f, 0.05f, 1f, 18, 0).falling(0.8f);
@@ -563,6 +563,7 @@ public final class CosmeticEffects {
 					fx("shard", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), rnd() < 0.5 ? 0x0A0410 : 0x7A3CFF, 0.12f, 0.03f, 1f, 18, 2)
 							.velocity(cx(a, -0.04), fx.equals("fx_rising_cubes") ? 0.04 : -0.005, cz(a, -0.04), 1f).turning(0.2f);
 				}
+				if (fx.equals("fx_void_aura")) tongues(14, 0.88, 1.1, 0x0A0412, 0x6A2AB8, 0.34f, 0.01);
 				if (!fx.equals("fx_gravity") && t % 2 == 0) {
 					double a = ra(), y = rnd() * h * 0.6, r = out(1.0, y, 0.2);
 					fx("smoke", FxParticle.Face.CAMERA, cx(a, r), y, cz(a, r), 0x0E0618, 0.25f, 0.5f, 0.7f, 20, 4).velocity(0, 0.02, 0, 0.98f);
@@ -584,9 +585,12 @@ public final class CosmeticEffects {
 			}
 			case "fx_flame_pillars" -> {
 				for (int i = 0; i < 7; i++) {
-					if ((t + i) % 2 != 0) continue;
 					double a = i / 7.0 * Math.PI * 2, r = 1.06;
-					fx("flame", FxParticle.Face.CAMERA, cx(a, r), rnd() * h * 1.3, cz(a, r), rnd() < 0.5 ? 0xFF6A16 : 0xFFD050, 0.32f, 0.06f, 0.95f, 12, 2).velocity(0, 0.07, 0, 0.95f);
+					for (int k = 0; k < 2; k++) {
+						double ox = (rnd() - 0.5) * 0.12, oz = (rnd() - 0.5) * 0.12;
+						fx("flame", FxParticle.Face.CAMERA, cx(a, r) + ox, 0.02, cz(a, r) + oz, k == 0 ? 0xFF5A12 : 0xFFE27A, k == 0 ? 0.5f : 0.3f, 0.06f, 0.95f, 22, 1)
+								.velocity(0, 0.11, 0, 0.995f);
+					}
 				}
 			}
 			case "fx_sakura" -> {
@@ -612,6 +616,7 @@ public final class CosmeticEffects {
 				}
 			}
 			case "fx_spirit" -> {
+				tongues(12, 0.9, 0.8, 0x2A7AFF, 0xA8E8FF, 0.28f, 0.015);
 				if (t % 2 == 0) {
 					double a = ra(), r = 0.95;
 					fx("soul", FxParticle.Face.CAMERA, cx(a, r), 0.2, cz(a, r), 0x8FE8FF, 0.14f, 0.05f, 0.9f, 20, 2).velocity(0, 0.04, 0, 1f);
@@ -633,6 +638,23 @@ public final class CosmeticEffects {
 			}
 			default -> {
 			}
+		}
+	}
+
+	/**
+	 * Flame tongues around you (the effect sheet look): n columns of soft flames rising from the ground, each with
+	 * its own height that slowly changes; the columns slowly go round. Outer layer c1, a smaller brighter core c2.
+	 */
+	private static void tongues(int n, double r, double hMax, int c1, int c2, float size, double turn) {
+		for (int i = 0; i < n; i++) {
+			double a = T * turn + i * Math.PI * 2 / n + Math.sin(i * 7.3) * 0.18;
+			double rr = Math.max(r + Math.sin(i * 3.1 + T * 0.05) * 0.05, 0.82);
+			double ht = hMax * (0.5 + 0.5 * Math.abs(Math.sin(i * 2.7 + T * 0.035)));
+			int life = (int) Math.max(6, ht / 0.1);
+			float s = size * (0.85f + 0.3f * (float) Math.abs(Math.sin(i * 1.9)));
+			fx("flame", FxParticle.Face.CAMERA, cx(a, rr), 0.02, cz(a, rr), c1, s, s * 0.12f, 0.9f, life, 1).velocity(0, 0.1, 0, 0.995f);
+			if ((T + i) % 2 == 0)
+				fx("flame", FxParticle.Face.CAMERA, cx(a, rr - 0.03), 0.02, cz(a, rr - 0.03), c2, s * 0.6f, s * 0.08f, 1f, (int) (life * 0.7), 1).velocity(0, 0.1, 0, 0.995f);
 		}
 	}
 
