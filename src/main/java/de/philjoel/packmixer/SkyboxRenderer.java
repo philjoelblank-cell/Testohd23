@@ -240,13 +240,14 @@ public final class SkyboxRenderer {
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
 				var gt = tex.getTexture();
 				GpuBuffer box = box(gt.getWidth(0), gt.getHeight(0));
-				RenderPipeline pipeline = l.additive ? additive() : RenderPipelines.END_SKY;
-				if (pipeline == null) pipeline = RenderPipelines.END_SKY;
-				Vector4f tint = pipeline == RenderPipelines.END_SKY ? new Vector4f(1f, 1f, 1f, b) : new Vector4f(b, b, b, 1f);
+				RenderPipeline pipeline = l.additive ? additive() : null;
+				Vector4f tint = pipeline == null ? new Vector4f(1f, 1f, 1f, b) : new Vector4f(b, b, b, 1f);
+				if (pipeline == null) pipeline = RenderPipelines.END_SKY; // (checks the depth, writes none)
 				Matrix4fStack mv = RenderSystem.getModelViewStack();
 				mv.pushMatrix();
 				if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
 				mv.rotateY((float) Math.toRadians(-90));
+				mv.scale(boxDistance(mc) / 100f); // the box is 100 big: move it behind the world
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(mv, tint, new Vector3f(), new Matrix4f());
 				try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testohd sky",
 						color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
@@ -267,6 +268,14 @@ public final class SkyboxRenderer {
 		}
 	}
 
+	/**
+	 * How far away the sky box is: behind the furthest chunks, in front of the far plane (4 x render distance). Together
+	 * with the depth check the sky only shows where nothing else is - also when Sodium / Iris draw it after the world.
+	 */
+	private static float boxDistance(Minecraft mc) {
+		return Math.max(160f, mc.options.getEffectiveRenderDistance() * 16f * 1.6f);
+	}
+
 	private static RenderPipeline additive() {
 		if (additivePipeline == null && !additiveFailed) {
 			try {
@@ -278,6 +287,7 @@ public final class SkyboxRenderer {
 						.withFragmentShader("core/position_tex_color")
 						.withSampler("Sampler0")
 						.withBlend(BlendFunction.ADDITIVE)
+						.withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
 						.withDepthWrite(false)
 						.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
 						.build();
