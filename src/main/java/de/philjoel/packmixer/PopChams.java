@@ -66,7 +66,7 @@ final class PopChams {
 					float t = (i + 0.5f) / pieces;
 					float lx = (a[0] * scale + dx * t), ly = (a[1] * scale + dy * t), lz = (a[2] * scale + dz * t);
 					double wx = x + lx * cos - lz * sin, wz = z + lx * sin + lz * cos, wy = y + ly;
-					if (FxParticle.line("chams_glow", wx, wy, wz, dir, rgb, half, 0.55f, life, 2) != null) n++;
+					if (FxParticle.line("chams_glow", wx, wy, wz, dir, rgb, half, 0.75f, life, 2) != null) n++;
 					if (FxParticle.line("chams_core", wx, wy, wz, dir, core, half, 1f, life, 2) != null) n++;
 				}
 			}

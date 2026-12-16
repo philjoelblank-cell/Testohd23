@@ -110,6 +110,8 @@ public final class TrailerScreen extends Screen {
 		if (l.contains("studio") || l.contains("pixel")) return "studio";
 		if (l.contains("crystal glow") || l.contains("kristall") && l.contains("leucht") || l.contains("crystals glow")) return "crystal";
 		if (l.contains("hotbar")) return "hotbar";
+		if (l.contains("chams")) return "chams";
+		if (l.contains("weihnachtstotem") || l.contains("christmas totem")) return "xmastotem";
 		if (l.contains("trailer") || l.contains("musik") || l.contains("music")) return "music";
 		if (l.contains("cosmetic")) return "cosmetics";
 		if (l.contains("mace")) return "mace";
@@ -200,6 +202,8 @@ public final class TrailerScreen extends Screen {
 			case "studio" -> sceneStudio(g, t, p, f, W, H);
 			case "crystal" -> sceneCrystal(g, t, p, f, W, H);
 			case "hotbar" -> sceneHotbar(g, t, p, f, W, H);
+			case "chams" -> sceneChams(g, t, p, f, W, H);
+			case "xmastotem" -> sceneXmasTotem(g, t, p, f, W, H);
 			case "music" -> sceneMusic(g, t, p, f, W, H);
 			case "generic" -> sceneGeneric(g, t, p, f, W, H);
 			case "cosmetics" -> sceneCosmetics(g, t, p, f, W, H, scene);
@@ -780,6 +784,55 @@ public final class TrailerScreen extends Screen {
 			float nx = cx + ((i * 37 % 100) / 100f - 0.3f) * r * 4.5f + (float) Math.sin(t * 2 + i) * 6;
 			float ny = base - ph * stage * 0.9f;
 			tex(g, NOTE, nx, ny, r * 0.3f, r * 0.3f, i % 2 == 0 ? 0xFFB0F0 : 0x9AD8FF, f * (float) Math.sin(ph * Math.PI));
+		}
+	}
+
+	/** Pop Chams: the neon outline of a player appears (the pop) and slowly fades, in its colours. */
+	private void sceneChams(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		int stage = bottom - top;
+		int bw = Math.min(W / 2, (int) (stage * 1.3f)), bh = stage - 4;
+		int x = W / 2 - bw / 2;
+		float lt = t - sceneStart;
+		int k = (int) (lt / 1.6f) % PopChams.COLORS.length;
+		tex(g, GLOW, W / 2f, top + bh / 2f, bw * 1.3f, bh * 1.1f, PopChams.COLORS[k], 0.35f * f);
+		SettingsPreviews.popChams(g, x, top, bw, bh, true, PopChams.COLORS[k], 1, lt % 1.6f);
+	}
+
+	private final java.util.List<net.minecraft.resources.Identifier> xmasTex = new java.util.ArrayList<>();
+
+	/** The christmas totem: all 8 eye colours in a row, bobbing, with a soft light behind them. */
+	private void sceneXmasTotem(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		if (xmasTex.isEmpty()) {
+			for (int i = 0; i < BuiltinPacks.XMAS_TOTEM_NAMES.length; i++) {
+				net.minecraft.resources.Identifier id = null;
+				try (java.io.InputStream in = java.nio.file.Files.newInputStream(PackMixerConfig.packsDir()
+						.resolve(BuiltinPacks.XMAS_TOTEM + BuiltinPacks.XMAS_TOTEM_NAMES[i] + "/pack.png"))) {
+					var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+					id = net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "trailer/xmas" + i);
+					net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "xmas", img));
+				} catch (Exception ignored) {
+				}
+				xmasTex.add(id);
+			}
+		}
+		int n = xmasTex.size(), stage = bottom - top;
+		int size = Math.min((int) (W * 0.8f / n), stage - 24);
+		int x0 = W / 2 - n * size / 2;
+		for (int i = 0; i < n; i++) {
+			float e = ease((p - 0.05f * i) * 5);
+			if (e <= 0 || xmasTex.get(i) == null) continue;
+			float bob = (float) Math.sin(t * 2.2 + i * 0.7) * size * 0.05f;
+			int cx = x0 + i * size + size / 2, cy = (int) (top + stage / 2f - 8 + bob + (1 - e) * 20);
+			tex(g, GLOW, cx, cy, size * 1.6f, size * 1.6f, BuiltinPacks.XMAS_TOTEM_EYES[i], 0.45f * f * e);
+			int s2 = Math.round(size * 0.86f);
+			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, xmasTex.get(i), cx - s2 / 2, cy - s2 / 2, 0f, 0f, s2, s2, 16, 16, 16, 16,
+					(int) (f * e * 255) << 24 | 0xFFFFFF);
+			String nm = BuiltinPacks.XMAS_TOTEM_NAMES[i];
+			g.text(this.font, nm, cx - this.font.width(nm) / 2, cy + s2 / 2 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF, true);
 		}
 	}
 

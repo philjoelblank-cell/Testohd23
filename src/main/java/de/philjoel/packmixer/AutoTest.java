@@ -1092,6 +1092,13 @@ final class AutoTest {
 			mc.gui.setScreen(new TrailerScreen(null, "1.16.6", "1.16.5"));
 		});
 		shot("trailer_music");
+		for (float tt : new float[]{8.0f, 11.6f}) { // the 1.16.8 trailer: Pop Chams and the christmas totem
+			step("trailer 1168 " + tt, 8, () -> {
+				TrailerScreen.testTime = tt;
+				mc.gui.setScreen(new TrailerScreen(null, "1.16.8", "1.16.7"));
+			});
+			shot("trailer_1168_" + (int) tt);
+		}
 		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
 		step("mods grid done", 2, () -> {
 			PackMixerSettingsScreen.openDetail = true;
