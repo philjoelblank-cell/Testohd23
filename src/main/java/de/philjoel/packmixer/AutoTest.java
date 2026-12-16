@@ -1077,12 +1077,12 @@ final class AutoTest {
 			shot("c3_" + cape);
 		}
 		step("doom set", 12, () -> { // helmet + cape that go with the Doom pack
-			Cosmetics.Slot.HEAD.set("doom_helm");
-			Cosmetics.Slot.CAPE.set("cape_doom");
+			Cosmetics.Slot.FACE.set("doom_mask");
+			Cosmetics.Slot.BACK.set("doom_mantle");
 			mc.setScreen(new TestViewScreen(0, 35, 150, 200));
 		});
 		shot("doom_set");
-		step("doom set off", 2, () -> Cosmetics.Slot.HEAD.set(""));
+		step("doom set off", 2, () -> { Cosmetics.Slot.FACE.set(""); Cosmetics.Slot.BACK.set(""); });
 		step("c3 cape off", 2, () -> Cosmetics.Slot.CAPE.set(""));
 		// in the world: standing, crouching and running with wings + crown
 		step("c3 world", 20, () -> {
@@ -1110,6 +1110,38 @@ final class AutoTest {
 		step("c3 stop", 6, () -> {
 			mc.options.keyUp.setDown(false);
 			mc.options.keySprint.setDown(false);
+		});
+		// Doom mask + mantle in the world: does the mantle hang right, swing back when running, stay out of the legs?
+		step("doom world", 20, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.FACE.set("doom_mask");
+			Cosmetics.Slot.BACK.set("doom_mantle");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		shot("doomw_stand_back");
+		step("doom front", 8, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("doomw_stand_front");
+		step("doom crouch", 10, () -> mc.options.keyShift.setDown(true));
+		shot("doomw_crouch");
+		step("doom crouch off", 6, () -> {
+			mc.options.keyShift.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		step("doom run", 8, () -> {
+			mc.options.keyUp.setDown(true);
+			mc.options.keySprint.setDown(true);
+		});
+		shot("doomw_run_back");
+		step("doom run front", 2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("doomw_run_front");
+		step("doom stop", 6, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.keySprint.setDown(false);
+		});
+		step("doom off", 2, () -> {
+			Cosmetics.Slot.FACE.set("");
+			Cosmetics.Slot.BACK.set("");
 		});
 	}
 
