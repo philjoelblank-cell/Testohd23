@@ -301,7 +301,7 @@ public class CosmeticsScreen extends Screen {
 			// main menu (no player yet): show what you wear as big items
 			int cx = (x0 + previewX1) / 2, cy = (y0 + 26 + y1 - 24) / 2;
 			int n = 0;
-			for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.HEAD, Cosmetics.Slot.FACE, Cosmetics.Slot.BACK, Cosmetics.Slot.MANTLE}) {
+			for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.HEAD, Cosmetics.Slot.FACE, Cosmetics.Slot.BACK, Cosmetics.Slot.MANTLE, Cosmetics.Slot.LEG}) {
 				String id = sl.get();
 				if (id.isEmpty()) continue;
 				int size = n == 0 ? 56 : 30;
