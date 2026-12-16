@@ -1031,6 +1031,14 @@ final class AutoTest {
 
 	/** The 3D cosmetics: every hat / face piece close up, wings and back pieces around, in the world standing, crouching and running. */
 	private static void cosmetics3d(Minecraft mc) {
+		// a test before can leave the player dead (fire, a fall): respawn first, or every picture shows a corpse
+		step("cos3d alive", 30, () -> {
+			if (mc.player != null && !mc.player.isAlive()) {
+				PackMixerClient.LOGGER.info("autotest: COS3D player was dead, respawning");
+				mc.player.respawn();
+			}
+			mc.setScreen(null);
+		});
 		command("gamemode creative");
 		command("time set 6000");
 		command("weather clear");
