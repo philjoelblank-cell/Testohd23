@@ -1175,8 +1175,7 @@ final class AutoTest {
 
 	/** The anime-inspired effects: standing (from behind and in front) and sprinting, so they stay around you. */
 	private static void animeFxTest(Minecraft mc) {
-		for (String fx : new String[]{"fx_chakra", "fx_dragonfire", "fx_dragonspirit", "fx_thunderclouds", "fx_cursedflames", "fx_domain",
-				"fx_violetrings", "fx_distortion", "fx_blacklightning", "fx_goldthunder", "fx_tidal", "fx_smoke"}) {
+		for (String fx : new String[]{"fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes"}) {
 			command("tp @p 50.5 200 5.5 0 15");
 			step("afx " + fx, 40, () -> {
 				mc.gui.setScreen(null);
