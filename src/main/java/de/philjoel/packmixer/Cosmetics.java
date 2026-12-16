@@ -78,6 +78,7 @@ public final class Cosmetics {
 			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
 			Map.entry("neon_visor", Rarity.EPIC),
 			Map.entry("doom_hood", Rarity.LEGENDARY), Map.entry("doom_mantle", Rarity.LEGENDARY),
+			Map.entry("mantle_shinobi", Rarity.EPIC), Map.entry("mantle_thunder", Rarity.LEGENDARY), Map.entry("mantle_foxfire", Rarity.LEGENDARY), Map.entry("mantle_captain", Rarity.LEGENDARY), Map.entry("mantle_corsair", Rarity.EPIC), Map.entry("mantle_emperor", Rarity.LEGENDARY), Map.entry("mantle_cursed", Rarity.LEGENDARY), Map.entry("mantle_bloodrite", Rarity.LEGENDARY), Map.entry("mantle_spirit", Rarity.EPIC), Map.entry("mantle_celestial", Rarity.LEGENDARY),
 			Map.entry("trail_plasma", Rarity.LEGENDARY), Map.entry("trail_inferno", Rarity.LEGENDARY), Map.entry("trail_frost", Rarity.LEGENDARY),
 			Map.entry("trail_void", Rarity.LEGENDARY), Map.entry("trail_yinyang", Rarity.LEGENDARY), Map.entry("trail_rainbow", Rarity.LEGENDARY),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("orb_crystals", Rarity.LEGENDARY), Map.entry("orb_rings", Rarity.LEGENDARY),
@@ -129,11 +130,12 @@ public final class Cosmetics {
 	public enum Slot {
 		HEAD(List.of("doom_hood", "space_helmet", "dragon_horns", "fox_beanie", "propeller_cap", "cowboy_hat", "chef_hat", "inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo", "crown", "halo", "wizard_hat", "viking_helmet", "top_hat", "santa_hat", "horns", "headphones", "straw_hat", "cat_ears")),
 		FACE(List.of("neon_visor", "sunglasses", "monocle", "mask")),
-		BACK(List.of("doom_mantle", "thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
+		BACK(List.of("thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
 				"devil_wings", "backpack")),
 		EFFECT(List.of("trail_plasma", "trail_inferno", "trail_frost", "trail_void", "trail_yinyang", "trail_rainbow", "orb_ghosts", "orb_crystals", "orb_rings", "orb_wisps", "orb_hearts", "fx_thunder", "fx_blackhole", "fx_holo", "fx_toxic", "fx_matrix", "fx_heartbeat", "fx_inferno", "fx_plasma", "fx_frost", "fx_energy", "fx_lightwings", "fx_rainbow", "fx_galaxy", "fx_totem", "fx_sparkle", "fx_souls", "fx_lightning", "fx_void",
 				"fx_flames", "fx_snow", "fx_cherry", "fx_enchant", "fx_hearts", "fx_notes")),
-		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean"));
+		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
+		MANTLE(List.of("doom_mantle", "mantle_shinobi", "mantle_thunder", "mantle_foxfire", "mantle_captain", "mantle_corsair", "mantle_emperor", "mantle_cursed", "mantle_bloodrite", "mantle_spirit", "mantle_celestial"));
 
 		public final List<String> items;
 
@@ -149,6 +151,7 @@ public final class Cosmetics {
 				case BACK -> s.back;
 				case EFFECT -> s.effect;
 				case CAPE -> s.cape;
+				case MANTLE -> s.mantle;
 			};
 			return v == null ? "" : v;
 		}
@@ -161,6 +164,7 @@ public final class Cosmetics {
 				case BACK -> s.back = id;
 				case EFFECT -> s.effect = id;
 				case CAPE -> s.cape = id;
+				case MANTLE -> s.mantle = id;
 			}
 			PackMixerConfig.saveSettings();
 			CosmeticSync.publishSoon();
@@ -168,8 +172,8 @@ public final class Cosmetics {
 	}
 
 	/** What one player wears. */
-	public record Loadout(String head, String face, String back, String effect, String cape) {
-		public static final Loadout NONE = new Loadout("", "", "", "", "");
+	public record Loadout(String head, String face, String back, String effect, String cape, String mantle) {
+		public static final Loadout NONE = new Loadout("", "", "", "", "", "");
 
 		public String get(Slot slot) {
 			return switch (slot) {
@@ -178,18 +182,19 @@ public final class Cosmetics {
 				case BACK -> back;
 				case EFFECT -> effect;
 				case CAPE -> cape;
+				case MANTLE -> mantle;
 			};
 		}
 
 		public boolean isEmpty() {
-			return head.isEmpty() && face.isEmpty() && back.isEmpty() && effect.isEmpty() && cape.isEmpty();
+			return head.isEmpty() && face.isEmpty() && back.isEmpty() && effect.isEmpty() && cape.isEmpty() && mantle.isEmpty();
 		}
 	}
 
 	/** Your own cosmetics. */
 	public static Loadout own() {
 		if (!PackMixerConfig.settings().cosmeticsEnabled) return Loadout.NONE;
-		return new Loadout(Slot.HEAD.get(), Slot.FACE.get(), Slot.BACK.get(), Slot.EFFECT.get(), Slot.CAPE.get());
+		return new Loadout(Slot.HEAD.get(), Slot.FACE.get(), Slot.BACK.get(), Slot.EFFECT.get(), Slot.CAPE.get(), Slot.MANTLE.get());
 	}
 
 	/** Cosmetics of any player: yours from the settings, other mod users' from {@link CosmeticSync}. */
@@ -202,6 +207,11 @@ public final class Cosmetics {
 
 	public static boolean valid(Slot slot, String id) {
 		return id.isEmpty() || slot.items.contains(id);
+	}
+
+	/** Slim (Alex) skin: arms 3 px wide instead of 4. */
+	static boolean slim(AvatarRenderState state) {
+		return state.skin != null && String.valueOf(state.skin.model()).toUpperCase(java.util.Locale.ROOT).contains("SLIM");
 	}
 
 	/** Kept for older code: the head items. */
@@ -293,7 +303,7 @@ public final class Cosmetics {
 			// that replace or hide vanilla capes (NoRisk, Lunar ...) can't make it disappear.
 			String capeId = loadout.cape();
 			boolean capeOn = false;
-			if (!capeId.isEmpty() && Capes.ready(capeId) && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
+			if (!capeId.isEmpty() && loadout.mantle().isEmpty() && Capes.ready(capeId) && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
 				capeOn = true;
 				if (WINGS.contains(loadout.back())) { // with wings the cape only swings a little, so it stays in front of them
 					state.capeFlap = Math.min(state.capeFlap, 3.0F);
@@ -311,7 +321,7 @@ public final class Cosmetics {
 			String back = loadout.back();
 			CosModels.State cs = new CosModels.State();
 			cs.t = t;
-			cs.flap = state.isFallFlying ? 1.0F : 0.0F;
+			cs.flap = state.isFallFlying ? 1.0F : Math.min(1.0F, state.swimAmount);
 			cs.crouch = state.isCrouching ? 1.0F : 0.0F;
 			cs.speed = Math.min(1.0F, state.walkAnimationSpeed);
 			// vanilla legs: xRot = cos(pos * 0.6662) * 1.4 * speed, one of them is always behind
@@ -322,7 +332,7 @@ public final class Cosmetics {
 				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
 				else wings(pose, collector, light, state, model, mc, back, t, capeOn);
 			}
-			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK}) {
+			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK, Slot.MANTLE}) {
 				String id = loadout.get(slot);
 				if (id.isEmpty() || WINGS.contains(id)) continue;
 				CosModels.Def def = CosModels.get(id);
@@ -338,6 +348,7 @@ public final class Cosmetics {
 						}
 					} else {
 						model.body.translateAndRotate(pose);
+						if (slot == Slot.MANTLE && slim(state)) pose.scale(0.88F, 1.0F, 1.0F); // slim arms are 1 px thinner
 						if (!state.chestEquipment.isEmpty()) { // around a chestplate: a bit wider and deeper
 							pose.translate(0.0F, 0.375F, 0.0F);
 							pose.scale(1.14F, 1.06F, 1.38F);
