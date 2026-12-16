@@ -1802,6 +1802,7 @@ final class AutoTest {
 			startVideo(mc, "v1_video");
 		});
 		for (V1Packs.V1 v : V1Packs.PACKS) {
+			if (!v.name().contains(" V4 ")) continue; // sample branch: only the new V4 samples in the video
 			String tag = v.name().replace("Testo V1 ", "v1_").replace("Testo V2 ", "v2_").replace("Testo V3 ", "v3_").replace("Testo Christmas V1 ", "xmas_").toLowerCase().replace(' ', '_');
 			step("v1 " + tag, 2, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();

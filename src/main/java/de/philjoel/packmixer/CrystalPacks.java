@@ -46,7 +46,17 @@ public final class CrystalPacks {
 			new Design("Kristall V3 Tide", "c3_tide", 0x1487A8, new int[]{0x082432, 0x1487A8, 0x6FE3F2, 0xF0FEFF}, 0x1487A8, 0xF0FEFF),
 			new Design("Kristall V3 Prism", "c3_prism", 0x3CCB9B, new int[]{0x12302A, 0x3CCB9B, 0xB5F5DC, 0xFFFFFF}, 0x3CCB9B, 0xFFFFFF),
 			new Design("Kristall V3 Rose", "c3_rose", 0xEE7BAE, new int[]{0x2A1622, 0xEE7BAE, 0xFFC9DE, 0xFFFFFF}, 0xEE7BAE, 0xFFFFFF),
-			new Design("Kristall V3 Warp", "c3_warp", 0x5B9DF5, new int[]{0x0C1A3A, 0x5B9DF5, 0xB9D8FF, 0xFFFFFF}, 0x5B9DF5, 0xFFFFFF));
+			new Design("Kristall V3 Warp", "c3_warp", 0x5B9DF5, new int[]{0x0C1A3A, 0x5B9DF5, 0xB9D8FF, 0xFFFFFF}, 0x5B9DF5, 0xFFFFFF),
+			new Design("Kristall V4 Lavendel", "c4_lavendel", 0x9B8BD6, new int[]{0x1A1530, 0x9B8BD6, 0xC8B8F2, 0xF5F1FF}, 0x9B8BD6, 0xF5F1FF),
+			new Design("Kristall V4 Meer", "c4_meer", 0x4F9DB4, new int[]{0x0C2230, 0x4F9DB4, 0x9ED8E4, 0xEFFBFF}, 0x4F9DB4, 0xEFFBFF),
+			new Design("Kristall V4 Salbei", "c4_salbei", 0x7FA584, new int[]{0x18221A, 0x7FA584, 0xBFD9BE, 0xF1F8EE}, 0x7FA584, 0xF1F8EE),
+			new Design("Kristall V4 Pfirsich", "c4_pfirsich", 0xE59A7E, new int[]{0x2A1A16, 0xE59A7E, 0xF6C7A8, 0xFFF4EC}, 0xE59A7E, 0xFFF4EC),
+			new Design("Kristall V4 Nebel", "c4_nebel", 0x8A93A3, new int[]{0x1C1E24, 0x8A93A3, 0xC3CAD6, 0xF2F4F8}, 0x8A93A3, 0xF2F4F8),
+			new Design("Kristall V4 Mond", "c4_mond", 0x5A6FB0, new int[]{0x10142A, 0x5A6FB0, 0xE8DDB0, 0xF6F3E6}, 0x5A6FB0, 0xF6F3E6),
+			new Design("Kristall Weihnachten V4 Schnee", "c4_x_schnee", 0x8EB4CE, new int[]{0x14202C, 0x8EB4CE, 0xDDEBF5, 0xFFFFFF}, 0x8EB4CE, 0xFFFFFF),
+			new Design("Kristall Weihnachten V4 Tanne", "c4_x_tanne", 0x3F7A52, new int[]{0x0F1E15, 0x3F7A52, 0xD9B65A, 0xF4F1E4}, 0x3F7A52, 0xF4F1E4),
+			new Design("Kristall Weihnachten V4 Zimt", "c4_x_zimt", 0xB0643A, new int[]{0x2A160E, 0xB0643A, 0xE7B46A, 0xFFF0DC}, 0xB0643A, 0xFFF0DC),
+			new Design("Kristall Weihnachten V4 Beere", "c4_x_beere", 0xA8334A, new int[]{0x240C12, 0xA8334A, 0xE6B0B8, 0xFFEFF2}, 0xA8334A, 0xFFEFF2));
 
 	static final String STRIP_NAME = "end_crystal_testohd_anim.png";
 
