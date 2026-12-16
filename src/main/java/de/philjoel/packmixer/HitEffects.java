@@ -171,6 +171,7 @@ public final class HitEffects {
 	public static void onEntityEvent(Entity entity, byte event) {
 		if (isMe(entity)) return; // never on yourself (your own totem pop or death)
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		if (event == 35) PopChams.pop(entity);
 		if (event == 35 && s.totemFx.enabled) { // the totem pop is shown, not the mace hit
 			MACE.remove(entity.getId()); // (totem effect off: the mace effect still comes)
 			play(s.totemFx, entity.position(), 1.0);

@@ -262,6 +262,48 @@ final class SettingsPreviews {
 		}
 	}
 
+	/** Pop Chams: a neon outline of a player that appears (the pop) and slowly fades, again and again. */
+	static void popChams(GuiGraphics g, int x, int y, int w, int h, boolean on, int rgb, int seconds, float t) {
+		backdrop(g, x, y, w, h, 0xFF0C0718, 0xFF231140);
+		// a floor grid going into the distance
+		int horizon = y + h * 3 / 4;
+		for (int i = 0; i < 6; i++) {
+			int gy = horizon + (y + h - horizon) * i * i / 25;
+			g.fill(x + 1, gy, x + w - 1, gy + 1, 0x40B026FF);
+		}
+		float cycle = Math.max(1, seconds) + 0.8f;
+		float age = (t % cycle);
+		float a = age < 0.15f ? age / 0.15f : Math.max(0, 1 - sq((age - 0.15f) / Math.max(0.5f, seconds - 0.15f)));
+		if (!on) a = 0.35f;
+		float turn = t * 0.6f;
+		float S = Math.min(w, h) * 0.3f;
+		int cx = x + w / 2, foot = horizon + 2;
+		float[][] boxes = {{-0.25f, 1.5f, -0.25f, 0.25f, 2f, 0.25f}, {-0.25f, 0.75f, -0.125f, 0.25f, 1.5f, 0.125f},
+				{-0.5f, 0.75f, -0.125f, -0.25f, 1.5f, 0.125f}, {0.25f, 0.75f, -0.125f, 0.5f, 1.5f, 0.125f},
+				{-0.25f, 0f, -0.125f, 0f, 0.75f, 0.125f}, {0f, 0f, -0.125f, 0.25f, 0.75f, 0.125f}};
+		int[][] edges = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+		float cos = (float) Math.cos(turn), sin = (float) Math.sin(turn);
+		int glow = (int) (a * 0x50) << 24 | (rgb & 0xFFFFFF);
+		int core = (int) (a * 255) << 24 | (PopChams.mix(rgb, 0xFFFFFF, 0.35f) & 0xFFFFFF);
+		for (int pass = 0; pass < 2; pass++)
+			for (float[] b : boxes)
+				for (int[] e : edges) {
+					int[] p0 = project(b, e[0], cos, sin, S, cx, foot), p1 = project(b, e[1], cos, sin, S, cx, foot);
+					if (pass == 0) line(g, p0[0], p0[1], p1[0], p1[1], 3, glow);
+					else line(g, p0[0], p0[1], p1[0], p1[1], 1, core);
+				}
+	}
+
+	private static int[] project(float[] b, int i, float cos, float sin, float S, int cx, int foot) {
+		float px = (i & 1) == 0 ? b[0] : b[3], py = (i & 2) == 0 ? b[1] : b[4], pz = (i & 4) == 0 ? b[2] : b[5];
+		float rx = px * cos - pz * sin, rz = px * sin + pz * cos;
+		return new int[]{Math.round(cx + rx * S), Math.round(foot - py * S + rz * S * 0.3f)};
+	}
+
+	private static float sq(float v) {
+		return v * v;
+	}
+
 	private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int k, int col) {
 		int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
 		for (int i = 0; i <= steps; i++) {

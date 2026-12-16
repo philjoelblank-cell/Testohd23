@@ -218,6 +218,9 @@ public final class PackMixerConfig {
 		public int crystalGlowColor = 0xFF5AE0;
 		public int crystalGlowStrength = 70;           // 0..100 %
 		public int crystalGlowSpread = 45;             // 0..100: how far the light of the core shines out
+		public boolean popChams = false;               // neon outline of a player who pops a totem
+		public int popChamsColor = 0xB026FF;
+		public int popChamsSeconds = 3;                // how long it takes to fade out
 		public int crystalGlassOpacity = 100;          // 0..100 % (100 = like Minecraft)
 		public boolean crystalGlint = false;           // Q never drops from the hotbar (inventory still works)           // also no throwing out of the inventory (Q over a slot, click outside, close with it on the cursor)
 		/** Dropped Items: only these items get the chosen look (empty = all). */

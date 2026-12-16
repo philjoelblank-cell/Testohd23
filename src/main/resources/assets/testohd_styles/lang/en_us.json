@@ -760,5 +760,15 @@
   "packmixer.trailer.new": "NEW",
   "packmixer.trailer.studio_live": "Instantly in the game",
   "packmixer.trailer.hotbar_kept": "Stays in your hotbar",
-  "packmixer.crystal_glow.spread": "Spread"
+  "packmixer.crystal_glow.spread": "Spread",
+  "packmixer.feature.pop_chams": "Pop Chams",
+  "packmixer.feature.pop_chams.desc": "When someone pops a totem, a neon outline of them stays and slowly fades out.",
+  "packmixer.feature.pop_chams.short": "Neon outline on totem pop",
+  "packmixer.pop_chams.color": "Colour: %s",
+  "packmixer.pop_chams.seconds": "Fade out",
+  "packmixer.pop_chams.color.purple": "Purple",
+  "packmixer.pop_chams.color.pink": "Pink",
+  "packmixer.pop_chams.color.blue": "Blue",
+  "packmixer.pop_chams.color.red": "Red",
+  "packmixer.pop_chams.color.green": "Green"
 }

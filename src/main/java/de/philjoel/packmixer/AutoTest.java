@@ -712,6 +712,110 @@ final class AutoTest {
 		command("kill @e[type=minecraft:end_crystal]");
 	}
 
+	/** Pop Chams (neon outline at a totem pop) and the christmas totem with its 8 eye colours. */
+	private static void popChamsXmasTest(Minecraft mc) {
+		command("kill @e[type=zombie]");
+		step("chams look", 5, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(10);
+		});
+		command("summon zombie ~ ~ ~4 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Tags:[\"chamstest\"],Rotation:[180f,0f]}");
+		step("chams pop", 4, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.popChams = true;
+			s.popChamsColor = PopChams.COLORS[0];
+			s.popChamsSeconds = 3;
+			var z = nearestZombie(mc);
+			int before = FxParticle.LIVE;
+			if (z != null) HitEffects.onEntityEvent(z, (byte) 35); // the real totem pop path
+			PackMixerClient.LOGGER.info("autotest: CHAMS pop pieces={} (want > 300)", FxParticle.LIVE - before);
+		});
+		command("kill @e[tag=chamstest]");
+		step("chams show", 4, () -> { });
+		shot("chams_purple");
+		step("chams fading", 36, () -> { });
+		shot("chams_fading");
+		command("time set midnight");
+		step("chams night", 6, () -> PopChams.spawn(mc.player.getX() + 1.2, mc.player.getY(), mc.player.getZ() + 3.5, 200, 1f, PopChams.COLORS[4], 3));
+		shot("chams_green_night");
+		command("time set noon");
+		step("chams page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "pop_chams";
+			PackMixerSettingsScreen.openDetail = true;
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_pop_chams");
+		step("chams off", 3, () -> {
+			mc.setScreen(null);
+			PackMixerConfig.settings().popChams = false;
+		});
+		// --- christmas totem: the 8 packs, then one of them in the hand
+		step("xmas packs", 3, () -> {
+			BuiltinPacks.christmasTotems();
+			int n = 0;
+			for (String c : BuiltinPacks.XMAS_TOTEM_NAMES)
+				if (java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve(BuiltinPacks.XMAS_TOTEM + c + "/assets/minecraft/textures/item/totem_of_undying.png"))) n++;
+			PackMixerClient.LOGGER.info("autotest: XMAS totem packs={} (want 8)", n);
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.put("totem", BuiltinPacks.XMAS_TOTEM + "Rot");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("xmas wait", 40, () -> { });
+		when("xmas reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("item replace entity @p hotbar.0 with totem_of_undying");
+		command("item replace entity @p hotbar.1 with totem_of_undying");
+		step("xmas hand", 15, () -> {
+			mc.player.getInventory().setSelectedSlot(0);
+			mc.player.setXRot(20);
+		});
+		shot("xmas_totem_hand");
+		step("xmas grid", 10, () -> mc.setScreen(new XmasGrid()));
+		shot("xmas_totem_all");
+		step("xmas back", 5, () -> {
+			mc.setScreen(null);
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.remove("totem");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("xmas back wait", 30, () -> { });
+		when("xmas back reloaded", () -> mc.getOverlay() == null, () -> { });
+	}
+
+	/** Test picture: the 8 christmas totems big, with their names. */
+	static final class XmasGrid extends net.minecraft.client.gui.screens.Screen {
+		private final java.util.List<net.minecraft.resources.Identifier> ids = new java.util.ArrayList<>();
+
+		XmasGrid() {
+			super(net.minecraft.network.chat.Component.literal("xmas"));
+			for (int i = 0; i < BuiltinPacks.XMAS_TOTEM_NAMES.length; i++) {
+				try (java.io.InputStream in = java.nio.file.Files.newInputStream(PackMixerConfig.packsDir().resolve(BuiltinPacks.XMAS_TOTEM + BuiltinPacks.XMAS_TOTEM_NAMES[i] + "/pack.png"))) {
+					var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+					var id = net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "test/xmas" + i);
+					Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "xmas", img));
+					ids.add(id);
+				} catch (Exception e) {
+					ids.add(null);
+				}
+			}
+		}
+
+		@Override
+		public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float delta) {
+			g.fill(0, 0, this.width, this.height, 0xFF160C2A);
+			int n = ids.size(), size = Math.min(this.width / (n + 1), this.height / 3);
+			int x0 = this.width / 2 - n * size / 2, y0 = this.height / 2 - size / 2;
+			for (int i = 0; i < n; i++) {
+				if (ids.get(i) == null) continue;
+				g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ids.get(i), x0 + i * size + 2, y0, 0f, 0f, size - 4, size - 4, 16, 16, 16, 16, -1);
+				String name = BuiltinPacks.XMAS_TOTEM_NAMES[i];
+				g.drawString(this.font, name, x0 + i * size + size / 2 - this.font.width(name) / 2, y0 + size + 2, 0xFFFFFFFF, true);
+			}
+		}
+	}
+
 	/** Studio: paint a totem and a placed crystal, save; the totem is then used in the game. */
 	private static void studioTest(Minecraft mc) {
 		step("studio open", 25, () -> mc.setScreen(new StudioScreen(null)));
@@ -1200,6 +1304,7 @@ final class AutoTest {
 			cosmetics3d(mc);
 			cobwebTest(mc);
 			crystalGlowTest(mc);
+			popChamsXmasTest(mc);
 			studioTest(mc);
 			mem(mc, "end");
 			step("quit", 40, mc::stop);
@@ -1811,6 +1916,7 @@ final class AutoTest {
 		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
 		cobwebTest(mc);
 		crystalGlowTest(mc);
+		popChamsXmasTest(mc);
 		studioTest(mc);
 		step("quit", 40, () -> {
 			mc.setScreen(null);
