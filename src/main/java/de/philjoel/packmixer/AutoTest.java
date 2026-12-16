@@ -522,7 +522,7 @@ final class AutoTest {
 		step("cos menu scrolled", 12, () -> { });
 		shot("cos_menu_effect_scrolled");
 		// effects in the preview: the real pieces around the figure (a few kinds)
-		for (String fx : new String[]{"fx_inferno", "fx_frost", "orb_rings", "trail_rainbow", "fx_galaxy"}) {
+		for (String fx : new String[]{"fx_fire_aura", "fx_ice_aura", "fx_dragon_aura", "fx_thunder", "orb_ghosts"}) {
 			step("cos prev " + fx, 45, () -> {
 				Cosmetics.Slot.EFFECT.set(fx);
 				CosmeticsScreen.lastSlot = Cosmetics.Slot.EFFECT;
@@ -530,7 +530,7 @@ final class AutoTest {
 			});
 			shot("cos_prev_" + fx);
 		}
-		step("cos prev back", 2, () -> Cosmetics.Slot.EFFECT.set("fx_lightwings"));
+		step("cos prev back", 2, () -> Cosmetics.Slot.EFFECT.set("fx_heavenly"));
 		step("page packmixer", 20, () -> {
 			PackMixerSettingsScreen.lastSelected = "packmixer";
 			mc.gui.setScreen(new PackMixerSettingsScreen(null));
@@ -1371,7 +1371,7 @@ final class AutoTest {
 			mc.options.renderDistance().set(4);
 			Cosmetics.Slot.HEAD.set("crown");
 			Cosmetics.Slot.BACK.set("phoenix_wings");
-			Cosmetics.Slot.EFFECT.set("fx_lightwings");
+			Cosmetics.Slot.EFFECT.set("fx_heavenly");
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
@@ -1523,31 +1523,31 @@ final class AutoTest {
 		// open platform high up, so the effects are not hidden by trees / grass
 		command("fill ~-8 199 ~-8 ~8 199 ~8 white_concrete");
 		command("tp @p ~ 200 ~");
-		step("aura blackhole", 60, () -> {
+		step("aura void", 60, () -> {
 			mc.gui.setScreen(null);
-			Cosmetics.Slot.EFFECT.set("fx_blackhole");
+			Cosmetics.Slot.EFFECT.set("fx_void_aura");
 			Cosmetics.Slot.CAPE.set("");
 			mc.player.setXRot(15);
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
-		shot("aura_blackhole");
+		shot("aura_void");
 		// every effect (custom glowing pieces, never inside the body)
 		for (String fx : Cosmetics.Slot.EFFECT.items) {
-			if (fx.equals("fx_blackhole")) continue;
+			if (fx.equals("fx_void_aura")) continue;
 			step("aura " + fx, 50, () -> Cosmetics.Slot.EFFECT.set(fx));
 			shot("aura_" + fx);
 		}
 		step("aura front", 30, () -> {
-			Cosmetics.Slot.EFFECT.set("fx_flames");
+			Cosmetics.Slot.EFFECT.set("fx_fire_aura");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		});
 		shot("aura_front_flames");
-		step("aura front galaxy", 40, () -> Cosmetics.Slot.EFFECT.set("fx_galaxy"));
-		shot("aura_front_galaxy");
+		step("aura front dragon", 40, () -> Cosmetics.Slot.EFFECT.set("fx_dragon_aura"));
+		shot("aura_front_dragon");
 		// sprinting: the effects and the wings must move along with you and stay clear of the swinging arms
 		command("tp @p ~ ~ ~7 180 10");
 		step("run setup", 10, () -> {
-			Cosmetics.Slot.EFFECT.set("trail_inferno");
+			Cosmetics.Slot.EFFECT.set("fx_fire_aura");
 			Cosmetics.Slot.BACK.set("angel_wings");
 			Cosmetics.Slot.HEAD.set("crown");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -1783,30 +1783,30 @@ final class AutoTest {
 		shot("world_sunset");
 		step("effects", 10, () -> {
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-			Cosmetics.Slot.EFFECT.set("fx_galaxy");
+			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 			Cosmetics.Slot.HEAD.set("wizard_hat");
 		});
 		command("time set 6000");
 		step("wait fx", 60, () -> { });
-		shot("world_fx_galaxy");
+		shot("world_fx_star");
 		command("item replace entity @p armor.chest with air");
 		command("item replace entity @p armor.head with air");
 		command("setblock ^-1 ^ ^2 chest");
 		step("wings test", 40, () -> {
 			Cosmetics.Slot.BACK.set("angel_wings");
-			Cosmetics.Slot.EFFECT.set("fx_rainbow");
+			Cosmetics.Slot.EFFECT.set("fx_wind_aura");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			mc.player.setXRot(10);
 		});
 		shot("world_wings_back");
 		step("wings front", 40, () -> {
 			Cosmetics.Slot.BACK.set("phoenix_wings");
-			Cosmetics.Slot.EFFECT.set("fx_lightning");
+			Cosmetics.Slot.EFFECT.set("fx_thunder_aura");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		});
 		shot("world_wings_front");
-		step("totem", 40, () -> Cosmetics.Slot.EFFECT.set("fx_totem"));
-		shot("world_fx_totem");
+		step("pillars", 40, () -> Cosmetics.Slot.EFFECT.set("fx_flame_pillars"));
+		shot("world_fx_pillars");
 		for (String hat : new String[]{"inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo"}) {
 			step("hat " + hat, 20, () -> {
 				Cosmetics.Slot.HEAD.set(hat);
@@ -1978,7 +1978,7 @@ final class AutoTest {
 		step("preview", 30, () -> {
 			Cosmetics.Slot.BACK.set("plasma_wings");
 			Cosmetics.Slot.HEAD.set("plasma_crown");
-			Cosmetics.Slot.EFFECT.set("fx_plasma");
+			Cosmetics.Slot.EFFECT.set("fx_energy_rings");
 			Map<String, String> sel = new LinkedHashMap<>();
 			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testo V1 Purple");
 			mc.gui.setScreen(new PackPreviewScreen(new PackMixerScreen(null), sel, PackLibrary.scan(), new PreviewCache()));

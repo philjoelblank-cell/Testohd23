@@ -23,11 +23,11 @@ final class Auras3D {
 	private static final int BRIGHT = 15728880;
 
 	static boolean handles(String id) {
-		return id.equals("orb_ghosts") || id.equals("orb_crystals") || id.equals("orb_wisps") || id.equals("orb_hearts");
+		return id.equals("orb_ghosts");
 	}
 
 	static int count(String id) {
-		return id.equals("orb_hearts") ? 5 : 4;
+		return 4;
 	}
 
 	/** Offset of model i from the feet (world axes) at time t (ticks). */
@@ -61,12 +61,7 @@ final class Auras3D {
 	}
 
 	static void render(PoseStack pose, SubmitNodeCollector collector, AvatarRenderState state, PlayerModel model, Minecraft mc, String id, float t) {
-		ItemStackRenderState item = model(mc, switch (id) {
-			case "orb_ghosts" -> "orb_ghost";
-			case "orb_crystals" -> "orb_crystal";
-			case "orb_wisps" -> "orb_wisp";
-			default -> "orb_heart";
-		});
+		ItemStackRenderState item = model(mc, "orb_ghost");
 		if (item == null) return;
 		for (int i = 0; i < count(id); i++) {
 			double[] q = orbit(id, i, t);
@@ -74,11 +69,10 @@ final class Auras3D {
 			pose.pushPose();
 			pose.translate(m[0], m[1], m[2]);
 			// world yaw a -> model yaw -a (the model space is mirrored); ghosts look where they fly
-			float worldYaw = id.equals("orb_ghosts") ? (float) Math.toDegrees(q[3]) : t * 5F + i * 60F;
+			float worldYaw = (float) Math.toDegrees(q[3]);
 			pose.rotateDegrees(Axis.YP, -worldYaw + (180F - state.bodyRot));
-			if (id.equals("orb_crystals")) pose.rotateDegrees(Axis.XP, 45F + t * 4F);
 			pose.rotateDegrees(Axis.XP, 180F); // models are upright in item space, the model space has y down
-			float sc = id.equals("orb_ghosts") ? 0.8F : 0.65F;
+			float sc = 0.8F;
 			pose.scale(sc, sc, sc);
 			item.submit(pose, collector, BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);
 			pose.popPose();
