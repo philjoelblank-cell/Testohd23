@@ -1294,16 +1294,22 @@ final class AutoTest {
 			for (int i = 40; i < 54; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER));
 			return c;
 		};
-		step("invsee open", 30, () -> {
-			InvSee.onCommand("invsee xyzoom");
-			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), fill.get());
-			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
-		});
+		for (int scale : new int[]{2, 3, 0}) { // the list at the usual GUI sizes (0 = auto, here the biggest)
+			step("invsee scale " + scale, 5, () -> {
+				mc.options.guiScale().set(scale);
+				mc.resizeDisplay();
+			});
+			step("invsee open " + scale, 25, () -> {
+				InvSee.onCommand("invsee xyzoom");
+				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), fill.get());
+				mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
+			});
+			shot("invsee_overlay_g" + scale);
+		}
 		step("invsee log", 1, () -> {
 			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
 				for (InvSee.Row r : InvSee.rows(cs.getMenu())) PackMixerClient.LOGGER.info("autotest: INVSEE {} x{}", r.name().getString(), r.count());
 		});
-		shot("invsee_overlay");
 		step("invsee close", 140, () -> mc.setScreen(null));
 		step("invsee plain chest", 20, () -> {
 			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), fill.get());
