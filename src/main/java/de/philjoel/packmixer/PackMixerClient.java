@@ -40,6 +40,7 @@ public class PackMixerClient implements ClientModInitializer {
 				"key.packmixer.emotes", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, category));
 
 		Cosmetics.init();
+		de.philjoel.packmixer.phone.mc.PhoneClient.init();
 
 		// create the built-in "Made by Testo" packs once the game has loaded its textures
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Updater.checkAsync());

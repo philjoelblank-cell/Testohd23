@@ -1,0 +1,27 @@
+package de.philjoel.packmixer.phone.ui;
+
+/**
+ * The few drawing operations the phone needs. Each Minecraft version implements this once
+ * (a thin adapter around its GUI renderer); everything else of the phone is shared code.
+ * Coordinates are in phone-screen space, colours are ARGB.
+ */
+public interface Gfx {
+    void fill(int x1, int y1, int x2, int y2, int argb);
+
+    /** Draws text with its top-left corner at x,y. */
+    void text(String s, float x, float y, int argb, float scale);
+
+    /** Width at scale 1. */
+    int textWidth(String s);
+
+    /** Line height at scale 1 (Minecraft: 9). */
+    int fontHeight();
+
+    /** Restricts drawing to a rectangle; calls nest. */
+    void pushClip(int x1, int y1, int x2, int y2);
+
+    void popClip();
+
+    /** Draws a photo stretched to the rectangle. The renderer caches it by {@link Photo#key}. */
+    default void image(Photo photo, int x, int y, int w, int h) { fill(x, y, x + w, y + h, 0xFF3A3A3C); }
+}

@@ -1,0 +1,81 @@
+package de.philjoel.packmixer.phone.mc;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import de.philjoel.packmixer.phone.ui.Gfx;
+import de.philjoel.packmixer.phone.ui.Photo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * Version-specific: maps the phone's drawing calls onto Minecraft 1.21.11's GuiGraphicsExtractor.
+ * When porting to 26.x only this class (and the screen/keybind glue) should need changes.
+ */
+public final class McGfx implements Gfx {
+    private final GuiGraphicsExtractor g;
+    private final Font font;
+
+    public McGfx(GuiGraphicsExtractor g, Font font) {
+        this.g = g;
+        this.font = font;
+    }
+
+    @Override
+    public void fill(int x1, int y1, int x2, int y2, int argb) {
+        if (x2 <= x1 || y2 <= y1 || (argb >>> 24) == 0) return;
+        g.fill(x1, y1, x2, y2, argb);
+    }
+
+    @Override
+    public void text(String s, float x, float y, int argb, float scale) {
+        if (s == null || s.isEmpty() || (argb >>> 24) < 4) return;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        if (scale != 1f) g.pose().scale(scale, scale);
+        g.text(font, s, 0, 0, argb, false);
+        g.pose().popMatrix();
+    }
+
+    @Override
+    public int textWidth(String s) { return font.width(s); }
+
+    @Override
+    public int fontHeight() { return font.lineHeight; }
+
+    @Override
+    public void pushClip(int x1, int y1, int x2, int y2) { g.enableScissor(x1, y1, x2, y2); }
+
+    @Override
+    public void popClip() { g.disableScissor(); }
+
+    // ------------------------------------------------------------------ photos
+    /** Uploaded photo textures, least recently used ones are freed. */
+    private static final Map<String, Identifier> TEXTURES = new LinkedHashMap<>(32, 0.75f, true);
+    private static final int MAX_TEXTURES = 32;
+    private static int counter;
+
+    @Override
+    public void image(Photo photo, int x, int y, int w, int h) {
+        Identifier id = TEXTURES.get(photo.key);
+        if (id == null) {
+            NativeImage img = new NativeImage(photo.width, photo.height, false);
+            for (int py = 0; py < photo.height; py++)
+                for (int px = 0; px < photo.width; px++) img.setPixel(px, py, photo.argb[py * photo.width + px]);
+            id = Identifier.fromNamespaceAndPath("testohd_styles", "phone_photo/" + (counter++));
+            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "testo phone photo", img));
+            TEXTURES.put(photo.key, id);
+            if (TEXTURES.size() > MAX_TEXTURES) {
+                Map.Entry<String, Identifier> eldest = TEXTURES.entrySet().iterator().next();
+                TEXTURES.remove(eldest.getKey());
+                Minecraft.getInstance().getTextureManager().release(eldest.getValue());
+            }
+        }
+        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, w, h, photo.width, photo.height, photo.width, photo.height);
+    }
+}

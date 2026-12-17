@@ -13,6 +13,9 @@
 	"entrypoints": {
 		"client": [
 			"de.philjoel.packmixer.PackMixerClient"
+		],
+		"voicechat": [
+			"de.philjoel.packmixer.phone.mc.voice.PhoneVoicePlugin"
 		]
 	},
 	"depends": {
@@ -23,5 +26,8 @@
 	},
 	"mixins": [
 		"packmixer.mixins.json"
-	]
+	],
+	"suggests": {
+		"voicechat": "*"
+	}
 }
