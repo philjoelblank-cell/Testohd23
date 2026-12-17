@@ -150,6 +150,33 @@ public final class Draw {
         }
     }
 
+    /** A photo camera: body, the bump on top, the lens. */
+    public static void iconPhotoCam(Gfx g, int cx, int cy, int s, int color, int bg) {
+        int w = s, h = s * 2 / 3, top = cy - h / 2 + s / 10;
+        roundRect(g, cx - w / 5, top - s / 7, w * 2 / 5, s / 5, 1, color);
+        roundRect(g, cx - w / 2, top, w, h, Math.max(1, s / 6), color);
+        circle(g, cx, top + h / 2, Math.max(2, s / 4), bg);
+        circle(g, cx, top + h / 2, Math.max(1, s / 7), color);
+    }
+
+    /** A picture: frame, two mountains, the sun. */
+    public static void iconGallery(Gfx g, int cx, int cy, int s, int color, int bg) {
+        int w = s, h = s * 3 / 4, x0 = cx - w / 2, y0 = cy - h / 2;
+        roundRect(g, x0, y0, w, h, Math.max(1, s / 8), color);
+        int base = y0 + h - 2, m1 = h * 11 / 20, m2 = h * 7 / 20;
+        for (int i = 0; i < m1; i++) {
+            int half = i * 3 / 4;
+            int mx = x0 + w * 3 / 8;
+            g.fill(Math.max(x0 + 2, mx - half), base - m1 + i, Math.min(x0 + w - 2, mx + half + 1), base - m1 + i + 1, bg);
+        }
+        for (int i = 0; i < m2; i++) {
+            int half = i;
+            int mx = x0 + w * 3 / 4;
+            g.fill(Math.max(x0 + 2, mx - half), base - m2 + i, Math.min(x0 + w - 2, mx + half + 1), base - m2 + i + 1, bg);
+        }
+        circle(g, x0 + w * 3 / 4, y0 + h / 3, Math.max(1, s / 9), bg);
+    }
+
     public static void iconGear(Gfx g, int cx, int cy, int s, int color, int bg) {
         int r = s * 2 / 5;
         for (int a = 0; a < 8; a++) {

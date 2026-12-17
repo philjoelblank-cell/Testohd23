@@ -1200,7 +1200,7 @@ final class AutoTest {
 		step("phone log", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE screen={} status={} number={}",
 				mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(), pc.service().status(),
 				pc.service().me() == null ? "-" : pc.service().me().formattedId()));
-		String[] apps = {"contacts", "messages", "calls", "settings"};
+		String[] apps = {"contacts", "messages", "calls", "camera", "gallery", "settings"};
 		for (String a : apps) {
 			step("phone " + a, 15, () -> {
 				var ui = pc.ui();
@@ -1209,6 +1209,8 @@ final class AutoTest {
 					case "contacts" -> de.philjoel.packmixer.phone.ui.Apps.contacts(ui);
 					case "messages" -> de.philjoel.packmixer.phone.ui.Apps.messages(ui);
 					case "calls" -> de.philjoel.packmixer.phone.ui.Apps.calls(ui);
+					case "camera" -> de.philjoel.packmixer.phone.ui.Apps.camera(ui, 0);
+					case "gallery" -> de.philjoel.packmixer.phone.ui.Apps.gallery(ui);
 					default -> de.philjoel.packmixer.phone.ui.Apps.settings(ui);
 				});
 			});
@@ -1216,7 +1218,10 @@ final class AutoTest {
 		}
 		step("phone home again", 10, () -> pc.ui().home());
 		step("phone to game", 30, () -> mc.gui.setScreen(null)); // like a click next to the phone: it stays in the hand
+		step("phone hand pose", 20, pc::testInHand);
 		shot("phone_in_hand");
+		step("phone banner", 12, pc::testBanner);
+		shot("phone_banner");
 		step("phone away", 30, pc::putAway);
 		shot("phone_away");
 		step("phone log2", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE after status={}", pc.service().status()));

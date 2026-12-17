@@ -54,6 +54,34 @@ public final class McGfx implements Gfx {
     @Override
     public void popClip() { g.disableScissor(); }
 
+    // ------------------------------------------------------------------ player heads
+    @Override
+    public void head(java.util.UUID id, String name, int cx, int cy, int r) {
+        Identifier skin = skinOf(id);
+        if (skin == null) {
+            Gfx.super.head(id, name, cx, cy, r);
+            return;
+        }
+        int s = r * 2, x = cx - r, y = cy - r;
+        g.fill(x - 1, y - 1, x + s + 1, y + s + 1, 0x40000000);
+        g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 8, 8, s, s, 8, 8, 64, 64);   // face
+        g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 40, 8, s, s, 8, 8, 64, 64);  // hat layer
+    }
+
+    /** The skin of a player the game knows right now (yourself, or someone on the same server), else null. */
+    private static Identifier skinOf(java.util.UUID id) {
+        if (id == null) return null;
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && id.equals(mc.player.getUUID())) return mc.player.getSkin().body().texturePath();
+            if (mc.getConnection() == null) return null;
+            var info = mc.getConnection().getPlayerInfo(id);
+            return info == null ? null : info.getSkin().body().texturePath();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     // ------------------------------------------------------------------ photos
     /** Uploaded photo textures, least recently used ones are freed. */
     private static final Map<String, Identifier> TEXTURES = new LinkedHashMap<>(32, 0.75f, true);
