@@ -858,5 +858,9 @@
   "key.testohd_styles.phone.select": "Handy: öffnen / bestätigen",
   "packmixer.feature.phone": "Handy",
   "packmixer.feature.phone.desc": "Smartphone in der linken Hand: Kontakte, SMS mit Foto/Selfie und Anrufe mit deinen Freunden – auf jedem Server, ohne eigenen Server. Verschlüsselt.",
-  "packmixer.feature.phone.short": "SMS & Anrufe"
+  "packmixer.feature.phone.short": "SMS & Anrufe",
+  "packmixer.trailer.phone_sms": "Neue Nachricht: „Bist du online?“",
+  "packmixer.trailer.phone_photo": "Foto gesendet",
+  "packmixer.trailer.phone_call": "FaceTime-Anruf – auf jedem Server",
+  "packmixer.trailer.phone_crypt": "Verschlüsselt, ohne eigenen Server"
 }
