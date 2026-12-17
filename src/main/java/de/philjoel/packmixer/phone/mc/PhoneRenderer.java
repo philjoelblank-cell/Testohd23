@@ -40,7 +40,7 @@ public final class PhoneRenderer {
     /**
      * @param interactive true while the cursor is free (PhoneScreen), so hover effects show
      */
-    public void extractRenderState(GuiGraphicsExtractor g, PhoneUI ui, PhoneHolder holder, int width, int height,
+    public void render(GuiGraphicsExtractor g, PhoneUI ui, PhoneHolder holder, int width, int height,
                        int mouseX, int mouseY, boolean interactive) {
         long now = System.currentTimeMillis();
         float t = holder.progress(now);
