@@ -320,7 +320,7 @@ final class Pets {
 		float sc = look.scale() * 0.9F;
 		pose.pushPose();
 		pose.translate(0.78F, 1.5F - (look.flies() ? 0.75F : 0.0F), -0.25F);
-		pose.rotateDegrees(Axis.YP, -28.0F);
+		pose.mulPose(Axis.YP.rotationDegrees(-28.0F));
 		pose.scale(sc, sc, sc);
 		CosModels.State s = new CosModels.State();
 		s.t = age;
