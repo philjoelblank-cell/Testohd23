@@ -19,7 +19,7 @@ final class TrailerMusic extends AbstractTickableSoundInstance {
 
 	private TrailerMusic() {
 		super(EVENT, SoundSource.UI, RandomSource.create());
-		this.looping = false;
+		this.looping = true; // plays on while a point waits for "Next"
 		this.attenuation = SoundInstance.Attenuation.NONE;
 		this.relative = true;
 		this.volume = 0.001f;

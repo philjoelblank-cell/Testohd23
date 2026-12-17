@@ -8,7 +8,8 @@ import net.minecraft.world.item.Items;
 /**
  * The trailer of an update, shown once when the game starts with a new version (then the changelog).
  * Everything is drawn live by the game, so it runs at your screen's resolution and frame rate (1080p, 60 fps and
- * more), with nothing extra to download. Skip with Esc or the button.
+ * more), with nothing extra to download. It cannot be skipped: every point plays its clip, then "Next" appears at
+ * the bottom right and the trailer only goes on when you click it (the last one: "Let's go", then the changelog).
  */
 public final class TrailerScreen extends Screen {
 	/** Scene starts in seconds (the last value is the end), what each scene shows, and its text. */
@@ -60,7 +61,8 @@ public final class TrailerScreen extends Screen {
 			number[2 + i] = i + 1;
 			t += switch (kind[2 + i]) {
 				case "effects" -> 4.8f;
-				case "studio", "crystal" -> 4.6f;
+				case "studio", "crystal", "invsee", "packs" -> 4.6f;
+				case "pets", "mantles", "gear", "doom" -> 4.2f;
 				default -> 3.8f;
 			};
 		}
@@ -85,7 +87,7 @@ public final class TrailerScreen extends Screen {
 			String all = Component.translatable("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2]).getString();
 			for (String line : all.split("\n")) {
 				line = line.trim();
-				if (line.startsWith("•") && out.size() < 6) out.add(line.substring(1).trim());
+				if (line.startsWith("•") && out.size() < 12) out.add(line.substring(1).trim());
 			}
 		}
 		return out;
@@ -107,6 +109,14 @@ public final class TrailerScreen extends Screen {
 	/** Which picture fits a changelog line (German and English words). */
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
+		if (l.startsWith("trailer")) return "music";
+		if (l.contains("doom-kapuze") || l.contains("doom hood")) return "doom";
+		if (l.contains("invsee")) return "invsee";
+		if (l.startsWith("pets") || l.contains(" pets")) return "pets";
+		if (l.contains("v4")) return "packs";
+		if (l.contains("mäntel") || l.contains("mantles") || l.contains("mantel")) return "mantles";
+		if (l.contains("bein-sachen") || l.contains("leg items") || l.contains("helme") || l.contains("helmets")) return "gear";
+		if (l.contains("3d-effekt") || l.contains("3d effect")) return "cosmetics";
 		if (l.contains("studio") || l.contains("pixel")) return "studio";
 		if (l.contains("crystal glow") || l.contains("kristall") && l.contains("leucht") || l.contains("crystals glow")) return "crystal";
 		if (l.contains("hotbar")) return "hotbar";
@@ -133,12 +143,215 @@ public final class TrailerScreen extends Screen {
 		mace.preload();
 		star.preload();
 		barrier.preload();
+		for (Ui.Icon i : invFill) i.preload();
 		if (music == null && testTime < 0 && wantFrame < 0) { // chill music under the trailer (not in tests)
 			music = TrailerMusic.start();
 		}
-		int w = this.font.width(tr("packmixer.trailer.skip")) + 22;
-		addRenderableWidget(Ui.glass(Component.translatable("packmixer.trailer.skip"), b -> onClose())
-				.bounds(this.width - w - 10, this.height - 24, w, 15).build());
+	}
+
+	/** Esc does nothing: the trailer is watched to the end. */
+	@Override
+	public boolean shouldCloseOnEsc() {
+		return false;
+	}
+
+	// ------------------------------------------------------------------ step by step
+	/** The scene shown now, when it started (real seconds), when its clip was through, when "Next" was clicked. */
+	private int cur;
+	private float curStart = -1, readyAt = -1, leaveAt = -1, lastSwitch = -10;
+	/** How long the outgoing scene takes to leave after the click. */
+	private static final float OUT = 0.45f;
+	/** Bounds of the "Next" button (x, y, w, h), w = 0 while hidden. */
+	private final int[] btn = new int[4];
+	/** Like p, but it keeps counting while a scene waits for "Next" (for pictures that repeat). */
+	private float pLoop;
+	private boolean warned;
+
+	/** Autotest: the clip is through and "Next" can be clicked. */
+	boolean testReady() {
+		return readyAt >= 0 && leaveAt < 0 && btn[2] > 0;
+	}
+
+	/** Autotest: click "Next". */
+	void testNext() {
+		if (testReady()) leaveAt = time();
+	}
+
+	/** Autotest: where "Next" is (x, y, w, h), w = 0 while it is hidden. */
+	int[] testButton() {
+		return btn.clone();
+	}
+
+	int testScene() {
+		return cur;
+	}
+
+	int testScenes() {
+		return kind.length;
+	}
+
+	@Override
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		if (btn[2] > 0 && leaveAt < 0 && event.x() >= btn[0] && event.x() < btn[0] + btn[2] && event.y() >= btn[1] && event.y() < btn[1] + btn[3]) {
+			leaveAt = time();
+			this.minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	private void drawScene(GuiGraphicsExtractor g, int scene, float t, float p, float f, int W, int H) {
+		switch (kind[scene]) {
+			case "intro" -> sceneIntro(g, t, p, f, W, H);
+			case "logo" -> sceneLogo(g, t, p, f, W, H);
+			case "mods" -> sceneMods(g, t, p, f, W, H);
+			case "effects" -> sceneEffects(g, t, p, f, W, H);
+			case "loot" -> sceneLoot(g, t, p, f, W, H);
+			case "sky" -> sceneSky(g, t, p, f, W, H);
+			case "mace" -> sceneMace(g, t, p, f, W, H);
+			case "lock" -> sceneLock(g, t, p, f, W, H);
+			case "studio" -> sceneStudio(g, t, p, f, W, H);
+			case "crystal" -> sceneCrystal(g, t, p, f, W, H);
+			case "hotbar" -> sceneHotbar(g, t, p, f, W, H);
+			case "chams" -> sceneChams(g, t, p, f, W, H);
+			case "xmastotem" -> sceneXmasTotem(g, t, p, f, W, H);
+			case "music" -> sceneMusic(g, t, p, f, W, H);
+			case "generic" -> sceneGeneric(g, t, p, f, W, H);
+			case "cosmetics" -> sceneCosmetics(g, t, p, f, W, H, scene);
+			case "pets" -> scenePets(g, t, p, f, W, H);
+			case "mantles" -> sceneMantles(g, t, p, f, W, H);
+			case "gear" -> sceneGear(g, t, p, f, W, H);
+			case "packs" -> scenePacks(g, t, p, f, W, H);
+			case "invsee" -> sceneInvsee(g, t, p, f, W, H);
+			case "doom" -> sceneDoom(g, t, p, f, W, H);
+			default -> sceneOutro(g, t, p, f, W, H);
+		}
+	}
+
+	/** One scene at a time: it plays its clip (full brightness at the end, it keeps moving), then waits for "Next". */
+	private void renderSteps(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		float real = time();
+		int W = this.width, H = this.height;
+		if (curStart < 0) curStart = real;
+		if (leaveAt >= 0 && real - leaveAt >= OUT) { // the next scene
+			if (cur >= kind.length - 1) {
+				onClose();
+				return;
+			}
+			cur++;
+			curStart = real;
+			readyAt = -1;
+			leaveAt = -1;
+			lastSwitch = real;
+		}
+		float dur = AT[cur + 1] - AT[cur], local = real - curStart, hold = dur - 0.36f;
+		if (local >= hold && readyAt < 0) readyAt = real;
+		float clip = Math.min(local, hold);
+		float tt = AT[cur] + local, p = clip / dur;
+		pLoop = local / dur;
+		float f = clamp(local / 0.35f), zoom = local < 0.6f ? 0.95f + 0.05f * ease(local / 0.6f) : 1f, leave = 0;
+		if (leaveAt >= 0) {
+			leave = clamp((real - leaveAt) / OUT);
+			f *= 1 - ease(leave);
+			zoom = 1 + 0.07f * leave * leave;
+		}
+		boolean last = cur >= kind.length - 1;
+		if (music != null) music.volume(clamp(real / 1.5f) * (last && leaveAt >= 0 ? 1 - leave : 1));
+		background(g, real, W, H);
+		heading = text[cur];
+		sceneStart = AT[cur];
+		sceneNumber = number[cur];
+		if (!kind[cur].equals("crystal")) CrystalGlow.trailerColor = -1;
+		g.nextStratum();
+		g.pose().pushMatrix();
+		g.pose().translate(W / 2f, H / 2f);
+		g.pose().scale(zoom, zoom);
+		g.pose().translate(-W / 2f, -H / 2f);
+		try {
+			drawScene(g, cur, tt, p, f, W, H);
+		} catch (Throwable e) { // a picture that cannot be drawn must not hold you here
+			if (!warned) PackMixerClient.LOGGER.warn("Trailer scene {} failed", kind[cur], e);
+			warned = true;
+			if (readyAt < 0) readyAt = real;
+		}
+		g.pose().popMatrix();
+		g.nextStratum();
+		// between two scenes: a flash and a band of light sweeping over the screen
+		float sw = real - lastSwitch;
+		if (sw >= 0 && sw < 0.7f) {
+			float a = 1 - sw / 0.7f;
+			tex(g, GLOW, W / 2f, H / 2f, W * 1.5f, H * 1.2f, 0xE8DCFF, 0.4f * a * a);
+			float bx = -W * 0.3f + W * 1.6f * ease(sw / 0.7f);
+			g.pose().pushMatrix();
+			g.pose().translate(bx, H / 2f);
+			g.pose().rotate(-0.35f);
+			tex(g, GLOW, 0, 0, W * 0.16f, H * 2.2f, 0xFFFFFF, 0.5f * a);
+			tex(g, GLOW, 0, 0, W * 0.05f, H * 2.2f, 0xFFE8FF, 0.6f * a);
+			g.pose().popMatrix();
+		}
+		if (leaveAt >= 0) tex(g, GLOW, W / 2f, H / 2f, W * 1.4f, H * 1.1f, 0xE8DCFF, 0.3f * leave * leave);
+		// cinema bars
+		int bar = Math.round(H * 0.075f * ease(real / 0.9f));
+		if (bar > 0) {
+			g.fill(0, 0, W, bar, 0xFF000000);
+			g.fill(0, H - bar, W, H, 0xFF000000);
+		}
+		// where we are: one dot per point, the shown one long and glowing
+		int n = kind.length, dot = 5, gapD = 5;
+		int totalW = (n - 1) * (dot + gapD) + 14;
+		int dx = W / 2 - totalW / 2, dy = H - Math.max(bar / 2, 8) - 2;
+		for (int i = 0; i < n; i++) {
+			int w = i == cur ? 14 : dot;
+			int c = i < cur ? 0xC0B98CFF : i == cur ? 0xFFFFFFFF : 0x50FFFFFF;
+			if (i == cur) {
+				float fill = clamp(local / Math.max(0.1f, hold));
+				tex(g, GLOW, dx + w / 2f, dy + 2, 30, 14, 0xFF9BEA, 0.6f);
+				g.fill(dx, dy, dx + w, dy + 4, 0x50FFFFFF);
+				g.fill(dx, dy, dx + Math.round(w * fill), dy + 4, c);
+			} else g.fill(dx, dy, dx + w, dy + 4, c);
+			dx += w + gapD;
+		}
+		// "Next": only when the clip is through
+		btn[2] = 0;
+		if (readyAt >= 0 && leaveAt < 0) nextButton(g, real, W, H, bar, mouseX, mouseY, last);
+		super.extractRenderState(g, mouseX, mouseY, delta);
+	}
+
+	private void nextButton(GuiGraphicsExtractor g, float real, int W, int H, int bar, int mx, int my, boolean last) {
+		float e = ease((real - readyAt) / 0.5f);
+		String label = tr(last ? "packmixer.trailer.done" : "packmixer.trailer.next");
+		int bw = this.font.width(label) + 34, bh = 18;
+		int bx = W - bw - 14 + Math.round((1 - e) * 30), by = bar >= bh + 4 ? H - bar / 2 - bh / 2 : H - bh - 10;
+		boolean hover = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
+		float pulse = 0.5f + 0.5f * (float) Math.sin(real * 4.2f);
+		int a = Math.round(e * 255);
+		tex(g, GLOW, bx + bw / 2f, by + bh / 2f, bw * 2.0f, bh * 3.4f, 0xB98CFF, (0.3f + 0.3f * pulse + (hover ? 0.25f : 0)) * e);
+		g.fill(bx, by, bx + bw, by + bh, a << 24 | (hover ? 0x3C2672 : 0x26174C));
+		g.fill(bx, by, bx + bw, by + 1, a << 24 | 0xFF9BEA);
+		g.fill(bx, by + bh - 1, bx + bw, by + bh, a << 24 | 0xB98CFF);
+		g.fill(bx, by, bx + 1, by + bh, a << 24 | 0xD9A8FF);
+		g.fill(bx + bw - 1, by, bx + bw, by + bh, a << 24 | 0xD9A8FF);
+		// a shine running over it now and then
+		float sp = (real * 0.55f) % 1.6f;
+		if (sp < 1) {
+			g.enableScissor(bx + 1, by + 1, bx + bw - 1, by + bh - 1);
+			tex(g, GLOW, bx + bw * sp, by + bh / 2f, 18, bh * 2.4f, 0xFFFFFF, 0.55f * e);
+			g.disableScissor();
+		}
+		g.text(this.font, label, bx + 10, by + 5, a << 24 | 0xFFFFFF, true);
+		// arrow (a check mark style on the last one), nudging to the right
+		int ax = bx + bw - 17 + Math.round((float) Math.sin(real * 5) * 1.5f), ay = by + 5;
+		for (int i = 0; i < 4; i++) {
+			g.fill(ax + i, ay + i, ax + i + 2, ay + i + 1, a << 24 | 0xFFFFFF);
+			g.fill(ax + i, ay + 8 - i, ax + i + 2, ay + 9 - i, a << 24 | 0xFFFFFF);
+		}
+		g.fill(ax + 4, ay + 4, ax + 6, ay + 5, a << 24 | 0xFFFFFF);
+		if (e > 0.6f) {
+			btn[0] = bx;
+			btn[1] = by;
+			btn[2] = bw;
+			btn[3] = bh;
+		}
 	}
 
 	private static String tr(String key) {
@@ -174,6 +387,11 @@ public final class TrailerScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		if (testTime < 0 && wantFrame < 0) {
+			renderSteps(g, mouseX, mouseY, delta);
+			return;
+		}
+		// tests and the recorded video: the whole trailer as one timeline
 		float t = time();
 		if (t >= LENGTH && testTime < 0) {
 			onClose();
@@ -189,26 +407,9 @@ public final class TrailerScreen extends Screen {
 		sceneStart = AT[scene];
 		sceneNumber = number[scene];
 		if (!kind[scene].equals("crystal")) CrystalGlow.trailerColor = -1;
+		pLoop = p;
 		g.nextStratum();
-		switch (kind[scene]) {
-			case "intro" -> sceneIntro(g, t, p, f, W, H);
-			case "logo" -> sceneLogo(g, t, p, f, W, H);
-			case "mods" -> sceneMods(g, t, p, f, W, H);
-			case "effects" -> sceneEffects(g, t, p, f, W, H);
-			case "loot" -> sceneLoot(g, t, p, f, W, H);
-			case "sky" -> sceneSky(g, t, p, f, W, H);
-			case "mace" -> sceneMace(g, t, p, f, W, H);
-			case "lock" -> sceneLock(g, t, p, f, W, H);
-			case "studio" -> sceneStudio(g, t, p, f, W, H);
-			case "crystal" -> sceneCrystal(g, t, p, f, W, H);
-			case "hotbar" -> sceneHotbar(g, t, p, f, W, H);
-			case "chams" -> sceneChams(g, t, p, f, W, H);
-			case "xmastotem" -> sceneXmasTotem(g, t, p, f, W, H);
-			case "music" -> sceneMusic(g, t, p, f, W, H);
-			case "generic" -> sceneGeneric(g, t, p, f, W, H);
-			case "cosmetics" -> sceneCosmetics(g, t, p, f, W, H, scene);
-			default -> sceneOutro(g, t, p, f, W, H);
-		}
+		drawScene(g, scene, t, p, f, W, H);
 		g.nextStratum();
 		// a soft flash of light between two scenes
 		for (int i = 1; i < AT.length - 1; i++) {
@@ -395,11 +596,11 @@ public final class TrailerScreen extends Screen {
 		fx.density = 1.2;
 		fx.speed = 1;
 		g.enableScissor(x, y, x + bw, y + bh);
-		float hit = 0.28f;
-		float local = Math.max(0, (p - hit) * (AT[1] - AT[0] > 0 ? 3.6f : 3.6f));
-		SettingsPreviews.effect(g, x, y, bw, bh, fx, p < hit ? 1.5f : local * 0.9f);
-		if (p < hit + 0.06f) { // the mace coming down
-			float q = ease(p / hit);
+		float hit = 0.28f, pm = pLoop % 1f; // while waiting for "Next" the mace comes down again and again
+		float local = Math.max(0, (pm - hit) * 3.6f);
+		SettingsPreviews.effect(g, x, y, bw, bh, fx, pm < hit ? 1.5f : local * 0.9f);
+		if (pm < hit + 0.06f) { // the mace coming down
+			float q = ease(pm / hit);
 			int size = (int) Math.min(48, bh * 0.25f);
 			g.nextStratum();
 			g.pose().pushMatrix();
@@ -418,14 +619,14 @@ public final class TrailerScreen extends Screen {
 		int slot = (int) Math.min(34, W * 0.06f), n = bar.length;
 		int x0 = W / 2 - slot * n / 2, y0 = (top + bottom) / 2 - slot / 2 + 4;
 		Ice.card(g, x0 - 4, y0 - 4, x0 + slot * n + 4, y0 + slot + 4, 0.3f, 13);
-		int sel = Math.min(n - 1, (int) (p * 4)); // the selected slot moves along
+		int sel = (int) (pLoop * 4) % n; // the selected slot moves along (on and on while waiting)
 		boolean[] locked = {true, true, true, true, false, false, false, true, false};
 		for (int i = 0; i < n; i++) {
 			int sx = x0 + i * slot, sy = y0;
 			g.fill(sx + 1, sy + 1, sx + slot - 1, sy + slot - 1, i == sel ? 0x60FFFFFF : 0x30000000);
 			if (i == sel) Ice.frame(g, sx, sy, sx + slot, sy + slot, 0xFFFFFFFF, 1);
 		}
-		float inSel = (p * 4) % 1; // Q is pressed in the middle of each step
+		float inSel = (pLoop * 4) % 1; // Q is pressed in the middle of each step
 		for (int i = 0; i < n; i++) {
 			int sx = x0 + i * slot, sy = y0;
 			int isz = slot - 8;
@@ -845,7 +1046,7 @@ public final class TrailerScreen extends Screen {
 		int x0 = W / 2 - slot * n / 2, y0 = (top + bottom) / 2 - slot / 2;
 		tex(g, GLOW, W / 2f, y0 + slot / 2f, slot * n * 1.4f, slot * 3, 0x8A5CFF, 0.5f * f);
 		Ice.card(g, x0 - 4, y0 - 4, x0 + slot * n + 4, y0 + slot + 4, 0.3f, 13);
-		float steps = p * 5;
+		float steps = pLoop * 5;
 		int sel = Math.min(n - 1, (int) steps * 2 % n);
 		float inSel = steps % 1;
 		for (int i = 0; i < n; i++) {
@@ -906,7 +1107,7 @@ public final class TrailerScreen extends Screen {
 	private void sceneEffects(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		String[] types = {"SHOCKWAVE", "PORTAL", "LIGHTNING", "SHATTER", "GALAXY", "SUPERNOVA"};
-		int k = Math.min(types.length - 1, (int) (p * types.length));
+		int k = (int) (pLoop * types.length) % types.length;
 		fx.type = types[k];
 		fx.rainbow = k == types.length - 1;
 		fx.color = new int[]{0xB48CFF, 0xFF6FD8, 0x6FE3F2, 0x8FE3FF, 0xC77DFF, 0xFFD86B}[k];
@@ -914,7 +1115,7 @@ public final class TrailerScreen extends Screen {
 		int bh = Math.min(bottom - top - 20, 250), bw = (int) Math.min(W * 0.55f, bh * 1.8f);
 		int x = W / 2 - bw / 2, y = top;
 		Ice.card(g, x - 3, y - 3, x + bw + 3, y + bh + 3, 0.6f, 9);
-		float local = (p * types.length - k) * 1.25f; // each shape plays once
+		float local = (pLoop * types.length % 1f) * 1.25f; // each shape plays once (then the next, round and round)
 		g.enableScissor(x, y, x + bw, y + bh);
 		SettingsPreviews.effect(g, x, y, bw, bh, fx, local * 1.1f);
 		g.disableScissor();
@@ -976,6 +1177,218 @@ public final class TrailerScreen extends Screen {
 		if (f < 1) g.fill(x0, y0, x1, y1, (int) ((1 - f) * 255) << 24 | 0x0B0816);
 	}
 
+	// ------------------------------------------------------------------ 1.16.8
+
+	/** Pets: all six turning, popping in one after the other, a name over each, a soft light under them. */
+	private void scenePets(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		java.util.List<String> ids = Pets.IDS;
+		int n = ids.size(), stage = bottom - top;
+		int size = Math.min((int) (W * 0.84f / n), stage - 30);
+		int x0 = W / 2 - n * size / 2;
+		int[] col = {0xFFC870, 0xB878FF, 0xFF8A3A, 0x8FE8FF, 0xC86BFF, 0xFFC0D8};
+		for (int i = 0; i < n; i++) {
+			float e = ease((p - 0.06f * i) * 4.5f);
+			if (e <= 0) continue;
+			float bob = (float) Math.sin(t * 2.4 + i * 0.9) * size * 0.04f;
+			int cx = x0 + i * size + size / 2, cy = (int) (top + 14 + (stage - 14) / 2f + bob + (1 - e) * 26);
+			tex(g, GLOW, cx, cy + size * 0.32f, size * 1.4f, size * 0.5f, col[i], 0.55f * f * e);
+			tex(g, GLOW, cx, cy, size * 1.3f, size * 1.3f, col[i], 0.22f * f * e);
+			int s2 = Math.round(size * 0.92f * (0.85f + 0.15f * e));
+			Ui.cosmetic(g, null, ids.get(i), cx - s2 / 2, cy - s2 / 2, s2);
+			String nm = tr("packmixer.hat." + ids.get(i));
+			g.text(this.font, nm, cx - this.font.width(nm) / 2, cy - s2 / 2 - 6, (int) (f * e * 255) << 24 | 0xFFFFFF, true);
+		}
+	}
+
+	/** Mantles: a carousel turning in the light, the one in front big with its name. */
+	private void sceneMantles(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		java.util.List<String> ids = Cosmetics.Slot.MANTLE.items;
+		int n = ids.size(), stage = bottom - top;
+		float R = Math.min(W * 0.32f, stage * 0.9f), cx = W / 2f, cy = top + stage * 0.5f;
+		float e = ease(p * 2.5f), turn = (t - sceneStart) * 0.55f;
+		java.util.List<float[]> order = new java.util.ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			double a = turn + i * Math.PI * 2 / n;
+			order.add(new float[]{(float) Math.sin(a), (float) Math.cos(a), i});
+		}
+		order.sort((a, b) -> Float.compare(a[1], b[1])); // far ones first
+		int front = (int) order.get(order.size() - 1)[2];
+		tex(g, GLOW, cx, cy + stage * 0.28f, R * 1.6f, stage * 0.25f, 0x8A5CFF, 0.5f * f);
+		for (float[] o : order) {
+			float depth = (o[1] + 1) / 2;
+			float sz = stage * (0.38f + 0.42f * depth) * e;
+			float x = cx + o[0] * R * e, y = cy - sz / 2 + (1 - depth) * -stage * 0.06f;
+			if (depth > 0.85f) tex(g, GLOW, x, y + sz / 2, sz * 1.4f, sz * 1.4f, 0xFF9BEA, 0.35f * f * (depth - 0.85f) / 0.15f);
+			g.nextStratum();
+			Ui.cosmetic(g, null, ids.get((int) o[2]), Math.round(x - sz / 2), Math.round(y), Math.max(1, Math.round(sz)));
+			if (depth < 0.6f) g.fill(Math.round(x - sz / 2), Math.round(y), Math.round(x + sz / 2), Math.round(y + sz), (int) ((0.6f - depth) * 0.9f * 255) << 24 | 0x0A0818);
+		}
+		g.nextStratum();
+		bigText(g, tr("packmixer.hat." + ids.get(front)), cx, bottom - 10, 1.4f, 0xFFE8A0, f * e, false);
+	}
+
+	/** Doom hood and mantle: big, turning, in a green storm that swirls behind them. */
+	private void sceneDoom(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		int stage = bottom - top;
+		float cx = W / 2f, cy = top + stage / 2f, lt = t - sceneStart;
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().rotate(lt * 0.6f);
+		tex(g, RAYS, 0, 0, stage * 2.2f, stage * 2.2f, 0x3CFF7A, 0.22f * f);
+		g.pose().rotate(-lt * 1.3f);
+		tex(g, RAYS, 0, 0, stage * 1.5f, stage * 1.5f, 0x9BFFB8, 0.16f * f);
+		g.pose().popMatrix();
+		tex(g, GLOW, cx, cy, stage * 1.8f, stage * 1.3f, 0x1FD45A, 0.35f * f);
+		String[] ids = {"doom_hood", "doom_mantle"};
+		for (int i = 0; i < 2; i++) {
+			float e = ease((p - 0.12f * i) * 3.5f);
+			if (e <= 0) continue;
+			int s = Math.round(stage * 0.86f * (0.7f + 0.3f * e));
+			float x = cx + (i == 0 ? -1 : 1) * stage * 0.52f, bob = (float) Math.sin(lt * 1.8f + i * 1.7f) * 3;
+			tex(g, GLOW, x, cy + s * 0.36f, s * 1.1f, s * 0.3f, 0x3CFF7A, 0.5f * f * e);
+			g.nextStratum();
+			Ui.cosmetic(g, null, ids[i], Math.round(x - s / 2f), Math.round(cy - s / 2f + bob + (1 - e) * 24), s);
+		}
+		// green sparks rising
+		for (int i = 0; i < 18; i++) {
+			float ph = (lt * 0.35f + i * 0.137f) % 1f;
+			float sx = cx + (float) Math.sin(i * 2.3f) * stage * 1.1f, sy = bottom - ph * stage;
+			tex(g, TWINKLE, sx, sy, 8, 8, 0x7CFF9A, f * (1 - ph) * 0.9f);
+		}
+	}
+
+	/** Helmets, masks, eyes and leg items popping in as a wall of turning pictures, a light running over them. */
+	private void sceneGear(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		java.util.List<String> ids = new java.util.ArrayList<>();
+		for (String s : Cosmetics.Slot.HEAD.items) if (s.startsWith("hat_") && ids.size() < 6) ids.add(s);
+		for (String s : Cosmetics.Slot.FACE.items) if ((s.startsWith("face_") || s.startsWith("eyes_")) && ids.size() < 12) ids.add(s);
+		for (String s : Cosmetics.Slot.LEG.items) if (ids.size() < 18) ids.add(s);
+		int cols = 6, rows = (ids.size() + cols - 1) / cols, stage = bottom - top;
+		int cell = Math.min((int) (W * 0.72f / cols), (stage - 6) / rows);
+		int x0 = W / 2 - cols * cell / 2, y0 = top + (stage - rows * cell) / 2;
+		float sweep = ((t - sceneStart) * 0.45f) % 1.4f;
+		for (int i = 0; i < ids.size(); i++) {
+			int r = i / cols, c = i % cols;
+			float e = ease((p - 0.03f * i) * 5);
+			if (e <= 0) continue;
+			int x = x0 + c * cell, y = y0 + r * cell + Math.round((1 - e) * 12);
+			float lit = clamp(1 - Math.abs(sweep - (c + r * 0.5f) / cols) * 4);
+			Ice.card(g, x + 2, y + 2, x + cell - 2, y + cell - 2, lit, i * 17 + 5);
+			if (lit > 0) tex(g, GLOW, x + cell / 2f, y + cell / 2f, cell * 1.5f, cell * 1.5f, 0xFF9BEA, 0.35f * lit * f);
+			g.nextStratum();
+			int s = Math.round((cell - 8) * (0.8f + 0.2f * e));
+			Ui.cosmetic(g, null, ids.get(i), x + (cell - s) / 2, y + (cell - s) / 2, s);
+		}
+	}
+
+	private final java.util.Map<String, net.minecraft.resources.Identifier> packTex = new java.util.HashMap<>();
+
+	/** The picture of a built-in pack (its pack.png), or null if it is not made yet. */
+	private net.minecraft.resources.Identifier packPicture(String name) {
+		if (packTex.containsKey(name)) return packTex.get(name);
+		net.minecraft.resources.Identifier id = null;
+		java.nio.file.Path png = PackMixerConfig.packsDir().resolve(name).resolve("pack.png");
+		if (java.nio.file.Files.isRegularFile(png)) try (java.io.InputStream in = java.nio.file.Files.newInputStream(png)) {
+			var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+			id = net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "trailer/pack" + packTex.size());
+			net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "pack", img));
+		} catch (Exception ignored) {
+			id = null;
+		}
+		packTex.put(name, id);
+		return id;
+	}
+
+	/** The V4 and Christmas V4 packs: their pictures flip in, in two rows, each with its colour as light. */
+	private void scenePacks(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		java.util.List<V1Packs.V1> packs = new java.util.ArrayList<>();
+		for (V1Packs.V1 v : V1Packs.PACKS) if (v.name().contains(" V4 ")) packs.add(v);
+		if (packs.isEmpty()) return;
+		int cols = (packs.size() + 1) / 2, stage = bottom - top;
+		int cell = Math.min((int) (W * 0.8f / cols), (stage - 4) / 2);
+		int x0 = W / 2 - cols * cell / 2, y0 = top + (stage - cell * 2) / 2;
+		for (int i = 0; i < packs.size(); i++) {
+			V1Packs.V1 v = packs.get(i);
+			int r = i / cols, c = i % cols;
+			float e = ease((p - 0.05f * i) * 4);
+			if (e <= 0) continue;
+			int cx = x0 + c * cell + cell / 2, cy = y0 + r * cell + cell / 2 - 4;
+			float bob = (float) Math.sin(t * 2 + i) * 1.5f;
+			int s = Math.round((cell - 18) * e);
+			tex(g, GLOW, cx, cy, cell * 1.3f, cell * 1.3f, v.eye(), 0.4f * f * e);
+			g.pose().pushMatrix();
+			g.pose().translate(cx, cy + bob);
+			g.pose().scale(Math.max(0.05f, (float) Math.cos((1 - e) * Math.PI / 2)), 1); // flips in
+			net.minecraft.resources.Identifier pic = packPicture(v.name());
+			if (pic != null) g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, pic, -s / 2, -s / 2, 0f, 0f, s, s, 16, 16, 16, 16, (int) (f * 255) << 24 | 0xFFFFFF);
+			else {
+				g.fill(-s / 2, -s / 2, s / 2, s / 2, (int) (f * 255) << 24 | (v.v2().b() & 0xFFFFFF));
+				g.fill(-s / 2, -s / 2, s / 2, 0, (int) (f * 255) << 24 | (v.v2().a() & 0xFFFFFF));
+			}
+			g.pose().popMatrix();
+			String nm = v.name().replace("Testo ", "").replace("Weihnachten ", "").replace("V4 ", "");
+			g.text(this.font, nm, cx - this.font.width(nm) / 2, cy + s / 2 + 2, (int) (f * e * 255) << 24 | 0xE8DCFF, true);
+		}
+	}
+
+	private final Ui.Icon[] invFill = {new Ui.Icon(Items.TOTEM_OF_UNDYING), new Ui.Icon(Items.END_CRYSTAL), new Ui.Icon(Items.ENCHANTED_GOLDEN_APPLE),
+			new Ui.Icon(Items.NETHERITE_SWORD), new Ui.Icon(Items.OBSIDIAN), new Ui.Icon(Items.ENDER_PEARL), new Ui.Icon(Items.COBWEB), new Ui.Icon(Items.EXPERIENCE_BOTTLE)};
+
+	/** InvSee: an inventory window fills up, the list on the left counts the totems, crystals and apples. */
+	private void sceneInvsee(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		int stage = bottom - top;
+		int s = Math.max(10, Math.min(20, (stage - 10) / 5));
+		int gw = 9 * s, gh = 4 * s + 4;
+		int listW = Math.max(110, this.font.width(tr("packmixer.trailer.invsee_totems")) + 60);
+		int total = listW + 14 + gw;
+		int lx = W / 2 - total / 2, gx = lx + listW + 14, gy = top + (stage - gh) / 2;
+		float e = ease(p * 3);
+		// the window
+		g.fill(gx - 4, gy - 4, gx + gw + 4, gy + gh + 4, (int) (f * 0xE0) << 24 | 0xC6C6C6);
+		int filled = Math.round(36 * clamp((p - 0.1f) / 0.5f));
+		int[] counts = new int[3];
+		for (int i = 0; i < 36; i++) {
+			int x = gx + (i % 9) * s, y = gy + (i / 9) * s + (i >= 27 ? 4 : 0);
+			g.fill(x + 1, y + 1, x + s - 1, y + s - 1, (int) (f * 255) << 24 | 0x8B8B8B);
+			if (i < filled) {
+				int k = (i * 7 + i / 3) % invFill.length; // 0..2: totem, crystal, apple (counted in the list)
+				if (k < 3) counts[k] += k == 0 ? 1 : k == 1 ? 3 : 2;
+				g.nextStratum();
+				Ui.item(g, invFill[k], x + 1, y + 1, s - 2);
+			}
+		}
+		// the list
+		String who = "Testohd23"; // a sample player
+		String[] names = {tr("packmixer.trailer.invsee_totems"), tr("packmixer.trailer.invsee_crystals"), tr("packmixer.trailer.invsee_apples")};
+		int lh = 22 + 3 * 17 + 4, ly = gy;
+		int lxo = lx + Math.round((1 - e) * -20);
+		g.nextStratum();
+		g.fill(lxo, ly, lxo + listW, ly + lh, (int) (f * 0xD0) << 24 | 0x141414);
+		g.fill(lxo, ly, lxo + listW, ly + 1, (int) (f * 255) << 24 | 0x3A3A3A);
+		g.fill(lxo, ly + lh - 1, lxo + listW, ly + lh, (int) (f * 255) << 24 | 0x3A3A3A);
+		g.text(this.font, who, lxo + 8, ly + 7, (int) (f * 255) << 24 | 0xFFFFFF, true);
+		g.fill(lxo + 1, ly + 18, lxo + listW - 1, ly + 19, (int) (f * 255) << 24 | 0xE8B83A);
+		for (int k = 0; k < 3; k++) {
+			int y = ly + 23 + k * 17;
+			Ui.item(g, invFill[k], lxo + 6, y - 1, 16);
+			g.text(this.font, names[k], lxo + 26, y + 3, (int) (f * 255) << 24 | 0x7CFF6A, true);
+			String c = "x" + counts[k];
+			g.text(this.font, c, lxo + listW - 8 - this.font.width(c), y + 3, (int) (f * 255) << 24 | 0xFFC832, true);
+		}
+	}
+
 	private void sceneOutro(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		float e = ease(p * 2.5f);
 		float y = H / 2f - 40;
@@ -988,9 +1401,10 @@ public final class TrailerScreen extends Screen {
 		// sparkles flying out
 		for (int i = 0; i < 18; i++) {
 			double a = i * Math.PI * 2 / 18 + i;
-			float d = (0.2f + 0.8f * ((p * 1.4f + i * 0.37f) % 1f)) * W * 0.35f;
+			float ph = ((t - sceneStart) * 0.41f + i * 0.37f) % 1f;
+			float d = (0.2f + 0.8f * ph) * W * 0.35f;
 			float sx = W / 2f + (float) Math.cos(a) * d, sy = y + 18 + (float) Math.sin(a) * d * 0.5f;
-			tex(g, TWINKLE, sx, sy, 12, 12, i % 2 == 0 ? 0xFFFFFF : 0xFFB0F0, f * (1 - ((p * 1.4f + i * 0.37f) % 1f)));
+			tex(g, TWINKLE, sx, sy, 12, 12, i % 2 == 0 ? 0xFFFFFF : 0xFFB0F0, f * (1 - ph));
 		}
 		bigText(g, "Testo Styles", W / 2f, y, 4f + 0.4f * e, 0xFFFFFF, f, true);
 		bigText(g, PackMixerClient.CREDIT, W / 2f, H / 2f + 4, 1.6f, 0xE8EEF8, f * e, false);
