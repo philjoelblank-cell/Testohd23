@@ -70,6 +70,7 @@ public class PackMixerClient implements ClientModInitializer {
 			HitEffects.tick(client);
 			Features.tick(client);
 			CosmeticEffects.tick(client);
+			Pets.tick(client);
 			if (AutoTest.ENABLED) AutoTest.tickNanos += System.nanoTime() - t0;
 			Capes.tick(client);
 			Emotes.tick(client);

@@ -126,6 +126,21 @@ public class CosmeticsScreen extends Screen {
 				rebuildWidgets();
 			}).bounds((previewX1 + x1) / 2 - fw / 2, y1 - 17, fw, 13).build());
 		}
+		if (slot == Cosmetics.Slot.PET) { // the pet's name (shown above it, also to the others)
+			int nw = 104;
+			net.minecraft.client.gui.components.EditBox name = new net.minecraft.client.gui.components.EditBox(this.font,
+					(previewX1 + x1) / 2 - nw / 2, y1 - 19, nw, 14, Component.translatable("packmixer.pet.name"));
+			name.setMaxLength(16);
+			name.setValue(s.petName == null ? "" : s.petName);
+			name.setHint(Component.translatable("packmixer.pet.name_hint"));
+			name.setResponder(v -> {
+				s.petName = Pets.clean(v);
+				PackMixerConfig.saveSettings();
+				CosmeticSync.publishSoon();
+			});
+			addRenderableWidget(name);
+			petNameBox = name;
+		} else petNameBox = null;
 		int remW = this.font.width(Component.translatable("packmixer.cosmetics.remove_all")) + 14;
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.cosmetics.remove_all"), b -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
@@ -135,6 +150,9 @@ public class CosmeticsScreen extends Screen {
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> onClose())
 				.bounds(x1 - 10 - backW, y1 - 18, backW, 13).build());
 	}
+
+	/** Autotest / the pet tab: the name field. */
+	net.minecraft.client.gui.components.EditBox petNameBox;
 
 	/** Card with a small dark bust wearing the item (like the reference). */
 	private class ItemCard extends Ui.FlatButton {
@@ -432,6 +450,7 @@ public class CosmeticsScreen extends Screen {
 			ls.scale = 1.0F;
 		}
 		org.joml.Vector3f translation = new org.joml.Vector3f(0.0F, state.boundingBoxHeight / 2.0F + 0.0625F, 0.0F);
+		Pets.markGui(state); // your pet stands next to the figure
 		g.submitEntityRenderState(state, size, translation, rotation, xRotation, bx0, by0, bx1, by1);
 	}
 

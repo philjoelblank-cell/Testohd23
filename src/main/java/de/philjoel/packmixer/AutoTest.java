@@ -1272,6 +1272,45 @@ final class AutoTest {
 		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
 		animeFxTest(mc);
 		legTest(mc);
+		petTest(mc);
+	}
+
+	/** Pets: each one next to you (its name above it), trotting after you, sitting when you stand still; the menu tab. */
+	private static void petTest(Minecraft mc) {
+		command("tp @p 50.5 200 5.5 0 10");
+		step("pet clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			PackMixerConfig.settings().petName = "";
+		});
+		for (String id : Cosmetics.Slot.PET.items) {
+			step("pet " + id, 30, () -> {
+				mc.setScreen(null);
+				PackMixerConfig.settings().petName = id.equals("pet_dog") ? "Bello" : "";
+				Cosmetics.Slot.PET.set(id);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("pt_" + id);
+			step("pet log " + id, 1, () -> PackMixerClient.LOGGER.info("autotest: PET {} {}", id, Pets.debug()));
+			step("pet back " + id, 4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			step("pet walk " + id, 16, () -> mc.options.keyUp.setDown(true));
+			shot("ptw_" + id + "_walk");
+			step("pet stop " + id, 2, () -> mc.options.keyUp.setDown(false));
+			step("pet sit " + id, 75, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			shot("pts_" + id + "_sit");
+			command("tp @p 50.5 200 5.5 0 10");
+		}
+		step("pet menu", 30, () -> {
+			Cosmetics.Slot.PET.set("pet_fox");
+			CosmeticsScreen.lastSlot = Cosmetics.Slot.PET;
+			mc.setScreen(new CosmeticsScreen(null));
+		});
+		shot("cos_menu_pet");
+		step("pet off", 2, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.PET.set("");
+			PackMixerConfig.settings().petName = "";
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
 	}
 
 	/** Leg accessories: each on the right thigh, close up, then walking and sneaking (must stay on the leg). */
