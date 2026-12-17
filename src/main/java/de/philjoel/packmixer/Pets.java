@@ -211,7 +211,7 @@ final class Pets {
 	private static void show(Pet pet, ClientLevel level) {
 		double sy = pet.y + pet.lift();
 		if (pet.stand == null || pet.stand.isRemoved() || pet.level != level) {
-			ArmorStand st = new ArmorStand(EntityType.ARMOR_STAND, level);
+			ArmorStand st = new ArmorStand(net.minecraft.world.entity.EntityTypes.ARMOR_STAND, level);
 			st.setId(nextId--);
 			st.setInvisible(true);
 			st.setNoGravity(true);
@@ -320,7 +320,7 @@ final class Pets {
 		float sc = look.scale() * 0.9F;
 		pose.pushPose();
 		pose.translate(0.78F, 1.5F - (look.flies() ? 0.75F : 0.0F), -0.25F);
-		pose.mulPose(Axis.YP.rotationDegrees(-28.0F));
+		pose.rotateDegrees(Axis.YP, -28.0F);
 		pose.scale(sc, sc, sc);
 		CosModels.State s = new CosModels.State();
 		s.t = age;
