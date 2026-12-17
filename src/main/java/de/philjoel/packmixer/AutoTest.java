@@ -1200,7 +1200,7 @@ final class AutoTest {
 			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
 		});
 		step("invsee log", 1, () -> {
-			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+			if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
 				for (InvSee.Row r : InvSee.rows(cs.getMenu())) PackMixerClient.LOGGER.info("autotest: INVSEE {} x{}", r.name().getString(), r.count());
 		});
 		shot("invsee_overlay");
