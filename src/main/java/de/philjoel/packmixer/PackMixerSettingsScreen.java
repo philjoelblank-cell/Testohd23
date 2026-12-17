@@ -475,6 +475,7 @@ public class PackMixerSettingsScreen extends Screen {
 						.tooltip(Tooltip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_cosmetics", () -> s.shareCosmetics, v -> s.shareCosmetics = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.show_cosmetics", () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_inventory", () -> s.shareInventory, v -> s.shareInventory = v)); y += pitch;
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.builtin.regenerate"), b -> {
 					b.active = false;
 					s.builtinPacksVersion = 0;
@@ -792,7 +793,7 @@ public class PackMixerSettingsScreen extends Screen {
 				Features.zoomKey().setKey(Features.zoomKey().getDefaultKey());
 				KeyMapping.resetMapping();
 			}
-			case "packmixer" -> { s.includeResourcePacksFolder = true; s.chatMessageOnApply = true; s.menuSnow = false; s.autoUpdate = true; s.shareCosmetics = true; s.showOthersCosmetics = true; s.crystalSilent = false; }
+			case "packmixer" -> { s.includeResourcePacksFolder = true; s.chatMessageOnApply = true; s.menuSnow = false; s.autoUpdate = true; s.shareCosmetics = true; s.showOthersCosmetics = true; s.shareInventory = false; s.crystalSilent = false; }
 			default -> {
 				if (e.id.startsWith("sound.")) {
 					SoundSource src = SoundSource.values()[soundEntries.indexOf(e)];

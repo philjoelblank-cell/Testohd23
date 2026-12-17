@@ -1175,6 +1175,48 @@ final class AutoTest {
 		petTest(mc);
 	}
 
+	/** /invsee: your own inventory, packing it for the network and back, and the whole way over the channel
+	 * (asking yourself: the request goes out, comes back, gets answered, the answer is shown). */
+	private static void invseeTest(Minecraft mc) {
+		command("clear @p");
+		command("tp @p 0.5 200 0.5 0 0");
+		command("item replace entity @p hotbar.0 with netherite_sword[enchantments={sharpness:5,unbreaking:3},damage=300]");
+		command("item replace entity @p hotbar.1 with totem_of_undying");
+		command("item replace entity @p hotbar.2 with ender_pearl 16");
+		command("item replace entity @p hotbar.3 with golden_apple 32");
+		command("item replace entity @p hotbar.4 with splash_potion[potion_contents={potion:\"minecraft:strong_healing\"}] 1");
+		command("item replace entity @p hotbar.5 with end_crystal 64");
+		command("item replace entity @p hotbar.6 with obsidian 64");
+		command("item replace entity @p inventory.0 with totem_of_undying");
+		command("item replace entity @p inventory.1 with totem_of_undying");
+		command("item replace entity @p inventory.9 with experience_bottle 64");
+		command("item replace entity @p armor.head with netherite_helmet[enchantments={protection:4}]");
+		command("item replace entity @p armor.chest with netherite_chestplate[enchantments={protection:4},damage=120]");
+		command("item replace entity @p armor.legs with netherite_leggings[enchantments={blast_protection:4}]");
+		command("item replace entity @p armor.feet with netherite_boots[enchantments={protection:4,feather_falling:4}]");
+		command("item replace entity @p weapon.offhand with totem_of_undying");
+		step("invsee self", 30, () -> {
+			PackMixerClient.LOGGER.info("autotest: INVSEE roundtrip {}", InvSee.testRoundTrip(mc.player));
+			InvSee.open(mc.player.getName().getString());
+		});
+		shot("invsee_self");
+		step("invsee net", 2, () -> {
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().shareInventory = true;
+			InvSee.testClear(mc.player.getUUID());
+			InvSee.ask(mc.player.getUUID());
+			mc.gui.setScreen(new InvSeeScreen(mc.player.getUUID(), mc.player.getName().getString(), false));
+		});
+		step("invsee net wait", 100, () -> { });
+		step("invsee net log", 1, () -> PackMixerClient.LOGGER.info("autotest: INVSEE net {}", InvSee.snap(mc.player.getUUID()) != null ? "answer arrived" : "no answer"));
+		shot("invsee_net");
+		step("invsee off", 2, () -> {
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().shareInventory = false;
+		});
+		command("clear @p");
+	}
+
 	/** The V4 and Christmas V4 packs: sword in the hand, totem in the other, the hotbar, a crystal and a charged anchor. */
 	private static void v4PackTest(Minecraft mc) {
 		for (V1Packs.V1 v : V1Packs.PACKS) {
@@ -1529,6 +1571,7 @@ final class AutoTest {
 			doomSkyTest(mc);
 			studioTest(mc);
 			v4PackTest(mc);
+			invseeTest(mc);
 			step("quit", 40, mc::stop);
 			return;
 		}
