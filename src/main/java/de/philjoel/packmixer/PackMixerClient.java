@@ -24,6 +24,7 @@ public class PackMixerClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		InvSee.register();
 		PackMixerConfig.ensureDirs();
 		PackMixerConfig.loadCategories(); // writes categories.json on first start
 		DurabilityGuard.register();
