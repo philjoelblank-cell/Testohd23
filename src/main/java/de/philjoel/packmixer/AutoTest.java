@@ -1180,12 +1180,13 @@ final class AutoTest {
 		command("tp @p 50.5 200 5.5 0 10");
 		step("pet clean", 4, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
-			PackMixerConfig.settings().petName = "";
+			PackMixerConfig.settings().petNames.clear();
 		});
 		for (String id : Cosmetics.Slot.PET.items) {
 			step("pet " + id, 30, () -> {
 				mc.gui.setScreen(null);
-				PackMixerConfig.settings().petName = id.equals("pet_dog") ? "Bello" : "";
+				if (id.equals("pet_dog")) Pets.setName(id, "Bello");
+				if (id.equals("pet_wolf")) Pets.setName(id, "Frosty");
 				Cosmetics.Slot.PET.set(id);
 				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 			});
@@ -1213,6 +1214,7 @@ final class AutoTest {
 		}
 		step("pet menu", 30, () -> {
 			Cosmetics.Slot.PET.set("pet_fox");
+			Pets.setName("pet_fox", "Rusty");
 			CosmeticsScreen.lastSlot = Cosmetics.Slot.PET;
 			mc.gui.setScreen(new CosmeticsScreen(null));
 		});
@@ -1220,7 +1222,7 @@ final class AutoTest {
 		step("pet off", 2, () -> {
 			mc.gui.setScreen(null);
 			Cosmetics.Slot.PET.set("");
-			PackMixerConfig.settings().petName = "";
+			PackMixerConfig.settings().petNames.clear();
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 		});
 	}
