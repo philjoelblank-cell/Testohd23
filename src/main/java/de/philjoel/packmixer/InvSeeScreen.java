@@ -31,7 +31,7 @@ final class InvSeeScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int w = 9 * S + 52, h = 20 + 8 + 4 * S + 6 + 40;
+		int w = 9 * S + 52, h = 20 + 8 + 5 * S + 4 + 34;
 		px0 = (this.width - w) / 2;
 		py0 = (this.height - h) / 2;
 		px1 = px0 + w;
@@ -63,10 +63,10 @@ final class InvSeeScreen extends Screen {
 
 	/** Slot positions: index -> x, y. */
 	private int[] pos(int i) {
-		if (i < 9) return new int[]{gx + i * S, gy + 3 * S + 6};          // hotbar
+		if (i < 9) return new int[]{gx + i * S, gy + 4 * S + 4};          // hotbar (below the armour column)
 		if (i < 36) return new int[]{gx + ((i - 9) % 9) * S, gy + ((i - 9) / 9) * S};
 		if (i < 40) return new int[]{ax, gy + (39 - i) * S};               // head on top
-		return new int[]{ax, gy + 3 * S + 6};                               // offhand next to the hotbar
+		return new int[]{ax, gy + 4 * S + 4};                               // offhand next to the hotbar
 	}
 
 	@Override
@@ -102,15 +102,21 @@ final class InvSeeScreen extends Screen {
 				g.drawString(this.font, c, p[0] + 17 - this.font.width(c), p[1] + 9, 0xFFFFFFFF, true);
 			}
 		}
-		int ty = gy + 4 * S + 12;
+		int ty = gy + 5 * S + 10;
 		if (snap == null) {
 			g.drawString(this.font, Component.translatable("packmixer.invsee.waiting", name).getString(), px0 + 10, ty, 0xFFC9D4E6, false);
 		} else {
 			long age = (System.currentTimeMillis() - snap.at()) / 1000;
-			for (Component l : InvSee.summary(snap)) {
-				g.drawString(this.font, l.getString(), px0 + 10, ty, 0xFFFFE08A, false);
-				ty += 11;
+			// what counts in a fight: little icons with how many
+			int sx = px0 + 10;
+			int[] n = InvSee.counts(snap);
+			for (int k = 0; k < n.length; k++) {
+				Ui.item(g, InvSee.COUNT_ICONS[k], sx, ty - 2, 12);
+				String c = String.valueOf(n[k]);
+				g.drawString(this.font, c, sx + 14, ty, n[k] > 0 ? 0xFFFFE08A : 0xFF8A90A0, false);
+				sx += 14 + this.font.width(c) + 8;
 			}
+			ty += 13;
 			Ui.small(g, Component.translatable(self ? "packmixer.invsee.you" : "packmixer.invsee.age", age).getString(), px0 + 10, ty + 1, 0xFFC9D4E6);
 		}
 		super.render(g, mouseX, mouseY, delta);

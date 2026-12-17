@@ -24,9 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Base64;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -271,34 +269,39 @@ final class InvSee {
 		if (enc == null) return "encode failed";
 		Snap s = decode(enc, p);
 		if (s == null) return "decode failed";
-		int n = 0, same = 0;
+		int n = 0, same = 0, got = 0;
+		String first = "";
 		for (int i = 0; i < SLOTS; i++) {
 			ItemStack a = slot(p, i), b = s.items()[i];
+			if (!b.isEmpty()) got++;
 			if (a.isEmpty() && b.isEmpty()) continue;
 			n++;
 			if (ItemStack.isSameItemSameComponents(a, b) && a.getCount() == b.getCount()) same++;
+			else if (first.isEmpty()) first = " first difference in slot " + i + ": " + a + " " + a.getComponentsPatch() + " / " + b + " " + b.getComponentsPatch();
 		}
-		return "chars " + enc.length() + ", items " + n + ", identical " + same;
+		return "chars " + enc.length() + ", items " + n + ", unpacked " + got + ", identical " + same + first;
 	}
 
-	static List<Component> summary(Snap s) {
-		int totems = 0, pearls = 0, gapples = 0, potions = 0, crystals = 0;
+	/** Icons for the counts under the inventory: totems, pearls, golden apples, potions, crystals. */
+	static final ItemStack[] COUNT_ICONS = {new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), new ItemStack(net.minecraft.world.item.Items.ENDER_PEARL),
+			new ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE), new ItemStack(net.minecraft.world.item.Items.SPLASH_POTION), new ItemStack(net.minecraft.world.item.Items.END_CRYSTAL)};
+
+	static int[] counts(Snap s) {
+		int[] n = new int[5];
 		for (ItemStack st : s.items()) {
 			if (st == null || st.isEmpty()) continue;
 			String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
 			switch (id) {
-				case "totem_of_undying" -> totems += st.getCount();
-				case "ender_pearl" -> pearls += st.getCount();
-				case "golden_apple", "enchanted_golden_apple" -> gapples += st.getCount();
-				case "potion", "splash_potion", "lingering_potion" -> potions += st.getCount();
-				case "end_crystal" -> crystals += st.getCount();
+				case "totem_of_undying" -> n[0] += st.getCount();
+				case "ender_pearl" -> n[1] += st.getCount();
+				case "golden_apple", "enchanted_golden_apple" -> n[2] += st.getCount();
+				case "potion", "splash_potion", "lingering_potion" -> n[3] += st.getCount();
+				case "end_crystal" -> n[4] += st.getCount();
 				default -> {
 				}
 			}
 		}
-		List<Component> out = new ArrayList<>();
-		out.add(Component.translatable("packmixer.invsee.summary", totems, pearls, gapples, potions, crystals));
-		return out;
+		return n;
 	}
 
 	private InvSee() {
