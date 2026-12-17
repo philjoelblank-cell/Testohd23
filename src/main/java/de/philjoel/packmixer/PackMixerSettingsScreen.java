@@ -129,6 +129,8 @@ public class PackMixerSettingsScreen extends Screen {
 		settingsEntries.add(new Entry("tt", "pvp", Ui.icon(Items.CLOCK), () -> s.totemTracker, v -> s.totemTracker = v, null));
 		settingsEntries.add(new Entry("invsee", "pvp", Ui.icon(Items.CHEST), () -> s.invseeOverlay, v -> s.invseeOverlay = v,
 				() -> s.invseeItems.size() + " Items"));
+		settingsEntries.add(new Entry("phone", "menu", Ui.icon(Items.RECOVERY_COMPASS), () -> s.phone, v -> s.phone = v,
+				() -> de.philjoel.packmixer.phone.mc.PhoneKeys.INSTANCE == null ? "" : de.philjoel.packmixer.phone.mc.PhoneKeys.INSTANCE.openKeyName()));
 		settingsEntries.add(new Entry("language", "menu", Ui.icon(Items.BOOK), null, null,
 				() -> net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected()));
 		settingsEntries.add(new Entry("controls", "menu", Ui.icon(Items.COMPASS), null, null,

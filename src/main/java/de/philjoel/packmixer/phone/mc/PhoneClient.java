@@ -1,0 +1,199 @@
+package de.philjoel.packmixer.phone.mc;
+
+import de.philjoel.packmixer.PackMixerConfig;
+import de.philjoel.packmixer.phone.FaceTimeService;
+import de.philjoel.packmixer.phone.audio.VoiceBackend;
+import de.philjoel.packmixer.phone.net.Json;
+import de.philjoel.packmixer.phone.net.Relay;
+import de.philjoel.packmixer.phone.store.Store;
+import de.philjoel.packmixer.phone.ui.Notifications;
+import de.philjoel.packmixer.phone.ui.PhoneUI;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * The Testo phone: a smartphone in the left hand with contacts, SMS (with photo/selfie) and calls - across servers,
+ * without a server of our own (see {@link FaceTimeService}). Wires the version-independent part to Minecraft.
+ */
+public final class PhoneClient {
+    private static PhoneClient instance;
+    /** Replaced by the Simple Voice Chat plugin once its API is ready. */
+    private static volatile VoiceBackend voice = VoiceBackend.NONE;
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+
+    private FaceTimeService service;
+    private PhoneUI phone;
+    private final PhoneHolder holder = new PhoneHolder();
+    private final PhoneRenderer renderer = new PhoneRenderer();
+    private CameraCapture camera;
+    private Notifications notifications;
+    private int ringTicks;
+
+    public static PhoneClient get() {
+        return instance;
+    }
+
+    public FaceTimeService service() {
+        return service;
+    }
+
+    public static void setVoiceBackend(VoiceBackend backend) {
+        voice = backend;
+    }
+
+    static boolean enabled() {
+        return PackMixerConfig.settings().phone;
+    }
+
+    /** Called from the mod's client entrypoint. */
+    public static void init() {
+        instance = new PhoneClient();
+        instance.setup();
+    }
+
+    private void setup() {
+        PhoneKeys.INSTANCE = new PhoneKeys();
+        VoiceBackend delegating = new VoiceBackend() {
+            @Override public boolean isAvailable() { return voice.isAvailable(); }
+            @Override public boolean isMicrophoneActive() { return voice.isMicrophoneActive(); }
+            @Override public Codec newCodec() { return voice.newCodec(); }
+        };
+        Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));
+        service = new FaceTimeService(r -> Minecraft.getInstance().execute(r), store, delegating, new Relay.Ntfy(), PhoneClient::lookup);
+        phone = new PhoneUI(service);
+        camera = new CameraCapture(() -> Minecraft.getInstance().gui.setScreen(new PhoneScreen(phone, holder, renderer)));
+        phone.setCamera(camera);
+        notifications = new Notifications(service, PhoneKeys.INSTANCE::openKeyName);
+
+        service.addListener(new FaceTimeService.Listener() {
+            @Override public void onIncomingCall(FaceTimeService.User from) { ringTicks = 0; }
+
+            @Override public void onMessage(FaceTimeService.User from, String text) {
+                if (!enabled()) return;
+                Minecraft mc = Minecraft.getInstance();
+                if (!(mc.gui.screen() instanceof PhoneScreen)) notifications.message(from.username, text);
+                playUi(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f);
+            }
+
+            @Override public void onCallEnded(String reason) {
+                if (!(Minecraft.getInstance().gui.screen() instanceof PhoneScreen)) notifications.info("FaceTime", reason);
+            }
+        });
+
+        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+            if (enabled()) start(mc);
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> service.stop());
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::firstStart));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
+            holder.reset();
+            phone.blur();
+        }));
+
+        // phone in the left hand while playing (the mouse stays on the camera) + banners
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("testohd_styles", "phone"), (graphics, deltaTracker) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!enabled() || mc.gui.screen() instanceof PhoneScreen || mc.options.hideGui || camera.isCapturing()) return;
+            renderer.render(graphics, phone, holder, graphics.guiWidth(), graphics.guiHeight(), -1, -1, false);
+            notifications.render(new McGfx(graphics, mc.font), graphics.guiWidth(), System.currentTimeMillis());
+        });
+    }
+
+    private void start(Minecraft mc) {
+        UUID id = mc.getUser().getProfileId();
+        String name = mc.getUser().getName();
+        if (id != null) service.start(id, name);
+    }
+
+    /** The first time in a world: a short hint where the phone is. */
+    private void firstStart() {
+        if (!enabled() || service.settings.setupShown) return;
+        service.settings.setupShown = true;
+        service.settings.save();
+        notifications.info("Testo Handy", "Drück " + PhoneKeys.INSTANCE.openKeyName() + " für dein Handy");
+    }
+
+    /** Opens the phone (from the mods menu or a test). */
+    public void open() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!enabled()) return;
+        start(mc);
+        notifications.clear();
+        mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
+    }
+
+    /** Puts the phone away (tests). */
+    public void putAway() {
+        holder.putAway();
+    }
+
+    public PhoneUI ui() {
+        return phone;
+    }
+
+    private void tick(Minecraft mc) {
+        if (!enabled()) {
+            if (holder.isOut()) holder.reset();
+            while (PhoneKeys.INSTANCE.open.consumeClick()) { }
+            return;
+        }
+        start(mc);
+        service.tick();
+        camera.tick(mc);
+        PhoneKeys keys = PhoneKeys.INSTANCE;
+        // phone key during gameplay: take the phone out, or (already in the hand) free the cursor to use it.
+        // The cursor is never freed without this key, so PvP is never interrupted.
+        while (keys.open.consumeClick()) {
+            if (mc.gui.screen() == null) {
+                notifications.clear();
+                mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
+            }
+        }
+        // optional extra key: put the phone away straight from gameplay
+        while (keys.close.consumeClick()) {
+            if (mc.gui.screen() == null) holder.putAway();
+        }
+        if (service.callState() == FaceTimeService.CallState.INCOMING) {
+            if (ringTicks++ % 40 == 0) playUi(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f);
+        } else {
+            ringTicks = 0;
+        }
+    }
+
+    private static void playUi(net.minecraft.sounds.SoundEvent sound, float pitch) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 0.6f));
+    }
+
+    /** Minecraft name → UUID, from Mojang (the same lookup every launcher uses). */
+    static CompletableFuture<Object[]> lookup(String name) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.mojang.com/users/profiles/minecraft/"
+                + URLEncoder.encode(name, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(10)).GET().build();
+        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+            if (r.statusCode() != 200) return null;
+            Map<String, Object> m = Json.parseObject(r.body());
+            String hex = Json.str(m, "id"), n = Json.str(m, "name");
+            if (hex == null || hex.length() != 32) return null;
+            UUID u = UUID.fromString(hex.replaceFirst("(\\w{8})(\\w{4})(\\w{4})(\\w{4})(\\w{12})", "$1-$2-$3-$4-$5"));
+            return new Object[]{u, n == null ? name : n};
+        });
+    }
+}
