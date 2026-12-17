@@ -121,6 +121,15 @@ final class InvSee {
 		String title = who.isEmpty() ? "InvSee" : who;
 		int w = font.width(title) + 30;
 		for (Row r : rows) w = Math.max(w, 22 + font.width(r.name()) + 12 + font.width("\u00d7" + r.count()) + 8);
+		// not enough room left of the window (big GUI scale): only icons and numbers
+		int avail = guiLeft - 10;
+		boolean compact = w > avail;
+		if (compact) {
+			w = 0;
+			for (Row r : rows) w = Math.max(w, 26 + font.width("\u00d7" + r.count()) + 8);
+			w = Math.max(w, Math.min(Math.max(avail, w), font.width(title) + 16));
+			title = font.plainSubstrByWidth(title, w - 14);
+		}
 		int h = 22 + rows.size() * 17 + 4;
 		int x1 = guiLeft - 6, x0 = Math.max(4, x1 - w);
 		x1 = x0 + w;
@@ -132,9 +141,13 @@ final class InvSee {
 		int y = y0 + 23;
 		for (Row r : rows) {
 			if (!r.icon().isEmpty()) Ui.item(g, r.icon(), x0 + 6, y - 1, 16);
-			g.text(font, r.name(), x0 + 26, y + 3, r.count() > 0 ? 0xFF7CFF6A : 0xFF8A90A0, true);
 			String c = "\u00d7" + r.count();
-			g.text(font, c, x1 - 8 - font.width(c), y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
+			if (compact) {
+				g.text(font, c, x0 + 26, y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
+			} else {
+				g.text(font, r.name(), x0 + 26, y + 3, r.count() > 0 ? 0xFF7CFF6A : 0xFF8A90A0, true);
+				g.text(font, c, x1 - 8 - font.width(c), y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
+			}
 			y += 17;
 		}
 	}
