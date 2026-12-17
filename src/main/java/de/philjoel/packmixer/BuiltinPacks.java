@@ -405,6 +405,7 @@ public final class BuiltinPacks {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (generating) return;
 		christmasTotems();
+		doomLightning();
 		boolean current = !force && s.builtinPacksVersion >= VERSION; // packs written by this VERSION before the markers existed
 		List<Theme> todo = new ArrayList<>();
 		List<Path> unmarked = new ArrayList<>();
@@ -792,6 +793,25 @@ public final class BuiltinPacks {
 	static final String[] XMAS_TOTEM_NAMES = {"Lila", "Blau", "Rot", "Grün", "Pink", "Orange", "Gelb", "Türkis"};
 	static final int[] XMAS_TOTEM_EYES = {0xB43CFF, 0x3C7BFF, 0xFF3434, 0x3CE05A, 0xFF4FC8, 0xFF9A2A, 0xFFE23C, 0x2EE0DA};
 	private static final String XMAS_TOTEM_VERSION = "4";
+
+	/** Doom pack written before the lightning layers: give it the new sky (moving lightning) – a few files, quick. */
+	static void doomLightning() {
+		try {
+			for (Theme t : THEMES) {
+				if (!t.name().equals("Testo Doom")) continue;
+				Path root = PackMixerConfig.packsDir().resolve(folder(t));
+				Path dir = root.resolve("assets/minecraft/optifine/sky/world0");
+				if (!Files.isDirectory(dir)) return; // not written yet: the normal generation brings it
+				Path p = dir.resolve("sky4.properties");
+				if (Files.isRegularFile(p) && Files.readString(p).contains("testo_flash")) return;
+				PackExtras.doomSky(dir, root);
+				SkyboxRenderer.markDirty();
+				PackMixerClient.LOGGER.info("Doom sky updated (moving lightning)");
+			}
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("Doom sky could not be updated", e);
+		}
+	}
 
 	/** Writes the christmas totem packs if they are missing or from an older design (a few tiny files, quick). */
 	static void christmasTotems() {
