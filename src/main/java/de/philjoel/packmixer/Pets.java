@@ -54,8 +54,15 @@ final class Pets {
 		/** Which way the owner last walked (yaw, radians): the pet keeps to the left of that, so it does not run
 		 * round you when you only look around, and you can turn and look at it. */
 		double heading = Double.NaN;
+		/** Running after the owner (only when it got too far away – like a real dog, not glued to you). */
+		boolean chasing;
+		/** Sniffing around while you stand: a spot near you it strolls to. */
+		double roamX = Double.NaN, roamZ = Double.NaN;
+		int roamWait = 40;
+		final java.util.Random rnd;
 
 		Pet(UUID owner) {
+			this.rnd = new java.util.Random(owner.getLeastSignificantBits() ^ System.nanoTime());
 			this.owner = owner;
 		}
 
@@ -160,7 +167,10 @@ final class Pets {
 		}
 	}
 
-	/** One tick of following: trot to a spot beside and a little behind the owner, sit when it is still. */
+	/** Following like a real pet: stays a few blocks away, only runs after you when you get too far, catches up
+	 * faster the farther you are, strolls around and sits down when you stand still. */
+	private static final double NEAR = 1.3, COMFY = 2.4, FAR = 3.8;
+
 	private static void step(Pet pet, AbstractClientPlayer owner, ClientLevel level) {
 		pet.yawO = pet.yaw;
 		pet.walkO = pet.walk;
@@ -173,28 +183,72 @@ final class Pets {
 		double yr = pet.heading;
 		double fx = -Math.sin(yr), fz = Math.cos(yr);    // where the owner walks
 		double lx = fz, lz = -fx;                        // the owner's left
-		double tx = owner.getX() + lx * 1.2 - fx * 0.2, tz = owner.getZ() + lz * 1.2 - fz * 0.2;   // next to you, on your left
-		double ty = pet.flies() ? owner.getY() + 1.05 : owner.getY();
-		if (!pet.placed || pet.level != level || dist2(pet.x, pet.z, tx, tz) > 20 * 20 || Math.abs(pet.y - ty) > 10) {
-			pet.x = tx;
-			pet.z = tz;
-			pet.y = pet.flies() ? ty : ground(level, tx, tz, owner.getY());
+		double ox = owner.getX(), oz = owner.getZ();
+		double ty = pet.flies() ? owner.getY() + 1.4 : owner.getY();
+		if (!pet.placed || pet.level != level || dist2(pet.x, pet.z, ox, oz) > 20 * 20 || Math.abs(pet.y - ty) > 10) {
+			double px = ox + lx * 1.6 - fx * 1.4, pz = oz + lz * 1.6 - fz * 1.4; // behind you, on the left
+			pet.x = px;
+			pet.z = pz;
+			pet.y = pet.flies() ? ty : ground(level, px, pz, owner.getY());
 			pet.vx = pet.vy = pet.vz = 0;
 			pet.yaw = pet.yawO = owner.getYRot();
 			pet.placed = true;
 			pet.still = 0;
+			pet.chasing = false;
+			pet.roamX = Double.NaN;
 			if (pet.stand != null) remove(pet);
 			return;
 		}
+		double rx = pet.x - ox, rz = pet.z - oz, r = Math.sqrt(rx * rx + rz * rz);
+		double ux = r > 1e-3 ? rx / r : -fx, uz = r > 1e-3 ? rz / r : -fz; // from you to the pet
+		if (r > FAR) pet.chasing = true;
+		else if (r < COMFY) pet.chasing = false;
+
+		double tx = pet.x, tz = pet.z, max = 0;
+		if (pet.chasing) {
+			// a spot a little behind you on its side – it comes after you, it does not run in front of your feet
+			double bx = ux * 0.65 - fx * 0.35, bz = uz * 0.65 - fz * 0.35, bl = Math.hypot(bx, bz);
+			if (bl > 1e-3) { bx /= bl; bz /= bl; } else { bx = -fx; bz = -fz; }
+			tx = ox + bx * (COMFY - 0.5);
+			tz = oz + bz * (COMFY - 0.5);
+			max = Math.min(0.62, Math.max(0.2, ownerSpeed * 1.2) + (r - FAR) * 0.035); // far behind: sprints
+			pet.roamX = Double.NaN;
+		} else if (r < NEAR) {
+			tx = ox + ux * (NEAR + 0.6); // too close: steps aside
+			tz = oz + uz * (NEAR + 0.6);
+			max = 0.12;
+			pet.roamX = Double.NaN;
+		} else if (ownerSpeed < 0.02) {
+			// you stand: now and then it strolls to another spot near you, then sits down
+			if (Double.isNaN(pet.roamX)) {
+				if (--pet.roamWait <= 0 && pet.sit < 0.5F) {
+					double a = Math.atan2(uz, ux) + (pet.rnd.nextDouble() - 0.5) * 2.2;
+					double rr = NEAR + 0.4 + pet.rnd.nextDouble() * (COMFY - NEAR);
+					pet.roamX = ox + Math.cos(a) * rr;
+					pet.roamZ = oz + Math.sin(a) * rr;
+				}
+			} else {
+				tx = pet.roamX;
+				tz = pet.roamZ;
+				max = 0.07;
+				if (dist2(pet.x, pet.z, tx, tz) < 0.15 * 0.15) {
+					pet.roamX = Double.NaN;
+					pet.roamWait = 60 + pet.rnd.nextInt(140);
+				}
+			}
+		} else {
+			pet.roamX = Double.NaN; // you walk slowly within its range: it just watches and waits
+		}
 		double dx = tx - pet.x, dz = tz - pet.z, d = Math.sqrt(dx * dx + dz * dz);
-		double want = d < 0.35 ? 0 : Math.min(Math.max(0.24, ownerSpeed * 1.35), (d - 0.25) * 0.5);
+		double want = d < 0.08 ? 0 : Math.min(max, d * 0.35);
 		double wx = d > 1e-4 ? dx / d * want : 0, wz = d > 1e-4 ? dz / d * want : 0;
-		pet.vx = pet.vx * 0.55 + wx * 0.45;
-		pet.vz = pet.vz * 0.55 + wz * 0.45;
+		pet.vx = pet.vx * 0.72 + wx * 0.28; // a little inertia: starts and stops softly
+		pet.vz = pet.vz * 0.72 + wz * 0.28;
 		pet.x += pet.vx;
 		pet.z += pet.vz;
 		if (pet.flies()) {
-			pet.vy = pet.vy * 0.6 + (ty - pet.y) * 0.12;
+			double bob = Math.sin((pet.walk + owner.tickCount) * 0.08) * 0.15;
+			pet.vy = pet.vy * 0.7 + (ty + bob - pet.y) * 0.08;
 			pet.y += pet.vy;
 		} else {
 			double g = ground(level, pet.x, pet.z, Math.max(pet.y, owner.getY()));
@@ -203,14 +257,14 @@ final class Pets {
 		double hs = Math.hypot(pet.vx, pet.vz);
 		float targetYaw;
 		if (hs > 0.02) targetYaw = (float) Math.toDegrees(Math.atan2(-pet.vx, pet.vz));
-		else targetYaw = (float) Math.toDegrees(Math.atan2(-(owner.getX() - pet.x), owner.getZ() - pet.z)); // standing: looks at you
+		else targetYaw = (float) Math.toDegrees(Math.atan2(-(ox - pet.x), oz - pet.z)); // standing: looks at you
 		float diff = wrap(targetYaw - pet.yaw);
-		pet.yaw += Math.max(-18F, Math.min(18F, diff * 0.5F));
+		pet.yaw += Math.max(-14F, Math.min(14F, diff * 0.35F));
 		pet.walk += (float) (hs * 15.0);
 		pet.speed = (float) Math.min(1.0, hs / 0.22);
 		pet.still = hs < 0.01 ? pet.still + 1 : 0;
-		float sitTarget = !pet.flies() && pet.still > 50 ? 1F : 0F;
-		pet.sit += (sitTarget - pet.sit) * 0.14F;
+		float sitTarget = !pet.flies() && pet.still > 70 ? 1F : 0F;
+		pet.sit += (sitTarget - pet.sit) * 0.12F;
 	}
 
 	/** Top of the ground under (x, z), looking down from a little above y; y itself if there is none (flying). */

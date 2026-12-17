@@ -1170,6 +1170,51 @@ final class AutoTest {
 	}
 
 	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
+	/** Lightning in the Doom sky, the dragon (body behind its head), a mantle over a chestplate, a pet keeping distance. */
+	private static void newLookTest(Minecraft mc) {
+		command("tp @p 50.5 200 5.5 0 10");
+		step("look clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		step("dragon on", 30, () -> Cosmetics.Slot.EFFECT.set("fx_dragon_aura"));
+		shot("nl_dragon_a");
+		step("dragon later", 20, () -> { });
+		shot("nl_dragon_b");
+		step("dragon off", 2, () -> Cosmetics.Slot.EFFECT.set(""));
+		command("item replace entity @p armor.chest with minecraft:diamond_chestplate");
+		step("mantle armor", 20, () -> {
+			Cosmetics.Slot.MANTLE.set("mantle_dragon");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		shot("nl_mantle_armor_back");
+		step("mantle armor front", 10, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("nl_mantle_armor_front");
+		step("mantle walk", 14, () -> {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			mc.options.keyUp.setDown(true);
+		});
+		shot("nl_mantle_walk_a");
+		step("mantle walk b", 5, () -> { });
+		shot("nl_mantle_walk_b");
+		step("mantle stop", 2, () -> mc.options.keyUp.setDown(false));
+		command("item replace entity @p armor.chest with minecraft:air");
+		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
+		command("tp @p 50.5 200 5.5 0 10");
+		step("pet on", 30, () -> Cosmetics.Slot.PET.set("pet_dog"));
+		step("pet walk", 40, () -> mc.options.keyUp.setDown(true));
+		step("pet walk log", 1, () -> PackMixerClient.LOGGER.info("autotest: PETWALK {}", Pets.debug()));
+		shot("nl_pet_walk");
+		step("pet stop", 60, () -> mc.options.keyUp.setDown(false));
+		step("pet stand log", 1, () -> PackMixerClient.LOGGER.info("autotest: PETSTAND {} player {} {}", Pets.debug(),
+				mc.player == null ? 0 : mc.player.getX(), mc.player == null ? 0 : mc.player.getZ()));
+		shot("nl_pet_stand");
+		step("pet off", 2, () -> {
+			Cosmetics.Slot.PET.set("");
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+	}
+
 	private static void doomSkyTest(Minecraft mc) {
 		Map<String, String> before = new LinkedHashMap<>();
 		step("doom sky pack", 2, () -> {
@@ -1203,6 +1248,17 @@ final class AutoTest {
 		}
 		step("doom sky night up", 10, () -> mc.player.setXRot(-88));
 		shot("doomsky_night_up");
+		step("doom strike", 6, () -> { // the lightning layers, struck on purpose (normally at random spots)
+			SkyboxRenderer.testStrike = true;
+			mc.player.setYRot(0);
+			mc.player.setXRot(-15);
+		});
+		shot("doomsky_strike");
+		for (int yaw : new int[]{90, 180, 270}) {
+			step("doom strike " + yaw, 4, () -> mc.player.setYRot(yaw));
+			shot("doomsky_strike_" + yaw);
+		}
+		step("doom strike off", 2, () -> SkyboxRenderer.testStrike = false);
 		command("time set 6000");
 		step("doom sky back", 2, () -> {
 			PackMixerConfig.saveSelection(before);
@@ -1317,6 +1373,12 @@ final class AutoTest {
 			shot("phone_" + a);
 		}
 		step("phone home again", 10, () -> pc.ui().home());
+		step("phone viewfinder", 30, pc::testViewfinder); // camera: look around first, then the photo
+		step("phone viewfinder turn", 10, () -> mc.player.setYRot(mc.player.getYRot() + 40));
+		shot("phone_viewfinder");
+		step("phone shutter", 40, pc::testShoot);
+		step("phone shutter log", 2, () -> PackMixerClient.LOGGER.info("autotest: CAMERA screen={} gallery={}",
+				mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(), pc.service().gallery().size()));
 		step("phone to game", 30, () -> mc.setScreen(null)); // like a click next to the phone: it stays in the hand
 		step("phone hand pose", 20, pc::testInHand);
 		shot("phone_in_hand");
@@ -1741,6 +1803,7 @@ final class AutoTest {
 			crystalGlowTest(mc);
 			popChamsXmasTest(mc);
 			doomSkyTest(mc);
+			newLookTest(mc);
 			studioTest(mc);
 			v4PackTest(mc);
 			invseeTest(mc);

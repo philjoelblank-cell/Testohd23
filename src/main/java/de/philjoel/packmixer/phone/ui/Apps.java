@@ -460,12 +460,12 @@ public final class Apps {
                 svc().saveToGallery(jpeg); // like a real phone: every photo is kept
                 phone.back();
                 phone.open(new PhotoPreview(phone, partner, jpeg, selfie));
-            }, e -> { busy = false; error = e; });
+            }, e -> { busy = false; error = e == null || e.isEmpty() ? null : e; }); // "" = left the viewfinder
         }
 
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("Kamera", true, null, null);
-            y = ui.paragraph("Das Handy wird für die Aufnahme kurz weggesteckt. Jedes Foto landet auch in der Galerie.", y, 0xFFAEAEB2, 10) + 12;
+            y = ui.paragraph("Vor dem Foto kannst du dich mit der Maus umsehen: Linksklick = Foto, Rechtsklick = Abbrechen. Jedes Foto landet auch in der Galerie.", y, 0xFFAEAEB2, 10) + 12;
             int bh = Math.max(50, (h - y - PhoneUI.HOMEBAR_H - 60) / 2);
             tile(ui, 12, y, w - 24, bh, "Foto", "was du gerade siehst", false);
             tile(ui, 12, y + bh + 10, w - 24, bh, "Selfie", "dein Spieler von vorne", true);
@@ -705,7 +705,7 @@ public final class Apps {
             User peer = svc().callPeer();
             String name = peer == null ? "" : peer.username;
             CallState st = svc().callState();
-            if (st == CallState.ACTIVE && peer != null && SkinHeads.body(peer.uuid) != null) {
+            if (st == CallState.ACTIVE && peer != null) {
                 video(ui, w, h, peer);
                 return;
             }
@@ -747,15 +747,26 @@ public final class Apps {
         /** FaceTime video: your friend in front of a Minecraft sky, you small in the corner. */
         private void video(Ui ui, int w, int h, User peer) {
             Gfx g = ui.offset();
-            int horizon = h * 70 / 100;
-            Draw.vGradient(g, 0, 0, w, horizon, 0xFF79A7FF, 0xFFB9D3FF);
-            ui.fill(0, horizon, w, horizon + 3, 0xFF5D9C3B);
-            Draw.vGradient(g, 0, horizon + 3, w, h - horizon - 3, 0xFF866043, 0xFF5A3E2A);
-            for (int x = 0; x < w; x += 6) ui.fill(x, horizon + 3, x + 3, horizon + 5, 0xFF4E8A31); // grass edge
-            // the friend, softly moving like in a real video
-            int bob = (int) Math.round(Math.sin(ui.now / 520.0) * 1.2);
-            int bodyH = h * 64 / 100;
-            g.body(peer.uuid, w / 2, horizon + bodyH / 16 + bob, bodyH);
+            Photo live = svc().remoteVideo();
+            if (live != null) {
+                // the friend's gameplay, live: fills the screen like a FaceTime video (the middle of their screen)
+                int vh = h, vw = vh * live.width / Math.max(1, live.height);
+                if (vw < w) { vw = w; vh = vw * live.height / Math.max(1, live.width); }
+                g.image(live, (w - vw) / 2, (h - vh) / 2, vw, vh);
+                int ly = PhoneUI.STATUS_H + 37; // under the name
+                Draw.roundRect(g, 8, ly, 30, 12, 6, 0xDDFF3B30);
+                Draw.textCentered(g, "LIVE", 23, ly + 2, 0xFFFFFFFF, 1f);
+            } else {
+                int horizon = h * 70 / 100;
+                Draw.vGradient(g, 0, 0, w, horizon, 0xFF79A7FF, 0xFFB9D3FF);
+                ui.fill(0, horizon, w, horizon + 3, 0xFF5D9C3B);
+                Draw.vGradient(g, 0, horizon + 3, w, h - horizon - 3, 0xFF866043, 0xFF5A3E2A);
+                for (int x = 0; x < w; x += 6) ui.fill(x, horizon + 3, x + 3, horizon + 5, 0xFF4E8A31); // grass edge
+                // no video (yet / switched off): the friend, softly moving like in a real video
+                int bob = (int) Math.round(Math.sin(ui.now / 520.0) * 1.2);
+                int bodyH = h * 64 / 100;
+                if (!g.body(peer.uuid, w / 2, horizon + bodyH / 16 + bob, bodyH)) g.head(peer.uuid, peer.username, w / 2, h / 3, Math.min(40, w / 4));
+            }
             // top: name and time
             long s = Math.max(0, (System.currentTimeMillis() - svc().callStartedAt()) / 1000);
             String time = String.format("%02d:%02d", s / 60, s % 60);
@@ -773,10 +784,21 @@ public final class Apps {
             if (me != null) g.body(me.uuid, px + pipW / 2, top + pipH - 2, pipH * 85 / 100);
             if (!svc().microphoneActive())
                 ui.paragraph("Mikrofon nicht aktiv – Simple Voice Chat verbinden bzw. Push-to-Talk drücken.", top + pipH + 8, Draw.ORANGE, 12);
-            // bottom: hang up
+            // bottom: your video on / off, hang up
             int barH = 46, by = h - PhoneUI.HOMEBAR_H - barH - 6;
             Draw.roundRect(g, 10, by, w - 20, barH, 16, 0x88000000);
-            roundAction(ui, w / 2, by + 18, 14, Draw.RED, "Beenden", false, svc()::endCall);
+            boolean sharing = svc().sharingVideo();
+            int vx = w / 4, vy = by + 18;
+            boolean hov = ui.button(vx - 18, vy - 18, 36, 40, () -> svc().setSharingVideo(!sharing));
+            Draw.circle(g, vx, vy, hov ? 15 : 14, sharing ? 0xFFFFFFFF : 0xFF3A3A3C);
+            Draw.iconCamera(g, vx, vy, 11, sharing ? 0xFF1C1C1E : 0xFFFFFFFF);
+            if (!sharing) for (int i = -9; i <= 8; i++) g.fill(vx + i, vy + i, vx + i + 2, vy + i + 2, 0xFFFF3B30); // crossed out
+            Draw.textCentered(g, sharing ? "Video an" : "Video aus", vx, vy + 19, 0xFFFFFFFF, 1f);
+            roundAction(ui, w / 2 + w / 8, by + 18, 14, Draw.RED, "Beenden", false, svc()::endCall);
+            if (sharing) { // you always see that your gameplay goes to the other side
+                Draw.roundRect(g, 10, by - 16, w - 20, 13, 6, 0x88000000);
+                Draw.textCentered(g, "Du teilst dein Gameplay", w / 2, by - 13, 0xFFFFFFFF, 1f);
+            }
         }
 
         private void roundAction(Ui ui, int cx, int cy, int r, int color, String label, boolean accept, Runnable action) {

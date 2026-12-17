@@ -34,10 +34,15 @@ public final class CallLink {
 
         void onAudio(byte[] opus);
 
+        /** A whole video frame (JPEG) of the other side's gameplay. */
+        default void onVideo(byte[] jpeg) {}
+
         void onClosed(String reason);
     }
 
-    private static final byte PROBE = 1, PROBE_ACK = 2, AUDIO = 3, KEEPALIVE = 4, BYE = 5;
+    private static final byte PROBE = 1, PROBE_ACK = 2, AUDIO = 3, KEEPALIVE = 4, BYE = 5, VIDEO = 6;
+    /** Video frames are cut into pieces that fit into one UDP packet everywhere. */
+    private static final int VIDEO_CHUNK = 1100, VIDEO_MAX = 120_000;
     private static final int MAGIC = 0x2112A442;
     private static final String[] STUN = {"stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"};
     private static final long CONNECT_TIMEOUT_MS = 15_000, LOST_MS = 10_000;
@@ -54,6 +59,9 @@ public final class CallLink {
     private int txSeq;
     private long rxSeqMax = -1;
     private final Thread rxThread;
+    private int videoTx;
+    private long videoShown = -1;
+    private final java.util.Map<Long, byte[][]> videoParts = new java.util.HashMap<>();
 
     public CallLink() throws SocketException {
         socket = new DatagramSocket(0);
@@ -137,6 +145,56 @@ public final class CallLink {
         InetSocketAddress to = remote;
         if (!connected || closed || to == null) return;
         packet(AUDIO, opus, to);
+    }
+
+    /** Sends one frame of the gameplay (JPEG), in pieces; a frame with a lost piece is simply skipped. */
+    public void sendVideo(byte[] jpeg) {
+        InetSocketAddress to = remote;
+        if (!connected || closed || to == null || jpeg == null || jpeg.length == 0 || jpeg.length > VIDEO_MAX) return;
+        int count = (jpeg.length + VIDEO_CHUNK - 1) / VIDEO_CHUNK;
+        if (count > 255) return;
+        int id;
+        synchronized (this) {
+            id = ++videoTx;
+        }
+        for (int i = 0; i < count; i++) {
+            int off = i * VIDEO_CHUNK, len = Math.min(VIDEO_CHUNK, jpeg.length - off);
+            byte[] p = new byte[6 + len];
+            writeInt(p, 0, id);
+            p[4] = (byte) i;
+            p[5] = (byte) count;
+            System.arraycopy(jpeg, off, p, 6, len);
+            packet(VIDEO, p, to);
+        }
+    }
+
+    private void videoPart(byte[] p) {
+        if (p.length < 7) return;
+        long id = readInt(p, 0) & 0xFFFFFFFFL;
+        int i = p[4] & 0xFF, count = p[5] & 0xFF;
+        if (count == 0 || i >= count) return;
+        byte[] whole = null;
+        synchronized (videoParts) {
+            if (id <= videoShown) return; // older than what is on screen
+            byte[][] parts = videoParts.computeIfAbsent(id, k -> new byte[count][]);
+            if (parts.length != count) return;
+            parts[i] = Arrays.copyOfRange(p, 6, p.length);
+            int len = 0;
+            for (byte[] part : parts) {
+                if (part == null) { len = -1; break; }
+                len += part.length;
+            }
+            if (len > 0 && len <= VIDEO_MAX) {
+                whole = new byte[len];
+                int o = 0;
+                for (byte[] part : parts) { System.arraycopy(part, 0, whole, o, part.length); o += part.length; }
+                videoShown = id;
+                videoParts.keySet().removeIf(k -> k <= id);
+            }
+            if (videoParts.size() > 4) videoParts.keySet().removeIf(k -> k < id - 3); // lost pieces: forget old frames
+        }
+        Listener l = listener;
+        if (whole != null && l != null) l.onVideo(whole);
     }
 
     /** Hangs up (tells the other side if it can still be reached). */
@@ -227,6 +285,9 @@ public final class CallLink {
                 }
                 Listener l = listener;
                 if (connected && l != null) l.onAudio(plain);
+            }
+            case VIDEO -> {
+                if (connected) videoPart(plain);
             }
             case BYE -> {
                 finish("Anruf beendet");

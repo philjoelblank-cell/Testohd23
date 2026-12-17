@@ -743,8 +743,8 @@ final class PackExtras {
 	 * Doom sky: a green storm by day with the eye of the storm over you, at night an eclipsed green moon with
 	 * aurora and lightning, and a green vortex around the zenith that slowly turns (additive layer).
 	 */
-	private static void doomSky(Path dir, Path root) throws Exception {
-		for (String n : new String[]{"sky1", "sky2", "sky3"}) {
+	static void doomSky(Path dir, Path root) throws Exception {
+		for (String n : new String[]{"sky1", "sky2", "sky3", "sky4", "sky5"}) {
 			try (java.io.InputStream in = PackExtras.class.getResourceAsStream("/assets/testohd_styles/skies/doom/" + n + ".png")) {
 				if (in == null) throw new java.io.IOException("doom sky " + n + " missing in the mod");
 				Files.copy(in, dir.resolve(n + ".png"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -779,7 +779,21 @@ final class PackExtras {
 				speed=6
 				axis=0.0 1.0 0.0
 				""", StandardCharsets.UTF_8);
-		for (String old : new String[]{"sky4"}) {
+		Files.writeString(dir.resolve("sky4.properties"), """
+				# Made by Testo – Doom: green lightning, strikes at a new spot in the sky every few seconds
+				source=./sky4.png
+				blend=add
+				rotate=false
+				testo_flash=17
+				""", StandardCharsets.UTF_8);
+		Files.writeString(dir.resolve("sky5.properties"), """
+				# Made by Testo – Doom: a second storm cell with its own lightning
+				source=./sky5.png
+				blend=add
+				rotate=false
+				testo_flash=29
+				""", StandardCharsets.UTF_8);
+		for (String old : new String[]{"sky6"}) {
 			Files.deleteIfExists(dir.resolve(old + ".png"));
 			Files.deleteIfExists(dir.resolve(old + ".png.mcmeta"));
 			Files.deleteIfExists(dir.resolve(old + ".properties"));
