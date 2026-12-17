@@ -981,12 +981,52 @@ public final class FaceTimeService {
             }
 
             @Override
+            public void onVideo(byte[] jpeg) {
+                Photo p = Photo.decode("video-" + id + "-" + (++videoFrames), jpeg, 0, 0); // small already: as it is
+                if (p == null) return;
+                remoteVideo = p;
+                remoteVideoAt = System.currentTimeMillis();
+            }
+
+            @Override
             public void onClosed(String reason) {
                 main.execute(() -> {
                     if (id.equals(callId)) endCallLocally(reason, true);
                 });
             }
         };
+    }
+
+    // ------------------------------------------------------------ live gameplay in the FaceTime call
+    private volatile Photo remoteVideo;
+    private volatile long remoteVideoAt;
+    private long videoFrames;
+    private volatile boolean shareVideo = true;
+
+    /** The other side's gameplay right now, or null (no video yet, switched off, or an older version). */
+    public Photo remoteVideo() {
+        Photo p = remoteVideo;
+        return p != null && callState == CallState.ACTIVE && System.currentTimeMillis() - remoteVideoAt < 2500 ? p : null;
+    }
+
+    /** Whether your gameplay goes to the other side during a call (the phone shows it). */
+    public boolean sharingVideo() {
+        return shareVideo;
+    }
+
+    public void setSharingVideo(boolean on) {
+        shareVideo = on;
+    }
+
+    /** True when the game should send a frame of your gameplay now. */
+    public boolean wantsVideoFrame() {
+        return shareVideo && callState == CallState.ACTIVE && link != null && link.isConnected();
+    }
+
+    /** One frame of your gameplay (JPEG), from the game. */
+    public void sendVideoFrame(byte[] jpeg) {
+        CallLink l = link;
+        if (shareVideo && callState == CallState.ACTIVE && l != null) l.sendVideo(jpeg);
     }
 
     private void beginAudio() {
@@ -1009,6 +1049,7 @@ public final class FaceTimeService {
     private void endCallLocally(String reason, boolean announce) {
         boolean wasInCall = callState != CallState.IDLE;
         callState = CallState.IDLE;
+        remoteVideo = null;
         callId = null;
         CallLink l = link;
         link = null;

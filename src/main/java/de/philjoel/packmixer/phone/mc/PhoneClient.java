@@ -108,6 +108,7 @@ public final class PhoneClient {
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> service.stop());
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientTickEvents.START_CLIENT_TICK.register(mc -> camera.preTick(mc)); // viewfinder: clicks are for the camera
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::firstStart));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
             holder.reset();
@@ -117,6 +118,10 @@ public final class PhoneClient {
         // phone in the left hand while playing (the mouse stays on the camera) + banners
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("testohd_styles", "phone"), (graphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
+            if (camera.isAiming() && mc.gui.screen() == null) {
+                camera.renderViewfinder(graphics, graphics.guiWidth(), graphics.guiHeight());
+                return;
+            }
             if (!enabled() || mc.gui.screen() instanceof PhoneScreen || HudHide.hidden(mc) || camera.isCapturing()) return;
             renderer.render(graphics, phone, holder, graphics.guiWidth(), graphics.guiHeight(), -1, -1, false);
             notifications.render(new McGfx(graphics, mc.font), graphics.guiWidth(), System.currentTimeMillis());
@@ -146,6 +151,57 @@ public final class PhoneClient {
         mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
     }
 
+    // ------------------------------------------------------------ FaceTime: your gameplay live to the other side
+    private static final java.util.concurrent.ExecutorService VIDEO = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Testo-Phone-Video");
+        t.setDaemon(true);
+        return t;
+    });
+    private long lastVideoAt;
+    private volatile boolean videoBusy;
+
+    /** About 4 pictures a second of what you see, small (320x180), only during a call with video on. */
+    private void captureVideo(Minecraft mc) {
+        if (service == null || !service.wantsVideoFrame() || videoBusy || camera.isCapturing() || mc.level == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastVideoAt < 250) return;
+        lastVideoAt = now;
+        videoBusy = true;
+        try {
+            net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), img -> {
+                int vw = de.philjoel.packmixer.phone.ui.Photo.VIDEO_W, vh = de.philjoel.packmixer.phone.ui.Photo.VIDEO_H;
+                int[] px = new int[vw * vh];
+                try (img) {
+                    int w = img.getWidth(), h = img.getHeight();
+                    for (int y = 0; y < vh; y++)
+                        for (int x = 0; x < vw; x++) { // 4 samples per pixel: smooth, still quick
+                            long r = 0, g = 0, b = 0;
+                            for (int k = 0; k < 4; k++) {
+                                int sx = Math.min(w - 1, (int) ((x + 0.25 + 0.5 * (k & 1)) * w / vw));
+                                int sy = Math.min(h - 1, (int) ((y + 0.25 + 0.5 * (k >> 1)) * h / vh));
+                                int p = img.getPixel(sx, sy);
+                                r += (p >> 16) & 255; g += (p >> 8) & 255; b += p & 255;
+                            }
+                            px[y * vw + x] = 0xFF000000 | (int) (r / 4) << 16 | (int) (g / 4) << 8 | (int) (b / 4);
+                        }
+                } catch (RuntimeException e) {
+                    videoBusy = false;
+                    return;
+                }
+                VIDEO.execute(() -> {
+                    try {
+                        byte[] jpeg = de.philjoel.packmixer.phone.ui.Photo.encodeVideo(px, vw, vh);
+                        if (jpeg != null) service.sendVideoFrame(jpeg);
+                    } finally {
+                        videoBusy = false;
+                    }
+                });
+            });
+        } catch (RuntimeException e) {
+            videoBusy = false;
+        }
+    }
+
     /** True while the phone is in the left hand: the item there is hidden, like in a real FaceTime video. */
     public static boolean phoneInHand() {
         PhoneClient c = instance;
@@ -164,6 +220,16 @@ public final class PhoneClient {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** Tests: open the viewfinder (photo), it waits for the shutter. */
+    public void testViewfinder() {
+        camera.capture(false, jpeg -> service.saveToGallery(jpeg), e -> { });
+    }
+
+    /** Tests: press the shutter in the viewfinder. */
+    public void testShoot() {
+        camera.autoShoot = 0;
     }
 
     /** Tests: a message banner like a real one. */
@@ -195,11 +261,13 @@ public final class PhoneClient {
         start(mc);
         service.tick();
         camera.tick(mc);
+        captureVideo(mc);
         PhoneKeys keys = PhoneKeys.INSTANCE;
         // phone key during gameplay: take the phone out, or (already in the hand) free the cursor to use it.
         // The cursor is never freed without this key, so PvP is never interrupted.
         boolean ringing = service.callState() == FaceTimeService.CallState.INCOMING;
         while (keys.open.consumeClick()) {
+            if (camera.isAiming()) { camera.shoot(); continue; } // phone key in the viewfinder: take the photo
             if (mc.gui.screen() != null) continue;
             if (ringing) { // answer: the phone comes into the hand with the call, you keep playing
                 service.acceptCall();
@@ -216,6 +284,7 @@ public final class PhoneClient {
         }
         // optional extra key: decline a call, or put the phone away straight from gameplay
         while (keys.close.consumeClick()) {
+            if (camera.isAiming()) { camera.cancel(); continue; }
             if (mc.gui.screen() != null) continue;
             if (service.callState() == FaceTimeService.CallState.INCOMING) service.declineCall();
             else holder.putAway();

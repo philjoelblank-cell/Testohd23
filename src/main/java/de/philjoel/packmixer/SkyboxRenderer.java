@@ -36,7 +36,7 @@ import java.util.Properties;
  */
 public final class SkyboxRenderer {
 	record Layer(Identifier texture, int startFadeIn, int endFadeIn, int startFadeOut, int endFadeOut,
-			boolean additive, boolean rotate, float speed, Vector3f axis) {
+			boolean additive, boolean rotate, float speed, Vector3f axis, int flash) {
 	}
 
 	private static List<Layer> overworld = List.of();
@@ -160,7 +160,8 @@ public final class SkyboxRenderer {
 		int sIn = time(p.getProperty("startFadeIn")), eIn = time(p.getProperty("endFadeIn"));
 		int sOut = time(p.getProperty("startFadeOut")), eOut = time(p.getProperty("endFadeOut"));
 		if (sOut < 0 && sIn >= 0 && eIn >= 0 && eOut >= 0) sOut = norm(eOut - (eIn - sIn));
-		return new Layer(tex, sIn, eIn, sOut, eOut, additive, !"false".equalsIgnoreCase(p.getProperty("rotate", "true").trim()), speed, axis);
+		int flash = (int) parseFloat(p.getProperty("testo_flash"), 0f); // Testo: lightning that strikes at random spots
+		return new Layer(tex, sIn, eIn, sOut, eOut, additive, !"false".equalsIgnoreCase(p.getProperty("rotate", "true").trim()), speed, axis, flash);
 	}
 
 	private static float parseFloat(String s, float def) {
@@ -258,6 +259,44 @@ public final class SkyboxRenderer {
 	}
 
 	/** How far away the sky box is: behind the furthest chunks, but in front of the far plane (4 x render distance). */
+	/**
+	 * Lightning: every few seconds a strike at a new place in the sky (turned around you), flickering like real
+	 * lightning (flash, dark, flash, flash, glow fading out) and crackling a little sideways. {brightness, yaw}.
+	 */
+	/** Tests: every lightning layer strikes now, at a fixed spot. */
+	static volatile boolean testStrike;
+
+	static float[] strike(int seed, long now) {
+		if (testStrike) return new float[]{1f, seed == 17 ? 20f : 160f};
+		final long slot = 2300L;
+		long k = Math.floorDiv(now, slot);
+		for (long j = k; j >= k - 1; j--) { // a strike may still glow from the slot before
+			long h = mix(seed * 0x9E3779B97F4A7C15L + j);
+			if ((h & 1023) > 560) continue; // about every second slot
+			long start = j * slot + ((h >>> 10) & 1023) * slot / 1700;
+			float t = (now - start) / 1000f;
+			if (t < 0f || t > 1.1f) continue;
+			float yaw = ((h >>> 20) & 4095) / 4095f * 360f;
+			float e;
+			if (t < 0.06f) e = 1f;
+			else if (t < 0.12f) e = 0.12f;
+			else if (t < 0.22f) e = 0.85f;
+			else if (t < 0.28f) e = 0.25f;
+			else if (t < 0.40f) e = 1f;
+			else e = (float) Math.exp(-(t - 0.40f) * 6f);
+			int pulse = t < 0.12f ? 0 : t < 0.28f ? 1 : 2;
+			float crackle = (((h >>> (34 + pulse * 6)) & 63) / 63f - 0.5f) * 2.4f; // each flash a little elsewhere
+			return new float[]{e, yaw + crackle};
+		}
+		return new float[]{0f, 0f};
+	}
+
+	private static long mix(long z) {
+		z = (z ^ (z >>> 33)) * 0xff51afd7ed558ccdL;
+		z = (z ^ (z >>> 33)) * 0xc4ceb9fe1a85ec53L;
+		return z ^ (z >>> 33);
+	}
+
 	private static float boxDistance(Minecraft mc) {
 		return Math.max(160f, mc.options.getEffectiveRenderDistance() * 16f * 1.6f);
 	}
@@ -272,6 +311,12 @@ public final class SkyboxRenderer {
 			GpuBuffer indices = quads.getBuffer(36);
 			for (Layer l : layers) {
 				float b = Math.max(0f, Math.min(1f, fade(l, time) * rain));
+				float flashYaw = 0f;
+				if (l.flash != 0) {
+					float[] f = strike(l.flash, System.currentTimeMillis());
+					b *= f[0];
+					flashYaw = f[1];
+				}
 				if (b < 1e-4f) continue;
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
 				var gt = tex.getTexture();
@@ -279,7 +324,7 @@ public final class SkyboxRenderer {
 				Matrix4fStack mv = RenderSystem.getModelViewStack();
 				mv.pushMatrix();
 				if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
-				mv.rotateY((float) Math.toRadians(-90));
+				mv.rotateY((float) Math.toRadians(-90 + flashYaw));
 				mv.scale(boxDistance(mc) / 100f); // the box is 100 big: move it behind the world
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv), new Vector4f(1f, 1f, 1f, b));
 				mv.popMatrix();

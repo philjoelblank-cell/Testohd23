@@ -376,10 +376,15 @@ public final class Cosmetics {
 					} else {
 						model.body.translateAndRotate(pose);
 						if (slot == Slot.MANTLE && slim(state)) pose.scale(0.88F, 1.0F, 1.0F); // slim arms are 1 px thinner
-						if (!state.chestEquipment.isEmpty()) { // around a chestplate: a bit wider and deeper
-							pose.translate(0.0F, 0.375F, 0.0F);
-							pose.scale(1.14F, 1.06F, 1.38F);
-							pose.translate(0.0F, -0.375F, 0.0F);
+						if (!state.chestEquipment.isEmpty()) {
+							if (slot == Slot.MANTLE) { // over a chestplate: it is 1 px bigger all round, also on the shoulders
+								pose.translate(0.0F, -0.0625F, 0.0F);
+								pose.scale(1.26F, 1.0F, 1.36F);
+							} else { // around a chestplate: a bit wider and deeper
+								pose.translate(0.0F, 0.375F, 0.0F);
+								pose.scale(1.14F, 1.06F, 1.38F);
+								pose.translate(0.0F, -0.375F, 0.0F);
+							}
 						}
 					}
 					CosModels.State one = new CosModels.State();
@@ -390,6 +395,10 @@ public final class Cosmetics {
 					one.leg = cs.leg;
 					one.armL = cs.armL;
 					one.armR = cs.armR;
+					if (slot == Slot.MANTLE) { // the cloth: lifted as high as the legs swing at that speed, not every step (no bouncing)
+						one.leg = 1.4F * cs.speed;
+						one.armL = one.armR = 0.5F * cs.speed;
+					}
 					CosModels.submit(def, pose, collector, light, state.outlineColor, one);
 					pose.popPose();
 					continue;
