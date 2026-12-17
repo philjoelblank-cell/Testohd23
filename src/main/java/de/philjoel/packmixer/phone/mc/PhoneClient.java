@@ -48,6 +48,7 @@ public final class PhoneClient {
     private int ringTicks;
     /** The phone came out by itself for a call (answered with the key): goes away again after the call. */
     private boolean outForCall;
+    private FaceTimeService.CallState lastCall = FaceTimeService.CallState.IDLE;
 
     public static PhoneClient get() {
         return instance;
@@ -219,6 +220,20 @@ public final class PhoneClient {
             if (service.callState() == FaceTimeService.CallState.INCOMING) service.declineCall();
             else holder.putAway();
         }
+        // call connected: like in a FaceTime video the phone goes into the hand and you keep playing –
+        // the mouse turns the camera again, the call shows on the phone in the corner
+        FaceTimeService.CallState cs = service.callState();
+        if (cs == FaceTimeService.CallState.ACTIVE && lastCall != FaceTimeService.CallState.ACTIVE) {
+            if (mc.screen instanceof PhoneScreen) {
+                mc.setScreen(null);
+                outForCall = true;
+            } else if (!holder.isOut() || holder.isPuttingAway()) {
+                holder.takeOut();
+                outForCall = true;
+            }
+            holder.setFocused(false);
+        }
+        lastCall = cs;
         if (outForCall && service.callState() == FaceTimeService.CallState.IDLE && service.recentCallEnd() == null) {
             outForCall = false;
             if (!(mc.screen instanceof PhoneScreen)) holder.putAway();
