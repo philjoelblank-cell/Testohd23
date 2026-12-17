@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.serialization.JsonOps;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -55,7 +55,7 @@ final class InvSee {
 
 	static void register() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
-				ClientCommandManager.literal("invsee").then(ClientCommandManager.argument("name", StringArgumentType.word())
+				ClientCommands.literal("invsee").then(ClientCommands.argument("name", StringArgumentType.word())
 						.suggests((c, b) -> {
 							ClientPacketListener conn = Minecraft.getInstance().getConnection();
 							if (conn != null) for (PlayerInfo pi : conn.getOnlinePlayers()) {
