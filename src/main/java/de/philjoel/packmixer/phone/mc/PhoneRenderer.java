@@ -16,7 +16,7 @@ public final class PhoneRenderer {
     private static final int MIN_LOGICAL_H = 340;
     private static final int HOTBAR_HALF = 91;
     /** In the hand while playing: this much of the full size, and this part of it below the screen edge. */
-    private static final float REST_SIZE = 0.86f, REST_BELOW = 0.12f;
+    private static final float REST_SIZE = 0.86f, REST_BELOW = 0f; // the whole screen stays visible
     /** Held slightly turned, like a hand holds it (radians, clockwise). */
     private static final float REST_TILT = 0f; // a turned phone gets its screen cut (the GUI clip cannot rotate)
 
@@ -61,7 +61,7 @@ public final class PhoneRenderer {
         float restX = Math.min(width * 0.17f, width / 2f - HOTBAR_HALF - logicalW * restS + 6);
         float useX = Math.min(width * 0.17f, width / 2f - HOTBAR_HALF - logicalW * fullScale - 8); // stays on the left, also in a call
         float x = Math.max(6, restX + (useX - restX) * f);
-        float restY = height - logicalH * restS * (1 - REST_BELOW);
+        float restY = height - logicalH * restS * (1 - REST_BELOW) - 3;
         float useY = height - logicalH * fullScale - Math.max(6, height * 0.04f);
         float y = restY + (useY - restY) * f;
         float slide = (1f - e) * (ph * 0.9f + height * 0.05f);    // comes up from below when taken out
