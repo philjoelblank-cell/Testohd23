@@ -27,6 +27,12 @@ public final class CosmeticSync {
 	private static final long POLL_MS = 120_000, REPUBLISH_MS = 3 * 3600_000L;
 
 	private static final Map<UUID, Cosmetics.Loadout> remote = new ConcurrentHashMap<>();
+	/** Pets of the others: {id, name} (sent on their own line, so older versions still read the cosmetics line). */
+	private static final Map<UUID, String[]> remotePets = new ConcurrentHashMap<>();
+
+	static String[] pet(UUID uuid) {
+		return remotePets.get(uuid);
+	}
 	/** Everybody who posted a line (= uses the mod), also without cosmetics. */
 	private static final java.util.Set<UUID> users = ConcurrentHashMap.newKeySet();
 
@@ -55,7 +61,7 @@ public final class CosmeticSync {
 		// any change (also switching cosmetics on/off) is sent, not only changes made in the cosmetics menu
 		if (now - lastCheck > 1000) {
 			lastCheck = now;
-			if (s.shareCosmetics && lastPublish != 0 && publishAt == 0 && !line(mc.player.getUUID(), Cosmetics.own()).equals(lastSent))
+			if (s.shareCosmetics && lastPublish != 0 && publishAt == 0 && !(line(mc.player.getUUID(), Cosmetics.own()) + petLine(mc.player.getUUID())).equals(lastSent))
 				publishSoon();
 		}
 		if (s.showOthersCosmetics) startStream();
@@ -64,11 +70,18 @@ public final class CosmeticSync {
 			publishAt = 0;
 			lastPublish = now;
 			String line = line(mc.player.getUUID(), Cosmetics.own());
-			if (periodic || !line.equals(lastSent)) {
-				lastSent = line;
-				run(() -> HTTP.send(HttpRequest.newBuilder(URI.create(TOPIC_URL)).timeout(Duration.ofSeconds(10))
-						.header("User-Agent", "testohd-styles").POST(HttpRequest.BodyPublishers.ofString(line, StandardCharsets.UTF_8)).build(),
-						HttpResponse.BodyHandlers.discarding()));
+			String petLine = petLine(mc.player.getUUID());
+			if (periodic || !(line + petLine).equals(lastSent)) {
+				boolean petChanged = periodic || lastSent.isEmpty() || !lastSent.endsWith(petLine);
+				lastSent = line + petLine;
+				run(() -> {
+					HTTP.send(HttpRequest.newBuilder(URI.create(TOPIC_URL)).timeout(Duration.ofSeconds(10))
+							.header("User-Agent", "testohd-styles").POST(HttpRequest.BodyPublishers.ofString(line, StandardCharsets.UTF_8)).build(),
+							HttpResponse.BodyHandlers.discarding());
+					if (petChanged) HTTP.send(HttpRequest.newBuilder(URI.create(TOPIC_URL)).timeout(Duration.ofSeconds(10))
+							.header("User-Agent", "testohd-styles").POST(HttpRequest.BodyPublishers.ofString(petLine, StandardCharsets.UTF_8)).build(),
+							HttpResponse.BodyHandlers.discarding());
+				});
 			}
 			return;
 		}
@@ -80,6 +93,14 @@ public final class CosmeticSync {
 
 	private static String line(UUID uuid, Cosmetics.Loadout l) {
 		return "ts4;" + uuid + ";" + l.head() + ";" + l.face() + ";" + l.back() + ";" + l.effect() + ";" + l.cape() + ";" + l.mantle() + ";" + l.leg();
+	}
+
+	/** Your pet: "tp1;uuid;id;name" (the name in URL-safe Base64, so any letters fit). */
+	private static String petLine(UUID uuid) {
+		String[] p = Pets.of(uuid);
+		String id = p == null ? "" : p[0];
+		String name = p == null ? "" : p[1];
+		return "tp1;" + uuid + ";" + id + ";" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(name.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static void poll() throws Exception {
@@ -160,6 +181,19 @@ public final class CosmeticSync {
 			if (ageSeconds <= 8) Emotes.received(p[1], p[2]);
 			return;
 		}
+		if (p.length == 4 && p[0].equals("tp1")) { // pet
+			try {
+				UUID u = UUID.fromString(p[1]);
+				if (p[2].isEmpty() || !Pets.IDS.contains(p[2])) {
+					remotePets.remove(u);
+					return;
+				}
+				String name = Pets.clean(new String(java.util.Base64.getUrlDecoder().decode(p[3]), StandardCharsets.UTF_8));
+				remotePets.put(u, new String[]{p[2], name});
+			} catch (IllegalArgumentException ignored) {
+			}
+			return;
+		}
 		boolean v1 = p.length == 6 && p[0].equals("ts1"), v2 = p.length == 7 && p[0].equals("ts2"), v3 = p.length == 8 && p[0].equals("ts3"), v4 = p.length == 9 && p[0].equals("ts4");
 		if (!v1 && !v2 && !v3 && !v4) return;
 		String cape = v2 || v3 || v4 ? p[6] : "";
@@ -175,7 +209,7 @@ public final class CosmeticSync {
 		if (!Cosmetics.valid(Cosmetics.Slot.CAPE, cape) || !Cosmetics.valid(Cosmetics.Slot.MANTLE, mantle) || !Cosmetics.valid(Cosmetics.Slot.LEG, leg)) return;
 		if (!Cosmetics.valid(Cosmetics.Slot.HEAD, p[2]) || !Cosmetics.valid(Cosmetics.Slot.FACE, p[3])
 				|| !Cosmetics.valid(Cosmetics.Slot.BACK, p[4]) || !Cosmetics.valid(Cosmetics.Slot.EFFECT, p[5])) return;
-		Cosmetics.Loadout l = new Cosmetics.Loadout(p[2], p[3], p[4], p[5], cape, mantle, leg);
+		Cosmetics.Loadout l = new Cosmetics.Loadout(p[2], p[3], p[4], p[5], cape, mantle, leg, "");
 		if (l.isEmpty()) remote.remove(uuid);
 		else remote.put(uuid, l);
 	}
