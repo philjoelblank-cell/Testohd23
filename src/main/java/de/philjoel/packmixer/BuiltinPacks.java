@@ -21,7 +21,7 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 24;
+	public static final int VERSION = 25;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;
@@ -307,6 +307,17 @@ public final class BuiltinPacks {
 			v1("Testo V3 Rose", "v3_rose", "circle", Style.DUO, 0xEE7BAE, 0xFFC9DE),
 			v1("Testo V3 Warp", "v3_warp", "circle", Style.DUO, 0x5B9DF5, 0xB9D8FF),
 			v1("Testo Doom", "doom", "circle", Style.DUO, 0x2E7A3A, 0x6CFF5A),
+			// ---- V4 and Christmas V4: calm colours, slow soft animations
+			v1("Testo V4 Lavendel", "v4_lavendel", "circle", Style.DUO, 0x9B8BD6, 0xC8B8F2),
+			v1("Testo V4 Meer", "v4_meer", "circle", Style.DUO, 0x4F9DB4, 0x9ED8E4),
+			v1("Testo V4 Salbei", "v4_salbei", "circle", Style.DUO, 0x7FA584, 0xBFD9BE),
+			v1("Testo V4 Pfirsich", "v4_pfirsich", "circle", Style.DUO, 0xE59A7E, 0xF6C7A8),
+			v1("Testo V4 Nebel", "v4_nebel", "circle", Style.DUO, 0x8A93A3, 0xC3CAD6),
+			v1("Testo V4 Mond", "v4_mond", "circle", Style.DUO, 0x5A6FB0, 0xE8DDB0),
+			v1("Testo Weihnachten V4 Schnee", "v4_x_schnee", "snowflake", Style.V1XMAS, 0x8EB4CE, 0xDDEBF5),
+			v1("Testo Weihnachten V4 Tanne", "v4_x_tanne", "snowflake", Style.V1XMAS, 0x3F7A52, 0xD9B65A),
+			v1("Testo Weihnachten V4 Zimt", "v4_x_zimt", "snowflake", Style.V1XMAS, 0xB0643A, 0xE7B46A),
+			v1("Testo Weihnachten V4 Beere", "v4_x_beere", "snowflake", Style.V1XMAS, 0xA8334A, 0xE6B0B8),
 			// ---- duo: clean colour + matching colour shift in the highlights
 			duo("Testo Duo Lila Pink", "d_purplepink", "ring_dot", 0x7B2FE0, 0xFF7AD9),
 			duo("Testo Duo Blau Cyan", "d_bluecyan", "small_plus", 0x1F4FE0, 0x5CF0FF),
@@ -764,6 +775,13 @@ public final class BuiltinPacks {
 				""", StandardCharsets.UTF_8);
 	}
 
+	/** V4 packs move slower and blend softly from frame to frame (calmer); the others as before. */
+	static String animationMeta() {
+		Theme t = ctx().current;
+		if (t != null && t.name.contains(" V4 ")) return "{\"animation\": {\"frametime\": 3, \"interpolate\": true}}\n";
+		return "{\"animation\": {\"frametime\": 2}}\n";
+	}
+
 	/** Ending of the totem-only "Basic" packs. */
 	static final String BASIC = " Basic";
 
@@ -950,7 +968,7 @@ public final class BuiltinPacks {
 			img.close();
 			strip.writeToFile(out);
 			strip.close();
-			Files.writeString(out.resolveSibling(out.getFileName() + ".mcmeta"), "{\"animation\": {\"frametime\": 2}}\n", StandardCharsets.UTF_8);
+			Files.writeString(out.resolveSibling(out.getFileName() + ".mcmeta"), animationMeta(), StandardCharsets.UTF_8);
 			return;
 		}
 		if (ctx().frostAnim && img.getWidth() == img.getHeight() && (path.contains("/textures/item/")

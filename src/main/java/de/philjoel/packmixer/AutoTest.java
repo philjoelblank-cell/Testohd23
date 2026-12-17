@@ -1275,6 +1275,44 @@ final class AutoTest {
 		petTest(mc);
 	}
 
+	/** The V4 and Christmas V4 packs: sword in the hand, totem in the other, the hotbar, a crystal and a charged anchor. */
+	private static void v4PackTest(Minecraft mc) {
+		for (V1Packs.V1 v : V1Packs.PACKS) {
+			if (!v.name().contains(" V4 ")) continue;
+			String tag = v.name().replace("Testo Weihnachten V4 ", "x4_").replace("Testo V4 ", "v4_").toLowerCase().replace(' ', '_');
+			step("v4 " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, v.name());
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("v4 reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			command("kill @e[type=end_crystal]");
+			command("fill -12 199 -4 12 199 18 smooth_quartz");
+			command("fill -12 200 -4 12 214 18 air");
+			command("tp @p 0.5 200 0.5 0 0");
+			command("clear @p");
+			String[] bar = {"netherite_sword", "totem_of_undying", "ender_pearl", "golden_apple", "end_crystal", "obsidian", "respawn_anchor", "netherite_pickaxe", "bow"};
+			for (int k = 0; k < bar.length; k++) command("item replace entity @p hotbar." + k + " with " + bar[k]);
+			command("item replace entity @p weapon.offhand with totem_of_undying");
+			command("setblock 0 200 4 obsidian");
+			command("summon end_crystal 0.5 201 4.5 {ShowBottom:0b}");
+			command("setblock 2 200 4 respawn_anchor[charges=4]");
+			step("v4 look " + tag, 30, () -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.setYRot(8);
+				mc.player.setXRot(18);
+			});
+			shot("v4_" + tag);
+		}
+		step("v4 back", 2, () -> {
+			PackMixerConfig.saveSelection(new LinkedHashMap<>());
+			PackBuilder.rebuildAndApply();
+		});
+		when("v4 back reload", () -> mc.getOverlay() == null, () -> { });
+		command("kill @e[type=end_crystal]");
+	}
+
 	/** Pets: each one next to you (its name above it), trotting after you, sitting when you stand still; the menu tab. */
 	private static void petTest(Minecraft mc) {
 		command("tp @p 50.5 200 5.5 0 10");
@@ -1612,6 +1650,7 @@ final class AutoTest {
 			popChamsXmasTest(mc);
 			doomSkyTest(mc);
 			studioTest(mc);
+			v4PackTest(mc);
 			mem(mc, "end");
 			step("quit", 40, mc::stop);
 			return;

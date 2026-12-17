@@ -43,7 +43,18 @@ final class V1Packs {
 			new V1("Testo V3 Rose", Element.SAKURA, "c3_rose", 0xFFC9DE, new V2Style.Palette(V2Style.Anim.TRACE, 0x2A1622, 0xEE7BAE, 0xFFFFFF, 0xFFC9DE)),
 			new V1("Testo V3 Warp", Element.ENERGY, "c3_warp", 0xB9D8FF, new V2Style.Palette(V2Style.Anim.WARP, 0x0C1A3A, 0x5B9DF5, 0xFFFFFF, 0xB9D8FF)),
 			// Doom: dark green cloak, steel armour, green magic shine
-			new V1("Testo Doom", Element.TOXIC, "c_doom", 0x6CFF5A, new V2Style.Palette(V2Style.Anim.SHEEN, 0x173A20, 0xA4ACB2, 0x6CFF5A, 0x2E7A3A)));
+			new V1("Testo Doom", Element.TOXIC, "c_doom", 0x6CFF5A, new V2Style.Palette(V2Style.Anim.SHEEN, 0x173A20, 0xA4ACB2, 0x6CFF5A, 0x2E7A3A))),
+			// V4 and Christmas V4: calm colours, slow soft animations
+			new V1("Testo V4 Lavendel", Element.ICE, "c4_lavendel", 0xC8B8F2, new V2Style.Palette(V2Style.Anim.AURORA, 0x1A1530, 0x9B8BD6, 0xF5F1FF, 0xC8B8F2)),
+			new V1("Testo V4 Meer", Element.ICE, "c4_meer", 0x9ED8E4, new V2Style.Palette(V2Style.Anim.TIDE, 0x0C2230, 0x4F9DB4, 0xEFFBFF, 0x9ED8E4)),
+			new V1("Testo V4 Salbei", Element.TOXIC, "c4_salbei", 0xBFD9BE, new V2Style.Palette(V2Style.Anim.STARS, 0x18221A, 0x7FA584, 0xF1F8EE, 0xBFD9BE)),
+			new V1("Testo V4 Pfirsich", Element.SAKURA, "c4_pfirsich", 0xF6C7A8, new V2Style.Palette(V2Style.Anim.TRACE, 0x2A1A16, 0xE59A7E, 0xFFF4EC, 0xF6C7A8)),
+			new V1("Testo V4 Nebel", Element.VOID, "c4_nebel", 0xC3CAD6, new V2Style.Palette(V2Style.Anim.SHEEN, 0x1C1E24, 0x8A93A3, 0xF2F4F8, 0xC3CAD6)),
+			new V1("Testo V4 Mond", Element.GALAXY, "c4_mond", 0xE8DDB0, new V2Style.Palette(V2Style.Anim.STARS, 0x10142A, 0x5A6FB0, 0xF6F3E6, 0xE8DDB0)),
+			new V1("Testo Weihnachten V4 Schnee", Element.ICE, "c4_x_schnee", 0xDDEBF5, new V2Style.Palette(V2Style.Anim.STARS, 0x14202C, 0x8EB4CE, 0xFFFFFF, 0xDDEBF5)),
+			new V1("Testo Weihnachten V4 Tanne", Element.TOXIC, "c4_x_tanne", 0xD9B65A, new V2Style.Palette(V2Style.Anim.TRACE, 0x0F1E15, 0x3F7A52, 0xF4F1E4, 0xD9B65A)),
+			new V1("Testo Weihnachten V4 Zimt", Element.FIRE, "c4_x_zimt", 0xE7B46A, new V2Style.Palette(V2Style.Anim.SHEEN, 0x2A160E, 0xB0643A, 0xFFF0DC, 0xE7B46A)),
+			new V1("Testo Weihnachten V4 Beere", Element.BLOOD, "c4_x_beere", 0xE6B0B8, new V2Style.Palette(V2Style.Anim.AURORA, 0x240C12, 0xA8334A, 0xFFEFF2, 0xE6B0B8)));
 
 	static V1 of(String name) {
 		if (name == null) return null;
