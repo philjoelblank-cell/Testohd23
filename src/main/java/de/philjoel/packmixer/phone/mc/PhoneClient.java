@@ -112,7 +112,7 @@ public final class PhoneClient {
         // phone in the left hand while playing (the mouse stays on the camera) + banners
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("testohd_styles", "phone"), (graphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (!enabled() || mc.screen instanceof PhoneScreen || mc.options.hideGui || camera.isCapturing()) return;
+            if (!enabled() || mc.screen instanceof PhoneScreen || HudHide.hidden(mc) || camera.isCapturing()) return;
             renderer.render(graphics, phone, holder, graphics.guiWidth(), graphics.guiHeight(), -1, -1, false);
             notifications.render(new McGfx(graphics, mc.font), graphics.guiWidth(), System.currentTimeMillis());
         });
