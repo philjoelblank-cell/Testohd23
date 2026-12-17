@@ -693,7 +693,34 @@ public final class FaceTimeService {
     /** Keeps a photo from the camera in the gallery. */
     public void saveToGallery(byte[] jpeg) {
         if (jpeg == null || jpeg.length == 0) return;
-        store.writeBytes("gallery/photo-" + System.currentTimeMillis() + ".jpg", jpeg);
+        String h = hash(jpeg);
+        for (String f : store.list("gallery")) if (f.endsWith(".jpg") && h.equals(fileHash("gallery/" + f))) return; // already in it
+        String path = "gallery/photo-" + System.currentTimeMillis() + ".jpg";
+        store.writeBytes(path, jpeg);
+        hashes.put(path, h);
+    }
+
+    /** Content of each photo file (they never change), so the same picture is in the gallery only once. */
+    private final Map<String, String> hashes = new HashMap<>();
+
+    private String fileHash(String path) {
+        String h = hashes.get(path);
+        if (h != null) return h;
+        byte[] b = store.readBytes(path);
+        h = b == null ? path : hash(b);
+        hashes.put(path, h);
+        return h;
+    }
+
+    private static String hash(byte[] b) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(b);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 12; i++) sb.append(String.format("%02x", d[i]));
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            return Integer.toHexString(java.util.Arrays.hashCode(b)) + ":" + b.length;
+        }
     }
 
     /** All photos, newest first: the ones you took and the ones from your chats. */
@@ -711,6 +738,10 @@ public final class FaceTimeService {
         for (Map.Entry<Long, List<Message>> e : chats.entrySet())
             for (Message m : e.getValue())
                 if (m.photoFile != null) out.add(new GalleryItem("photos/" + m.photoFile, m.ts, false, e.getKey()));
+        // the same picture only once (a photo you took and then sent, sent to several friends, got twice ...);
+        // the one you took wins, so it can still be deleted
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        out.removeIf(g -> !seen.add(fileHash(g.path)));
         out.sort(Comparator.comparingLong((GalleryItem g) -> -g.ts));
         return out.size() > 90 ? out.subList(0, 90) : out;
     }
@@ -733,6 +764,7 @@ public final class FaceTimeService {
     public void deleteFromGallery(GalleryItem g) {
         if (g.taken) store.delete(g.path);
         photos.remove(g.path);
+        hashes.remove(g.path);
     }
 
     // ================================================================== saving
