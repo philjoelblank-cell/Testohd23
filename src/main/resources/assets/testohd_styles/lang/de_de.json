@@ -836,5 +836,6 @@
   "packmixer.hat.pet_dragon": "Mini-Drache",
   "packmixer.hat.pet_rabbit": "Hase",
   "packmixer.pet.name": "Name",
-  "packmixer.pet.name_hint": "Name deines Pets"
+  "packmixer.pet.name_hint": "Name deines Pets",
+  "packmixer.pet.pick_first": "Erst ein Pet wählen"
 }

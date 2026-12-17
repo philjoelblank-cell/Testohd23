@@ -248,7 +248,7 @@ public final class PackMixerConfig {
 		public String effect = "";                     // particle aura
 		public String leg = "";                        // leg accessory (right thigh)
 		public String pet = "";                        // pet that follows you
-		public String petName = "";                    // its name (shown above it, also to others)
+		public java.util.Map<String, String> petNames = new java.util.HashMap<>(); // a name for each pet (shown above it, also to others)
 		public String mantle = "";                     // 3D mantle (own slot)
 		public String cape = "";                       // animated cape
 		public boolean effectsFirstPerson = false;     // also show auras in first person
