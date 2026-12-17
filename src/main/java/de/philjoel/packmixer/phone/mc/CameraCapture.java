@@ -39,10 +39,10 @@ public final class CameraCapture implements PhoneUI.CameraHost {
         this.ticks = 0;
         this.onJpeg = onJpeg;
         this.onError = onError;
-        savedHideGui = mc.options.hideGui;
+        savedHideGui = HudHide.hidden(mc);
         savedCamera = mc.options.getCameraType();
         mc.gui.setScreen(null);
-        mc.options.hideGui = true;
+        HudHide.set(mc, true);
         if (selfie) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
     }
 
@@ -73,7 +73,7 @@ public final class CameraCapture implements PhoneUI.CameraHost {
     }
 
     private void restore(Minecraft mc) {
-        mc.options.hideGui = savedHideGui;
+        HudHide.set(mc, savedHideGui);
         if (savedCamera != null) mc.options.setCameraType(savedCamera);
         active = false;
         reopenPhone.run();
