@@ -858,5 +858,9 @@
   "key.testohd_styles.phone.select": "Phone: open / confirm",
   "packmixer.feature.phone": "Phone",
   "packmixer.feature.phone.desc": "A smartphone in your left hand: contacts, SMS with photo/selfie and calls with your friends – on any server, without a server of our own. Encrypted.",
-  "packmixer.feature.phone.short": "SMS & calls"
+  "packmixer.feature.phone.short": "SMS & calls",
+  "packmixer.trailer.phone_sms": "New message: \"Are you online?\"",
+  "packmixer.trailer.phone_photo": "Photo sent",
+  "packmixer.trailer.phone_call": "FaceTime call – on any server",
+  "packmixer.trailer.phone_crypt": "Encrypted, no server of our own"
 }

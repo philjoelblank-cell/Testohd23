@@ -62,6 +62,7 @@ public final class TrailerScreen extends Screen {
 			t += switch (kind[2 + i]) {
 				case "effects", "fx3d" -> 4.8f;
 				case "doomsky" -> 4.4f;
+				case "phone" -> 4.8f;
 				case "studio", "crystal", "invsee", "packs" -> 4.6f;
 				case "pets", "mantles", "gear", "doom" -> 4.2f;
 				default -> 3.8f;
@@ -88,7 +89,7 @@ public final class TrailerScreen extends Screen {
 			String all = Component.translatable("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2]).getString();
 			for (String line : all.split("\n")) {
 				line = line.trim();
-				if (line.startsWith("•") && out.size() < 12) out.add(line.substring(1).trim());
+				if (line.startsWith("•") && out.size() < 14) out.add(line.substring(1).trim());
 			}
 		}
 		return out;
@@ -111,6 +112,7 @@ public final class TrailerScreen extends Screen {
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
 		if (l.startsWith("trailer")) return "music";
+		if (l.contains("handy") || l.startsWith("new: phone")) return "phone";
 		if (l.contains("doom-kapuze") || l.contains("doom hood")) return "doom";
 		if (l.contains("invsee")) return "invsee";
 		if (l.startsWith("pets") || l.contains(" pets")) return "pets";
@@ -229,6 +231,7 @@ public final class TrailerScreen extends Screen {
 			case "doom" -> sceneDoom(g, t, p, f, W, H);
 			case "fx3d" -> sceneFx3d(g, t, p, f, W, H);
 			case "doomsky" -> sceneDoomSky(g, t, p, f, W, H);
+			case "phone" -> scenePhone(g, t, p, f, W, H);
 			default -> sceneOutro(g, t, p, f, W, H);
 		}
 	}
@@ -1094,6 +1097,47 @@ public final class TrailerScreen extends Screen {
 		int cur = Math.round(pos) % n;
 		g.nextStratum();
 		bigText(g, tr("packmixer.hat.fx_" + FX_SHOTS[cur]), W / 2f, cy + ch / 2f + 6, 1.3f, 0xFFE8A0, f * e, false);
+	}
+
+	/** The phone: the real phone screen rises in the middle, messages and a call pop up next to it. */
+	private void scenePhone(GuiGraphics g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		var pc = de.philjoel.packmixer.phone.mc.PhoneClient.get();
+		int stage = bottom - top, lh = 360, lw = 180;
+		float sc = stage / (float) lh, e = ease(p * 3), lt = t - sceneStart;
+		float cx = W / 2f, y0 = top + (1 - e) * stage * 0.35f + (float) Math.sin(lt * 1.6f) * 2;
+		tex(g, GLOW, cx, top + stage / 2f, lw * sc * 2.6f, stage * 1.3f, 0x5AC8FF, 0.45f * f);
+		tex(g, GLOW, cx, top + stage * 0.9f, lw * sc * 1.6f, stage * 0.3f, 0x30D158, 0.35f * f);
+		if (pc != null) {
+			pc.ui().home();
+			g.nextStratum();
+			g.pose().pushMatrix();
+			g.pose().translate(cx - lw * sc / 2f, y0);
+			g.pose().scale(sc, sc);
+			pc.ui().render(new de.philjoel.packmixer.phone.mc.McGfx(g, this.font), lw, lh, -10_000, -10_000, System.currentTimeMillis());
+			g.pose().popMatrix();
+		}
+		// what happens on it, popping up left and right, one after the other (and again while waiting)
+		String[][] pops = {{tr("packmixer.trailer.phone_sms"), "L", "0A84FF"}, {tr("packmixer.trailer.phone_photo"), "R", "30D158"},
+				{tr("packmixer.trailer.phone_call"), "L", "30D158"}, {tr("packmixer.trailer.phone_crypt"), "R", "FF9F0A"}};
+		for (int i = 0; i < pops.length; i++) {
+			float q = ((lt * 0.42f) - i * 0.28f) % 1.4f;
+			if (q < 0 || q > 1) continue;
+			float a = Math.min(1, Math.min(q * 6, (1 - q) * 4)) * f;
+			String s = pops[i][0];
+			boolean left = pops[i][1].equals("L");
+			int col = Integer.parseInt(pops[i][2], 16);
+			int bw = this.font.width(s) + 18, bh = 16;
+			float bx = left ? cx - lw * sc / 2f - 16 - bw + (1 - ease(q * 5)) * 20 : cx + lw * sc / 2f + 16 - (1 - ease(q * 5)) * 20;
+			float by = top + stage * (0.22f + 0.17f * i);
+			int al = (int) (a * 255);
+			g.nextStratum();
+			tex(g, GLOW, bx + bw / 2f, by + bh / 2f, bw * 1.6f, bh * 3, col, 0.35f * a);
+			g.fill(Math.round(bx), Math.round(by), Math.round(bx + bw), Math.round(by + bh), al << 24 | 0x1C1C1E);
+			g.fill(Math.round(bx), Math.round(by), Math.round(bx + 3), Math.round(by + bh), al << 24 | col);
+			g.drawString(this.font, s, Math.round(bx + 10), Math.round(by + 4), al << 24 | 0xFFFFFF, false);
+		}
 	}
 
 	/** The Doom pack's sky: a green storm, the vortex turning above, the eclipsed moon, lightning now and then. */
