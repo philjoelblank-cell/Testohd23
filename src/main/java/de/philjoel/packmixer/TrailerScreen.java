@@ -60,7 +60,8 @@ public final class TrailerScreen extends Screen {
 			kind[2 + i] = kindFor(news.get(i));
 			number[2 + i] = i + 1;
 			t += switch (kind[2 + i]) {
-				case "effects" -> 4.8f;
+				case "effects", "fx3d" -> 4.8f;
+				case "doomsky" -> 4.4f;
 				case "studio", "crystal", "invsee", "packs" -> 4.6f;
 				case "pets", "mantles", "gear", "doom" -> 4.2f;
 				default -> 3.8f;
@@ -116,7 +117,8 @@ public final class TrailerScreen extends Screen {
 		if (l.contains("v4")) return "packs";
 		if (l.contains("mäntel") || l.contains("mantles") || l.contains("mantel")) return "mantles";
 		if (l.contains("bein-sachen") || l.contains("leg items") || l.contains("helme") || l.contains("helmets")) return "gear";
-		if (l.contains("3d-effekt") || l.contains("3d effect")) return "cosmetics";
+		if (l.contains("3d-effekt") || l.contains("3d effect")) return "fx3d";
+		if (l.contains("doom-pack") || l.contains("doom pack")) return "doomsky";
 		if (l.contains("studio") || l.contains("pixel")) return "studio";
 		if (l.contains("crystal glow") || l.contains("kristall") && l.contains("leucht") || l.contains("crystals glow")) return "crystal";
 		if (l.contains("hotbar")) return "hotbar";
@@ -144,6 +146,7 @@ public final class TrailerScreen extends Screen {
 		star.preload();
 		barrier.preload();
 		for (Ui.Icon i : invFill) i.preload();
+		totem.preload();
 		if (music == null && testTime < 0 && wantFrame < 0) { // chill music under the trailer (not in tests)
 			music = TrailerMusic.start();
 		}
@@ -224,6 +227,8 @@ public final class TrailerScreen extends Screen {
 			case "packs" -> scenePacks(g, t, p, f, W, H);
 			case "invsee" -> sceneInvsee(g, t, p, f, W, H);
 			case "doom" -> sceneDoom(g, t, p, f, W, H);
+			case "fx3d" -> sceneFx3d(g, t, p, f, W, H);
+			case "doomsky" -> sceneDoomSky(g, t, p, f, W, H);
 			default -> sceneOutro(g, t, p, f, W, H);
 		}
 	}
@@ -989,16 +994,163 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Pop Chams: the neon outline of a player appears (the pop) and slowly fades, in its colours. */
+	private final Ui.Icon totem = new Ui.Icon(Items.TOTEM_OF_UNDYING);
+
+	/** Pop Chams: a player pops a totem, a neon outline flashes round him and slowly fades, the colour changes. */
 	private void sceneChams(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int stage = bottom - top;
-		int bw = Math.min(W / 2, (int) (stage * 1.3f)), bh = stage - 4;
-		int x = W / 2 - bw / 2;
 		float lt = t - sceneStart;
-		int k = (int) (lt / 1.6f) % PopChams.COLORS.length;
-		tex(g, GLOW, W / 2f, top + bh / 2f, bw * 1.3f, bh * 1.1f, PopChams.COLORS[k], 0.35f * f);
-		SettingsPreviews.popChams(g, x, top, bw, bh, true, PopChams.COLORS[k], 1, lt % 1.6f);
+		int k = (int) (lt / 1.8f) % PopChams.COLORS.length;
+		float q = (lt % 1.8f) / 1.8f;
+		float glow = q < 0.06f ? q / 0.06f : (float) Math.pow(1 - (q - 0.06f) / 0.94f, 1.6);
+		int col = PopChams.COLORS[k] & 0xFFFFFF;
+		float u = (stage - 10) / 32f;
+		float cx = W / 2f, y0 = top + 6;
+		tex(g, GLOW, cx, y0 + 16 * u, 26 * u, 40 * u, col, 0.55f * f * glow);
+		// head, body, arms, legs (like a skin): dark, a neon line round each
+		float[][] parts = {{-4, 0, 8, 8}, {-4, 8, 8, 12}, {-8, 8, 4, 12}, {4, 8, 4, 12}, {-4, 20, 4, 12}, {0, 20, 4, 12}};
+		int lw = Math.max(1, Math.round(u * 0.6f)), a = (int) (glow * f * 255);
+		for (float[] b : parts) {
+			int x0 = Math.round(cx + b[0] * u), y = Math.round(y0 + b[1] * u), x1 = Math.round(cx + (b[0] + b[2]) * u), y1 = Math.round(y0 + (b[1] + b[3]) * u);
+			g.fill(x0, y, x1, y1, (int) (f * 255) << 24 | 0x1A1824);
+			g.fill(x0, y, x1, y + Math.max(1, Math.round(u * 0.5f)), (int) (f * 255) << 24 | 0x2A2836);
+			if (a > 2) {
+				g.fill(x0 - lw, y - lw, x1 + lw, y, a << 24 | col);
+				g.fill(x0 - lw, y1, x1 + lw, y1 + lw, a << 24 | col);
+				g.fill(x0 - lw, y, x0, y1, a << 24 | col);
+				g.fill(x1, y, x1 + lw, y1, a << 24 | col);
+			}
+		}
+		// eyes
+		g.fill(Math.round(cx - 3 * u), Math.round(y0 + 4 * u), Math.round(cx - 1 * u), Math.round(y0 + 5 * u), (int) (f * 255) << 24 | 0xEDEDF5);
+		g.fill(Math.round(cx + 1 * u), Math.round(y0 + 4 * u), Math.round(cx + 3 * u), Math.round(y0 + 5 * u), (int) (f * 255) << 24 | 0xEDEDF5);
+		// the totem pops up in front of him, sparks fly off
+		if (q < 0.45f) {
+			float e = q / 0.45f;
+			int s = Math.round(u * (10 + 16 * ease(e)));
+			g.nextStratum();
+			g.pose().pushMatrix();
+			g.pose().translate(cx, y0 + (14 - 6 * ease(e)) * u);
+			Ui.item(g, totem, -s / 2, -s / 2, s);
+			g.pose().popMatrix();
+			for (int i = 0; i < 14; i++) {
+				double ang = i * 2.4 + k;
+				float d = ease(e) * u * (10 + i % 4 * 3);
+				tex(g, TWINKLE, cx + (float) Math.cos(ang) * d, y0 + 14 * u + (float) Math.sin(ang) * d * 0.8f, u * 2.2f, u * 2.2f, i % 2 == 0 ? 0xFFE05A : 0x7CFF6A, (1 - e) * f);
+			}
+		}
+		// the colours to choose from
+		int n = PopChams.COLORS.length, dot = Math.max(6, Math.round(u * 1.6f));
+		int dx = Math.round(cx + 13 * u);
+		for (int i = 0; i < n; i++) {
+			int yy = Math.round(y0 + 6 * u + i * (dot + 6));
+			g.fill(dx, yy, dx + dot, yy + dot, (int) (f * 255) << 24 | (PopChams.COLORS[i] & 0xFFFFFF));
+			if (i == k) {
+				g.fill(dx - 2, yy - 2, dx + dot + 2, yy - 1, (int) (f * 255) << 24 | 0xFFFFFF);
+				g.fill(dx - 2, yy + dot + 1, dx + dot + 2, yy + dot + 2, (int) (f * 255) << 24 | 0xFFFFFF);
+				g.fill(dx - 2, yy - 2, dx - 1, yy + dot + 2, (int) (f * 255) << 24 | 0xFFFFFF);
+				g.fill(dx + dot + 1, yy - 2, dx + dot + 2, yy + dot + 2, (int) (f * 255) << 24 | 0xFFFFFF);
+			}
+		}
+	}
+
+	private static final String[] FX_SHOTS = {"dragon_aura", "domain", "thunder_aura", "flame_pillars", "void_aura", "sakura", "demon", "waves"};
+
+	/** The 3D effects: real pictures from the game sliding past, the one in the middle big with its name. */
+	private void sceneFx3d(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		int stage = bottom - top;
+		int ch = stage - 18, cw = ch * 4 / 3;
+		if (cw > W * 0.42f) {
+			cw = (int) (W * 0.42f);
+			ch = cw * 3 / 4;
+		}
+		float lt = t - sceneStart, pos = lt / 1.2f, e = ease(p * 3);
+		int n = FX_SHOTS.length;
+		java.util.List<float[]> order = new java.util.ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			float d = ((i - pos) % n + n + n / 2f) % n - n / 2f;
+			if (Math.abs(d) < 2.6f) order.add(new float[]{d, i});
+		}
+		order.sort((a, b) -> Float.compare(Math.abs(b[0]), Math.abs(a[0])));
+		float cy = top + ch / 2f + 2;
+		tex(g, GLOW, W / 2f, cy, cw * 1.6f, ch * 1.4f, 0xB98CFF, 0.35f * f);
+		for (float[] o : order) {
+			float d = o[0], ad = Math.min(Math.abs(d), 2f);
+			float s = (1 - 0.3f * ad) * e;
+			float x = W / 2f + d * cw * 0.74f;
+			int w = Math.round(cw * s), h = Math.round(ch * s);
+			if (w < 2) continue;
+			int x0 = Math.round(x - w / 2f), y0 = Math.round(cy - h / 2f);
+			int b = Math.round(255 * (1 - 0.5f * Math.min(1, ad)));
+			g.nextStratum();
+			g.fill(x0 - 3, y0 - 3, x0 + w + 3, y0 + h + 3, (int) (f * 255) << 24 | (ad < 0.5f ? 0xD9A8FF : 0x3A2A5A));
+			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/trailer/fx_" + FX_SHOTS[(int) o[1]] + ".png"),
+					x0, y0, 0f, 0f, w, h, 256, 192, 256, 192, (int) (f * 255) << 24 | b << 16 | b << 8 | b);
+		}
+		int cur = Math.round(pos) % n;
+		g.nextStratum();
+		bigText(g, tr("packmixer.hat.fx_" + FX_SHOTS[cur]), W / 2f, cy + ch / 2f + 6, 1.3f, 0xFFE8A0, f * e, false);
+	}
+
+	/** The Doom pack's sky: a green storm, the vortex turning above, the eclipsed moon, lightning now and then. */
+	private void sceneDoomSky(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		int x0 = (int) (W * 0.12f), x1 = W - x0, y0 = top, y1 = bottom;
+		if (f < 0.05f) return;
+		float lt = t - sceneStart;
+		int hy = y0 + (y1 - y0) * 3 / 4;
+		g.fillGradient(x0, y0, x1, (y0 + hy) / 2, 0xFF030A06, 0xFF0A2A14);
+		g.fillGradient(x0, (y0 + hy) / 2, x1, hy, 0xFF0A2A14, 0xFF1C5A2C);
+		g.enableScissor(x0, y0, x1, y1);
+		float vx = (x0 + x1) / 2f, vy = y0 + (hy - y0) * 0.32f, vr = (y1 - y0) * 0.9f;
+		g.pose().pushMatrix();
+		g.pose().translate(vx, vy);
+		g.pose().rotate(lt * 0.5f);
+		tex(g, RAYS, 0, 0, vr * 2.2f, vr * 1.2f, 0x3CFF7A, 0.32f * f);
+		g.pose().rotate(-lt * 1.2f);
+		tex(g, RAYS, 0, 0, vr * 1.4f, vr * 0.8f, 0x9BFFB8, 0.22f * f);
+		g.pose().popMatrix();
+		tex(g, GLOW, vx, vy, vr * 0.7f, vr * 0.45f, 0x2CFF6A, 0.5f * f);
+		// eclipsed moon: a black disc with a green ring of light
+		float mx = x0 + (x1 - x0) * 0.78f, my = y0 + (hy - y0) * 0.3f, mr = (y1 - y0) * 0.1f;
+		tex(g, GLOW, mx, my, mr * 5, mr * 5, 0x4CFF8A, 0.6f * f);
+		for (int yy = -Math.round(mr); yy <= Math.round(mr); yy++) {
+			int half = (int) Math.round(Math.sqrt(Math.max(0, mr * mr - yy * yy)));
+			g.fill(Math.round(mx) - half, Math.round(my) + yy, Math.round(mx) + half, Math.round(my) + yy + 1, (int) (f * 255) << 24 | 0x020403);
+		}
+		// rain
+		for (int i = 0; i < 70; i++) {
+			float rx = x0 + ((i * 7919 + lt * 260 * (1 + i % 3 * 0.2f)) % (x1 - x0)), ry = y0 + ((i * 104729 + lt * 420) % (y1 - y0));
+			g.fill(Math.round(rx), Math.round(ry), Math.round(rx) + 1, Math.round(ry) + 5, (int) (0x50 * f) << 24 | 0x9BE8B0);
+		}
+		// lightning now and then
+		float lq = (lt % 2.3f);
+		if (lq < 0.18f) {
+			float a = 1 - lq / 0.18f;
+			g.fill(x0, y0, x1, y1, (int) (a * 0x50 * f) << 24 | 0xC8FFD8);
+			float lx = x0 + (x1 - x0) * (0.25f + 0.5f * (((int) (lt / 2.3f)) * 0.618f % 1f)), ly = y0;
+			java.util.Random r = new java.util.Random((long) (lt / 2.3f) * 31 + 7);
+			while (ly < hy) {
+				float nx = lx + (r.nextFloat() - 0.5f) * 14, ny = ly + 6 + r.nextFloat() * 6;
+				for (int k = 0; k < 6; k++) {
+					int px = Math.round(lx + (nx - lx) * k / 6f), py = Math.round(ly + (ny - ly) * k / 6f);
+					g.fill(px - 1, py, px + 1, py + 2, (int) (a * f * 255) << 24 | 0xE8FFF0);
+				}
+				lx = nx;
+				ly = ny;
+			}
+		}
+		g.disableScissor();
+		for (int x = x0; x < x1; x++) {
+			double m = Math.sin(x * 0.021) * 10 + Math.sin(x * 0.057 + 1) * 6 + Math.sin(x * 0.11) * 3;
+			g.fill(x, (int) (hy - 14 - m), x + 1, y1, 0xFF020604);
+		}
+		Ice.frame(g, x0 - 2, y0 - 2, x1 + 2, y1 + 2, Ice.FRAME, 2);
+		if (f < 1) g.fill(x0, y0, x1, y1, (int) ((1 - f) * 255) << 24 | 0x0B0816);
 	}
 
 	private final java.util.List<net.minecraft.resources.Identifier> xmasTex = new java.util.ArrayList<>();
@@ -1206,9 +1358,9 @@ public final class TrailerScreen extends Screen {
 	private void sceneMantles(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
-		java.util.List<String> ids = Cosmetics.Slot.MANTLE.items;
+		java.util.List<String> ids = Cosmetics.Slot.MANTLE.items.subList(1, Math.min(8, Cosmetics.Slot.MANTLE.items.size()));
 		int n = ids.size(), stage = bottom - top;
-		float R = Math.min(W * 0.32f, stage * 0.9f), cx = W / 2f, cy = top + stage * 0.5f;
+		float R = Math.min(W * 0.36f, stage * 1.1f), cx = W / 2f, cy = top + stage * 0.5f;
 		float e = ease(p * 2.5f), turn = (t - sceneStart) * 0.55f;
 		java.util.List<float[]> order = new java.util.ArrayList<>();
 		for (int i = 0; i < n; i++) {
@@ -1220,7 +1372,7 @@ public final class TrailerScreen extends Screen {
 		tex(g, GLOW, cx, cy + stage * 0.28f, R * 1.6f, stage * 0.25f, 0x8A5CFF, 0.5f * f);
 		for (float[] o : order) {
 			float depth = (o[1] + 1) / 2;
-			float sz = stage * (0.38f + 0.42f * depth) * e;
+			float sz = stage * (0.3f + 0.5f * depth * depth) * e;
 			float x = cx + o[0] * R * e, y = cy - sz / 2 + (1 - depth) * -stage * 0.06f;
 			if (depth > 0.85f) tex(g, GLOW, x, y + sz / 2, sz * 1.4f, sz * 1.4f, 0xFF9BEA, 0.35f * f * (depth - 0.85f) / 0.15f);
 			g.nextStratum();
@@ -1351,7 +1503,8 @@ public final class TrailerScreen extends Screen {
 		int stage = bottom - top;
 		int s = Math.max(10, Math.min(20, (stage - 10) / 5));
 		int gw = 9 * s, gh = 4 * s + 4;
-		int listW = Math.max(110, this.font.width(tr("packmixer.trailer.invsee_totems")) + 60);
+		int listW = 110;
+		for (String k : new String[]{"totems", "crystals", "apples"}) listW = Math.max(listW, this.font.width(tr("packmixer.trailer.invsee_" + k)) + 58);
 		int total = listW + 14 + gw;
 		int lx = W / 2 - total / 2, gx = lx + listW + 14, gy = top + (stage - gh) / 2;
 		float e = ease(p * 3);
