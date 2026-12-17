@@ -978,35 +978,49 @@ final class AutoTest {
 		step("glide close", 5, () -> mc.setScreen(null));
 	}
 
-	/** Like a player: on the title screen (no world), the intro starts; skip it with a real click on the button, and with Esc. */
-	private static void titleSkip(Minecraft mc) {
-		for (String how : new String[]{"click", "esc"}) {
-			step("title intro " + how, 60, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
-			step("title skip " + how, 40, () -> {
-				var scr = mc.screen;
-				PackMixerClient.LOGGER.info("autotest: TITLESKIP {} screen={}", how, scr == null ? "none" : scr.getClass().getSimpleName());
-				if (scr == null) return;
-				if (how.equals("esc")) {
-					scr.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
-					return;
-				}
-				for (var c : scr.children()) {
-					if (c instanceof net.minecraft.client.gui.components.AbstractWidget w) {
-						var ev = new net.minecraft.client.input.MouseButtonEvent(w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0,
-								new net.minecraft.client.input.MouseButtonInfo(0, 0));
-						scr.mouseClicked(ev, false);
-						scr.mouseReleased(ev);
-						break;
-					}
+	/**
+	 * Like a player: on the title screen (no world) the intro starts. Esc does nothing, "Next" (bottom right) only comes
+	 * when a clip is through, and a real click on it goes on; clicking through every point ends at the changelog.
+	 */
+	private static void titleSteps(Minecraft mc) {
+		step("steps open", 20, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.8"), "1.16.8", "1.16.7")));
+		step("steps esc", 4, () -> {
+			if (mc.screen != null) mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+		});
+		step("steps after esc", 1, () -> {
+			var scr = mc.screen;
+			PackMixerClient.LOGGER.info("autotest: STEPS esc screen={} ready={} button={}", scr == null ? "none" : scr.getClass().getSimpleName(),
+					scr instanceof TrailerScreen t && t.testReady(), scr instanceof TrailerScreen t2 ? t2.testButton()[2] : -1);
+		});
+		shot("steps_early");
+		for (int i = 0; i < 18; i++) {
+			final int n = i;
+			when("steps ready " + n, () -> !(mc.screen instanceof TrailerScreen t) || t.testReady(), () -> {
+				if (mc.screen instanceof TrailerScreen t) {
+					int[] b = t.testButton();
+					PackMixerClient.LOGGER.info("autotest: STEPS ready {} scene={}/{} button={},{} {}x{}", n, t.testScene() + 1, t.testScenes(), b[0], b[1], b[2], b[3]);
 				}
 			});
-			shot("title_skip_" + how);
-			step("title after " + how, 40, () -> {
-				PackMixerClient.LOGGER.info("autotest: TITLESKIP after {} screen={}", how, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				if (mc.screen instanceof ChangelogScreen c) c.onClose();
+			step("steps wait " + n, 6, () -> { });
+			if (n < 16) shot("steps_" + (n < 10 ? "0" : "") + n);
+			step("steps click " + n, 14, () -> {
+				if (!(mc.screen instanceof TrailerScreen t)) return;
+				int[] b = t.testButton();
+				var ev = new net.minecraft.client.input.MouseButtonEvent(b[0] + b[2] / 2.0, b[1] + b[3] / 2.0, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				t.mouseClicked(ev, false);
+				t.mouseReleased(ev);
 			});
-			step("title back " + how, 20, () -> PackMixerClient.LOGGER.info("autotest: TITLESKIP back {} screen={}", how, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+			step("steps next " + n, 2, () -> {
+				if (mc.screen instanceof TrailerScreen t)
+					PackMixerClient.LOGGER.info("autotest: STEPS after click {} scene={} ready={}", n, t.testScene() + 1, t.testReady());
+			});
 		}
+		step("steps end", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS end screen={}", mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+		shot("steps_end");
+		step("steps close", 20, () -> {
+			if (mc.screen instanceof ChangelogScreen c) c.onClose();
+		});
+		step("steps back", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS back screen={}", mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
 	}
 
 	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
@@ -1552,7 +1566,7 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
-		if (!TRAILER) titleSkip(mc);
+		if (!TRAILER) titleSteps(mc);
 		if (TRAILER) {
 			step("trailer german", 5, () -> { // the video in German, like the players see it
 				mc.getLanguageManager().setSelected("de_de");
@@ -1598,13 +1612,6 @@ final class AutoTest {
 			mc.setScreen(new TrailerScreen(null, "1.16.6", "1.16.5"));
 		});
 		shot("trailer_music");
-		for (float tt : new float[]{8.0f, 11.6f}) { // the 1.16.8 trailer: Pop Chams and the christmas totem
-			step("trailer 1168 " + tt, 8, () -> {
-				TrailerScreen.testTime = tt;
-				mc.setScreen(new TrailerScreen(null, "1.16.8", "1.16.7"));
-			});
-			shot("trailer_1168_" + (int) tt);
-		}
 		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
 		step("mods grid done", 2, () -> {
 			PackMixerSettingsScreen.openDetail = true;
