@@ -291,6 +291,7 @@ public final class PhoneUI {
         public void pushClip(int x1, int y1, int x2, int y2) { g.pushClip(x1 + dx, y1 + dy, x2 + dx, y2 + dy); }
         public void popClip() { g.popClip(); }
         public void image(Photo p, int x, int y, int w, int h) { g.image(p, x + dx, y + dy, w, h); }
+        public void head(java.util.UUID id, String name, int cx, int cy, int r) { g.head(id, name, cx + dx, cy + dy, r); }
     }
 
     /** Per-frame drawing + hit registration in screen coordinates (0,0 = top-left of the display). */

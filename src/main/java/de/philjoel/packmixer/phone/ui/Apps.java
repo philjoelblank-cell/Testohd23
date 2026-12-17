@@ -23,6 +23,7 @@ public final class Apps {
     public static App camera(PhoneUI p, long partnerId) { return new Camera(p, partnerId); }
     public static App calls(PhoneUI p) { return new Calls(p); }
     public static App settings(PhoneUI p) { return new Settings(p); }
+    public static App gallery(PhoneUI p) { return new Gallery(p); }
 
     public abstract static class App {
         final PhoneUI phone;
@@ -69,13 +70,15 @@ public final class Apps {
                 Draw.textCentered(ui.offset(), s, w / 2, PhoneUI.STATUS_H + 63, 0xFFFFFFFF, 1f);
             }
 
-            int icon = Math.max(28, Math.min(40, (w - 40) / 3));
-            int gap = (w - icon * 2) / 3;
-            int top = Math.max(PhoneUI.STATUS_H + 84, h / 2 - icon - 10);
+            int icon = Math.max(26, Math.min(34, (w - 40) / 3));
+            int gap = (w - icon * 2) / 3, step = icon + 22;
+            int top = PhoneUI.STATUS_H + 82;
             appIcon(ui, gap, top, icon, "Kontakte", 0xFF8E8E93, 0, () -> phone.open(new Contacts(phone)), 0);
             appIcon(ui, gap * 2 + icon, top, icon, "Nachrichten", Draw.GREEN, 1, () -> phone.open(new Messages(phone)), svc().totalUnread());
-            appIcon(ui, gap, top + icon + 24, icon, "FaceTime", 0xFF34C759, 2, () -> phone.open(new Calls(phone)), 0);
-            appIcon(ui, gap * 2 + icon, top + icon + 24, icon, "Einstellungen", 0xFF636366, 3, () -> phone.open(new Settings(phone)), 0);
+            appIcon(ui, gap, top + step, icon, "FaceTime", 0xFF34C759, 2, () -> phone.open(new Calls(phone)), 0);
+            appIcon(ui, gap * 2 + icon, top + step, icon, "Kamera", 0xFF3A3A3C, 4, () -> phone.open(new Camera(phone, 0)), 0);
+            appIcon(ui, gap, top + step * 2, icon, "Galerie", 0xFFFF9F0A, 5, () -> phone.open(new Gallery(phone)), 0);
+            appIcon(ui, gap * 2 + icon, top + step * 2, icon, "Einstellungen", 0xFF636366, 3, () -> phone.open(new Settings(phone)), 0);
 
             // dock
             int dockH = icon + 14;
@@ -98,6 +101,8 @@ public final class Apps {
                 case 0 -> Draw.iconPerson(ui.offset(), cx, cy, s * 2 / 3, 0xFFFFFFFF);
                 case 1 -> Draw.iconBubble(ui.offset(), cx, cy, s * 3 / 5, 0xFFFFFFFF);
                 case 2 -> Draw.iconCamera(ui.offset(), cx, cy, s * 3 / 5, 0xFFFFFFFF);
+                case 4 -> Draw.iconPhotoCam(ui.offset(), cx, cy, s * 3 / 5, 0xFFFFFFFF, c);
+                case 5 -> Draw.iconGallery(ui.offset(), cx, cy, s * 3 / 5, 0xFFFFFFFF, c);
                 default -> Draw.iconGear(ui.offset(), cx, cy, s * 3 / 5, 0xFFFFFFFF, c);
             }
             Draw.textCentered(ui.offset(), label, cx, y + s + 4, 0xFFFFFFFF, 1f);
@@ -115,7 +120,7 @@ public final class Apps {
         boolean hov = ui.button(0, y, w, rowH, onClick);
         if (hov) ui.fill(0, y, w, y + rowH, Draw.HOVER);
         int r = rowH / 2 - 4;
-        Draw.avatar(ui.offset(), u.username, 10 + r, y + rowH / 2, r);
+        ui.offset().head(u.uuid, u.username, 10 + r, y + rowH / 2, r);
         int tx = 16 + r * 2;
         ui.text(Draw.ellipsize(ui.g, u.username, w - tx - 20), tx, y + rowH / 2 - 9, Draw.TEXT);
         if (sub != null) ui.text(Draw.ellipsize(ui.g, sub, w - tx - 20), tx, y + rowH / 2 + 2, subColor);
@@ -195,7 +200,7 @@ public final class Apps {
             int y = ui.header("", true, null, null) - 18;
             if (u == null) return;
             int r = Math.min(34, w / 5);
-            Draw.avatar(ui.offset(), u.username, w / 2, y + r, r);
+            ui.offset().head(u.uuid, u.username, w / 2, y + r, r);
             y += r * 2 + 8;
             Draw.textCentered(ui.offset(), u.username, w / 2, y, Draw.TEXT, 1.5f);
             y += 16;
@@ -264,7 +269,7 @@ public final class Apps {
                 if (hov) ui.fill(0, cy, w, cy + rowH, Draw.HOVER);
                 if (unread > 0) Draw.circle(ui.offset(), 5, cy + rowH / 2, 3, Draw.BLUE);
                 int r = rowH / 2 - 4;
-                Draw.avatar(ui.offset(), u.username, 12 + r, cy + rowH / 2, r);
+                ui.offset().head(u.uuid, u.username, 12 + r, cy + rowH / 2, r);
                 int tx = 18 + r * 2;
                 String time = last == null ? "" : timeLabel(last.ts);
                 int tw = ui.width(time);
@@ -338,7 +343,7 @@ public final class Apps {
             boolean hb = ui.button(2, top + 4, 22, 24, phone::back);
             Draw.iconChevronLeft(ui.offset(), 8, top + 16, 8, hb ? Draw.alpha(Draw.BLUE, 0.6f) : Draw.BLUE);
             boolean hn = ui.button(w / 2 - 40, top + 1, 80, headH - 2, () -> phone.open(new Contact(phone, partner)));
-            Draw.avatar(ui.offset(), u.username, w / 2, top + 11, 8);
+            ui.offset().head(u.uuid, u.username, w / 2, top + 11, 8);
             Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, u.username, w - 70), w / 2, top + 22, hn ? Draw.BLUE : Draw.TEXT, 1f);
             boolean canCall = svc().callsAvailable() && u.online && svc().isContact(partner);
             boolean hc = canCall && ui.button(w - 26, top + 6, 22, 20, () -> svc().startCall(partner, this::showError));
@@ -449,6 +454,7 @@ public final class Apps {
             error = null;
             phone.camera.capture(selfie, jpeg -> {
                 busy = false;
+                svc().saveToGallery(jpeg); // like a real phone: every photo is kept
                 phone.back();
                 phone.open(new PhotoPreview(phone, partner, jpeg, selfie));
             }, e -> { busy = false; error = e; });
@@ -456,7 +462,7 @@ public final class Apps {
 
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("Kamera", true, null, null);
-            y = ui.paragraph("Das Handy wird für die Aufnahme kurz weggesteckt.", y, 0xFFAEAEB2, 10) + 12;
+            y = ui.paragraph("Das Handy wird für die Aufnahme kurz weggesteckt. Jedes Foto landet auch in der Galerie.", y, 0xFFAEAEB2, 10) + 12;
             int bh = Math.max(50, (h - y - PhoneUI.HOMEBAR_H - 60) / 2);
             tile(ui, 12, y, w - 24, bh, "Foto", "was du gerade siehst", false);
             tile(ui, 12, y + bh + 10, w - 24, bh, "Selfie", "dein Spieler von vorne", true);
@@ -468,7 +474,7 @@ public final class Apps {
             Draw.roundRect(ui.offset(), x, y, tw, th, 14, hov ? 0xFF3A3A3C : 0xFF2C2C2E);
             int cx = x + tw / 2, cy = y + th / 2 - 8;
             Draw.circle(ui.offset(), cx, cy, 13, hov ? 0xFFFFFFFF : 0xFFE5E5EA);
-            if (selfie) Draw.iconPerson(ui.offset(), cx, cy, 18, 0xFF2C2C2E); else Draw.iconCamera(ui.offset(), cx, cy, 15, 0xFF2C2C2E);
+            if (selfie) Draw.iconPerson(ui.offset(), cx, cy, 18, 0xFF2C2C2E); else Draw.iconPhotoCam(ui.offset(), cx, cy, 15, 0xFF2C2C2E, hov ? 0xFFFFFFFF : 0xFFE5E5EA);
             Draw.textCentered(ui.offset(), title, cx, cy + 17, 0xFFFFFFFF, 1f);
             Draw.textCentered(ui.offset(), sub, cx, cy + 28, 0xFF8E8E93, 1f);
         }
@@ -493,6 +499,11 @@ public final class Apps {
         @Override boolean dark() { return true; }
 
         void send() {
+            if (partner == 0) { // from the camera app: choose who gets it
+                phone.back();
+                phone.open(new PickForPhoto(phone, jpeg, caption.text()));
+                return;
+            }
             svc().sendPhoto(partner, jpeg, caption.text());
             phone.back(); // back to the chat
         }
@@ -512,7 +523,118 @@ public final class Apps {
             y += 24;
             int bw = (w - 24) / 2;
             ui.pillButton("Neu", 8, y, bw, 0xFF3A3A3C, true, () -> { phone.back(); phone.open(new Camera(phone, partner)); });
-            ui.pillButton("Senden", 16 + bw, y, bw, Draw.BLUE, photo != null, this::send);
+            ui.pillButton(partner == 0 ? "Senden an…" : "Senden", 16 + bw, y, bw, Draw.BLUE, photo != null, this::send);
+            y += 26;
+            if (partner == 0) ui.paragraph("In der Galerie gespeichert", y, 0xFF8E8E93, 10);
+        }
+    }
+
+    /** Whom to send a photo to (from the camera or the gallery). */
+    static final class PickForPhoto extends App {
+        final ScrollArea scroll = new ScrollArea();
+        final byte[] jpeg;
+        final String caption;
+
+        PickForPhoto(PhoneUI p, byte[] jpeg, String caption) {
+            super(p);
+            this.jpeg = jpeg;
+            this.caption = caption == null ? "" : caption;
+        }
+
+        @Override void render(Ui ui, int w, int h) {
+            int y = ui.header("Senden an", true, null, null);
+            List<User> list = svc().contacts();
+            if (list.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
+            int cy = ui.beginScroll(scroll, 0, y, w, h - PhoneUI.HOMEBAR_H - y), start = cy;
+            ui.fill(0, cy, w, cy + 30 * list.size(), Draw.CARD);
+            for (User u : list) {
+                contactRow(ui, u, cy, w, null, 0, () -> {
+                    svc().sendPhoto(u.id, jpeg, caption);
+                    phone.back();
+                    phone.open(new Chat(phone, u.id));
+                }, 30);
+                cy += 30;
+            }
+            ui.endScroll(scroll, cy - start + 8);
+        }
+    }
+
+    /** All photos: the ones you took and the ones from your chats. */
+    static final class Gallery extends App {
+        final ScrollArea scroll = new ScrollArea();
+        Gallery(PhoneUI p) { super(p); }
+
+        @Override boolean dark() { return true; }
+
+        @Override void render(Ui ui, int w, int h) {
+            int y = ui.header("Galerie", true, "+", () -> phone.open(new Camera(phone, 0)));
+            List<FaceTimeService.GalleryItem> items = svc().gallery();
+            if (items.isEmpty()) {
+                ui.paragraph("Noch keine Fotos. Mach eins mit der Kamera – oder schick dir eins im Chat.", y + 20, 0xFFAEAEB2, 14);
+                return;
+            }
+            int cols = 3, gap = 2, cell = (w - gap * (cols - 1)) / cols;
+            int cy = ui.beginScroll(scroll, 0, y, w, h - PhoneUI.HOMEBAR_H - y), start = cy;
+            for (int i = 0; i < items.size(); i++) {
+                FaceTimeService.GalleryItem it = items.get(i);
+                int x = (i % cols) * (cell + gap), yy = cy + (i / cols) * (cell + gap);
+                boolean hov = ui.button(x, yy, cell, cell, () -> phone.open(new GalleryView(phone, it)));
+                Photo p = svc().galleryPhoto(it);
+                if (p == null) ui.fill(x, yy, x + cell, yy + cell, 0xFF2C2C2E);
+                else {
+                    // square crop from the middle
+                    int pw = p.width, ph = p.height;
+                    if (pw >= ph) {
+                        int dw = cell * pw / Math.max(1, ph);
+                        ui.offset().pushClip(x, yy, x + cell, yy + cell);
+                        ui.offset().image(p, x - (dw - cell) / 2, yy, dw, cell);
+                        ui.offset().popClip();
+                    } else {
+                        int dh = cell * ph / Math.max(1, pw);
+                        ui.offset().pushClip(x, yy, x + cell, yy + cell);
+                        ui.offset().image(p, x, yy - (dh - cell) / 2, cell, dh);
+                        ui.offset().popClip();
+                    }
+                }
+                if (hov) ui.fill(x, yy, x + cell, yy + cell, 0x33FFFFFF);
+            }
+            int rows = (items.size() + cols - 1) / cols;
+            ui.endScroll(scroll, rows * (cell + gap) + 8);
+        }
+    }
+
+    static final class GalleryView extends App {
+        final FaceTimeService.GalleryItem item;
+        boolean confirmDelete;
+        GalleryView(PhoneUI p, FaceTimeService.GalleryItem item) { super(p); this.item = item; }
+
+        @Override boolean dark() { return true; }
+
+        @Override void render(Ui ui, int w, int h) {
+            int y = ui.header("", true, null, null);
+            Photo photo = svc().galleryPhoto(item);
+            int bottomBar = 64;
+            if (photo != null) {
+                int pw = w, ph = pw * photo.height / Math.max(1, photo.width);
+                int maxH = h - y - PhoneUI.HOMEBAR_H - bottomBar;
+                if (ph > maxH) { ph = maxH; pw = ph * photo.width / Math.max(1, photo.height); }
+                ui.offset().image(photo, (w - pw) / 2, y + (maxH - ph) / 2, pw, ph);
+            }
+            String when = timeLabel(item.ts);
+            User from = item.taken ? null : svc().user(item.chatPartner);
+            Draw.textCentered(ui.offset(), item.taken ? "Aufgenommen · " + when : "Chat mit " + (from == null ? "?" : from.username) + " · " + when,
+                    w / 2, h - PhoneUI.HOMEBAR_H - bottomBar + 6, 0xFFAEAEB2, 1f);
+            int by = h - PhoneUI.HOMEBAR_H - bottomBar + 22;
+            int bw = item.taken ? (w - 24) / 2 : w - 16;
+            ui.pillButton("Senden an…", 8, by, bw, Draw.BLUE, photo != null, () -> {
+                byte[] jpeg = svc().galleryJpeg(item);
+                if (jpeg != null) phone.open(new PickForPhoto(phone, jpeg, ""));
+            });
+            if (item.taken) ui.pillButton(confirmDelete ? "Wirklich?" : "Löschen", 16 + bw, by, bw, Draw.RED, true, () -> {
+                if (!confirmDelete) { confirmDelete = true; return; }
+                svc().deleteFromGallery(item);
+                phone.back();
+            });
         }
     }
 
@@ -556,7 +678,7 @@ public final class Apps {
             ui.fill(0, cy, w, cy + rowH * list.size(), Draw.CARD);
             for (User u : list) {
                 int r = rowH / 2 - 4;
-                Draw.avatar(ui.offset(), u.username, 10 + r, cy + rowH / 2, r);
+                ui.offset().head(u.uuid, u.username, 10 + r, cy + rowH / 2, r);
                 int tx = 16 + r * 2;
                 ui.text(Draw.ellipsize(ui.g, u.username, w - tx - 40), tx, cy + 6, Draw.TEXT);
                 ui.text(!u.reachable() ? "Wartet auf Antwort" : u.online ? "Online" : "Offline", tx, cy + 17, u.online && u.reachable() ? Draw.GREEN : Draw.TEXT2);
@@ -588,7 +710,7 @@ public final class Apps {
                 float t = (ui.now % 1400) / 1400f;
                 Draw.circle(ui.offset(), w / 2, ay, r + (int) (t * 14), Draw.alpha(0x55FFFFFF, 1 - t));
             }
-            Draw.avatar(ui.offset(), name, w / 2, ay, r);
+            ui.offset().head(peer == null ? null : peer.uuid, name, w / 2, ay, r);
             Draw.textCentered(ui.offset(), name, w / 2, ay + r + 12, 0xFFFFFFFF, 1.6f);
             String state;
             String ended = svc().recentCallEnd();
@@ -641,7 +763,7 @@ public final class Apps {
             User me = svc().me();
             if (me != null) {
                 Draw.roundRect(ui.offset(), 8, y, w - 16, 40, 10, Draw.CARD);
-                Draw.avatar(ui.offset(), me.username, 26, y + 20, 13);
+                ui.offset().head(me.uuid, me.username, 26, y + 20, 13);
                 ui.text(Draw.ellipsize(ui.g, me.username, w - 60), 46, y + 9, Draw.TEXT);
                 ui.text("Nr. " + me.formattedId(), 46, y + 22, Draw.TEXT2);
                 y += 48;
@@ -649,9 +771,9 @@ public final class Apps {
 
             int rowH = 22;
             int cardTop = y;
-            int cardH = toggleHeight(ui, w, "Umgebungs-Voicechat im Anruf stumm") + rowH + 14;
+            int cardH = toggleHeight(ui, w, "Im Anruf hört dich nur dein Partner") + rowH + 14;
             Draw.roundRect(ui.offset(), 8, y, w - 16, cardH, 10, Draw.CARD);
-            y = toggleRow(ui, w, y, "Umgebungs-Voicechat im Anruf stumm", s.muteProximityDuringCall,
+            y = toggleRow(ui, w, y, "Im Anruf hört dich nur dein Partner", s.muteProximityDuringCall,
                     () -> { s.muteProximityDuringCall = !s.muteProximityDuringCall; s.save(); });
             // call volume: label on its own line, controls below
             ui.text("Anruf-Lautstärke", 16, y + 6, Draw.TEXT);
