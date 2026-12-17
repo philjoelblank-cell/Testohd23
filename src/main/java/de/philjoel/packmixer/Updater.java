@@ -32,6 +32,10 @@ import java.util.Locale;
 public final class Updater {
 	/** GitHub "owner/repo" the releases come from. */
 	public static final String REPO = "philjoelblank-cell/Testohd23";
+	/** The 1.1 restart: only releases published from then on count. */
+	static final String SERIES_START = "2026-12-17T16:40:00Z";
+	/** Release that lifts old 1.16.x installs to 1.1 (their updater only takes higher numbers). */
+	static final String BRIDGE_TAG = "v1.99.99";
 
 	private static volatile Component pendingMessage;
 	private static volatile String status = "";
@@ -144,6 +148,10 @@ public final class Updater {
 			for (JsonElement r : JsonParser.parseString(res.body()).getAsJsonArray()) {
 				JsonObject release = r.getAsJsonObject();
 				if (release.get("draft").getAsBoolean()) continue;
+				// started over with 1.1: releases from before are an archive, the bridge only lifts old installs to 1.1
+				JsonElement published = release.get("published_at");
+				if (published == null || published.isJsonNull() || published.getAsString().compareTo(SERIES_START) < 0) continue;
+				if (BRIDGE_TAG.equals(release.get("tag_name").getAsString())) continue;
 				String version = release.get("tag_name").getAsString().replaceFirst("^[vV]", "").replaceFirst("-mc.*$", "");
 				for (JsonElement e : release.getAsJsonArray("assets")) {
 					String name = e.getAsJsonObject().get("name").getAsString();

@@ -983,7 +983,7 @@ final class AutoTest {
 	 * when a clip is through, and a real click on it goes on; clicking through every point ends at the changelog.
 	 */
 	private static void titleSteps(Minecraft mc) {
-		step("steps open", 20, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.8"), "1.16.8", "1.16.7")));
+		step("steps open", 20, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.1"), "1.1", "1.16.8")));
 		step("steps esc", 4, () -> {
 			if (mc.screen != null) mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
 		});
