@@ -112,7 +112,7 @@ public final class TrailerScreen extends Screen {
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
 		if (l.startsWith("trailer")) return "music";
-		if (l.contains("handy") || l.startsWith("new: phone")) return "phone";
+		if (l.contains("handy") || l.startsWith("new: phone") || l.startsWith("phone")) return "phone";
 		if (l.contains("doom-kapuze") || l.contains("doom hood")) return "doom";
 		if (l.contains("invsee")) return "invsee";
 		if (l.startsWith("pets") || l.contains(" pets")) return "pets";
