@@ -33,6 +33,15 @@ public interface Gfx {
         else Draw.avatar(this, name, cx, cy, r);
     }
 
+    /** The whole player from the front (FaceTime video), feet at (cx, bottom). False if not loaded yet. */
+    default boolean body(java.util.UUID id, int cx, int bottom, int h) {
+        Photo p = SkinHeads.body(id);
+        if (p == null) return false;
+        int u = Math.max(1, h / 32), bw = u * 16, bh = u * 32;
+        image(p, cx - bw / 2, bottom - bh, bw, bh);
+        return true;
+    }
+
     default void headImage(Photo p, int cx, int cy, int r) {
         int s = r * 2, x = cx - r, y = cy - r;
         fill(x - 1, y - 1, x + s + 1, y + s + 1, 0x40000000);

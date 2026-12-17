@@ -15,9 +15,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Item position: moves / scales items held in first person. */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
-	@Inject(method = "submitArmWithItem", at = @At("HEAD"))
+	@Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
 	private void packmixer$itemStart(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
 			float swing, ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		// Testo Handy in the left hand: nothing else is held there (cancelled before the push, so RETURN does not pop)
+		if (hand == InteractionHand.OFF_HAND && de.philjoel.packmixer.phone.mc.PhoneClient.phoneInHand()) {
+			ci.cancel();
+			return;
+		}
 		pose.pushPose();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (s.itemPositionEnabled && !stack.isEmpty()) {

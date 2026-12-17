@@ -704,8 +704,12 @@ public final class Apps {
         @Override void render(Ui ui, int w, int h) {
             User peer = svc().callPeer();
             String name = peer == null ? "" : peer.username;
-            Draw.vGradient(ui.offset(), 0, 0, w, h, Draw.lerp(Draw.avatarColor(name), 0xFF000000, 0.55f), 0xFF000000);
             CallState st = svc().callState();
+            if (st == CallState.ACTIVE && peer != null && SkinHeads.body(peer.uuid) != null) {
+                video(ui, w, h, peer);
+                return;
+            }
+            Draw.vGradient(ui.offset(), 0, 0, w, h, Draw.lerp(Draw.avatarColor(name), 0xFF000000, 0.55f), 0xFF000000);
             int r = Math.min(40, w / 4);
             int ay = h / 4;
             if (st == CallState.OUTGOING || st == CallState.INCOMING) {
@@ -738,6 +742,41 @@ public final class Apps {
             } else if (st != CallState.IDLE) {
                 roundAction(ui, w / 2, by, br, Draw.RED, "Beenden", false, svc()::endCall);
             }
+        }
+
+        /** FaceTime video: your friend in front of a Minecraft sky, you small in the corner. */
+        private void video(Ui ui, int w, int h, User peer) {
+            Gfx g = ui.offset();
+            int horizon = h * 70 / 100;
+            Draw.vGradient(g, 0, 0, w, horizon, 0xFF79A7FF, 0xFFB9D3FF);
+            ui.fill(0, horizon, w, horizon + 3, 0xFF5D9C3B);
+            Draw.vGradient(g, 0, horizon + 3, w, h - horizon - 3, 0xFF866043, 0xFF5A3E2A);
+            for (int x = 0; x < w; x += 6) ui.fill(x, horizon + 3, x + 3, horizon + 5, 0xFF4E8A31); // grass edge
+            // the friend, softly moving like in a real video
+            int bob = (int) Math.round(Math.sin(ui.now / 520.0) * 1.2);
+            int bodyH = h * 64 / 100;
+            g.body(peer.uuid, w / 2, horizon + bodyH / 16 + bob, bodyH);
+            // top: name and time
+            long s = Math.max(0, (System.currentTimeMillis() - svc().callStartedAt()) / 1000);
+            String time = String.format("%02d:%02d", s / 60, s % 60);
+            int pipW = Math.max(30, w * 27 / 100), pipH = pipW * 3 / 2;
+            int top = PhoneUI.STATUS_H + 4;
+            Draw.roundRect(g, 6, top, w - pipW - 18, 28, 9, 0x66000000);
+            ui.text(peer.username, 12, top + 5, 0xFFFFFFFF);
+            ui.text("FaceTime · " + time, 12, top + 16, 0xCCFFFFFF);
+            // you, small in the corner
+            User me = svc().me();
+            int px = w - pipW - 6;
+            Draw.roundRect(g, px - 1, top - 1, pipW + 2, pipH + 2, 7, 0xAAFFFFFF);
+            Draw.roundRect(g, px, top, pipW, pipH, 6, 0xFF2C2C2E);
+            Draw.vGradient(g, px + 2, top + 2, pipW - 4, pipH * 2 / 3, 0xFF79A7FF, 0xFFB9D3FF);
+            if (me != null) g.body(me.uuid, px + pipW / 2, top + pipH - 2, pipH * 85 / 100);
+            if (!svc().microphoneActive())
+                ui.paragraph("Mikrofon nicht aktiv – Simple Voice Chat verbinden bzw. Push-to-Talk drücken.", top + pipH + 8, Draw.ORANGE, 12);
+            // bottom: hang up
+            int barH = 46, by = h - PhoneUI.HOMEBAR_H - barH - 6;
+            Draw.roundRect(g, 10, by, w - 20, barH, 16, 0x88000000);
+            roundAction(ui, w / 2, by + 18, 14, Draw.RED, "Beenden", false, svc()::endCall);
         }
 
         private void roundAction(Ui ui, int cx, int cy, int r, int color, String label, boolean accept, Runnable action) {
