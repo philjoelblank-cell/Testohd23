@@ -86,8 +86,11 @@ public final class Apps {
             Draw.roundRect(ui.offset(), 8, dy, w - 16, dockH, 14, 0x33FFFFFF);
             User me = svc().me();
             if (me != null) {
-                Draw.textCentered(ui.offset(), me.username, w / 2, dy + dockH / 2 - 9, 0xFFFFFFFF, 1f);
-                Draw.textCentered(ui.offset(), "Nr. " + me.formattedId(), w / 2, dy + dockH / 2 + 2, 0xBBFFFFFF, 1f);
+                int hr = Math.min(12, dockH / 2 - 5);
+                ui.offset().head(me.uuid, me.username, 18 + hr, dy + dockH / 2, hr);
+                int tx = 18 + hr * 2 + 8;
+                ui.text(me.username, tx, dy + dockH / 2 - 9, 0xFFFFFFFF);
+                ui.text("Nr. " + me.formattedId(), tx, dy + dockH / 2 + 2, 0xBBFFFFFF);
             }
         }
 

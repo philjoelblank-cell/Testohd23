@@ -26,5 +26,16 @@ public interface Gfx {
     default void image(Photo photo, int x, int y, int w, int h) { fill(x, y, x + w, y + h, 0xFF3A3A3C); }
 
     /** A player's face (from their skin when the game knows it), else a coloured circle with the first letter. */
-    default void head(java.util.UUID id, String name, int cx, int cy, int r) { Draw.avatar(this, name, cx, cy, r); }
+    /** Profile picture: the player's skin head, else the first letter. */
+    default void head(java.util.UUID id, String name, int cx, int cy, int r) {
+        Photo p = SkinHeads.get(id);
+        if (p != null) headImage(p, cx, cy, r);
+        else Draw.avatar(this, name, cx, cy, r);
+    }
+
+    default void headImage(Photo p, int cx, int cy, int r) {
+        int s = r * 2, x = cx - r, y = cy - r;
+        fill(x - 1, y - 1, x + s + 1, y + s + 1, 0x40000000);
+        image(p, x, y, s, s);
+    }
 }

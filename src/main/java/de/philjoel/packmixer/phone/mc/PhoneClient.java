@@ -79,6 +79,7 @@ public final class PhoneClient {
             @Override public Codec newCodec() { return voice.newCodec(); }
         };
         Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));
+        de.philjoel.packmixer.phone.ui.SkinHeads.init(store.dir());
         service = new FaceTimeService(r -> Minecraft.getInstance().execute(r), store, delegating, new Relay.Ntfy(), PhoneClient::lookup);
         phone = new PhoneUI(service);
         camera = new CameraCapture(() -> Minecraft.getInstance().gui.setScreen(new PhoneScreen(phone, holder, renderer)));
