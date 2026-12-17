@@ -98,7 +98,7 @@ public final class PhoneScreen extends Screen {
                 case 261 -> PhoneUI.Key.DELETE;
                 case 263 -> PhoneUI.Key.LEFT;
                 case 262 -> PhoneUI.Key.RIGHT;
-                case 72OME -> PhoneUI.Key.HOME;
+                case 268 -> PhoneUI.Key.HOME;
                 case 269 -> PhoneUI.Key.END;
                 case 257, 335 -> PhoneUI.Key.ENTER;
                 case 258 -> PhoneUI.Key.TAB;
