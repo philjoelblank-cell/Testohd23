@@ -16,7 +16,9 @@ public final class PhoneRenderer {
     private static final int MIN_LOGICAL_H = 340;
     private static final int HOTBAR_HALF = 91;
     /** In the hand while playing: this much of the full size, and this part of it below the screen edge. */
-    private static final float REST_SIZE = 0.62f, REST_BELOW = 0.10f;
+    private static final float REST_SIZE = 0.86f, REST_BELOW = 0.12f;
+    /** Held slightly turned, like a hand holds it (radians, clockwise). */
+    private static final float REST_TILT = 0.045f;
 
     /** Layout of the last frame, in GUI coordinates (used for mouse hit testing). */
     public float phoneX, phoneY, scale = 1f;
@@ -56,14 +58,14 @@ public final class PhoneRenderer {
         float restS = fullScale * REST_SIZE;
         float s = restS + (fullScale - restS) * f;
         float pw = logicalW * s, ph = logicalH * s;
-        float restX = Math.min(width * 0.27f - logicalW * restS / 2f, width / 2f - HOTBAR_HALF - logicalW * restS - 10);
+        float restX = Math.min(width * 0.17f, width / 2f - HOTBAR_HALF - logicalW * restS + 6);
         float useX = Math.min(width * 0.25f - logicalW * fullScale / 2f, width / 2f - HOTBAR_HALF - logicalW * fullScale - 8);
         float x = Math.max(6, restX + (useX - restX) * f);
         float restY = height - logicalH * restS * (1 - REST_BELOW);
         float useY = height - logicalH * fullScale - Math.max(6, height * 0.04f);
         float y = restY + (useY - restY) * f;
         float slide = (1f - e) * (ph * 0.9f + height * 0.05f);    // comes up from below when taken out
-        float tilt = (1f - e) * -0.12f;                            // straightens up as it comes out
+        float tilt = (1f - e) * -0.12f + REST_TILT * (1f - f);    // straightens up as it comes out
         phoneX = x;
         phoneY = y;
         scale = s;

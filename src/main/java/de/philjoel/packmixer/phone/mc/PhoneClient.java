@@ -80,6 +80,7 @@ public final class PhoneClient {
         };
         Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));
         de.philjoel.packmixer.phone.ui.SkinHeads.init(store.dir());
+        de.philjoel.packmixer.phone.ui.SkinHeads.defaultSkin = PhoneClient::defaultSkinPng;
         service = new FaceTimeService(r -> Minecraft.getInstance().execute(r), store, delegating, new Relay.Ntfy(), PhoneClient::lookup);
         phone = new PhoneUI(service);
         camera = new CameraCapture(() -> Minecraft.getInstance().setScreen(new PhoneScreen(phone, holder, renderer)));
@@ -142,6 +143,26 @@ public final class PhoneClient {
         start(mc);
         notifications.clear();
         mc.setScreen(new PhoneScreen(phone, holder, renderer));
+    }
+
+    /** True while the phone is in the left hand: the item there is hidden, like in a real FaceTime video. */
+    public static boolean phoneInHand() {
+        PhoneClient c = instance;
+        return c != null && enabled() && c.holder.isOut() && !c.holder.isPuttingAway();
+    }
+
+    /** The game's default skin (Steve, Alex …) for a player without an own skin. */
+    private static byte[] defaultSkinPng(java.util.UUID id) {
+        try {
+            var tex = net.minecraft.client.resources.DefaultPlayerSkin.get(id).body().texturePath();
+            var res = Minecraft.getInstance().getResourceManager().getResource(tex);
+            if (res.isEmpty()) return null;
+            try (var in = res.get().open()) {
+                return in.readAllBytes();
+            }
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Tests: a message banner like a real one. */
