@@ -3,6 +3,7 @@ package de.philjoel.packmixer.phone.mc;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.philjoel.packmixer.phone.ui.Gfx;
 import de.philjoel.packmixer.phone.ui.Photo;
+import de.philjoel.packmixer.phone.ui.SkinHeads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -57,7 +58,15 @@ public final class McGfx implements Gfx {
     // ------------------------------------------------------------------ player heads
     @Override
     public void head(java.util.UUID id, String name, int cx, int cy, int r) {
-        Identifier skin = skinOf(id);
+        Identifier skin = skinOf(id); // players the game knows right now: their live skin
+        if (skin == null && id != null) {
+            Photo p = SkinHeads.get(id); // everyone else (other servers): loaded from Mojang
+            if (p != null) {
+                headImage(p, cx, cy, r);
+                return;
+            }
+            skin = defaultSkin(id); // no own skin (or still loading): Steve/Alex & co.
+        }
         if (skin == null) {
             Gfx.super.head(id, name, cx, cy, r);
             return;
@@ -82,10 +91,18 @@ public final class McGfx implements Gfx {
         }
     }
 
+    private static Identifier defaultSkin(java.util.UUID id) {
+        try {
+            return net.minecraft.client.resources.DefaultPlayerSkin.get(id).body().texturePath();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     // ------------------------------------------------------------------ photos
     /** Uploaded photo textures, least recently used ones are freed. */
     private static final Map<String, Identifier> TEXTURES = new LinkedHashMap<>(32, 0.75f, true);
-    private static final int MAX_TEXTURES = 32;
+    private static final int MAX_TEXTURES = 96;
     private static int counter;
 
     @Override
