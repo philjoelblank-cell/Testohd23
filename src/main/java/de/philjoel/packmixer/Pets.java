@@ -96,10 +96,25 @@ final class Pets {
 		if (mc.player != null && mc.player.getUUID().equals(uuid)) {
 			if (!s.cosmeticsEnabled) return null;
 			String id = Cosmetics.Slot.PET.get();
-			return id.isEmpty() ? null : new String[]{id, clean(s.petName)};
+			return id.isEmpty() ? null : new String[]{id, name(id)};
 		}
 		if (!s.showOthersCosmetics) return null;
 		return CosmeticSync.pet(uuid);
+	}
+
+	/** The name you gave this pet ("" = none yet). */
+	static String name(String id) {
+		java.util.Map<String, String> m = PackMixerConfig.settings().petNames;
+		return m == null || id == null ? "" : clean(m.getOrDefault(id, ""));
+	}
+
+	static void setName(String id, String name) {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		if (s.petNames == null) s.petNames = new java.util.HashMap<>();
+		String n = clean(name);
+		if (n.isEmpty()) s.petNames.remove(id);
+		else s.petNames.put(id, n);
+		PackMixerConfig.saveSettings();
 	}
 
 	/** Names: printable characters only, no formatting codes, at most 16. */
@@ -244,9 +259,7 @@ final class Pets {
 		st.setYBodyRot(pet.yaw);
 		st.yHeadRotO = pet.yawO;
 		st.setYHeadRot(pet.yaw);
-		Component name = Component.literal(pet.name);
-		if (st.getCustomName() == null || !st.getCustomName().getString().equals(pet.name)) st.setCustomName(name);
-		st.setCustomNameVisible(!pet.name.isEmpty());
+		st.setCustomNameVisible(false); // the name is drawn by PetLayer: just the letters, no dark box behind them
 	}
 
 	private static void remove(Pet pet) {
@@ -299,6 +312,21 @@ final class Pets {
 			pose.scale(sc, sc, sc);
 			CosModels.submit(def, pose, collector, light, state.outlineColor, pet.anim(pt, state.ageInTicks));
 			pose.popPose();
+			if (!pet.name.isEmpty() && state.distanceToCameraSq < 40 * 40) {
+				// back from the stand's model space to the world at the stand, then face the camera like a name tag
+				float body = state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState ls ? ls.bodyRot : 0.0F;
+				pose.pushPose();
+				pose.translate(0.0F, 1.501F, 0.0F);
+				pose.scale(-1.0F, -1.0F, 1.0F);
+				pose.mulPose(Axis.YP.rotationDegrees(body - 180.0F));
+				pose.translate(0.0F, 0.5F, 0.0F);
+				pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+				pose.scale(0.025F, -0.025F, 0.025F);
+				net.minecraft.util.FormattedCharSequence text = Component.literal(pet.name).getVisualOrderText();
+				float w = mc.font.width(text);
+				collector.submitText(pose, -w / 2.0F, 0.0F, text, true, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 15728880, 0xFFFFFFFF, 0, 0);
+				pose.popPose();
+			}
 		}
 	}
 

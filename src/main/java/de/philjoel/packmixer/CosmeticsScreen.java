@@ -130,15 +130,17 @@ public class CosmeticsScreen extends Screen {
 			}).bounds((previewX1 + x1) / 2 - fw / 2, y1 - 17, fw, 13).build());
 		}
 		if (slot == Cosmetics.Slot.PET) { // the pet's name (shown above it, also to the others)
-			int nw = 104;
+			int nw = 96;
 			net.minecraft.client.gui.components.EditBox name = new net.minecraft.client.gui.components.EditBox(this.font,
 					(previewX1 + x1) / 2 - nw / 2, y1 - 19, nw, 14, Component.translatable("packmixer.pet.name"));
 			name.setMaxLength(16);
-			name.setValue(s.petName == null ? "" : s.petName);
-			name.setHint(Component.translatable("packmixer.pet.name_hint"));
+			String pet = Cosmetics.Slot.PET.get();
+			name.setValue(Pets.name(pet));
+			name.setHint(pet.isEmpty() ? Component.translatable("packmixer.pet.pick_first") : Component.translatable("packmixer.hat." + pet));
+			name.setEditable(!pet.isEmpty());
 			name.setResponder(v -> {
-				s.petName = Pets.clean(v);
-				PackMixerConfig.saveSettings();
+				if (pet.isEmpty()) return;
+				Pets.setName(pet, v);
 				CosmeticSync.publishSoon();
 			});
 			addRenderableWidget(name);
@@ -343,6 +345,10 @@ public class CosmeticsScreen extends Screen {
 		long tD = System.nanoTime();
 		super.render(g, mouseX, mouseY, delta);
 		PERF[3] += System.nanoTime() - tD;
+		if (petNameBox != null) { // "Name:" in front of the pet's name field
+			String lab = Component.translatable("packmixer.pet.name").getString() + ":";
+			Ui.small(g, lab, petNameBox.getX() - Ui.smallWidth(lab) - 4, petNameBox.getY() + 4, Ui.TEXT);
+		}
 		PERF[4]++;
 		if (glideY != 0) Ui.drawShifted(g, cards, glideY, gridX0 - 2, gridY0 - 2, gridX1 + 2, gridY1 + 2, mouseX, mouseY, delta);
 		if (maxRowOffset > 0) { // scrollbar
