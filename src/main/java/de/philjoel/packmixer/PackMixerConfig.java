@@ -272,7 +272,8 @@ public final class PackMixerConfig {
 
 		// Cosmetics of other players
 		public boolean shareCosmetics = true;      // let other mod users see yours
-		public boolean shareInventory = false;     // answer /invsee from other mod users on the same server
+		public boolean invseeOverlay = true;       // list next to the server's /invsee window: how many of these items
+		public java.util.List<String> invseeItems = new java.util.ArrayList<>(java.util.List.of("minecraft:totem_of_undying", "minecraft:end_crystal", "minecraft:enchanted_golden_apple"));
 		public boolean showBadges = true;          // "T" next to the names of mod users
 		public boolean badgeLeft = false;          // T in front of the name instead of behind it
 		public boolean emoteCamera = true;         // third person while your emote plays

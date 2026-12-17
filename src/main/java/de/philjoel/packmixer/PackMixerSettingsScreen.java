@@ -127,6 +127,8 @@ public class PackMixerSettingsScreen extends Screen {
 				() -> s.crystalGlow ? s.crystalGlowStrength + "%" : ""));
 		settingsEntries.add(new Entry("pop_chams", "pvp", Ui.icon(Items.ARMOR_STAND), () -> s.popChams, v -> s.popChams = v, null));
 		settingsEntries.add(new Entry("tt", "pvp", Ui.icon(Items.CLOCK), () -> s.totemTracker, v -> s.totemTracker = v, null));
+		settingsEntries.add(new Entry("invsee", "pvp", Ui.icon(Items.CHEST), () -> s.invseeOverlay, v -> s.invseeOverlay = v,
+				() -> s.invseeItems.size() + " Items"));
 		settingsEntries.add(new Entry("language", "menu", Ui.icon(Items.BOOK), null, null,
 				() -> net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected()));
 		settingsEntries.add(new Entry("controls", "menu", Ui.icon(Items.COMPASS), null, null,
@@ -311,6 +313,14 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(slider(x + half + 4, y, half, tr("packmixer.loot.big_size"), s.lootBigScale, 1.0, 4.0, v -> s.lootBigScale = v,
 						v -> Math.round(v * 100) + "%")); y += 18;
 			}
+			case "invsee" -> {
+				// which items the list next to /invsee counts
+				addRenderableWidget(itemList(x, y + 10, cw - 74, s.invseeItems, list -> s.invseeItems = list, "minecraft:totem_of_undying, *_potion"));
+				addRenderableWidget(pickerButton(x + cw - 70, y + 10, 70, "packmixer.invsee.picker_title", s.invseeItems, list -> s.invseeItems = list));
+				itemsLabel = "packmixer.invsee.items";
+				durabilityItemsY = y;
+				y += 30;
+			}
 			case "drop_protection" -> {
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.drop.mode").append(": ").append(Component.translatable(
 						"BLOCK".equals(s.dropMode) ? "packmixer.drop.mode.block" : "packmixer.drop.mode.confirm").withStyle(ChatFormatting.AQUA)), b -> {
@@ -475,7 +485,6 @@ public class PackMixerSettingsScreen extends Screen {
 						.tooltip(Tooltip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_cosmetics", () -> s.shareCosmetics, v -> s.shareCosmetics = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.show_cosmetics", () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v)); y += pitch;
-				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_inventory", () -> s.shareInventory, v -> s.shareInventory = v)); y += pitch;
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.builtin.regenerate"), b -> {
 					b.active = false;
 					s.builtinPacksVersion = 0;
@@ -776,6 +785,10 @@ public class PackMixerSettingsScreen extends Screen {
 				s.dropLockIcon = true;
 			}
 			case "totem_pop" -> s.totemPopScale = 1.0;
+			case "invsee" -> {
+				s.invseeOverlay = true;
+				s.invseeItems = new PackMixerConfig.Settings().invseeItems;
+			}
 			case "hit_effects" -> {
 				PackMixerConfig.Settings d = new PackMixerConfig.Settings();
 				switch (fxPage) {
@@ -793,7 +806,7 @@ public class PackMixerSettingsScreen extends Screen {
 				Features.zoomKey().setKey(Features.zoomKey().getDefaultKey());
 				KeyMapping.resetMapping();
 			}
-			case "packmixer" -> { s.includeResourcePacksFolder = true; s.chatMessageOnApply = true; s.menuSnow = false; s.autoUpdate = true; s.shareCosmetics = true; s.showOthersCosmetics = true; s.shareInventory = false; s.crystalSilent = false; }
+			case "packmixer" -> { s.includeResourcePacksFolder = true; s.chatMessageOnApply = true; s.menuSnow = false; s.autoUpdate = true; s.shareCosmetics = true; s.showOthersCosmetics = true; s.crystalSilent = false; }
 			default -> {
 				if (e.id.startsWith("sound.")) {
 					SoundSource src = SoundSource.values()[soundEntries.indexOf(e)];
