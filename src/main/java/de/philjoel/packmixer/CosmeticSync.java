@@ -30,6 +30,11 @@ public final class CosmeticSync {
 	/** Pets of the others: {id, name} (sent on their own line, so older versions still read the cosmetics line). */
 	private static final Map<UUID, String[]> remotePets = new ConcurrentHashMap<>();
 
+	/** Has this player used Testo Styles lately (sent their cosmetics)? */
+	static boolean usesMod(UUID uuid) {
+		return users.contains(uuid);
+	}
+
 	static String[] pet(UUID uuid) {
 		return remotePets.get(uuid);
 	}
@@ -179,6 +184,20 @@ public final class CosmeticSync {
 		String[] p = msg.trim().split(";", -1);
 		if (p.length == 3 && p[0].equals("te1")) { // emote (only fresh ones, not from the history)
 			if (ageSeconds <= 8) Emotes.received(p[1], p[2]);
+			return;
+		}
+		if (p.length == 3 && p[0].equals("tq1")) { // someone asks for an inventory (/invsee)
+			if (ageSeconds <= 15) try {
+				InvSee.onRequest(UUID.fromString(p[1]), UUID.fromString(p[2]));
+			} catch (IllegalArgumentException ignored) {
+			}
+			return;
+		}
+		if (p.length == 4 && p[0].equals("ti1")) { // the answer: an inventory
+			if (ageSeconds <= 30) try {
+				InvSee.onAnswer(UUID.fromString(p[1]), p[3]);
+			} catch (IllegalArgumentException ignored) {
+			}
 			return;
 		}
 		if (p.length == 4 && p[0].equals("tp1")) { // pet
