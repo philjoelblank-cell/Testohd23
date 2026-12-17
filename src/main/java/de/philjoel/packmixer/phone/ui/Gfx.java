@@ -24,4 +24,7 @@ public interface Gfx {
 
     /** Draws a photo stretched to the rectangle. The renderer caches it by {@link Photo#key}. */
     default void image(Photo photo, int x, int y, int w, int h) { fill(x, y, x + w, y + h, 0xFF3A3A3C); }
+
+    /** A player's face (from their skin when the game knows it), else a coloured circle with the first letter. */
+    default void head(java.util.UUID id, String name, int cx, int cy, int r) { Draw.avatar(this, name, cx, cy, r); }
 }

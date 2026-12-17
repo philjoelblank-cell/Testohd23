@@ -46,6 +46,8 @@ public final class PhoneClient {
     private CameraCapture camera;
     private Notifications notifications;
     private int ringTicks;
+    /** The phone came out by itself for a call (answered with the key): goes away again after the call. */
+    private boolean outForCall;
 
     public static PhoneClient get() {
         return instance;
@@ -89,7 +91,7 @@ public final class PhoneClient {
             @Override public void onMessage(FaceTimeService.User from, String text) {
                 if (!enabled()) return;
                 Minecraft mc = Minecraft.getInstance();
-                if (!(mc.gui.screen() instanceof PhoneScreen)) notifications.message(from.username, text);
+                if (!(mc.gui.screen() instanceof PhoneScreen)) notifications.message(from.uuid, from.username, text);
                 playUi(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f);
             }
 
@@ -141,6 +143,17 @@ public final class PhoneClient {
         mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
     }
 
+    /** Tests: a message banner like a real one. */
+    public void testBanner() {
+        notifications.message(Minecraft.getInstance().getUser().getProfileId(), Minecraft.getInstance().getUser().getName(), "Bist du online?");
+    }
+
+    /** Tests: the phone in the hand while playing (as after a click next to it). */
+    public void testInHand() {
+        holder.takeOut();
+        holder.setFocused(false);
+    }
+
     /** Puts the phone away (tests). */
     public void putAway() {
         holder.putAway();
@@ -162,15 +175,31 @@ public final class PhoneClient {
         PhoneKeys keys = PhoneKeys.INSTANCE;
         // phone key during gameplay: take the phone out, or (already in the hand) free the cursor to use it.
         // The cursor is never freed without this key, so PvP is never interrupted.
+        boolean ringing = service.callState() == FaceTimeService.CallState.INCOMING;
         while (keys.open.consumeClick()) {
-            if (mc.gui.screen() == null) {
-                notifications.clear();
-                mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
+            if (mc.gui.screen() != null) continue;
+            if (ringing) { // answer: the phone comes into the hand with the call, you keep playing
+                service.acceptCall();
+                if (!holder.isOut() || holder.isPuttingAway()) {
+                    holder.takeOut();
+                    outForCall = true;
+                }
+                holder.setFocused(false);
+                ringing = false;
+                continue;
             }
+            notifications.clear();
+            mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
         }
-        // optional extra key: put the phone away straight from gameplay
+        // optional extra key: decline a call, or put the phone away straight from gameplay
         while (keys.close.consumeClick()) {
-            if (mc.gui.screen() == null) holder.putAway();
+            if (mc.gui.screen() != null) continue;
+            if (service.callState() == FaceTimeService.CallState.INCOMING) service.declineCall();
+            else holder.putAway();
+        }
+        if (outForCall && service.callState() == FaceTimeService.CallState.IDLE && service.recentCallEnd() == null) {
+            outForCall = false;
+            if (!(mc.gui.screen() instanceof PhoneScreen)) holder.putAway();
         }
         if (service.callState() == FaceTimeService.CallState.INCOMING) {
             if (ringTicks++ % 40 == 0) playUi(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f);

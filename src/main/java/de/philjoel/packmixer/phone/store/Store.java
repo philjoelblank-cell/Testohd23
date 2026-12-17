@@ -69,6 +69,17 @@ public final class Store {
         }
     }
 
+    /** Names of the files in a sub folder (e.g. "gallery"), or an empty list. */
+    public java.util.List<String> list(String sub) {
+        Path d = dir.resolve(sub).normalize();
+        if (!d.startsWith(dir) || !Files.isDirectory(d)) return java.util.List.of();
+        try (var s = Files.list(d)) {
+            return s.filter(Files::isRegularFile).map(p -> p.getFileName().toString()).sorted().toList();
+        } catch (IOException e) {
+            return java.util.List.of();
+        }
+    }
+
     public void delete(String name) {
         try { Files.deleteIfExists(dir.resolve(name)); } catch (IOException ignored) {}
     }

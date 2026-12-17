@@ -674,6 +674,67 @@ public final class FaceTimeService {
         dirty = true;
     }
 
+    // ================================================================== gallery
+    /** A photo in the gallery: one you took ({@code taken}), or one from a chat. */
+    public static final class GalleryItem {
+        public final String path;
+        public final long ts;
+        public final boolean taken;
+        public final long chatPartner;
+
+        GalleryItem(String path, long ts, boolean taken, long chatPartner) {
+            this.path = path;
+            this.ts = ts;
+            this.taken = taken;
+            this.chatPartner = chatPartner;
+        }
+    }
+
+    /** Keeps a photo from the camera in the gallery. */
+    public void saveToGallery(byte[] jpeg) {
+        if (jpeg == null || jpeg.length == 0) return;
+        store.writeBytes("gallery/photo-" + System.currentTimeMillis() + ".jpg", jpeg);
+    }
+
+    /** All photos, newest first: the ones you took and the ones from your chats. */
+    public List<GalleryItem> gallery() {
+        List<GalleryItem> out = new ArrayList<>();
+        for (String f : store.list("gallery")) {
+            if (!f.endsWith(".jpg")) continue;
+            long ts = 0;
+            try {
+                ts = Long.parseLong(f.replaceAll("\\D", ""));
+            } catch (NumberFormatException ignored) {
+            }
+            out.add(new GalleryItem("gallery/" + f, ts, true, 0));
+        }
+        for (Map.Entry<Long, List<Message>> e : chats.entrySet())
+            for (Message m : e.getValue())
+                if (m.photoFile != null) out.add(new GalleryItem("photos/" + m.photoFile, m.ts, false, e.getKey()));
+        out.sort(Comparator.comparingLong((GalleryItem g) -> -g.ts));
+        return out.size() > 90 ? out.subList(0, 90) : out;
+    }
+
+    public Photo galleryPhoto(GalleryItem g) {
+        Photo p = photos.get(g.path);
+        if (p != null) return p;
+        byte[] jpeg = store.readBytes(g.path);
+        if (jpeg == null) return null;
+        p = Photo.decode(g.path, jpeg);
+        if (p != null) photos.put(g.path, p);
+        return p;
+    }
+
+    public byte[] galleryJpeg(GalleryItem g) {
+        return store.readBytes(g.path);
+    }
+
+    /** Deletes a photo you took (photos from chats stay in their chat). */
+    public void deleteFromGallery(GalleryItem g) {
+        if (g.taken) store.delete(g.path);
+        photos.remove(g.path);
+    }
+
     // ================================================================== saving
     private String file() {
         return "phone-" + me.uuid + ".json";
