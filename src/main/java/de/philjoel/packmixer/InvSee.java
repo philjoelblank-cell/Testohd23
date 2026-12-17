@@ -58,7 +58,12 @@ final class InvSee {
 		String c = p[0].toLowerCase(Locale.ROOT);
 		if (c.contains(":")) c = c.substring(c.indexOf(':') + 1);
 		if (!c.equals("invsee") && !c.equals("openinv")) return;
-		lastName = p.length > 1 ? p[1] : "";
+		String name = p.length > 1 ? p[1] : "";
+		// the name as the player has it (right capital letters), from the player list
+		net.minecraft.client.multiplayer.ClientPacketListener conn = Minecraft.getInstance().getConnection();
+		if (conn != null && !name.isEmpty()) for (net.minecraft.client.multiplayer.PlayerInfo pi : conn.getOnlinePlayers())
+			if (pi.getProfile().name().equalsIgnoreCase(name)) name = pi.getProfile().name();
+		lastName = name;
 		lastAt = System.currentTimeMillis();
 		lastClose = 0;
 	}
@@ -120,13 +125,13 @@ final class InvSee {
 		int guiLeft = (cs.width - 176) / 2, guiTop = (cs.height - imageH) / 2;
 		String title = who.isEmpty() ? "InvSee" : who;
 		int w = font.width(title) + 30;
-		for (Row r : rows) w = Math.max(w, 22 + font.width(r.name()) + 12 + font.width("\u00d7" + r.count()) + 8);
+		for (Row r : rows) w = Math.max(w, 22 + font.width(r.name()) + 12 + font.width("x" + r.count()) + 8);
 		// not enough room left of the window (big GUI scale): only icons and numbers
 		int avail = guiLeft - 10;
 		boolean compact = w > avail;
 		if (compact) {
 			w = 0;
-			for (Row r : rows) w = Math.max(w, 26 + font.width("\u00d7" + r.count()) + 8);
+			for (Row r : rows) w = Math.max(w, 26 + font.width("x" + r.count()) + 8);
 			w = Math.max(w, Math.min(Math.max(avail, w), font.width(title) + 16));
 			title = font.plainSubstrByWidth(title, w - 14);
 		}
@@ -135,13 +140,18 @@ final class InvSee {
 		x1 = x0 + w;
 		int y0 = guiTop, y1 = y0 + h;
 		g.nextStratum();
-		Ui.window(g, x0, y0, x1, y1);
+		// plain: dark, a little see-through, thin frame (no menu style)
+		g.fill(x0, y0, x1, y1, 0xD0141414);
+		g.fill(x0, y0, x1, y0 + 1, 0xFF3A3A3A);
+		g.fill(x0, y1 - 1, x1, y1, 0xFF3A3A3A);
+		g.fill(x0, y0, x0 + 1, y1, 0xFF3A3A3A);
+		g.fill(x1 - 1, y0, x1, y1, 0xFF3A3A3A);
 		g.text(font, title, x0 + 8, y0 + 7, 0xFFFFFFFF, true);
-		g.fill(x0 + 6, y0 + 18, x1 - 6, y0 + 19, 0xFFE8B83A);
+		g.fill(x0 + 1, y0 + 18, x1 - 1, y0 + 19, 0xFFE8B83A);
 		int y = y0 + 23;
 		for (Row r : rows) {
 			if (!r.icon().isEmpty()) Ui.item(g, r.icon(), x0 + 6, y - 1, 16);
-			String c = "\u00d7" + r.count();
+			String c = "x" + r.count();
 			if (compact) {
 				g.text(font, c, x0 + 26, y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
 			} else {
