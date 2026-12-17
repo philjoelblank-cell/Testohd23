@@ -1297,6 +1297,18 @@ final class AutoTest {
 			step("pet stop " + id, 2, () -> mc.options.keyUp.setDown(false));
 			step("pet sit " + id, 75, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 			shot("pts_" + id + "_sit");
+			if (id.equals("pet_dog")) { // first person: turn and look at it (it stays where it is)
+				step("pet look " + id, 12, () -> {
+					mc.options.setCameraType(CameraType.FIRST_PERSON);
+					double[] pp = Pets.ownPos();
+					if (pp != null && mc.player != null) {
+						double dx = pp[0] - mc.player.getX(), dz = pp[2] - mc.player.getZ();
+						mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+						mc.player.setXRot(38.0F);
+					}
+				});
+				shot("ptf_" + id);
+			}
 			command("tp @p 50.5 200 5.5 0 10");
 		}
 		step("pet menu", 30, () -> {

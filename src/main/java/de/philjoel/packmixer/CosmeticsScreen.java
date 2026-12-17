@@ -62,14 +62,17 @@ public class CosmeticsScreen extends Screen {
 		// tabs
 		int tabsX = previewX1 + 6;
 		int nTabs = Cosmetics.Slot.values().length;
-		int tabW = (x1 - 10 - tabsX - 4 * (nTabs - 1)) / nTabs;
+		// many tabs: two rows, so every name fits
+		int tabRows = nTabs > 6 ? 2 : 1;
+		int perRow = (nTabs + tabRows - 1) / tabRows;
+		int tabW = (x1 - 10 - tabsX - 4 * (perRow - 1)) / perRow;
 		int i = 0;
 		for (Cosmetics.Slot sl : Cosmetics.Slot.values()) {
 			final Cosmetics.Slot target = sl;
 			boolean activeTab = sl == slot;
 			boolean worn = !sl.get().isEmpty();
 			// icy tabs like in the Mods menu (a dot: something is worn there)
-			addRenderableWidget(new Ui.TextButton(tabsX + i * (tabW + 4), y0 + 24, tabW, 14,
+			addRenderableWidget(new Ui.TextButton(tabsX + (i % perRow) * (tabW + 4), y0 + 24 + (i / perRow) * 17, tabW, 14,
 					Component.translatable("packmixer.slot." + sl.name().toLowerCase()).append(worn ? " •" : ""), activeTab, Ui.TEXT, () -> {
 				slot = target;
 				lastSlot = target;
@@ -81,7 +84,7 @@ public class CosmeticsScreen extends Screen {
 
 		// cards
 		int gx0 = tabsX;
-		int gy0 = y0 + 44;
+		int gy0 = y0 + 44 + (tabRows - 1) * 17;
 		int gw = x1 - 10 - gx0;
 		int cols = slot.items.size() + 1 > 12 ? 5 : 4;
 		int cw = (gw - (cols - 1) * 4) / cols;

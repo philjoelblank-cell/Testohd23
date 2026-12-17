@@ -38,8 +38,8 @@ final class Pets {
 	static final List<String> IDS = List.of("pet_dog", "pet_cat", "pet_fox", "pet_wolf", "pet_dragon", "pet_rabbit");
 	/** Size in the world and the model's height (pixels) for the name above it. */
 	private static final Map<String, float[]> LOOK = Map.of(
-			"pet_dog", new float[]{0.9F, 13.9F}, "pet_cat", new float[]{0.85F, 13.0F}, "pet_fox", new float[]{0.9F, 15.5F},
-			"pet_wolf", new float[]{0.8F, 19.5F}, "pet_dragon", new float[]{0.9F, 13.2F}, "pet_rabbit", new float[]{0.8F, 15.4F});
+			"pet_dog", new float[]{1.0F, 13.9F}, "pet_cat", new float[]{0.95F, 13.0F}, "pet_fox", new float[]{1.0F, 15.5F},
+			"pet_wolf", new float[]{0.85F, 19.5F}, "pet_dragon", new float[]{1.0F, 13.2F}, "pet_rabbit", new float[]{0.9F, 15.4F});
 	private static final int MAX_NAME = 16;
 
 	static final class Pet {
@@ -51,6 +51,9 @@ final class Pets {
 		float yaw, yawO, walk, walkO, speed, speedO, sit, sitO;
 		int still;
 		boolean placed;
+		/** Which way the owner last walked (yaw, radians): the pet keeps to the left of that, so it does not run
+		 * round you when you only look around, and you can turn and look at it. */
+		double heading = Double.NaN;
 
 		Pet(UUID owner) {
 			this.owner = owner;
@@ -148,10 +151,14 @@ final class Pets {
 		pet.walkO = pet.walk;
 		pet.speedO = pet.speed;
 		pet.sitO = pet.sit;
-		double yr = Math.toRadians(owner.getYRot());
-		double fx = -Math.sin(yr), fz = Math.cos(yr);    // where the owner looks
+		double mdx = owner.getX() - owner.xo, mdz = owner.getZ() - owner.zo;
+		double ownerSpeed = Math.hypot(mdx, mdz);
+		if (ownerSpeed > 0.03) pet.heading = Math.atan2(-mdx, mdz);
+		else if (Double.isNaN(pet.heading) || !pet.placed) pet.heading = Math.toRadians(owner.getYRot());
+		double yr = pet.heading;
+		double fx = -Math.sin(yr), fz = Math.cos(yr);    // where the owner walks
 		double lx = fz, lz = -fx;                        // the owner's left
-		double tx = owner.getX() + lx * 1.15 - fx * 0.75, tz = owner.getZ() + lz * 1.15 - fz * 0.75;
+		double tx = owner.getX() + lx * 1.2 - fx * 0.2, tz = owner.getZ() + lz * 1.2 - fz * 0.2;   // next to you, on your left
 		double ty = pet.flies() ? owner.getY() + 1.05 : owner.getY();
 		if (!pet.placed || pet.level != level || dist2(pet.x, pet.z, tx, tz) > 20 * 20 || Math.abs(pet.y - ty) > 10) {
 			pet.x = tx;
@@ -165,8 +172,7 @@ final class Pets {
 			return;
 		}
 		double dx = tx - pet.x, dz = tz - pet.z, d = Math.sqrt(dx * dx + dz * dz);
-		double ownerSpeed = Math.hypot(owner.getX() - owner.xo, owner.getZ() - owner.zo);
-		double want = d < 0.35 ? 0 : Math.min(Math.max(0.24, ownerSpeed * 1.25), (d - 0.25) * 0.35);
+		double want = d < 0.35 ? 0 : Math.min(Math.max(0.24, ownerSpeed * 1.35), (d - 0.25) * 0.5);
 		double wx = d > 1e-4 ? dx / d * want : 0, wz = d > 1e-4 ? dz / d * want : 0;
 		pet.vx = pet.vx * 0.55 + wx * 0.45;
 		pet.vz = pet.vz * 0.55 + wz * 0.45;
@@ -182,7 +188,7 @@ final class Pets {
 		double hs = Math.hypot(pet.vx, pet.vz);
 		float targetYaw;
 		if (hs > 0.02) targetYaw = (float) Math.toDegrees(Math.atan2(-pet.vx, pet.vz));
-		else targetYaw = owner.getYRot(); // standing: looks the same way as you
+		else targetYaw = (float) Math.toDegrees(Math.atan2(-(owner.getX() - pet.x), owner.getZ() - pet.z)); // standing: looks at you
 		float diff = wrap(targetYaw - pet.yaw);
 		pet.yaw += Math.max(-18F, Math.min(18F, diff * 0.5F));
 		pet.walk += (float) (hs * 15.0);
@@ -326,6 +332,13 @@ final class Pets {
 		s.t = age;
 		CosModels.submit(def, pose, collector, light, outline, s);
 		pose.popPose();
+	}
+
+	/** Autotest: where your pet is (x, y, z), or null. */
+	static double[] ownPos() {
+		Minecraft mc = Minecraft.getInstance();
+		Pet p = mc.player == null ? null : PETS.get(mc.player.getUUID());
+		return p == null ? null : new double[]{p.x, p.y, p.z};
 	}
 
 	/** Autotest: where the pets and their stands are. */
