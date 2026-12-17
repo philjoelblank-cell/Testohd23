@@ -1,0 +1,31 @@
+# One-time: the update bridge for the 1.1 restart.
+# Old installs (1.16.x and older) only update to HIGHER numbers, so they would never take 1.1.
+# This pre-release v1.99.99 carries the three 1.1 jars: old updaters take it once and are on 1.1.
+# The 1.1 updater ignores this release (and everything from before the restart).
+name: update bridge
+on:
+  push:
+    branches: [release-bridge]
+permissions:
+  contents: write
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: create the bridge release v1.99.99 from the 1.1 jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          if gh release view v1.99.99 > /dev/null 2>&1; then echo "bridge already there"; exit 0; fi
+          mkdir jars && cd jars
+          gh release download v1.1 -p 'testohd-styles-1.1.jar'
+          gh release download v1.1-mc26.3 -p 'testohd-styles-1.1+mc26.3.jar'
+          gh release download v1.1-mc26.2 -p 'testohd-styles-1.1+mc26.2.jar'
+          ls -l
+          [ "$(ls *.jar | wc -l)" = "3" ]
+          gh release create v1.99.99 testohd-styles-1.1.jar 'testohd-styles-1.1+mc26.3.jar' 'testohd-styles-1.1+mc26.2.jar' \
+            --prerelease --target main --title "Update-Brücke auf 1.1 (nur für alte Versionen)" \
+            --notes "Nicht herunterladen – das ist nur die Brücke, damit alte Testo-Styles-Versionen (1.16.x und älter) sich automatisch auf die neue Version 1.1 updaten. Die richtige Version ist v1.1."
+          gh release view v1.99.99 --json tagName,isPrerelease,assets -q '.tagName + " pre=" + (.isPrerelease|tostring) + " " + ([.assets[].name]|join(", "))'
