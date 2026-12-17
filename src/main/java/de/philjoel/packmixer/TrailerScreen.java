@@ -76,23 +76,33 @@ public final class TrailerScreen extends Screen {
 	/** The changelog lines ("• ...") of this version and of all versions after {@code since}, newest first, at most 6. */
 	static java.util.List<String> news(String version, String since) {
 		java.util.List<String> out = new java.util.ArrayList<>();
-		int[] top = parse(version), from = since == null ? top : parse(since);
+		int[] top = parse(version);
+		if (since != null && cmp(parse(since), top) >= 0) since = null; // from the old 1.x.y series (before the 1.1 restart)
+		int[] from = since == null ? top : parse(since);
 		java.util.List<int[]> versions = new java.util.ArrayList<>();
 		for (int minor = 40; minor >= 0; minor--)
 			for (int patch = 9; patch >= 0; patch--) {
 				int[] v = {1, minor, patch};
 				if (cmp(v, top) > 0) continue;
 				if (since == null ? cmp(v, top) != 0 : cmp(v, from) <= 0) continue;
-				if (net.minecraft.locale.Language.getInstance().has("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2])) versions.add(v);
+				if (changelogKey(v) != null) versions.add(v);
 			}
 		for (int[] v : versions) {
-			String all = Component.translatable("packmixer.changelog." + v[0] + "." + v[1] + "." + v[2]).getString();
+			String all = Component.translatable(changelogKey(v)).getString();
 			for (String line : all.split("\n")) {
 				line = line.trim();
 				if (line.startsWith("•") && out.size() < 14) out.add(line.substring(1).trim());
 			}
 		}
 		return out;
+	}
+
+	/** packmixer.changelog.1.2.3 – or packmixer.changelog.1.2 for a version without patch number (1.1). */
+	private static String changelogKey(int[] v) {
+		String k3 = "packmixer.changelog." + v[0] + "." + v[1] + "." + v[2];
+		if (net.minecraft.locale.Language.getInstance().has(k3)) return k3;
+		String k2 = "packmixer.changelog." + v[0] + "." + v[1];
+		return v[2] == 0 && net.minecraft.locale.Language.getInstance().has(k2) ? k2 : null;
 	}
 
 	private static int[] parse(String v) {
