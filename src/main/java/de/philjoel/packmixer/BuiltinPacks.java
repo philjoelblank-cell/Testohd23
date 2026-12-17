@@ -791,7 +791,7 @@ public final class BuiltinPacks {
 	static final String XMAS_TOTEM = "Weihnachtstotem ";
 	static final String[] XMAS_TOTEM_NAMES = {"Lila", "Blau", "Rot", "Grün", "Pink", "Orange", "Gelb", "Türkis"};
 	static final int[] XMAS_TOTEM_EYES = {0xB43CFF, 0x3C7BFF, 0xFF3434, 0x3CE05A, 0xFF4FC8, 0xFF9A2A, 0xFFE23C, 0x2EE0DA};
-	private static final String XMAS_TOTEM_VERSION = "2";
+	private static final String XMAS_TOTEM_VERSION = "3";
 
 	/** Writes the christmas totem packs if they are missing or from an older design (a few tiny files, quick). */
 	static void christmasTotems() {
@@ -832,16 +832,17 @@ public final class BuiltinPacks {
 	}
 
 	/**
-	 * A big Santa hat over the whole head: red cap with a light and a dark side, the tip falls to the left with a
-	 * white pompom, a white brim right above the eyes.
+	 * A Santa hat sitting on the head: red cap with a light and a dark side, a white pompom at the top right, a white
+	 * brim right above the eyes. Not one pixel sticks out past the head (the head is columns 5-10 in its top row and
+	 * 4-11 below; row 0 is the only room above it).
 	 */
 	static void christmasHat(NativeImage img) {
 		if (img.getWidth() != 16) return;
 		String[] hat = {
-				".....LRRRRRL....",
-				"..PPDRRRRRRRL...",
-				"..PpDDRRRRRRRL..",
-				"....WWWWWWWWS...",
+				".....DRRRLP.....",
+				".....DRRRRp.....",
+				"....DDRRRRRL....",
+				"....WWWWWWWS....",
 		};
 		paint(img, hat, Map.of('R', 0xFFD8202E, 'L', 0xFFF2505A, 'D', 0xFF94101E, 'W', 0xFFFFFFFF, 'S', 0xFFD6DCE8,
 				'P', 0xFFFFFFFF, 'p', 0xFFE4E8F0), 0, 0);
