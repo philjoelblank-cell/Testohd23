@@ -18,7 +18,7 @@ public final class PhoneRenderer {
     /** In the hand while playing: this much of the full size, and this part of it below the screen edge. */
     private static final float REST_SIZE = 0.86f, REST_BELOW = 0.12f;
     /** Held slightly turned, like a hand holds it (radians, clockwise). */
-    private static final float REST_TILT = 0.045f;
+    private static final float REST_TILT = 0f; // a turned phone gets its screen cut (the GUI clip cannot rotate)
 
     /** Layout of the last frame, in GUI coordinates (used for mouse hit testing). */
     public float phoneX, phoneY, scale = 1f;
@@ -59,13 +59,13 @@ public final class PhoneRenderer {
         float s = restS + (fullScale - restS) * f;
         float pw = logicalW * s, ph = logicalH * s;
         float restX = Math.min(width * 0.17f, width / 2f - HOTBAR_HALF - logicalW * restS + 6);
-        float useX = Math.min(width * 0.25f - logicalW * fullScale / 2f, width / 2f - HOTBAR_HALF - logicalW * fullScale - 8);
+        float useX = Math.min(width * 0.17f, width / 2f - HOTBAR_HALF - logicalW * fullScale - 8); // stays on the left, also in a call
         float x = Math.max(6, restX + (useX - restX) * f);
         float restY = height - logicalH * restS * (1 - REST_BELOW);
         float useY = height - logicalH * fullScale - Math.max(6, height * 0.04f);
         float y = restY + (useY - restY) * f;
         float slide = (1f - e) * (ph * 0.9f + height * 0.05f);    // comes up from below when taken out
-        float tilt = (1f - e) * -0.12f + REST_TILT * (1f - f);    // straightens up as it comes out
+        float tilt = REST_TILT * (1f - f);                         // upright: nothing of the screen gets cut
         phoneX = x;
         phoneY = y;
         scale = s;
