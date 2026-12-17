@@ -246,7 +246,7 @@ public final class Cosmetics {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, helper, context) -> {
 			if (entityRenderer instanceof AvatarRenderer<?> avatar) {
 				helper.register(new CosmeticLayer(avatar, context.getModelSet()));
-			} else if (entityType == net.minecraft.world.entity.EntityType.ARMOR_STAND) { // pets are drawn at invisible stands
+			} else if (entityType == net.minecraft.world.entity.EntityTypes.ARMOR_STAND) { // pets are drawn at invisible stands
 				registerRaw(helper, new Pets.PetLayer((RenderLayerParent) entityRenderer));
 			}
 		});
