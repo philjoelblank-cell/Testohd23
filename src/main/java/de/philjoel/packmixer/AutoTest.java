@@ -1273,6 +1273,12 @@ final class AutoTest {
 			shot("phone_" + a);
 		}
 		step("phone home again", 10, () -> pc.ui().home());
+		step("phone viewfinder", 30, pc::testViewfinder); // camera: look around first, then the photo
+		step("phone viewfinder turn", 10, () -> mc.player.setYRot(mc.player.getYRot() + 40));
+		shot("phone_viewfinder");
+		step("phone shutter", 40, pc::testShoot);
+		step("phone shutter log", 2, () -> PackMixerClient.LOGGER.info("autotest: CAMERA screen={} gallery={}",
+				mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(), pc.service().gallery().size()));
 		step("phone to game", 30, () -> mc.gui.setScreen(null)); // like a click next to the phone: it stays in the hand
 		step("phone hand pose", 20, pc::testInHand);
 		shot("phone_in_hand");
