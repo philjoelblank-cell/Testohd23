@@ -186,20 +186,6 @@ public final class CosmeticSync {
 			if (ageSeconds <= 8) Emotes.received(p[1], p[2]);
 			return;
 		}
-		if (p.length == 3 && p[0].equals("tq1")) { // someone asks for an inventory (/invsee)
-			if (ageSeconds <= 15) try {
-				InvSee.onRequest(UUID.fromString(p[1]), UUID.fromString(p[2]));
-			} catch (IllegalArgumentException ignored) {
-			}
-			return;
-		}
-		if (p.length == 4 && p[0].equals("ti1")) { // the answer: an inventory
-			if (ageSeconds <= 30) try {
-				InvSee.onAnswer(UUID.fromString(p[1]), p[3]);
-			} catch (IllegalArgumentException ignored) {
-			}
-			return;
-		}
 		if (p.length == 4 && p[0].equals("tp1")) { // pet
 			try {
 				UUID u = UUID.fromString(p[1]);
