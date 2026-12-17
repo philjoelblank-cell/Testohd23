@@ -1275,46 +1275,47 @@ final class AutoTest {
 		petTest(mc);
 	}
 
-	/** /invsee: your own inventory, packing it for the network and back, and the whole way over the channel
-	 * (asking yourself: the request goes out, comes back, gets answered, the answer is shown). */
+	/** /invsee: a chest window like the one HugoSMP opens (totems, crystals, apples, barriers as filler), right after
+	 * the command -> the list on the left; a normal chest later -> no list; the settings page. */
 	private static void invseeTest(Minecraft mc) {
-		command("clear @p");
-		command("tp @p 0.5 200 0.5 0 0");
-		command("item replace entity @p hotbar.0 with netherite_sword[enchantments={sharpness:5,unbreaking:3},damage=300]");
-		command("item replace entity @p hotbar.1 with totem_of_undying");
-		command("item replace entity @p hotbar.2 with ender_pearl 16");
-		command("item replace entity @p hotbar.3 with golden_apple 32");
-		command("item replace entity @p hotbar.4 with splash_potion[potion_contents={potion:\"minecraft:strong_healing\"}] 1");
-		command("item replace entity @p hotbar.5 with end_crystal 64");
-		command("item replace entity @p hotbar.6 with obsidian 64");
-		command("item replace entity @p inventory.0 with totem_of_undying");
-		command("item replace entity @p inventory.1 with totem_of_undying");
-		command("item replace entity @p inventory.9 with experience_bottle 64");
-		command("item replace entity @p armor.head with netherite_helmet[enchantments={protection:4}]");
-		command("item replace entity @p armor.chest with netherite_chestplate[enchantments={protection:4},damage=120]");
-		command("item replace entity @p armor.legs with netherite_leggings[enchantments={blast_protection:4}]");
-		command("item replace entity @p armor.feet with netherite_boots[enchantments={protection:4,feather_falling:4}]");
-		command("item replace entity @p weapon.offhand with totem_of_undying");
-		step("invsee self", 30, () -> {
-			PackMixerClient.LOGGER.info("autotest: INVSEE roundtrip {}", InvSee.testRoundTrip(mc.player));
-			InvSee.open(mc.player.getName().getString());
+		java.util.function.Supplier<net.minecraft.world.SimpleContainer> fill = () -> {
+			net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(54);
+			net.minecraft.world.item.Item[] row = {net.minecraft.world.item.Items.NETHERITE_SWORD, net.minecraft.world.item.Items.TOTEM_OF_UNDYING,
+					net.minecraft.world.item.Items.NETHERITE_AXE, net.minecraft.world.item.Items.OBSIDIAN, net.minecraft.world.item.Items.END_CRYSTAL,
+					net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.world.item.Items.ENDER_PEARL, net.minecraft.world.item.Items.COBWEB,
+					net.minecraft.world.item.Items.EXPERIENCE_BOTTLE};
+			int[] counts = {1, 1, 1, 63, 12, 16, 16, 64, 64};
+			for (int i = 0; i < 9; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(row[i], counts[i]));
+			for (int i = 9; i < 36; i++) c.setItem(i, i % 3 == 0 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING) : net.minecraft.world.item.ItemStack.EMPTY);
+			c.setItem(36, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_HELMET));
+			c.setItem(37, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
+			c.setItem(38, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_LEGGINGS));
+			c.setItem(39, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_BOOTS));
+			for (int i = 40; i < 54; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER));
+			return c;
+		};
+		step("invsee open", 30, () -> {
+			InvSee.onCommand("invsee xyzoom");
+			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), fill.get());
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
 		});
-		shot("invsee_self");
-		step("invsee net", 2, () -> {
-			mc.setScreen(null);
-			PackMixerConfig.settings().shareInventory = true;
-			InvSee.testClear(mc.player.getUUID());
-			InvSee.ask(mc.player.getUUID());
-			mc.setScreen(new InvSeeScreen(mc.player.getUUID(), mc.player.getName().getString(), false));
+		step("invsee log", 1, () -> {
+			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+				for (InvSee.Row r : InvSee.rows(cs.getMenu())) PackMixerClient.LOGGER.info("autotest: INVSEE {} x{}", r.name().getString(), r.count());
 		});
-		step("invsee net wait", 100, () -> { });
-		step("invsee net log", 1, () -> PackMixerClient.LOGGER.info("autotest: INVSEE net {}", InvSee.snap(mc.player.getUUID()) != null ? "answer arrived" : "no answer"));
-		shot("invsee_net");
-		step("invsee off", 2, () -> {
-			mc.setScreen(null);
-			PackMixerConfig.settings().shareInventory = false;
+		shot("invsee_overlay");
+		step("invsee close", 140, () -> mc.setScreen(null));
+		step("invsee plain chest", 20, () -> {
+			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), fill.get());
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("Truhe")));
 		});
-		command("clear @p");
+		shot("invsee_plain_chest");
+		step("invsee page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "invsee";
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_invsee");
+		step("invsee off", 2, () -> mc.setScreen(null));
 	}
 
 	/** The V4 and Christmas V4 packs: sword in the hand, totem in the other, the hotbar, a crystal and a charged anchor. */

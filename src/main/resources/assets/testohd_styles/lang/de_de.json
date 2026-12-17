@@ -749,7 +749,7 @@
   "packmixer.update.dev": "v%s (Testversion)",
   "packmixer.update.tooltip": "Sucht beim Start und alle 15 Minuten nach Updates.\nKlicken = jetzt suchen. Ein Update ist nach dem Neustart aktiv.",
   "packmixer.changelog.1.16.3": "Neu in 1.16.3\n• Cosmetics-Menü läuft flüssiger\n• Effekte siehst du jetzt in der Vorschau\n• Maske sitzt schmal über dem Mund\n• Mace-Effekt bei schnellen Treffern (z. B. mit Elytra): der neue ersetzt den alten",
-  "packmixer.changelog.1.16.8": "Neu in 1.16.8\n• 26 neue 3D-Effekte im Anime-Stil: Drache, Flammen, Wellen, Sturmwolke mit Blitzen, Schwarzes Loch, Dämon, Geister und mehr – die alten Effekte sind raus, außer Donnergold, Matrix-Regen und Geister-Parade\n• Pop Chams: Neon-Umriss, wenn jemand ein Totem poppt – blendet langsam aus, 5 Farben\n• Weihnachtstotem mit Mütze in 8 Augenfarben (unter Totems)\n• Himmel: die Welt bleibt sichtbar, auch mit Sodium oder Iris\n• Doom-Pack mit eigenem Himmel: grüner Sturm, drehender Wirbel über dir, verfinsterter Mond in der Nacht\n• Doom-Kapuze und Doom-Mantel im neuen Bereich „Mäntel“: tiefe Kapuze mit grün leuchtenden Augen im Schatten, 3D-Mantel der beim Laufen weht\n• Pets: Hund, Katze, Fuchs, Frostwolf, Mini-Drache und Hase laufen dir nach, setzen sich hin wenn du stehst, mit eigenem Namen über dem Kopf (sehen auch die anderen)\n• Mäntel komplett neu: hoher Kragen, Schulterteile, Muster im Stoff (Magma-Risse, Blitze, Gold, Frost, Schuppen), zerrissener Saum\n• Neu: Bein-Sachen (Katana, Dolch, Laterne ...), neue Helme, Kronen, Masken und Augen\n• Neue Packs: V4 Lavendel, Meer, Salbei, Pfirsich, Nebel, Mond und Weihnachten V4 Schnee, Tanne, Zimt, Beere – ruhige Farben, sanfte langsame Animationen\n• /invsee Name: Inventar von Spielern mit der Mod ansehen, wenn sie „Mein Inventar für /invsee teilen“ an haben (Einstellungen); auf Servern mit eigenem /invsee wie HugoSMP geht der Befehl wie gewohnt an den Server",
+  "packmixer.changelog.1.16.8": "Neu in 1.16.8\n• 26 neue 3D-Effekte im Anime-Stil: Drache, Flammen, Wellen, Sturmwolke mit Blitzen, Schwarzes Loch, Dämon, Geister und mehr – die alten Effekte sind raus, außer Donnergold, Matrix-Regen und Geister-Parade\n• Pop Chams: Neon-Umriss, wenn jemand ein Totem poppt – blendet langsam aus, 5 Farben\n• Weihnachtstotem mit Mütze in 8 Augenfarben (unter Totems)\n• Himmel: die Welt bleibt sichtbar, auch mit Sodium oder Iris\n• Doom-Pack mit eigenem Himmel: grüner Sturm, drehender Wirbel über dir, verfinsterter Mond in der Nacht\n• Doom-Kapuze und Doom-Mantel im neuen Bereich „Mäntel“: tiefe Kapuze mit grün leuchtenden Augen im Schatten, 3D-Mantel der beim Laufen weht\n• Pets: Hund, Katze, Fuchs, Frostwolf, Mini-Drache und Hase laufen dir nach, setzen sich hin wenn du stehst, mit eigenem Namen über dem Kopf (sehen auch die anderen)\n• Mäntel komplett neu: hoher Kragen, Schulterteile, Muster im Stoff (Magma-Risse, Blitze, Gold, Frost, Schuppen), zerrissener Saum\n• Neu: Bein-Sachen (Katana, Dolch, Laterne ...), neue Helme, Kronen, Masken und Augen\n• Neue Packs: V4 Lavendel, Meer, Salbei, Pfirsich, Nebel, Mond und Weihnachten V4 Schnee, Tanne, Zimt, Beere – ruhige Farben, sanfte langsame Animationen\n• InvSee-Liste: bei /invsee (z. B. auf HugoSMP) steht links neben dem Inventar, wie viele Totems, Kristalle und Äpfel der Spieler hat – welche Items, stellst du unter Mods → PvP → InvSee-Liste ein",
   "packmixer.changelog.1.16.7": "Neu in 1.16.7\n• Crystal Glow: der Kern strahlt jetzt von innen nach außen, mit Regler „Ausstrahlung“",
   "packmixer.changelog.1.16.6": "Neu in 1.16.6\n• Trailer: chillige Hintergrundmusik, ein ganz neuer Look und immer die aktuellen Features",
   "packmixer.changelog.1.16.5": "Neu in 1.16.5\n• No Hotbar Dropping: Items aus der Hotbar können nicht mehr aus Versehen gedroppt werden\n• Crystal Glow: der innere Kern von End-Kristallen leuchtet in deiner Farbe, Glas durchsichtig und Glanz einstellbar\n• Studio: pixel deine eigenen Texturen für Totems, Kristalle, Äpfel, Schwerter und mehr",
@@ -838,11 +838,9 @@
   "packmixer.pet.name": "Name",
   "packmixer.pet.name_hint": "Name deines Pets",
   "packmixer.pet.pick_first": "Erst ein Pet wählen",
-  "packmixer.invsee.title": "Inventar von %s",
-  "packmixer.invsee.waiting": "Frage %s nach dem Inventar …",
-  "packmixer.invsee.no_answer": "%s teilt sein Inventar nicht – ich frage den Server.",
-  "packmixer.invsee.age": "Stand: vor %s s",
-  "packmixer.invsee.you": "Dein eigenes Inventar",
-  "packmixer.invsee.summary": "Totems %s · Perlen %s · Goldäpfel %s · Tränke %s · Kristalle %s",
-  "packmixer.settings.share_inventory": "Mein Inventar für /invsee teilen"
+  "packmixer.feature.invsee": "InvSee-Liste",
+  "packmixer.feature.invsee.desc": "Bei /invsee (z. B. auf HugoSMP) steht links neben dem Inventar, wie viele Totems, Kristalle, Äpfel … der Spieler hat",
+  "packmixer.feature.invsee.short": "Items zählen",
+  "packmixer.invsee.items": "Items in der Liste (Items... zum Auswählen)",
+  "packmixer.invsee.picker_title": "Items für die InvSee-Liste"
 }
