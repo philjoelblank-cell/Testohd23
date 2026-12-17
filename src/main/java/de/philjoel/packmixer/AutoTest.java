@@ -1291,6 +1291,37 @@ final class AutoTest {
 
 	/** /invsee: a chest window like the one HugoSMP opens (totems, crystals, apples, barriers as filler), right after
 	 * the command -> the list on the left; a normal chest later -> no list; the settings page. */
+	/** The phone: take it out, its apps, in the hand while playing, put away. */
+	private static void phoneTest(Minecraft mc) {
+		var pc = de.philjoel.packmixer.phone.mc.PhoneClient.get();
+		step("phone cam", 5, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		step("phone open", 40, pc::open);
+		shot("phone_home");
+		step("phone log", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE screen={} status={} number={}",
+				mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(), pc.service().status(),
+				pc.service().me() == null ? "-" : pc.service().me().formattedId()));
+		String[] apps = {"contacts", "messages", "calls", "settings"};
+		for (String a : apps) {
+			step("phone " + a, 15, () -> {
+				var ui = pc.ui();
+				ui.home();
+				ui.open(switch (a) {
+					case "contacts" -> de.philjoel.packmixer.phone.ui.Apps.contacts(ui);
+					case "messages" -> de.philjoel.packmixer.phone.ui.Apps.messages(ui);
+					case "calls" -> de.philjoel.packmixer.phone.ui.Apps.calls(ui);
+					default -> de.philjoel.packmixer.phone.ui.Apps.settings(ui);
+				});
+			});
+			shot("phone_" + a);
+		}
+		step("phone home again", 10, () -> pc.ui().home());
+		step("phone to game", 30, () -> mc.setScreen(null)); // like a click next to the phone: it stays in the hand
+		shot("phone_in_hand");
+		step("phone away", 30, pc::putAway);
+		shot("phone_away");
+		step("phone log2", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE after status={}", pc.service().status()));
+	}
+
 	private static void invseeTest(Minecraft mc) {
 		java.util.function.Supplier<net.minecraft.world.SimpleContainer> fill = () -> {
 			net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(54);
@@ -1708,6 +1739,7 @@ final class AutoTest {
 			studioTest(mc);
 			v4PackTest(mc);
 			invseeTest(mc);
+			phoneTest(mc);
 			mem(mc, "end");
 			step("quit", 40, mc::stop);
 			return;
