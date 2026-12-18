@@ -41,9 +41,12 @@ public final class ChangelogScreen extends Screen {
 		checked = true;
 		String v = modVersion();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		if (v.isEmpty() || v.equals(s.lastChangelog)) return;
+		// Early test builds of 1.1.1 recorded the version before the notes existed.
+		int revision = v.equals("1.1.1") ? 1 : 0;
+		if (v.isEmpty() || (v.equals(s.lastChangelog) && s.lastChangelogRevision >= revision)) return;
 		String since = s.lastChangelog == null || s.lastChangelog.isEmpty() ? null : s.lastChangelog; // the trailer shows everything since then
 		s.lastChangelog = v;
+		s.lastChangelogRevision = revision;
 		PackMixerConfig.saveSettings();
 		if (!I18n.exists("packmixer.changelog." + v)) return;
 		Minecraft mc = Minecraft.getInstance();

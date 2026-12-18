@@ -295,6 +295,7 @@ public final class PackMixerConfig {
 		public boolean autoUpdate = true;
 		/** Version whose changelog was shown last. */
 		public String lastChangelog = "";
+		public int lastChangelogRevision = 0;
 		/** Old selections were moved to separate OP gaps already. */
 		public boolean opGapSplit = false;
 		/** Picture behind the menus (see Ui.BACKGROUNDS). */

@@ -1582,6 +1582,8 @@ final class AutoTest {
 			}
 		});
 		shot("inv_regler");
+		step("version notes", 10, () -> mc.setScreen(new ChangelogScreen(null, ChangelogScreen.modVersion())));
+		shot("update_111");
 		step("inv restore", 6, () -> {
 			mc.setScreen(null);
 			mc.options.guiScale().set(3);
