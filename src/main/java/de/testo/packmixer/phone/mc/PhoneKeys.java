@@ -12,13 +12,13 @@ public final class PhoneKeys {
     private static final KeyMapping.Category CATEGORY =
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath("testohd_styles", "phone"));
 
-    public final KeyMapping open = register("open", 72);
+    public final KeyMapping open = register("open", InputConstants.KEY_H);
     public final KeyMapping close = register("close", InputConstants.UNKNOWN.getValue());
-    public final KeyMapping up = register("up", 265);
-    public final KeyMapping down = register("down", 264);
-    public final KeyMapping back = register("back", 263);
-    public final KeyMapping next = register("next", 262);
-    public final KeyMapping select = register("select", 257);
+    public final KeyMapping up = register("up", InputConstants.KEY_UP);
+    public final KeyMapping down = register("down", InputConstants.KEY_DOWN);
+    public final KeyMapping back = register("back", InputConstants.KEY_LEFT);
+    public final KeyMapping next = register("next", InputConstants.KEY_RIGHT);
+    public final KeyMapping select = register("select", InputConstants.KEY_RETURN);
 
     private static KeyMapping register(String name, int key) {
         return KeyMappingHelper.registerKeyMapping(

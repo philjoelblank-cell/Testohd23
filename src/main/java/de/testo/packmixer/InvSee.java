@@ -75,7 +75,7 @@ final class InvSee {
 				return false;
 			});
 			ScreenMouseEvents.allowMouseClick(screen).register((sc, event) -> {
-				if (panel.layout == null || event.button() != 0 || !cs.getMenu().getCarried().isEmpty()
+				if (panel.layout == null || event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !cs.getMenu().getCarried().isEmpty()
 						|| !panel.layout.header(event.x(), event.y())) return true;
 				panel.dx = (int) event.x() - panel.layout.x();
 				panel.dy = (int) event.y() - panel.layout.y();
@@ -83,7 +83,7 @@ final class InvSee {
 				return false;
 			});
 			ScreenMouseEvents.allowMouseRelease(screen).register((sc, event) -> {
-				if (event.button() != 0 || !panel.drag) return true;
+				if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !panel.drag) return true;
 				panel.finish();
 				return false;
 			});

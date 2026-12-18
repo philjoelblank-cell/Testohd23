@@ -1550,11 +1550,12 @@ final class AutoTest {
 						.filter(net.minecraft.client.gui.components.AbstractSliderButton.class::isInstance)
 						.map(net.minecraft.client.gui.components.AbstractSliderButton.class::cast).findFirst().orElseThrow();
 				double x = slider.getX() + 4 + (slider.getWidth() - 8) * (percent - 50) / 150.0;
-				var event = new net.minecraft.client.input.MouseButtonEvent(x, slider.getY() + 6, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				var event = new net.minecraft.client.input.MouseButtonEvent(x, slider.getY() + 6, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
 				slider.mouseClicked(event, false);
 				slider.mouseReleased(event);
 				if (Math.round(PackMixerConfig.settings().invseeScale * 100) != percent)
 					throw new AssertionError("InvSee preview slider " + percent);
+				PackMixerClient.LOGGER.info("autotest: slider PASS {}", percent);
 			});
 			shot("preview_" + percent);
 		}

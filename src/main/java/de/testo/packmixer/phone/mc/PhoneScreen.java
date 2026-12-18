@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -71,9 +72,9 @@ public final class PhoneScreen extends Screen {
             releaseMouse(); // clicked on the game: mouse goes back to the camera
             return true;
         }
-        if (event.button() == 1) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             ui.click(renderer.localX(event.x()), renderer.localY(event.y()), renderer.logicalW, renderer.logicalH);
-        } else if (event.button() == 4) { // mouse "back" side button
+        } else if (event.button() == InputConstants.MOUSE_BUTTON_4) { // mouse "back" side button
             ui.key(PhoneUI.Key.LEFT, false);
         }
         return true;
@@ -81,7 +82,7 @@ public final class PhoneScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){
-        if(ui.snapVisible() && event.button()==0){
+        if(ui.snapVisible() && event.button()==InputConstants.MOUSE_BUTTON_LEFT){
             ui.snapDrag(renderer.localX(event.x()),renderer.localY(event.y()));
             return true;
         }
@@ -97,24 +98,22 @@ public final class PhoneScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        boolean ctrl = (event.modifiers() & (2 | 8)) != 0;
-        if (key == 256) { putAway(); return true; }
+        boolean ctrl = event.hasControlDown();
+        if (event.isEscape()) { putAway(); return true; }
 
         if (ui.isTyping()) {
-            if (ctrl && key == 86) { ui.paste(minecraft.keyboardHandler.getClipboard()); return true; }
-            PhoneUI.Key edit = switch (key) {
-                case 259 -> PhoneUI.Key.BACKSPACE;
-                case 261 -> PhoneUI.Key.DELETE;
-                case 263 -> PhoneUI.Key.LEFT;
-                case 262 -> PhoneUI.Key.RIGHT;
-                case 268 -> PhoneUI.Key.HOME;
-                case 269 -> PhoneUI.Key.END;
-                case 257, 335 -> PhoneUI.Key.ENTER;
-                case 258 -> PhoneUI.Key.TAB;
-                case 265 -> PhoneUI.Key.UP;
-                case 264 -> PhoneUI.Key.DOWN;
-                default -> null;
-            };
+            if (event.isPaste()) { ui.paste(minecraft.keyboardHandler.getClipboard()); return true; }
+            PhoneUI.Key edit = null;
+            if (key == InputConstants.KEY_BACKSPACE) edit = PhoneUI.Key.BACKSPACE;
+            else if (key == InputConstants.KEY_DELETE) edit = PhoneUI.Key.DELETE;
+            else if (event.isLeft()) edit = PhoneUI.Key.LEFT;
+            else if (event.isRight()) edit = PhoneUI.Key.RIGHT;
+            else if (key == InputConstants.KEY_HOME) edit = PhoneUI.Key.HOME;
+            else if (key == InputConstants.KEY_END) edit = PhoneUI.Key.END;
+            else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) edit = PhoneUI.Key.ENTER;
+            else if (key == InputConstants.KEY_TAB) edit = PhoneUI.Key.TAB;
+            else if (event.isUp()) edit = PhoneUI.Key.UP;
+            else if (event.isDown()) edit = PhoneUI.Key.DOWN;
             if (edit != null) ui.key(edit, ctrl);
             return true; // all other keys become text via charTyped (so "H" can be typed)
         }
@@ -126,7 +125,7 @@ public final class PhoneScreen extends Screen {
         else if (k.back.matches(event)) ui.key(PhoneUI.Key.LEFT, ctrl);
         else if (k.next.matches(event)) ui.key(PhoneUI.Key.RIGHT, ctrl);
         else if (k.select.matches(event)) ui.key(PhoneUI.Key.ENTER, ctrl);
-        else if (key == 258) ui.key(PhoneUI.Key.TAB, ctrl);
+        else if (key == InputConstants.KEY_TAB) ui.key(PhoneUI.Key.TAB, ctrl);
         return true;
     }
 

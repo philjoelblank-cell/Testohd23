@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PhoneMouseMixin {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void testo$cameraButton(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
-        if (action == 1 && PhoneClient.cameraInput(button.button())) ci.cancel();
+        if (action != 1) return;
+        if (button.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && PhoneClient.cameraInput(0)) ci.cancel();
+        else if (button.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && PhoneClient.cameraInput(1)) ci.cancel();
     }
 }
