@@ -11,6 +11,7 @@ final class DoomLightning {
     private static final HashMap<Identifier,DoomLightning> active=new HashMap<>();
     private final DynamicTexture texture;
     private final int[] original, offsets;
+    private final float[] weights;
     private final int width,side;
     private long next;
     static void reset(){active.clear();}
@@ -29,21 +30,44 @@ final class DoomLightning {
     private DoomLightning(NativeImage img){
         width=img.getWidth();side=width/3;
         original=new int[width*img.getHeight()];
-        int[] work=new int[original.length];
+        // Grow a continuous two-dimensional mask across dim parts of the same bolt.
+        // Fade the displacement smoothly instead of switching whole scanlines.
+        byte[] distance=new byte[original.length];
+        java.util.Arrays.fill(distance,(byte)48);
         int n=0;
         for(int y=0;y<img.getHeight();y++)for(int x=0;x<width;x++)original[y*width+x]=img.getPixel(x,y);
         for(int y=0;y<side*2;y++)for(int face=y<side?2:0;face<3;face++){
             if(y%side>side*0.54)continue;
             int base=y*width+face*side;
-            int end=1; // Exclude the first texel as well as the last on every face.
             for(int x=12;x<side-12;x++){
                 int i=base+x,c=original[i],g=c>>8&255;
-                if(g<142||g<(c&255)+12||g-(((original[i-11]>>8&255)+(original[i+11]>>8&255))/2)<32)continue;
-                for(int k=Math.max(end,x-25);k<=Math.min(side-2,x+25);k++)work[n++]=base+k;
-                end=x+26;
+                if(g>=142&&g>=(c&255)+12&&g-(((original[i-11]>>8&255)+(original[i+11]>>8&255))/2)>=32)
+                    distance[i]=0;
             }
         }
-        offsets=java.util.Arrays.copyOf(work,n);
+        // Two chamfer passes per face. No sampling or propagation across atlas boundaries.
+        for(int face=2;face<6;face++){
+            int base=face/3*side*width+face%3*side;
+            for(int y=1;y<side-1;y++)for(int x=1;x<side-1;x++){
+                int i=base+y*width+x;
+                distance[i]=(byte)Math.min(distance[i],1+Math.min(distance[i-1],distance[i-width]));
+            }
+            for(int y=side-2;y>0;y--)for(int x=side-2;x>0;x--){
+                int i=base+y*width+x;
+                distance[i]=(byte)Math.min(distance[i],1+Math.min(distance[i+1],distance[i+width]));
+                if(distance[i]<48)n++;
+            }
+        }
+        offsets=new int[n];weights=new float[n];
+        int k=0;
+        for(int i=0;i<distance.length;i++)if(distance[i]<48){
+            int x=i%side,y=i/width%side;
+            if(x==0||x==side-1||y==0||y==side-1)continue;
+            float t=Math.min(1f,(48-distance[i])/31f);
+            float edge=Math.min(1f,Math.min(x-1,side-2-x)/22f);
+            offsets[k]=i;
+            weights[k++]=t*t*(3-2*t)*edge;
+        }
         texture=new DynamicTexture(()->"Doom storm",img);
     }
     static void update(Identifier id){
@@ -57,15 +81,16 @@ final class DoomLightning {
         if(img==null)return;
         double t=now*1e-9;
         int last=-1; double drift=0;
-        for(int i:offsets){
-            int x=i%width,y=i/width,u=x%side,v=y%side;
+        for(int point=0;point<offsets.length;point++){
+            int i=offsets[point];
+            int x=i%width,y=i/width,v=y%side;
             int row=i/side;
             if(last!=row){
                 last=row;
                 drift=(6*Math.sin(t*3.4+v*.038+x/side*2)+2*Math.sin(t*7.2-v*.093))
                     *Math.min(1,Math.min(v,side-v)/26.0);
             }
-            double d=drift*Math.min(1,Math.min(u-1,side-2-u)/22.0);
+            double d=drift*weights[point];
             int k=(int)Math.floor(d),f=(int)((d-k)*256),a=original[i+k],b=original[i+k+1];
             int rb=(((a&0xff00ff)*(256-f)+(b&0xff00ff)*f)>>>8)&0xff00ff;
             int green=(((a&0xff00)*(256-f)+(b&0xff00)*f)>>>8)&0xff00;
