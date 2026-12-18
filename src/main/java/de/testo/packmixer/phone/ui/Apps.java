@@ -855,6 +855,7 @@ public final class Apps {
             int cardTop = y;
             int cardH = toggleHeight(ui, w, "Im Anruf hört dich nur dein Partner")
                     + toggleHeight(ui, w, "Spielbild bei Anruf teilen")
+                    + toggleHeight(ui, w, "Flüssiges Video (bis 720p)")
                     + toggleHeight(ui, w, "Frontansicht") + rowH + 14;
             Draw.roundRect(ui.offset(), 8, y, w - 16, cardH, 10, Draw.CARD);
             y = toggleRow(ui, w, y, "Im Anruf hört dich nur dein Partner", s.muteProximityDuringCall,
@@ -863,6 +864,8 @@ public final class Apps {
                     () -> { s.autoVideo = !s.autoVideo; s.save(); svc().changeCamera(s.autoVideo, s.frontCamera); });
             y = toggleRow(ui, w, y, "Frontansicht", s.frontCamera,
                     () -> { s.frontCamera = !s.frontCamera; s.save(); svc().changeCamera(svc().shareVideo, s.frontCamera); });
+            y = toggleRow(ui, w, y, "Flüssiges Video (bis 720p)", s.smoothCalls,
+                    () -> { s.smoothCalls = !s.smoothCalls; s.save(); });
             // call volume: label on its own line, controls below
             ui.text("Anruf-Lautstärke", 16, y + 6, Draw.TEXT);
             int cy = y + 18;

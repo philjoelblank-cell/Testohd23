@@ -165,9 +165,8 @@ public final class FaceTimeService {
     private String lastCallEnd;
     private long lastCallEndAt;
     private volatile CallLink link;
-    private final java.util.concurrent.atomic.AtomicBoolean decoding = new java.util.concurrent.atomic.AtomicBoolean();
     private Photo localFrame, remoteFrame;
-    private long localAt, remoteAt, decodeAfter;
+    private long localAt, remoteAt;
     public volatile boolean micMuted;
     public volatile boolean shareVideo = true, frontView = true;
     private boolean peerVideo;
@@ -1087,19 +1086,34 @@ public final class FaceTimeService {
                 player.push(pcm);
             }
 
+            // One active decode and one replaceable frame per call. No backlog on the game thread.
+            private byte[] latest;
+            private boolean decoding;
+            private long decodeAfter;
             @Override
-            public void onVideo(byte[] jpeg) {
-                long now = System.nanoTime();
-                if (now < decodeAfter || !decoding.compareAndSet(false, true)) return;
-                decodeAfter = now + (hd?16_666_667L:35_000_000L);
-                CompletableFuture.supplyAsync(() -> Photo.decode("live-r-" + now, jpeg, 1920, 1080, 1))
-                    .whenComplete((image, failure) -> main.execute(() -> {
-                        decoding.set(false);
-                        if (image != null && id.equals(callId) && videoReady()) {
-                            remoteFrame = image;
-                            remoteAt = System.nanoTime();
-                        }
-                    }));
+            public synchronized void onVideo(byte[] jpeg) {
+                long now=System.nanoTime();
+                if(now<decodeAfter)return;
+                decodeAfter=now+(hd?12_000_000L:35_000_000L);
+                if(decoding){latest=jpeg;return;}
+                decoding=true;
+                decode(jpeg);
+            }
+            private void decode(byte[] jpeg){
+                long stamp=System.nanoTime();
+                CompletableFuture.supplyAsync(()->Photo.decode("live-r-"+stamp,jpeg,1920,1080,1))
+                    .whenComplete((image,failure)->main.execute(()->complete(image)));
+            }
+            private synchronized void complete(Photo image){
+                boolean active=id.equals(callId)&&videoReady();
+                if(active&&image!=null){
+                    remoteFrame=image;
+                    remoteAt=System.nanoTime();
+                }
+                byte[] pending=latest;
+                latest=null;
+                if(active&&pending!=null)decode(pending);
+                else decoding=false;
             }
 
             @Override
