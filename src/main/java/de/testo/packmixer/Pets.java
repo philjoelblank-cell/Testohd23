@@ -246,7 +246,7 @@ final class Pets {
 	private static void show(Pet pet, ClientLevel level) {
 		double sy = pet.y + pet.lift();
 		if (pet.stand == null || pet.stand.isRemoved() || pet.level != level) {
-			ArmorStand st = new ArmorStand(EntityType.ARMOR_STAND, level);
+			ArmorStand st = new ArmorStand(net.minecraft.world.entity.EntityTypes.ARMOR_STAND, level);
 			st.setId(nextId--);
 			st.setInvisible(true);
 			st.setNoGravity(true);
@@ -334,7 +334,12 @@ final class Pets {
 				pose.scale(-1.0F, -1.0F, 1.0F);
 				pose.mulPose(Axis.YP.rotationDegrees(body - 180.0F));
 				pose.translate(0.0F, 0.5F, 0.0F);
-				pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+				// turn to the camera: the pose here is the world around the camera, so where we are tells where it is
+				org.joml.Matrix4f m = pose.last().pose();
+				float cx = -m.m30(), cy = -m.m31(), cz = -m.m32();
+				float yaw = (float) Math.atan2(cx, cz), pitch = (float) Math.atan2(cy, Math.sqrt(cx * cx + cz * cz));
+				pose.mulPose(Axis.YP.rotation(yaw));
+				pose.mulPose(Axis.XP.rotation(-pitch));
 				pose.scale(0.025F, -0.025F, 0.025F);
 				net.minecraft.util.FormattedCharSequence text = Component.literal(pet.name).getVisualOrderText();
 				float w = mc.font.width(text);

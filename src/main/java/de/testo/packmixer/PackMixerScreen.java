@@ -1,7 +1,7 @@
 package de.testo.packmixer;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -138,16 +138,16 @@ public class PackMixerScreen extends Screen {
 		int cosW = this.font.width("♟ " + cosT) + 10;
 		addRenderableWidget(new Ui.TextButton(favX - 4 - cosW, y0 + 4, cosW, 12,
 				Component.literal("♟ " + cosT), false, Ui.TEXT,
-				() -> this.minecraft.setScreen(new CosmeticsScreen(this))));
+				() -> this.minecraft.gui.setScreen(new CosmeticsScreen(this))));
 		int prevW = this.font.width("◉ " + prevT) + 10;
 		int prevX = favX - 4 - cosW - 4 - prevW;
 		addRenderableWidget(new Ui.TextButton(prevX, y0 + 4, prevW, 12,
 				Component.literal("◉ " + prevT), false, Ui.TEXT,
-				() -> this.minecraft.setScreen(new PackPreviewScreen(this, selection, library, previews))));
+				() -> this.minecraft.gui.setScreen(new PackPreviewScreen(this, selection, library, previews))));
 		int myW = this.font.width("☰ " + myT) + 10;
 		addRenderableWidget(new Ui.TextButton(prevX - 4 - myW, y0 + 4, myW, 12,
 				Component.literal("☰ " + myT), false, Ui.TEXT,
-				() -> this.minecraft.setScreen(new MyPacksScreen(this, selection, library))));
+				() -> this.minecraft.gui.setScreen(new MyPacksScreen(this, selection, library))));
 
 		// ---------------------------------------------------------------- icon bar + Settings button
 		barY = y0 + 25;
@@ -155,7 +155,7 @@ public class PackMixerScreen extends Screen {
 		addRenderableWidget(new Ui.SettingsButton(x1 - 8 - settingsW, barY - 1, settingsW, ICON + 2,
 				Component.translatable("packmixer.mods"), () -> {
 					rescanOnReturn = true;
-					this.minecraft.setScreen(new PackMixerSettingsScreen(this));
+					this.minecraft.gui.setScreen(new PackMixerSettingsScreen(this));
 				}));
 		int barX0 = x0 + 10;
 		int barX1 = x1 - 8 - settingsW - 6;
@@ -273,9 +273,9 @@ public class PackMixerScreen extends Screen {
 			}));
 			menu.add(new MenuItem(Component.translatable("packmixer.menu.online"), () -> {
 				rescanOnReturn = true;
-				this.minecraft.setScreen(new OnlinePacksScreen(this));
+				this.minecraft.gui.setScreen(new OnlinePacksScreen(this));
 			}));
-			menu.add(new MenuItem(Component.translatable("packmixer.menu.folder"), () -> Util.getPlatform().openPath(PackMixerConfig.packsDir())));
+			menu.add(new MenuItem(Component.translatable("packmixer.menu.folder"), () -> net.minecraft.util.Util.getPlatform().openPath(PackMixerConfig.packsDir())));
 			menu.add(new MenuItem(Component.translatable("packmixer.menu.reload"), () -> {
 				rescan();
 				setStatus(Component.translatable("packmixer.pack_count", library.size()).getString());
@@ -420,7 +420,7 @@ public class PackMixerScreen extends Screen {
 				if (event.x() >= mx && event.x() < mx + mw && event.y() >= iy && event.y() < iy + 12) {
 					menuOpen = false;
 					menu.get(i).action().run();
-					if (this.minecraft.screen == this) rebuildWidgets();
+					if (this.minecraft.gui.screen() == this) rebuildWidgets();
 					return true;
 				}
 			}
@@ -437,7 +437,7 @@ public class PackMixerScreen extends Screen {
 			if (event.x() < c.getX() || event.x() >= c.getX() + c.getWidth() || event.y() < c.getY() || event.y() >= c.getY() + c.getHeight())
 				continue;
 			boolean onStar = event.x() >= c.getX() + c.getWidth() - 12 && event.y() < c.getY() + 12;
-			boolean shift = (event.modifiers() & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0;
+			boolean shift = (event.modifiers() & 0x1) != 0;
 			if (c.pack() != null && (onStar || shift)) {
 				List<String> favs = PackMixerConfig.settings().favorites;
 				if (!favs.remove(c.pack().name)) favs.add(c.pack().name);
@@ -465,7 +465,7 @@ public class PackMixerScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		FrameStats.frame();
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
@@ -477,7 +477,7 @@ public class PackMixerScreen extends Screen {
 	private boolean waitedForPacks;
 	private int seenPacks;
 
-	private void renderContent(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		// the Testohd packs are still being created (first start after an update): show it, reload them when done
 		if (BuiltinPacks.generating) {
 			waitedForPacks = true;
@@ -502,7 +502,7 @@ public class PackMixerScreen extends Screen {
 
 		int glideY = Math.round(glide.now());
 		if (glideY != 0) Ui.hide(cards);
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		if (glideY != 0) Ui.drawShifted(g, cards, glideY, x0 + 3, gridY - 1, x1 - 3, gridY1 + 1, mouseX, mouseY, delta);
 
 		Category cat = categories.isEmpty() ? null : categories.get(category);
@@ -514,7 +514,7 @@ public class PackMixerScreen extends Screen {
 					+ (current == null ? Component.translatable("packmixer.default").getString() : Ui.packDisplay(current));
 			Ui.small(g, active, x1 - 36 - Ui.smallWidth(active), sectionY + 1, Ui.FAINT);
 			if (styles == 0 && !menuOpen) {
-				g.drawString(this.font, Component.translatable(favoritesOnly ? "packmixer.no_favorites" : "packmixer.empty_hint"),
+				g.text(this.font, Component.translatable(favoritesOnly ? "packmixer.no_favorites" : "packmixer.empty_hint"),
 						x0 + 10, cards.isEmpty() ? gridY + 4 : gridY1 - 12, Ui.DIM, false);
 			}
 		}
@@ -537,12 +537,12 @@ public class PackMixerScreen extends Screen {
 		if (menuOpen && !menu.isEmpty()) {
 			int mx = menuX(), my = menuY(), mw = menuW(), mh = menu.size() * 12 + 6;
 			g.fill(mx, my, mx + mw, my + mh, 0xF0141020);
-			g.renderOutline(mx, my, mw, mh, 0x60FFFFFF);
+			g.outline(mx, my, mw, mh, 0x60FFFFFF);
 			for (int i = 0; i < menu.size(); i++) {
 				int iy = my + 3 + i * 12;
 				boolean hover = mouseX >= mx && mouseX < mx + mw && mouseY >= iy && mouseY < iy + 12;
 				if (hover) g.fill(mx + 1, iy, mx + mw - 1, iy + 12, 0x30FFFFFF);
-				g.drawString(this.font, menu.get(i).label(), mx + 7, iy + 2, hover ? Ui.TEXT : Ui.DIM, false);
+				g.text(this.font, menu.get(i).label(), mx + 7, iy + 2, hover ? Ui.TEXT : Ui.DIM, false);
 			}
 		}
 	}
@@ -557,15 +557,15 @@ public class PackMixerScreen extends Screen {
 			} catch (Exception e) {
 				PackMixerClient.LOGGER.error("Testo Styles: building the pack failed", e);
 			}
-			this.minecraft.setScreen(parent);
+			this.minecraft.gui.setScreen(parent);
 			PackBuilder.applyInGame(!selection.isEmpty());
 			dirty = false;
 			if (PackMixerConfig.settings().chatMessageOnApply && this.minecraft.player != null) {
-				this.minecraft.gui.getChat().addMessage(Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
+				this.minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
 						.append(Component.translatable("packmixer.applied", selection.size()).withStyle(ChatFormatting.WHITE)));
 			}
 		} else {
-			this.minecraft.setScreen(parent);
+			this.minecraft.gui.setScreen(parent);
 		}
 	}
 

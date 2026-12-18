@@ -33,7 +33,7 @@ public final class CameraCapture implements PhoneUI.CameraHost {
         onError = fail;
         savedHideGui = HudHide.hidden(mc);
         savedCamera = mc.options.getCameraType();
-        mc.setScreen(null);
+        mc.gui.setScreen(null);
         HudHide.set(mc, true);
         mc.options.setCameraType(selfie ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
     }
@@ -44,16 +44,16 @@ public final class CameraCapture implements PhoneUI.CameraHost {
     }
     public void tick(Minecraft mc) {
         if (!active) return;
-        if (mc.level == null || mc.player == null || mc.screen != null || !mc.player.isAlive() || !mc.isWindowActive())
+        if (mc.level == null || mc.player == null || mc.gui.screen() != null || !mc.player.isAlive() || !mc.isWindowActive())
             cancel(mc, false);
         else if (shutter && ++ticks > 120) finish(mc, null, "Zeitüberschreitung", true);
     }
     public void rendered(Minecraft mc) {
-        if (!active || !shutter || pending || mc.screen != null || mc.getOverlay() != null) return;
+        if (!active || !shutter || pending || mc.gui.screen() != null || mc.gui.overlay() != null) return;
         pending = true;
         int id = generation;
         try {
-            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image ->
+            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image ->
                 CompletableFuture.supplyAsync(() -> encode(image))
                     .whenComplete((data, error) -> mc.execute(() -> {
                         if (id == generation && active) finish(mc, data, "Foto fehlgeschlagen", true);
@@ -75,7 +75,7 @@ public final class CameraCapture implements PhoneUI.CameraHost {
         generation++;
         HudHide.set(mc, savedHideGui);
         mc.options.setCameraType(savedCamera);
-        if (reopen && mc.screen == null && mc.player != null && mc.level != null) reopenPhone.run();
+        if (reopen && mc.gui.screen() == null && mc.player != null && mc.level != null) reopenPhone.run();
         if (jpeg == null) onError.accept(error); else onJpeg.accept(jpeg);
     }
 }

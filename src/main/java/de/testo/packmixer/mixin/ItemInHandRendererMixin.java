@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Item position: moves / scales items held in first person. */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
-	@Inject(method = "renderArmWithItem", at = @At("HEAD"))
+	@Inject(method = "submitArmWithItem", at = @At("HEAD"))
 	private void packmixer$itemStart(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
 			float swing, ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		pose.pushPose();
@@ -31,7 +31,7 @@ public abstract class ItemInHandRendererMixin {
 			pose.translate(0.0F, (float) -s.shieldOffset, 0.0F);
 	}
 
-	@Inject(method = "renderArmWithItem", at = @At("RETURN"))
+	@Inject(method = "submitArmWithItem", at = @At("RETURN"))
 	private void packmixer$itemEnd(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
 			float swing, ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		pose.popPose();

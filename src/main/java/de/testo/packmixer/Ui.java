@@ -2,7 +2,7 @@ package de.testo.packmixer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -61,7 +61,7 @@ public final class Ui {
 	}
 
 	/** Window with background picture, dark tint, cut corners and corner brackets. */
-	public static void window(GuiGraphics g, int x0, int y0, int x1, int y1) {
+	public static void window(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
 		int w = x1 - x0, h = y1 - y0;
 		float sx = BG_W / (float) w, sy = BG_H / (float) h;
 		// the rows inside the cut corners are drawn one by one, the middle in one go
@@ -98,12 +98,12 @@ public final class Ui {
 	}
 
 	/** Kept for older call sites. */
-	public static void panel(GuiGraphics g, int x0, int y0, int x1, int y1) {
+	public static void panel(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
 		window(g, x0, y0, x1, y1);
 	}
 
 	/** Dark header band at the top of a window (height 18) + separator. */
-	public static void headerBar(GuiGraphics g, int x0, int y0, int x1) {
+	public static void headerBar(GuiGraphicsExtractor g, int x0, int y0, int x1) {
 		g.fill(x0 + CHAMFER, y0 + 1, x1 - 1, y0 + 2, 0x30000000);
 		for (int r = 1; r < 19; r++) {
 			int l = r < CHAMFER ? CHAMFER - r : 1;
@@ -116,9 +116,9 @@ public final class Ui {
 	public static final String BRAND = "TESTO STYLES";
 
 	/** "TESTO STYLES | SUBTITLE" brand text in the header. */
-	public static void brand(GuiGraphics g, int x, int y, String subtitle) {
+	public static void brand(GuiGraphicsExtractor g, int x, int y, String subtitle) {
 		Component b = Component.literal(BRAND).withStyle(net.minecraft.ChatFormatting.BOLD);
-		g.drawString(font(), b, x, y, TEXT, false);
+		g.text(font(), b, x, y, TEXT, false);
 		if (subtitle.isEmpty()) return;
 		int bx = x + font().width(b) + 5;
 		g.fill(bx, y - 1, bx + 1, y + 8, LINE);
@@ -126,16 +126,16 @@ public final class Ui {
 	}
 
 	/** Credit top-left of the screen. */
-	public static void header(GuiGraphics g, int screenWidth, String subtitle) {
-		g.drawString(font(), PackMixerClient.CREDIT, 6, 6, 0xFFD9C8FF, true);
+	public static void header(GuiGraphicsExtractor g, int screenWidth, String subtitle) {
+		g.text(font(), PackMixerClient.CREDIT, 6, 6, 0xFFD9C8FF, true);
 	}
 
-	public static void hLine(GuiGraphics g, int x0, int x1, int y) {
+	public static void hLine(GuiGraphicsExtractor g, int x0, int x1, int y) {
 		g.fill(x0, y, x1, y + 1, LINE);
 	}
 
 	/** Small text cut to a width (with "..."), at most {@code lines} lines, broken at spaces. */
-	public static void smallWrapped(GuiGraphics g, String text, int x, int y, int width, int lines, int color) {
+	public static void smallWrapped(GuiGraphicsExtractor g, String text, int x, int y, int width, int lines, int color) {
 		String rest = text;
 		for (int l = 0; l < lines && !rest.isEmpty(); l++) {
 			String line = rest;
@@ -152,11 +152,11 @@ public final class Ui {
 	}
 
 	/** Small text (75 %). */
-	public static void small(GuiGraphics g, String text, int x, int y, int color) {
+	public static void small(GuiGraphicsExtractor g, String text, int x, int y, int color) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(0.75f, 0.75f);
-		g.drawString(font(), text, 0, 0, color, false);
+		g.text(font(), text, 0, 0, color, false);
 		g.pose().popMatrix();
 	}
 
@@ -165,20 +165,20 @@ public final class Ui {
 	}
 
 	/** "| TITLE  12 Styles" section label. */
-	public static void section(GuiGraphics g, String title, String count, int x, int y) {
+	public static void section(GuiGraphicsExtractor g, String title, String count, int x, int y) {
 		g.fill(x, y, x + 1, y + 8, TEXT);
-		g.drawString(font(), title.toUpperCase(), x + 4, y, TEXT, false);
+		g.text(font(), title.toUpperCase(), x + 4, y, TEXT, false);
 		if (count != null && !count.isEmpty()) small(g, count, x + 8 + font().width(title.toUpperCase()), y + 2, FAINT);
 	}
 
 	/** Gradient text, used for the "Testohd" brand inside pack names. */
-	public static int gradientText(GuiGraphics g, String text, int x, int y) {
+	public static int gradientText(GuiGraphicsExtractor g, String text, int x, int y) {
 		int cx = x;
 		for (int i = 0; i < text.length(); i++) {
 			float t = text.length() <= 1 ? 0 : i / (float) (text.length() - 1);
 			int c = lerp(0xFFFF7AC6, 0xFF7AD9FF, t);
 			String ch = String.valueOf(text.charAt(i));
-			g.drawString(font(), ch, cx, y, c, false);
+			g.text(font(), ch, cx, y, c, false);
 			cx += font().width(ch);
 		}
 		return cx - x;
@@ -221,7 +221,7 @@ public final class Ui {
 			for (String p : candidates) ICONS.texture(null, p); // loads in the background
 		}
 
-		void draw(GuiGraphics g, int x, int y, int size) {
+		void draw(GuiGraphicsExtractor g, int x, int y, int size) {
 			if (stack != null && !stack.isEmpty()) {
 				item(g, stack, x, y, size);
 				return;
@@ -263,7 +263,7 @@ public final class Ui {
 	}
 
 	/** A cosmetic's item; in the main menu of newer versions its texture instead (wings / V1 hats). */
-	public static void cosmetic(GuiGraphics g, net.minecraft.world.item.ItemStack stack, String id, int x, int y, int size) {
+	public static void cosmetic(GuiGraphicsExtractor g, net.minecraft.world.item.ItemStack stack, String id, int x, int y, int size) {
 		if (id.startsWith("cape_")) { // capes: the outside of the animated cape itself
 			int h = size, w = size * 10 / 16;
 			g.blit(RenderPipelines.GUI_TEXTURED, Cosmetics.capeTexture(id, (long) (time() * 20)), x + (size - w) / 2, y, 1f, 1f, w, h, 10, 16, 64, 32, 0xFFFFFFFF);
@@ -319,14 +319,14 @@ public final class Ui {
 	}
 
 	/** Draws list widgets moved down by dy and clipped to the list area (the rest of the screen is drawn normally). */
-	public static void drawShifted(GuiGraphics g, java.util.List<? extends net.minecraft.client.gui.components.AbstractWidget> ws, int dy,
+	public static void drawShifted(GuiGraphicsExtractor g, java.util.List<? extends net.minecraft.client.gui.components.AbstractWidget> ws, int dy,
 			int x0, int y0, int x1, int y1, int mx, int my, float delta) {
 		g.enableScissor(x0, y0, x1, y1);
 		for (net.minecraft.client.gui.components.AbstractWidget w : ws) {
 			int y = w.getY();
 			w.visible = true;
 			w.setY(y + dy);
-			w.render(g, mx, my, delta);
+			w.extractRenderState(g, mx, my, delta);
 			w.setY(y);
 		}
 		g.disableScissor();
@@ -337,7 +337,7 @@ public final class Ui {
 		for (net.minecraft.client.gui.components.AbstractWidget w : ws) w.visible = false;
 	}
 
-	public static void item(GuiGraphics g, Icon icon, int x, int y, int size) {
+	public static void item(GuiGraphicsExtractor g, Icon icon, int x, int y, int size) {
 		if (icon != null) icon.draw(g, x, y, size);
 	}
 
@@ -345,13 +345,13 @@ public final class Ui {
 	public static String packDisplay(String name) {
 		if (name == null) return "";
 		String key = "packmixer.pack." + name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
-		String shown = net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : name;
+		String shown = net.minecraft.locale.Language.getInstance().has(key) ? net.minecraft.client.resources.language.I18n.get(key) : name;
 		// the brand is just "Testo" now (the folders keep their old names, so saved choices stay)
 		return shown.replace("Testohd23 ", "Testo ").replace("Testohd ", "Testo ");
 	}
 
 	/** Pack name: built-in packs are drawn in the brand gradient. */
-	public static void packName(GuiGraphics g, String name, int centerX, int y, int maxW, boolean bright) {
+	public static void packName(GuiGraphicsExtractor g, String name, int centerX, int y, int maxW, boolean bright) {
 		String shown = packDisplay(name);
 		if (BuiltinPacks.isBuiltin(name)) // the "TS" badge already says it: "V1 Purple", "V2 Sand", "Christmas V1 Turquoise"
 			shown = shown.replace("Testo ", "");
@@ -363,31 +363,31 @@ public final class Ui {
 		if (BuiltinPacks.isBuiltin(name)) { // built-in packs: name in the brand gradient
 			gradientText(g, shown, x, y);
 		} else {
-			g.drawString(font(), shown, x, y, bright ? TEXT : DIM, false);
+			g.text(font(), shown, x, y, bright ? TEXT : DIM, false);
 		}
 	}
 
 	/** Tiny tag like "TS" in the bottom-left of a card. */
-	public static void badge(GuiGraphics g, String text, int x, int y) {
+	public static void badge(GuiGraphicsExtractor g, String text, int x, int y) {
 		int w = smallWidth(text) + 4;
 		g.fill(x, y, x + w, y + 7, 0xC0303040);
 		g.fill(x, y, x + w, y + 1, 0x40FFFFFF);
 		small(g, text, x + 2, y + 1, 0xFFCFCFE0);
 	}
 
-	public static void selectedFrame(GuiGraphics g, int x, int y, int w, int h) {
-		g.renderOutline(x, y, w, h, 0xFFFFFFFF);
+	public static void selectedFrame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		g.outline(x, y, w, h, 0xFFFFFFFF);
 		for (int i = 0; i < 7; i++) g.fill(x + 1, y + 1 + i, x + 8 - i, y + 2 + i, 0xFFFFFFFF);
 	}
 
 	/** Short message above the hotbar. */
 	public static void actionBar(Component text) {
 		var p = Minecraft.getInstance().player;
-		if (p != null) p.displayClientMessage(text, true);
+		if (p != null) p.sendOverlayMessage(text);
 	}
 
 	/** Placeholder while a preview is loading: a soft square that breathes. */
-	static void loading(GuiGraphics g, int x, int y, int size) {
+	static void loading(GuiGraphicsExtractor g, int x, int y, int size) {
 		int m = size / 5, s = size - 2 * m;
 		g.fill(x + m, y + m, x + size - m, y + size - m, 0x12FFFFFF);
 		// a soft light band that moves across (shimmer)
@@ -432,7 +432,7 @@ public final class Ui {
 	}
 
 	/** A soft light that fades out to the sides (used under hovered / selected things). */
-	public static void glow(GuiGraphics g, int x, int y, int w, int h, int rgb, float strength) {
+	public static void glow(GuiGraphicsExtractor g, int x, int y, int w, int h, int rgb, float strength) {
 		if (strength <= 0.01f) return;
 		for (int i = 3; i >= 1; i--) {
 			int a = (int) (strength * (0x16 - i * 4));
@@ -461,7 +461,7 @@ public final class Ui {
 		return h ^ (h >>> 16);
 	}
 
-	private static void snow(GuiGraphics g, int x0, int y0, int x1, int y1) {
+	private static void snow(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
 		float t = time();
 		int w = x1 - x0, h = y1 - y0;
 		for (int i = 0; i < 30; i++) {
@@ -474,23 +474,23 @@ public final class Ui {
 	}
 
 	/** Item icon at any size. */
-	public static void item(GuiGraphics g, ItemStack stack, int x, int y, int size) {
+	public static void item(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int size) {
 		if (stack == null || stack.isEmpty()) return;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(size / 16f, size / 16f);
-		g.renderItem(stack, 0, 0);
+		g.item(stack, 0, 0);
 		g.pose().popMatrix();
 	}
 
 	/** White pill switch (as in the reference). */
-	public static void drawSwitch(GuiGraphics g, int x, int y, boolean on) {
+	public static void drawSwitch(GuiGraphicsExtractor g, int x, int y, boolean on) {
 		int w = 16, h = 8;
 		float t = anim("switch" + x + "," + y, on, 7f);
 		int track = mix(0xFFD8434A, 0xFF35C15A, t); // red = off, green = on
 		g.fill(x + 1, y, x + w - 1, y + h, track);
 		g.fill(x, y + 1, x + w, y + h - 1, track);
-		if (t < 0.99f) g.renderOutline(x, y, w, h, (int) (0x50 * (1 - t)) << 24 | 0xFFFFFF);
+		if (t < 0.99f) g.outline(x, y, w, h, (int) (0x50 * (1 - t)) << 24 | 0xFFFFFF);
 		if (t > 0.01f) glow(g, x, y, w, h, 0x35C15A, t * 0.8f);
 		int kx = x + 1 + Math.round((w - 8) * t);
 		g.fill(kx + 1, y + 1, kx + 5, y + h - 1, 0xFFFFFFFF);
@@ -498,7 +498,7 @@ public final class Ui {
 	}
 
 	/** Slider icon (three lines with knobs) used on the Settings button. */
-	public static void slidersIcon(GuiGraphics g, int x, int y, int color) {
+	public static void slidersIcon(GuiGraphicsExtractor g, int x, int y, int color) {
 		for (int i = 0; i < 3; i++) {
 			g.fill(x, y + i * 3, x + 9, y + i * 3 + 1, color);
 			int k = x + (i == 1 ? 6 : i == 0 ? 2 : 4);
@@ -508,7 +508,7 @@ public final class Ui {
 
 	// ======================================================================= previews
 
-	public static void drawPreview(GuiGraphics g, PreviewCache cache, Category cat, SourcePack pack, int x, int y, int size) {
+	public static void drawPreview(GuiGraphicsExtractor g, PreviewCache cache, Category cat, SourcePack pack, int x, int y, int size) {
 		drawPreview(g, cache, cat, pack, x, y, size, 0f, false, false);
 	}
 
@@ -517,7 +517,7 @@ public final class Ui {
 	 * items float and sway a little – like the reference video.
 	 * @param phase per-card offset so the cards don't move in sync
 	 */
-	public static void drawPreview(GuiGraphics g, PreviewCache cache, Category cat, SourcePack pack, int x, int y, int size,
+	public static void drawPreview(GuiGraphicsExtractor g, PreviewCache cache, Category cat, SourcePack pack, int x, int y, int size,
 			float phase, boolean hover, boolean animate) {
 		float t = time();
 		float bob = animate ? (float) Math.sin(t * 2.0 + phase) * size * 0.04f : 0f;
@@ -615,7 +615,7 @@ public final class Ui {
 	}
 
 	/** Small twinkling stars around a selected card's preview. */
-	public static void sparkles(GuiGraphics g, int cx, int cy, int radius, float phase) {
+	public static void sparkles(GuiGraphicsExtractor g, int cx, int cy, int radius, float phase) {
 		float t = time();
 		for (int i = 0; i < 4; i++) {
 			double a = t * 1.3 + i * Math.PI / 2 + phase;
@@ -661,7 +661,7 @@ public final class Ui {
 	}
 
 	/** Draws a preview texture nicely into a size x size box. */
-	public static void drawIcon(GuiGraphics g, PreviewCache.Preview p, int x, int y, int size, int color) {
+	public static void drawIcon(GuiGraphicsExtractor g, PreviewCache.Preview p, int x, int y, int size, int color) {
 		int tw = p.width(), th = p.height();
 		if (tw <= 0 || th <= 0) return;
 		Layout l = layoutFor(p.path());
@@ -706,7 +706,7 @@ public final class Ui {
 		g.blit(RenderPipelines.GUI_TEXTURED, p.id(), x + (size - dw) / 2, y + (size - dh) / 2, 0f, 0f, dw, dh, tw, th, tw, th, color);
 	}
 
-	public static void drawFlat(GuiGraphics g, PreviewCache.Preview p, int x, int y, int size, int color) {
+	public static void drawFlat(GuiGraphicsExtractor g, PreviewCache.Preview p, int x, int y, int size, int color) {
 		int frameH = Math.min(p.width(), p.height());
 		int frames = Math.max(1, p.height() / Math.max(1, frameH));
 		int f = frames > 1 ? (int) (time() * 10) % frames : 0; // animated block textures play in the 3D preview too
@@ -714,7 +714,7 @@ public final class Ui {
 	}
 
 	/** Static isometric cube (kept for older callers). */
-	public static void drawCube(GuiGraphics g, PreviewCache.Preview top, PreviewCache.Preview side, int topTint, int x, int y, int size) {
+	public static void drawCube(GuiGraphicsExtractor g, PreviewCache.Preview top, PreviewCache.Preview side, int topTint, int x, int y, int size) {
 		drawCube(g, top, side, topTint, x, y, size, 45f);
 	}
 
@@ -722,7 +722,7 @@ public final class Ui {
 	 * Real 3D cube turned around the vertical axis by {@code yawDeg}, seen slightly from above.
 	 * Every visible face is a parallelogram on screen, so it can be drawn with one affine transform.
 	 */
-	public static void drawCube(GuiGraphics g, PreviewCache.Preview top, PreviewCache.Preview side, int topTint,
+	public static void drawCube(GuiGraphicsExtractor g, PreviewCache.Preview top, PreviewCache.Preview side, int topTint,
 			float x, float y, int size, float yawDeg) {
 		double a = Math.toRadians(yawDeg);
 		double ca = Math.cos(a), sa = Math.sin(a);
@@ -758,13 +758,13 @@ public final class Ui {
 	}
 
 	/** Draws a 16x16 texture onto the parallelogram tl / tr / bl. */
-	private static void faceQuad(GuiGraphics g, PreviewCache.Preview p, float[] tl, float[] tr, float[] bl, int color) {
+	private static void faceQuad(GuiGraphicsExtractor g, PreviewCache.Preview p, float[] tl, float[] tr, float[] bl, int color) {
 		int t = 16;
 		Matrix3x2f m = new Matrix3x2f((tr[0] - tl[0]) / t, (tr[1] - tl[1]) / t, (bl[0] - tl[0]) / t, (bl[1] - tl[1]) / t, tl[0], tl[1]);
 		face(g, p, m, t, color);
 	}
 
-	private static void face(GuiGraphics g, PreviewCache.Preview p, Matrix3x2f m, int t, int color) {
+	private static void face(GuiGraphicsExtractor g, PreviewCache.Preview p, Matrix3x2f m, int t, int color) {
 		g.pose().pushMatrix();
 		g.pose().mul(m);
 		drawFlat(g, p, 0, 0, t, color);
@@ -814,13 +814,13 @@ public final class Ui {
 		}
 
 		@Override
-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), s = getWidth();
 			float hv = anim("icon" + category.id, isHoveredOrFocused() || selected, 9f);
 			if (selected) {
 				glow(g, x, y, s, s, 0xFFFFFF, 0.9f);
 				g.fill(x, y, x + s, y + s, 0x55FFFFFF);
-				g.renderOutline(x, y, s, s, 0x90FFFFFF);
+				g.outline(x, y, s, s, 0x90FFFFFF);
 			} else if (hv > 0.01f) {
 				g.fill(x, y, x + s, y + s, (int) (hv * 0x28) << 24 | 0xFFFFFF);
 			}
@@ -859,7 +859,7 @@ public final class Ui {
 		}
 
 		@Override
-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			// hover: the card zooms in a little, smoothly (drawn around its middle)
 			float z = anim("zoom" + getX() + "," + getY() + label, isHoveredOrFocused(), 10f);
 			if (z < 0.005f) {
@@ -875,14 +875,14 @@ public final class Ui {
 			g.pose().popMatrix();
 		}
 
-		private void drawCard(GuiGraphics g) {
+		private void drawCard(GuiGraphicsExtractor g) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused();
 			float hv = anim("card" + x + "," + y + label, hover, 8f);
 			if (selected) glow(g, x, y, w, h, 0xFFFFFF, 1f);
 			g.fill(x, y, x + w, y + h, selected ? 0x40FFFFFF : mix(CARD, 0x30FFFFFF, hv));
 			g.fillGradient(x, y, x + w, y + h / 2, 0x14FFFFFF + ((int) (hv * 0x10) << 24), 0x00FFFFFF);
-			if (hv > 0.01f && !selected) g.renderOutline(x, y, w, h, (int) (hv * 0x60) << 24 | 0xFFFFFF);
+			if (hv > 0.01f && !selected) g.outline(x, y, w, h, (int) (hv * 0x60) << 24 | 0xFFFFFF);
 			int size = Math.min(w - 14, h - 20);
 			float phase = (pack == null ? 0 : pack.name.hashCode() % 1000) * 0.0123f;
 			g.enableScissor(x, y, x + w, y + h);
@@ -890,8 +890,8 @@ public final class Ui {
 			if (selected) sparkles(g, x + w / 2, y + 5 + size / 2, size / 2 + 2, phase);
 			g.disableScissor();
 			if (pack != null) badge(g, BuiltinPacks.isBuiltin(pack.name) ? "TS" : "PACK", x + 3, y + h - 20);
-			if (favorite) g.drawString(font(), "★", x + w - 9, y + 3, GOLD, false);
-			else if (pack != null && hover) g.drawString(font(), "☆", x + w - 9, y + 3, 0xA0FFFFFF, false);
+			if (favorite) g.text(font(), "★", x + w - 9, y + 3, GOLD, false);
+			else if (pack != null && hover) g.text(font(), "☆", x + w - 9, y + 3, 0xA0FFFFFF, false);
 			packName(g, label, x + w / 2, y + h - 10, w - 6, selected || hover);
 			if (selected) selectedFrame(g, x, y, w, h);
 		}
@@ -909,14 +909,14 @@ public final class Ui {
 		}
 
 		@Override
-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			float hv = anim("text" + x + "," + y + "," + w, isHoveredOrFocused() && active, 10f);
 			float sel = anim("textsel" + x + "," + y + "," + w, highlighted, 9f);
 			if (Ice.on) {
 				Ice.pill(g, x, y, x + w, y + h, Math.max(hv, sel), active, x * 17 + y);
 				if (sel > 0.01f) Ice.frame(g, x, y, x + w, y + h, (int) (sel * 255) << 24 | 0xFFFFFF, 1);
-				g.drawString(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2,
+				g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2,
 						mix(0xFFB8C4D8, 0xFFFFFFFF, Math.max(hv, sel)), true);
 				return;
 			}
@@ -927,7 +927,7 @@ public final class Ui {
 			if (sel > 0.01f) g.fill(x, y + Math.round(h * (1 - sel) / 2), x + 1, y + h - Math.round(h * (1 - sel) / 2), 0xFFFFFFFF);
 			int base = !active ? 0xFF6A6478 : color == TEXT ? DIM : color;
 			int c = !active ? base : mix(base, TEXT, Math.max(hv, sel));
-			g.drawString(font(), getMessage(), x + 5, y + (h - 8) / 2, c, false);
+			g.text(font(), getMessage(), x + 5, y + (h - 8) / 2, c, false);
 		}
 	}
 
@@ -1002,7 +1002,7 @@ public final class Ui {
 		}
 
 		@Override
-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused() && active;
 			float hv = anim("glass" + x + "," + y + "," + w, hover, 9f);
@@ -1010,10 +1010,10 @@ public final class Ui {
 				Ice.pill(g, x, y, x + w, y + h, hv, active, x * 31 + y);
 				int tc = active ? 0xFFF4F8FF : 0xFF7A8296;
 				if (switchState != null && plainLabel != null) {
-					g.drawString(font(), plainLabel, x + 6, y + (h - 8) / 2, tc, true);
+					g.text(font(), plainLabel, x + 6, y + (h - 8) / 2, tc, true);
 					Ice.toggle(g, x + w - 17, y + (h - 8) / 2, switchState.getAsBoolean(), x + "," + y);
 				} else {
-					g.drawString(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, tc, true);
+					g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, tc, true);
 				}
 				return;
 			}
@@ -1022,14 +1022,14 @@ public final class Ui {
 				glow(g, x, y, w, h, 0xFFFFFF, hv);
 				g.fillGradient(x, y, x + w, y + h, mix(0xFFDCDAE6, 0xFFF4F3FA, hv), mix(0xFFB5B2C6, 0xFFD2D0E0, hv));
 				g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x60FFFFFF);
-				g.renderOutline(x, y, w, h, 0xFF8E8AA4);
+				g.outline(x, y, w, h, 0xFF8E8AA4);
 				textColor = 0xFF2A2638;
 			} else {
 				g.fill(x, y, x + w, y + h, mix(0x30000000, 0x40FFFFFF, hv));
-				g.renderOutline(x, y, w, h, mix(0x40FFFFFF, 0x90FFFFFF, hv));
+				g.outline(x, y, w, h, mix(0x40FFFFFF, 0x90FFFFFF, hv));
 				textColor = active ? TEXT : 0xFF6A6478;
 			}
-			g.drawString(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, textColor, false);
+			g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, textColor, false);
 		}
 	}
 
@@ -1040,15 +1040,15 @@ public final class Ui {
 		}
 
 		@Override
-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			float hv = anim("settingsbtn", isHoveredOrFocused(), 9f);
 			glow(g, x, y, w, h, 0xFFFFFF, hv);
 			g.fillGradient(x, y, x + w, y + h, mix(0xFFE2E0EC, 0xFFF4F3FA, hv), mix(0xFFBDBACD, 0xFFD2D0E0, hv));
 			g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x60FFFFFF);
-			g.renderOutline(x, y, w, h, 0xFF8E8AA4);
+			g.outline(x, y, w, h, 0xFF8E8AA4);
 			slidersIcon(g, x + 6, y + h / 2 - 3, 0xFF3A3650);
-			g.drawString(font(), getMessage(), x + 19, y + (h - 8) / 2, 0xFF2A2638, false);
+			g.text(font(), getMessage(), x + 19, y + (h - 8) / 2, 0xFF2A2638, false);
 		}
 	}
 

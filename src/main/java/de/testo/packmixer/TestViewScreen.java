@@ -1,7 +1,7 @@
 package de.testo.packmixer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -26,12 +26,11 @@ class TestViewScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		g.fill(0, 0, this.width, this.height, 0xFF5A7FA8);
-	}
-
-	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		g.fill(0, 0, this.width, this.height, 0xFF5A7FA8);
+		g.fill(0, 0, this.width, this.height, 0xFF5A7FA8);
+		g.fill(0, 0, this.width, this.height, 0xFF5A7FA8);
 		Minecraft mc = this.minecraft;
 		if (mc.player == null) return;
 		int n = yaws.length, cw = this.width / n;
@@ -50,7 +49,7 @@ class TestViewScreen extends Screen {
 				Quaternionf rot = new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-6))
 						.rotateY((float) Math.toRadians(yaws[i]));
 				Vector3f translate = new Vector3f(0, head ? state.boundingBoxHeight * 0.92F : state.boundingBoxHeight / 2.0F + 0.0625F, 0);
-				g.submitEntityRenderState(state, size, translate, rot, null, x0, y0, x1, y1);
+				g.entity(state, (float) size, translate, rot, null, x0, y0, x1, y1);
 			} catch (Throwable ignored) {
 			}
 		}
@@ -58,9 +57,9 @@ class TestViewScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(10, 10);
 		g.pose().scale(3f, 3f);
-		g.drawString(this.font, Badge.prefix(mc.player.getName()), 0, 0, 0xFFFFFFFF, true);
+		g.text(this.font, Badge.prefix(mc.player.getName()), 0, 0, 0xFFFFFFFF, true);
 		g.pose().popMatrix();
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 
 	@Override

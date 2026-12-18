@@ -4,10 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 public class PackMixerClient implements ClientModInitializer {
 	public static final String MOD_ID = "testohd_styles";
@@ -31,12 +30,12 @@ public class PackMixerClient implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(DropProtection::tick);
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
-		openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.packmixer.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
-		Features.zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.packmixer.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
-		Emotes.key = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.packmixer.emotes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category));
+		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.packmixer.open", InputConstants.Type.KEYSYM, InputConstants.KEY_K, category));
+		Features.zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.packmixer.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+		Emotes.key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.packmixer.emotes", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
 
 		Cosmetics.init();
 		de.testo.packmixer.phone.mc.PhoneClient.init();
@@ -66,12 +65,10 @@ public class PackMixerClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			PreviewCache.pump(6_000_000L); // finished menu pictures, at most 6 ms per tick
-			long t0 = System.nanoTime();
 			HitEffects.tick(client);
 			Features.tick(client);
 			CosmeticEffects.tick(client);
 			Pets.tick(client);
-			if (AutoTest.ENABLED) AutoTest.tickNanos += System.nanoTime() - t0;
 			Capes.tick(client);
 			Emotes.tick(client);
 			Updater.tick(client);
@@ -79,12 +76,13 @@ public class PackMixerClient implements ClientModInitializer {
 			AutoTest.tick(client);
 			CrystalSound.tick(client);
 			CrystalAnim.tick(client);
+			SkyboxRenderer.tick(client);
 			while (Emotes.key.consumeClick()) {
-				if (client.screen == null && client.player != null) client.setScreen(new EmoteWheelScreen());
+				if (client.gui.screen() == null && client.player != null) client.gui.setScreen(new EmoteWheelScreen());
 			}
 			while (openKey.consumeClick()) {
-				if (client.screen == null) {
-					client.setScreen(new PackMixerScreen(null));
+				if (client.gui.screen() == null) {
+					client.gui.setScreen(new PackMixerScreen(null));
 				}
 			}
 		});

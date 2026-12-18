@@ -21,17 +21,11 @@ final class AutoTest {
 	static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
 	/** Only the 3D cosmetics (fast check while building them). */
 	static final boolean QUICK = Boolean.getBoolean("testohd.quick");
-	/** Only record the trailer as a 1080p 60 fps video (frame by frame, nothing skipped). */
-	static final boolean TRAILER = Boolean.getBoolean("testohd.trailer");
-	private static int trailerFrame = -1;
-	private static int vdiv = 2;
 
 	private record Step(String name, BooleanSupplier ready, Runnable action, int delay) {
 	}
 
 	private static final Deque<Step> steps = new ArrayDeque<>();
-	/** Time spent in the mod's own per-tick work (effects, features, cosmetics). */
-	static long tickNanos;
 	private static int waitTicks;
 	private static int timeout;
 	private static boolean started;
@@ -46,7 +40,7 @@ final class AutoTest {
 
 	private static void shot(String name) {
 		step("shot " + name, 3, () -> Screenshot.grab(Minecraft.getInstance().gameDirectory, name + ".png",
-				Minecraft.getInstance().getMainRenderTarget(), 1, c -> { }));
+				Minecraft.getInstance().gameRenderer.mainRenderTarget(), 1, c -> { }));
 	}
 
 	private static void command(String cmd) {
@@ -139,7 +133,7 @@ final class AutoTest {
 			PackBuilder.rebuildAndApply();
 		});
 		step("sky testohd wait", 40, () -> { });
-		when("sky testohd reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("sky testohd reloaded", () -> mc.gui.overlay() == null, () -> { });
 		command("time set 6000");
 		step("sky look", 20, () -> {
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -182,7 +176,7 @@ final class AutoTest {
 			mc.reloadResourcePacks();
 		});
 		step("sky enable wait", 40, () -> { });
-		when("sky enable reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("sky enable reloaded", () -> mc.gui.overlay() == null, () -> { });
 		step("sky settle", 20, () -> { });
 		for (Object[] t : new Object[][]{{6000, "day"}, {18000, "night"}, {23300, "dawn"}, {12600, "dusk"}, {13500, "evening"}}) {
 			command("time set " + t[0]);
@@ -201,7 +195,7 @@ final class AutoTest {
 			mc.reloadResourcePacks();
 		});
 		step("sky disable wait", 40, () -> { });
-		when("sky disable reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("sky disable reloaded", () -> mc.gui.overlay() == null, () -> { });
 		step("sky look again", 20, () -> mc.player.setXRot(-40));
 		shot("skypack_9_testohd_again");
 		step("sky reset", 5, () -> {
@@ -211,7 +205,7 @@ final class AutoTest {
 			PackBuilder.rebuildAndApply();
 		});
 		step("sky reset wait", 40, () -> { });
-		when("sky reset reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("sky reset reloaded", () -> mc.gui.overlay() == null, () -> { });
 	}
 
 	/** 1.13: drop protection, dropped item styles, hit effects, totem pop size. */
@@ -257,18 +251,18 @@ final class AutoTest {
 					new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
 		});
 		step("ender store", 10, () -> {
-			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
+			if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
 				var menu = cs.getMenu();
 				int hotbar0 = menu.slots.size() - 9 + mc.player.getInventory().getSelectedSlot();
-				mc.gameMode.handleInventoryMouseClick(menu.containerId, hotbar0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+				mc.gameMode.handleContainerInput(menu.containerId, hotbar0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
 			}
 		});
 		step("ender check", 5, () -> {
 			boolean stored = false;
-			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+			if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
 				for (int i = 0; i < 27; i++) if (cs.getMenu().slots.get(i).getItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD)) stored = true;
 			PackMixerClient.LOGGER.info("autotest: DROP protected item stored in ender chest={}", stored);
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 		});
 		command("setblock ~ ~ ~2 air");
 		command("gamemode creative");
@@ -415,7 +409,7 @@ final class AutoTest {
 		for (String entry : new String[]{"hit_effects", "dropped_loot", "totem_pop", "drop_protection", "low_shield"}) {
 			step("page " + entry, 25, () -> {
 				PackMixerSettingsScreen.lastSelected = entry;
-				mc.setScreen(new PackMixerSettingsScreen(null));
+				mc.gui.setScreen(new PackMixerSettingsScreen(null));
 			});
 			shot("page_" + entry);
 		}
@@ -424,7 +418,7 @@ final class AutoTest {
 			step("preview " + type, 12, () -> {
 				PackMixerConfig.settings().killFx.type = type;
 				PackMixerSettingsScreen.lastSelected = "hit_effects";
-				mc.setScreen(new PackMixerSettingsScreen(null));
+				mc.gui.setScreen(new PackMixerSettingsScreen(null));
 			});
 			shot("preview_" + type.toLowerCase() + "_a");
 			step("preview b " + type, 3, () -> { });
@@ -432,10 +426,10 @@ final class AutoTest {
 		}
 		step("preview reset", 2, () -> PackMixerConfig.settings().killFx.type = "SHOCKWAVE");
 		// the item picker (Drop Protection)
-		step("picker open", 25, () -> mc.setScreen(new ItemPickerScreen(null, net.minecraft.network.chat.Component.translatable("packmixer.feature.drop_protection"),
+		step("picker open", 25, () -> mc.gui.setScreen(new ItemPickerScreen(null, net.minecraft.network.chat.Component.translatable("packmixer.feature.drop_protection"),
 				java.util.List.of("golden_apple", "totem_of_undying", "*_sword"), list -> PackMixerClient.LOGGER.info("autotest: PICKER {}", list))));
 		shot("picker");
-		step("close pages", 5, () -> mc.setScreen(null));
+		step("close pages", 5, () -> mc.gui.setScreen(null));
 	}
 
 	private static net.minecraft.world.entity.Entity nearestZombie(Minecraft mc) {
@@ -453,16 +447,16 @@ final class AutoTest {
 		command("effect give @s minecraft:fire_resistance infinite 0 true");
 		command("effect give @s minecraft:resistance infinite 4 true");
 		command("effect give @s minecraft:instant_health 1 5 true");
-		step("reset open", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("reset open", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		step("reset choose", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) {
+			if (mc.gui.screen() instanceof PackMixerScreen s) {
 				s.testSelect(0);
 				PackMixerClient.LOGGER.info("autotest: RESET choose {}", s.testClick(1, 0));
 			}
 		});
 		// whole packs -> "Default": every category back to default
 		step("fulldefault click", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) {
+			if (mc.gui.screen() instanceof PackMixerScreen s) {
 				int before = s.testSelected();
 				String r = s.testClick(0, 0);
 				PackMixerClient.LOGGER.info("autotest: FULLDEFAULT before={} after={} (want >1 / 0) {}", before, s.testSelected(), r);
@@ -470,43 +464,43 @@ final class AutoTest {
 		});
 		shot("fulldefault");
 		step("reset choose again", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose again {}", s.testClick(1, 0));
+			if (mc.gui.screen() instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose again {}", s.testClick(1, 0));
 		});
 		step("reset apply", 5, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testApply();
 		});
 		step("reset before", 60, () -> {
 			PackMixerClient.LOGGER.info("autotest: RESET before selected={}", PackMixerConfig.loadSelection().size());
-			mc.setScreen(new PackMixerScreen(null));
+			mc.gui.setScreen(new PackMixerScreen(null));
 		});
 		step("reset arm", 20, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testReset();
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testReset();
 		});
 		shot("reset_confirm");
 		step("reset confirm", 5, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testReset();
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testReset();
 		});
 		step("reset stays", 10, () -> PackMixerClient.LOGGER.info("autotest: RESET stays screen={} chosen={} saved={} (want PackMixerScreen / 0 / still saved)",
-				mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(),
-				mc.screen instanceof PackMixerScreen s ? s.testSelected() : -1, PackMixerConfig.loadSelection().size()));
+				mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(),
+				mc.gui.screen() instanceof PackMixerScreen s ? s.testSelected() : -1, PackMixerConfig.loadSelection().size()));
 		shot("reset_done");
 		step("reset choose new", 5, () -> {
-			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose new {}", s.testClick(2, 0));
+			if (mc.gui.screen() instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose new {}", s.testClick(2, 0));
 		});
 		step("reset done", 5, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testApply();
 		});
 		step("reset after", 60, () -> PackMixerClient.LOGGER.info("autotest: RESET after selected={} screen={} (want >0 / none)",
-				PackMixerConfig.loadSelection().size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+				PackMixerConfig.loadSelection().size(), mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
 	}
 
 	/** The cosmetics menu in the icy Mods look, in the world (your figure on the left), two tabs. */
 	private static void cosMenu(Minecraft mc) {
-		when("cos menu reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("cos menu reloaded", () -> mc.gui.overlay() == null, () -> { });
 		for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.FACE, Cosmetics.Slot.EFFECT}) {
 			step("cos menu " + sl, 25, () -> {
 				CosmeticsScreen.lastSlot = sl;
-				mc.setScreen(new CosmeticsScreen(null));
+				mc.gui.setScreen(new CosmeticsScreen(null));
 			});
 			shot("cos_menu_" + sl.name().toLowerCase());
 		}
@@ -522,7 +516,7 @@ final class AutoTest {
 		});
 		// Effects has many items: the grid scrolls (smoothly) instead of squeezing the cards
 		step("cos menu scroll", 5, () -> {
-			if (mc.screen instanceof CosmeticsScreen c) c.testScroll(2);
+			if (mc.gui.screen() instanceof CosmeticsScreen c) c.testScroll(2);
 		});
 		shot("cos_menu_effect_glide");
 		step("cos menu scrolled", 12, () -> { });
@@ -532,36 +526,36 @@ final class AutoTest {
 			step("cos prev " + fx, 45, () -> {
 				Cosmetics.Slot.EFFECT.set(fx);
 				CosmeticsScreen.lastSlot = Cosmetics.Slot.EFFECT;
-				mc.setScreen(new CosmeticsScreen(null));
+				mc.gui.setScreen(new CosmeticsScreen(null));
 			});
 			shot("cos_prev_" + fx);
 		}
 		step("cos prev back", 2, () -> Cosmetics.Slot.EFFECT.set("fx_heavenly"));
 		step("page packmixer", 20, () -> {
 			PackMixerSettingsScreen.lastSelected = "packmixer";
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
 		});
 		shot("page_packmixer");
-		step("cos menu close", 5, () -> mc.setScreen(null));
+		step("cos menu close", 5, () -> mc.gui.setScreen(null));
 	}
 
 	/** Hover zoom: the mouse over a Mods card and over a pack card (cards zoom in a little). */
 	private static void hoverZoom(Minecraft mc) {
 		step("hover mods", 25, () -> {
 			PackMixerSettingsScreen.openDetail = false; // the cards, not a page
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
 		});
 		step("hover mods move", 15, () -> {
-			if (mc.screen instanceof PackMixerSettingsScreen sc) {
+			if (mc.gui.screen() instanceof PackMixerSettingsScreen sc) {
 				int[] c = sc.testCardCenter(1);
 				if (c != null) cursor(mc, c[0], c[1]);
 			}
 		});
 		shot("hover_mods");
 		step("hover mods done", 2, () -> PackMixerSettingsScreen.openDetail = true);
-		step("hover packs", 25, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("hover packs", 25, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		step("hover packs move", 15, () -> {
-			if (mc.screen instanceof PackMixerScreen ps) {
+			if (mc.gui.screen() instanceof PackMixerScreen ps) {
 				int[] c = ps.testCardCenter(2);
 				if (c != null) cursor(mc, c[0], c[1]);
 			}
@@ -569,102 +563,8 @@ final class AutoTest {
 		shot("hover_packs");
 		step("hover close", 5, () -> {
 			cursor(mc, 2, 2);
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 		});
-	}
-
-	/** Garbage per second and cleanup pauses for 20 seconds in the world (render thread = the game thread). */
-	private static void alloc(Minecraft mc, String label, Runnable setup) {
-		final long[] a = new long[4];
-		step("alloc setup " + label, 100, setup);
-		step("alloc start " + label, 400, () -> {
-			a[0] = threadAlloc();
-			a[1] = gcCount();
-			a[2] = gcMillis();
-			a[3] = System.nanoTime();
-		});
-		step("alloc stop " + label, 1, () -> {
-			double secs = (System.nanoTime() - a[3]) / 1e9;
-			PackMixerClient.LOGGER.info("autotest: ALLOC {} garbage={}MB/s cleanups={} pause={}ms fps={}", label,
-					String.format("%.1f", (threadAlloc() - a[0]) / secs / (1 << 20)), gcCount() - a[1], gcMillis() - a[2], mc.getFps());
-		});
-	}
-
-	private static long threadAlloc() {
-		var b = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
-		return b.getThreadAllocatedBytes(Thread.currentThread().getId());
-	}
-
-	private static long gcCount() {
-		long n = 0;
-		for (var g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, g.getCollectionCount());
-		return n;
-	}
-
-	private static long gcMillis() {
-		long n = 0;
-		for (var g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, g.getCollectionTime());
-		return n;
-	}
-
-	/** RAM check: Java heap after a cleanup, and the whole process (also textures and other native memory). */
-	private static void mem(Minecraft mc, String label) {
-		step("mem gc " + label, 20, () -> {
-			System.gc();
-			System.gc();
-		});
-		step("mem " + label, 1, () -> {
-			Runtime rt = Runtime.getRuntime();
-			long used = (rt.totalMemory() - rt.freeMemory()) >> 20, committed = rt.totalMemory() >> 20, max = rt.maxMemory() >> 20;
-			String rss = "?", peak = "?";
-			try {
-				for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/status"))) {
-					if (line.startsWith("VmRSS:")) rss = line.replaceAll("[^0-9]", "");
-					if (line.startsWith("VmHWM:")) peak = line.replaceAll("[^0-9]", "");
-				}
-			} catch (Exception ignored) {
-			}
-			long direct = 0;
-			for (var pool : java.lang.management.ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean.class))
-				direct += pool.getMemoryUsed();
-			PackMixerClient.LOGGER.info("autotest: MEM {} heapUsed={}MB heapCommitted={}MB max={}MB process={}MB peak={}MB direct={}MB fxPieces={}",
-					label, used, committed, max, rss.equals("?") ? "?" : Long.parseLong(rss) / 1024, peak.equals("?") ? "?" : Long.parseLong(peak) / 1024,
-					direct >> 20, FxParticle.LIVE);
-		});
-	}
-
-	/** FPS check: how many effect pieces each effect keeps alive and how long the mod's tick work takes. */
-	private static void fxLoad(Minecraft mc) {
-		String before = Cosmetics.Slot.EFFECT.get();
-		step("load camera", 2, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-		for (String id : Cosmetics.Slot.EFFECT.items) {
-			step("load " + id, 1, () -> Cosmetics.Slot.EFFECT.set(id));
-			step("load warm " + id, 40, () -> tickNanos = 0);
-			step("load measure " + id, 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD {} pieces={} tick={}ms",
-					id, FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
-		}
-		step("load none", 1, () -> Cosmetics.Slot.EFFECT.set(""));
-		step("load none warm", 60, () -> tickNanos = 0);
-		step("load none measure", 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD none pieces={} tick={}ms",
-				FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
-		step("load back", 1, () -> Cosmetics.Slot.EFFECT.set(before));
-		// in-game FPS with everything on, then parts switched off (same place, same view)
-		step("fps all on", 100, () -> Cosmetics.Slot.EFFECT.set("fx_fire_aura"));
-		step("fps a", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS all on (flames) fps={}", mc.getFps()));
-		step("fps eff", 100, () -> Cosmetics.Slot.EFFECT.set(""));
-		step("fps b", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS no effect fps={}", mc.getFps()));
-		step("fps cos", 100, () -> PackMixerConfig.settings().cosmeticsEnabled = false);
-		step("fps c", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS cosmetics off fps={}", mc.getFps()));
-		step("fps pack", 1, () -> PackBuilder.applyInGame(false));
-		when("fps pack reloaded", () -> mc.getOverlay() == null, () -> { });
-		step("fps pack wait", 100, () -> { });
-		step("fps d", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS textures off fps={}", mc.getFps()));
-		step("fps restore", 1, () -> {
-			PackMixerConfig.settings().cosmeticsEnabled = true;
-			Cosmetics.Slot.EFFECT.set(before);
-			PackBuilder.rebuildAndApply();
-		});
-		when("fps restored", () -> mc.getOverlay() == null, () -> { });
 	}
 
 	/** Crystal Glow: a placed end crystal without and with the glow (colours, see-through glass, shine). */
@@ -702,11 +602,11 @@ final class AutoTest {
 		step("cg page", 25, () -> {
 			PackMixerSettingsScreen.lastSelected = "crystal_glow";
 			PackMixerSettingsScreen.openDetail = true;
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
 		});
 		shot("page_crystal_glow");
 		step("cg reset", 5, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			PackMixerConfig.settings().crystalGlow = false;
 		});
 		command("kill @e[type=minecraft:end_crystal]");
@@ -743,11 +643,11 @@ final class AutoTest {
 		step("chams page", 25, () -> {
 			PackMixerSettingsScreen.lastSelected = "pop_chams";
 			PackMixerSettingsScreen.openDetail = true;
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
 		});
 		shot("page_pop_chams");
 		step("chams off", 3, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			PackMixerConfig.settings().popChams = false;
 		});
 		// --- christmas totem: the 8 packs, then one of them in the hand
@@ -763,7 +663,7 @@ final class AutoTest {
 			PackBuilder.rebuildAndApply();
 		});
 		step("xmas wait", 40, () -> { });
-		when("xmas reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("xmas reloaded", () -> mc.gui.overlay() == null, () -> { });
 		command("item replace entity @p hotbar.0 with totem_of_undying");
 		command("item replace entity @p hotbar.1 with totem_of_undying");
 		step("xmas hand", 15, () -> {
@@ -771,17 +671,17 @@ final class AutoTest {
 			mc.player.setXRot(20);
 		});
 		shot("xmas_totem_hand");
-		step("xmas grid", 10, () -> mc.setScreen(new XmasGrid()));
+		step("xmas grid", 10, () -> mc.gui.setScreen(new XmasGrid()));
 		shot("xmas_totem_all");
 		step("xmas back", 5, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
 			sel.remove("totem");
 			PackMixerConfig.saveSelection(sel);
 			PackBuilder.rebuildAndApply();
 		});
 		step("xmas back wait", 30, () -> { });
-		when("xmas back reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("xmas back reloaded", () -> mc.gui.overlay() == null, () -> { });
 	}
 
 	/** Test picture: the 8 christmas totems big, with their names. */
@@ -803,7 +703,7 @@ final class AutoTest {
 		}
 
 		@Override
-		public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float delta) {
+		public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			g.fill(0, 0, this.width, this.height, 0xFF160C2A);
 			int n = ids.size(), size = Math.min(this.width / (n + 1), this.height / 3);
 			int x0 = this.width / 2 - n * size / 2, y0 = this.height / 2 - size / 2;
@@ -811,16 +711,16 @@ final class AutoTest {
 				if (ids.get(i) == null) continue;
 				g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ids.get(i), x0 + i * size + 2, y0, 0f, 0f, size - 4, size - 4, 16, 16, 16, 16, -1);
 				String name = BuiltinPacks.XMAS_TOTEM_NAMES[i];
-				g.drawString(this.font, name, x0 + i * size + size / 2 - this.font.width(name) / 2, y0 + size + 2, 0xFFFFFFFF, true);
+				g.text(this.font, name, x0 + i * size + size / 2 - this.font.width(name) / 2, y0 + size + 2, 0xFFFFFFFF, true);
 			}
 		}
 	}
 
 	/** Studio: paint a totem and a placed crystal, save; the totem is then used in the game. */
 	private static void studioTest(Minecraft mc) {
-		step("studio open", 25, () -> mc.setScreen(new StudioScreen(null)));
+		step("studio open", 25, () -> mc.gui.setScreen(new StudioScreen(null)));
 		step("studio totem", 10, () -> {
-			if (mc.screen instanceof StudioScreen st) {
+			if (mc.gui.screen() instanceof StudioScreen st) {
 				st.testSelect(0);
 				st.testPaint();
 				PackMixerClient.LOGGER.info("autotest: STUDIO painted {}", st.testInfo());
@@ -828,15 +728,15 @@ final class AutoTest {
 		});
 		shot("studio_totem");
 		step("studio save", 5, () -> {
-			if (mc.screen instanceof StudioScreen st) st.testSave();
+			if (mc.gui.screen() instanceof StudioScreen st) st.testSave();
 		});
-		when("studio reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("studio reloaded", () -> mc.gui.overlay() == null, () -> { });
 		step("studio check", 20, () -> PackMixerClient.LOGGER.info("autotest: STUDIO saved file={} chosen={} (want true / Testo Studio)",
 				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/totem_of_undying.png")),
 				PackMixerConfig.loadSelection().get("totem")));
 		shot("studio_saved");
 		step("studio crystal", 15, () -> {
-			if (mc.screen instanceof StudioScreen st) {
+			if (mc.gui.screen() instanceof StudioScreen st) {
 				st.testSelect(2);
 				PackMixerClient.LOGGER.info("autotest: STUDIO crystal {}", st.testInfo());
 			}
@@ -844,24 +744,24 @@ final class AutoTest {
 		shot("studio_crystal");
 		// the item table ("+"): every item of the game, pick one -> it is in the Studio table and opens
 		step("studio table", 15, () -> {
-			if (mc.screen instanceof StudioScreen st) mc.setScreen(ItemPickerScreen.single(st, net.minecraft.network.chat.Component.translatable("packmixer.studio.table"), null, id -> { }));
+			if (mc.gui.screen() instanceof StudioScreen st) mc.gui.setScreen(ItemPickerScreen.single(st, net.minecraft.network.chat.Component.translatable("packmixer.studio.table"), null, id -> { }));
 		});
 		shot("studio_table");
 		step("studio add", 15, () -> {
 			StudioScreen st = new StudioScreen(null);
-			mc.setScreen(st);
+			mc.gui.setScreen(st);
 			st.testAdd("blaze_rod");
 			st.testPaint();
 			PackMixerClient.LOGGER.info("autotest: STUDIO added {} targets={}", st.testInfo(), st.testTargets());
 			st.testSave();
 		});
-		when("studio add reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("studio add reloaded", () -> mc.gui.overlay() == null, () -> { });
 		step("studio add check", 15, () -> PackMixerClient.LOGGER.info("autotest: STUDIO blaze file={} from={} (want true / the Testo Styles pack)",
 				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/blaze_rod.png")),
 				mc.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace("textures/item/blaze_rod.png"))
 						.map(r -> r.sourcePackId()).orElse("none")));
 		shot("studio_blaze");
-		step("studio close", 5, () -> mc.setScreen(null));
+		step("studio close", 5, () -> mc.gui.setScreen(null));
 		command("item replace entity @p weapon.offhand with blaze_rod");
 		command("item replace entity @p weapon.mainhand with totem_of_undying");
 		step("studio hand", 20, () -> {
@@ -878,14 +778,14 @@ final class AutoTest {
 			PackMixerConfig.settings().cobwebWidth = 3;
 			PackMixerConfig.settings().cobwebColor = 0xFF3A3A;
 			PackMixerSettingsScreen.lastSelected = "cobweb";
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
 		});
 		shot("page_cobweb");
 		step("cobweb apply", 5, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			PackBuilder.rebuildAndApply();
 		});
-		when("cobweb reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("cobweb reloaded", () -> mc.gui.overlay() == null, () -> { });
 		command("fill ~-2 ~ ~3 ~2 ~2 ~3 cobweb");
 		command("setblock ~ ~ ~5 cobweb");
 		step("cobweb look", 30, () -> {
@@ -901,7 +801,7 @@ final class AutoTest {
 			PackMixerConfig.settings().cobwebShowWeb = true;
 			PackBuilder.rebuildAndApply();
 		});
-		when("cobweb white reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("cobweb white reloaded", () -> mc.gui.overlay() == null, () -> { });
 		command("fill ~-2 ~ ~3 ~2 ~2 ~3 air");
 		step("cobweb close", 30, () -> mc.player.setXRot(20));
 		shot("cobweb_white");
@@ -912,7 +812,7 @@ final class AutoTest {
 			PackMixerConfig.saveSettings();
 			PackBuilder.rebuildAndApply();
 		});
-		when("cobweb off reloaded", () -> mc.getOverlay() == null, () -> { });
+		when("cobweb off reloaded", () -> mc.gui.overlay() == null, () -> { });
 		command("fill ~-2 ~ ~3 ~2 ~2 ~5 air");
 	}
 
@@ -965,17 +865,17 @@ final class AutoTest {
 
 	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
 	private static void glideTest(Minecraft mc) {
-		step("glide open", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("glide open", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		step("glide cat", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testSelect(2);
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect(2);
 		});
 		step("glide scroll", 2, () -> {
-			if (mc.screen != null) mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, -1);
+			if (mc.gui.screen() != null) mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, mc.gui.screen().height / 2.0, 0, -1);
 		});
 		shot("glide_mid");
 		step("glide end", 10, () -> { });
 		shot("glide_end");
-		step("glide close", 5, () -> mc.setScreen(null));
+		step("glide close", 5, () -> mc.gui.setScreen(null));
 	}
 
 	/**
@@ -983,20 +883,20 @@ final class AutoTest {
 	 * when a clip is through, and a real click on it goes on; clicking through every point ends at the changelog.
 	 */
 	private static void titleSteps(Minecraft mc) {
-		step("steps open", 20, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.1"), "1.1", "1.16.8")));
+		step("steps open", 20, () -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.1"), "1.1", "1.16.8")));
 		step("steps esc", 4, () -> {
-			if (mc.screen != null) mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+			if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 27, 0));
 		});
 		step("steps after esc", 1, () -> {
-			var scr = mc.screen;
+			var scr = mc.gui.screen();
 			PackMixerClient.LOGGER.info("autotest: STEPS esc screen={} ready={} button={}", scr == null ? "none" : scr.getClass().getSimpleName(),
 					scr instanceof TrailerScreen t && t.testReady(), scr instanceof TrailerScreen t2 ? t2.testButton()[2] : -1);
 		});
 		shot("steps_early");
 		for (int i = 0; i < 18; i++) {
 			final int n = i;
-			when("steps ready " + n, () -> !(mc.screen instanceof TrailerScreen t) || t.testReady(), () -> {
-				if (mc.screen instanceof TrailerScreen t) {
+			when("steps ready " + n, () -> !(mc.gui.screen() instanceof TrailerScreen t) || t.testReady(), () -> {
+				if (mc.gui.screen() instanceof TrailerScreen t) {
 					int[] b = t.testButton();
 					PackMixerClient.LOGGER.info("autotest: STEPS ready {} scene={}/{} button={},{} {}x{}", n, t.testScene() + 1, t.testScenes(), b[0], b[1], b[2], b[3]);
 				}
@@ -1004,41 +904,41 @@ final class AutoTest {
 			step("steps wait " + n, 6, () -> { });
 			if (n < 16) shot("steps_" + (n < 10 ? "0" : "") + n);
 			step("steps click " + n, 14, () -> {
-				if (!(mc.screen instanceof TrailerScreen t)) return;
+				if (!(mc.gui.screen() instanceof TrailerScreen t)) return;
 				int[] b = t.testButton();
 				var ev = new net.minecraft.client.input.MouseButtonEvent(b[0] + b[2] / 2.0, b[1] + b[3] / 2.0, new net.minecraft.client.input.MouseButtonInfo(0, 0));
 				t.mouseClicked(ev, false);
 				t.mouseReleased(ev);
 			});
 			step("steps next " + n, 2, () -> {
-				if (mc.screen instanceof TrailerScreen t)
+				if (mc.gui.screen() instanceof TrailerScreen t)
 					PackMixerClient.LOGGER.info("autotest: STEPS after click {} scene={} ready={}", n, t.testScene() + 1, t.testReady());
 			});
 		}
-		step("steps end", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS end screen={}", mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+		step("steps end", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS end screen={}", mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
 		shot("steps_end");
 		step("steps close", 20, () -> {
-			if (mc.screen instanceof ChangelogScreen c) c.onClose();
+			if (mc.gui.screen() instanceof ChangelogScreen c) c.onClose();
 		});
-		step("steps back", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS back screen={}", mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+		step("steps back", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS back screen={}", mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
 	}
 
 	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
 	private static void trailerSkip(Minecraft mc) {
 		for (int at : new int[]{10, 120}) {
-			step("skip open " + at, at, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
+			step("skip open " + at, at, () -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
 			step("skip press " + at, 20, () -> {
-				PackMixerClient.LOGGER.info("autotest: SKIP at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				if (mc.screen instanceof TrailerScreen t) t.onClose();
+				PackMixerClient.LOGGER.info("autotest: SKIP at {} screen={}", at, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName());
+				if (mc.gui.screen() instanceof TrailerScreen t) t.onClose();
 			});
 			shot("skip_changelog_" + at);
 			step("skip changelog close " + at, 20, () -> {
-				PackMixerClient.LOGGER.info("autotest: SKIP after at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				if (mc.screen != null) mc.screen.onClose();
+				PackMixerClient.LOGGER.info("autotest: SKIP after at {} screen={}", at, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName());
+				if (mc.gui.screen() != null) mc.gui.screen().onClose();
 			});
 			step("skip back " + at, 10, () -> {
-				PackMixerClient.LOGGER.info("autotest: SKIP back at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-				mc.setScreen(null);
+				PackMixerClient.LOGGER.info("autotest: SKIP back at {} screen={}", at, mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName());
+				mc.gui.setScreen(null);
 			});
 		}
 	}
@@ -1051,7 +951,7 @@ final class AutoTest {
 				PackMixerClient.LOGGER.info("autotest: COS3D player was dead, respawning");
 				mc.player.respawn();
 			}
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 		});
 		command("gamemode creative");
 		command("time set 6000");
@@ -1068,7 +968,7 @@ final class AutoTest {
 			if (CosModels.get(id) == null) continue;
 			step("c3 " + id, 6, () -> {
 				Cosmetics.Slot.HEAD.set(id);
-				mc.setScreen(new TestViewScreen(true, 0, 40, 90, 180));
+				mc.gui.setScreen(new TestViewScreen(true, 0, 40, 90, 180));
 			});
 			shot("c3_" + id);
 		}
@@ -1077,7 +977,7 @@ final class AutoTest {
 			if (CosModels.get(id) == null) continue;
 			step("c3 " + id, 6, () -> {
 				Cosmetics.Slot.FACE.set(id);
-				mc.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
+				mc.gui.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
 			});
 			shot("c3_" + id);
 		}
@@ -1086,7 +986,7 @@ final class AutoTest {
 			if (CosModels.get(id) == null) continue;
 			step("c3 " + id, 6, () -> {
 				Cosmetics.Slot.BACK.set(id);
-				mc.setScreen(new TestViewScreen(0, 100, 150, 180));
+				mc.gui.setScreen(new TestViewScreen(0, 100, 150, 180));
 			});
 			shot("c3_" + id);
 		}
@@ -1094,7 +994,7 @@ final class AutoTest {
 		for (String cape : Cosmetics.Slot.CAPE.items) {
 			step("c3 " + cape, 12, () -> {
 				Cosmetics.Slot.CAPE.set(cape);
-				mc.setScreen(new TestViewScreen(180, 150, 120, 30));
+				mc.gui.setScreen(new TestViewScreen(180, 150, 120, 30));
 			});
 			shot("c3_" + cape);
 		}
@@ -1102,14 +1002,14 @@ final class AutoTest {
 			Cosmetics.Slot.HEAD.set("doom_hood");
 			Cosmetics.Slot.MANTLE.set("doom_mantle");
 			Cosmetics.Slot.CAPE.set("");
-			mc.setScreen(new TestViewScreen(0, 35, 150, 200));
+			mc.gui.setScreen(new TestViewScreen(0, 35, 150, 200));
 		});
 		shot("doom_set");
 		step("doom set off", 2, () -> { Cosmetics.Slot.HEAD.set(""); Cosmetics.Slot.MANTLE.set(""); });
 		step("c3 cape off", 2, () -> Cosmetics.Slot.CAPE.set(""));
 		// in the world: standing, crouching and running with wings + crown
 		step("c3 world", 20, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Cosmetics.Slot.HEAD.set("crown");
 			Cosmetics.Slot.BACK.set(Cosmetics.Slot.BACK.items.stream().filter(i -> i.endsWith("wings") && CosModels.get(i) != null).findFirst().orElse("angel_wings"));
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -1136,7 +1036,7 @@ final class AutoTest {
 		});
 		// Doom mask + mantle in the world: does the mantle hang right, swing back when running, stay out of the legs?
 		step("doom world", 20, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Cosmetics.Slot.HEAD.set("");
 			Cosmetics.Slot.HEAD.set("doom_hood");
 			Cosmetics.Slot.MANTLE.set("doom_mantle");
@@ -1179,13 +1079,13 @@ final class AutoTest {
 			PackMixerConfig.saveSelection(sel);
 			PackBuilder.rebuildAndApply();
 		});
-		when("doom sky reload", () -> mc.getOverlay() == null, () -> { });
+		when("doom sky reload", () -> mc.gui.overlay() == null, () -> { });
 		command("gamemode creative");
 		command("weather clear");
 		command("tp @p ~ 220 ~");
 		command("time set 6000");
 		step("doom sky day", 30, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 			mc.player.setYRot(0);
 			mc.player.setXRot(-12);
@@ -1208,7 +1108,7 @@ final class AutoTest {
 			PackMixerConfig.saveSelection(before);
 			PackBuilder.rebuildAndApply();
 		});
-		when("doom sky back reload", () -> mc.getOverlay() == null, () -> { });
+		when("doom sky back reload", () -> mc.gui.overlay() == null, () -> { });
 	}
 
 	/**
@@ -1231,12 +1131,12 @@ final class AutoTest {
 			if (CosModels.get(id) == null) continue;
 			step("mantle " + id, 12, () -> {
 				Cosmetics.Slot.MANTLE.set(id);
-				mc.setScreen(new TestViewScreen(30, 120, 180, 250));
+				mc.gui.setScreen(new TestViewScreen(30, 120, 180, 250));
 			});
 			shot("mt_" + id);
 			command("tp @p 50.5 200 5.5 0 10");
 			step("mantle stand " + id, 14, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			});
 			shot("mtw_" + id + "_stand");
@@ -1296,21 +1196,21 @@ final class AutoTest {
 		var phone = de.testo.packmixer.phone.mc.PhoneClient.get();
 		step("language", 10, () -> {
 			mc.options.guiScale().set(3);
-			mc.resizeDisplay();
+			mc.resizeGui();
 			mc.getLanguageManager().setSelected("de_de");
 			mc.options.languageCode = "de_de";
 			mc.reloadResourcePacks();
 		});
-		when("ready", () -> mc.getOverlay() == null, () -> { });
+		when("ready", () -> mc.gui.overlay() == null, () -> { });
 		step("world", 30, () -> CreateWorldScreen.openFresh(mc, () -> { }));
-		when("create", () -> mc.screen instanceof CreateWorldScreen, () -> {
+		when("create", () -> mc.gui.screen() instanceof CreateWorldScreen, () -> {
 			try {
 				var method = CreateWorldScreen.class.getDeclaredMethod("onCreate");
 				method.setAccessible(true);
-				method.invoke(mc.screen);
+				method.invoke(mc.gui.screen());
 			} catch (Exception e) { throw new IllegalStateException(e); }
 		});
-		when("in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> mc.options.renderDistance().set(4));
+		when("in world", () -> mc.player != null && mc.level != null && mc.gui.screen() == null, () -> mc.options.renderDistance().set(4));
 		step("settle", 55, () -> { });
 		command("time set noon");
 		command("weather clear");
@@ -1334,7 +1234,7 @@ final class AutoTest {
 		shot("02_frontkamera");
 		step("monitor controls", 22, phone::open);
 		shot("03_videomenue");
-		step("switch", 28, () -> { mc.setScreen(null); phone.service().changeCamera(true, false); });
+		step("switch", 28, () -> { mc.gui.setScreen(null); phone.service().changeCamera(true, false); });
 		shot("04_spielansicht");
 		step("close monitor", 15, () -> { phone.service().testMonitor(false); phone.putAway(); });
 		step("camera app", 18, () -> {
@@ -1353,11 +1253,11 @@ final class AutoTest {
 			phone.ui().open(de.testo.packmixer.phone.ui.Apps.gallery(phone.ui()));
 		});
 		shot("04d_galerie");
-		step("close phone", 12, () -> { phone.putAway(); mc.setScreen(null); });
+		step("close phone", 12, () -> { phone.putAway(); mc.gui.setScreen(null); });
 		step("inventory", 12, () -> {
 			InvSee.onCommand("invsee Example");
 			PackMixerConfig.settings().invseeOwn = true;
-			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
 		});
 		shot("05_inventar");
 		command("give @p end_crystal 16");
@@ -1365,7 +1265,7 @@ final class AutoTest {
 		shot("06_verschoben");
 		step("off", 8, () -> PackMixerConfig.settings().invseeOwn = false);
 		shot("07_aus");
-		step("close inventory", 5, () -> mc.setScreen(null));
+		step("close inventory", 5, () -> mc.gui.setScreen(null));
 		command("gamemode creative");
 		command("tp @p ~ 180 ~ 0 0");
 		step("wait", 20, () -> { });
@@ -1396,18 +1296,18 @@ final class AutoTest {
 		shot("11_drache");
 		step("face", 18, () -> {
 			Cosmetics.Slot.EFFECT.set("");
-			mc.setScreen(new TestViewScreen(20, 70, 145, 220));
+			mc.gui.setScreen(new TestViewScreen(20, 70, 145, 220));
 		});
 		shot("12_augen");
 		step("visor", 9, () -> {
 			Cosmetics.Slot.MANTLE.set("");
 			Cosmetics.Slot.FACE.set("face_cybervisor");
-			mc.setScreen(new TestViewScreen(true, 0, 35, 285));
+			mc.gui.setScreen(new TestViewScreen(true, 0, 35, 285));
 		});
 		shot("13_visier");
 		step("eyes", 9, () -> Cosmetics.Slot.FACE.set("face_eyes_blue"));
 		shot("14_augen_detail");
-		step("close", 5, () -> mc.setScreen(null));
+		step("close", 5, () -> mc.gui.setScreen(null));
 		doomSkyTest(mc);
 		step("quit", 12, mc::stop);
 	}
@@ -1450,7 +1350,7 @@ final class AutoTest {
 		step("snap settings", 13, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.SETTINGS));
 		shot("snap_10_settings");
 		for(int size:new int[]{1,2,4,0,3}){
-			step("snap scale "+size,15,()->{mc.options.guiScale().set(size);mc.resizeDisplay();});
+			step("snap scale "+size,15,()->{mc.options.guiScale().set(size);mc.resizeGui();});
 			shot("snap_scale_"+size);
 		}
 		step("snap stop", 8, () -> {phone.ui().home();test.close();});
@@ -1462,7 +1362,7 @@ final class AutoTest {
 		step("phone open", 40, pc::open);
 		shot("phone_home");
 		step("phone log", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE screen={} status={} number={}",
-				mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(), pc.service().status(),
+				mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName(), pc.service().status(),
 				pc.service().me() == null ? "-" : pc.service().me().formattedId()));
 		String[] apps = {"contacts", "messages", "calls", "camera", "gallery", "settings"};
 		for (String a : apps) {
@@ -1481,7 +1381,7 @@ final class AutoTest {
 			shot("phone_" + a);
 		}
 		step("phone home again", 10, () -> pc.ui().home());
-		step("phone to game", 30, () -> mc.setScreen(null)); // like a click next to the phone: it stays in the hand
+		step("phone to game", 30, () -> mc.gui.setScreen(null)); // like a click next to the phone: it stays in the hand
 		step("phone hand pose", 20, pc::testInHand);
 		shot("phone_in_hand");
 		step("phone banner", 12, pc::testBanner);
@@ -1498,10 +1398,10 @@ final class AutoTest {
 		String name = own ? mc.player.getGameProfile().name() : "TestPlayer";
 		var frame = invFrame;
 		var expected = java.util.List.of(totems, crystals, apples);
-		if (frame == null || frame.screen != mc.screen || !name.equals(frame.name)
+		if (frame == null || frame.screen != mc.gui.screen() || !name.equals(frame.name)
 				|| !frame.rows.stream().map(InvSee.Row::count).toList().equals(expected)
-				|| frame.box.x() < 0 || frame.box.y() < 0 || frame.box.x() + frame.box.pixelsWide() > mc.screen.width
-				|| frame.box.y() + frame.box.pixelsHigh() > mc.screen.height)
+				|| frame.box.x() < 0 || frame.box.y() < 0 || frame.box.x() + frame.box.pixelsWide() > mc.gui.screen().width
+				|| frame.box.y() + frame.box.pixelsHigh() > mc.gui.screen().height)
 			throw new AssertionError("Expected " + name + " " + expected + ", got " + frame);
 		PackMixerClient.LOGGER.info("autotest: INV PASS gui={} name={} counts={} box={}",
 				mc.getWindow().getGuiScale(), name, expected, frame.box);
@@ -1534,20 +1434,20 @@ final class AutoTest {
 		});
 		for (int scale : new int[]{1, 2, 3, 4, 0}) {
 			step("gui " + scale, 4, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				mc.options.guiScale().set(scale);
-				mc.resizeDisplay();
+				mc.resizeGui();
 			});
 			step("server menu " + scale, 12, () -> {
 				InvSee.onCommand("invsee TestPlayer");
 				var menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), invSeeFixture());
-				mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
 						net.minecraft.network.chat.Component.literal("TestPlayer")));
 			});
 			step("check target", 1, () -> verifyInv(mc, false, 10, 12, 16));
 			shot("inv_" + scale + "_1_fremd");
-			step("close target", 2, () -> mc.setScreen(null));
-			step("own " + scale, 12, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			step("close target", 2, () -> mc.gui.setScreen(null));
+			step("own " + scale, 12, () -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
 			step("check own", 1, () -> verifyInv(mc, true, 1, 32, 4));
 			shot("inv_" + scale + "_2_eigen");
 		}
@@ -1557,21 +1457,21 @@ final class AutoTest {
 		step("check live", 1, () -> verifyInv(mc, true, 0, 48, 4));
 		shot("inv_0_3_live");
 		step("reopen", 3, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.options.guiScale().set(2);
-			mc.resizeDisplay();
+			mc.resizeGui();
 		});
 		step("own after pending request", 12, () -> {
 			InvSee.onCommand("invsee Missing");
-			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
 		});
 		step("check reopened", 2, () -> verifyInv(mc, true, 0, 48, 4));
 		for (int direction : new int[]{1, -1}) {
 			step("scroll over name", 6, () -> {
 				var box = invFrame.box;
-				var scroll = net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseScroll(mc.screen).invoker();
-				if (!scroll.allowMouseScroll(mc.screen, box.x() + 2, box.y() + box.pixelsHigh(), 0, direction)
-						|| scroll.allowMouseScroll(mc.screen, box.x() + 2, box.y() + 3, 0, direction))
+				var scroll = net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseScroll(mc.gui.screen()).invoker();
+				if (!scroll.allowMouseScroll(mc.gui.screen(), box.x() + 2, box.y() + box.pixelsHigh(), 0, direction)
+						|| scroll.allowMouseScroll(mc.gui.screen(), box.x() + 2, box.y() + 3, 0, direction))
 					throw new AssertionError("wheel hit box");
 			});
 			step("verify scale", 1, () -> {
@@ -1586,16 +1486,16 @@ final class AutoTest {
 			shot("inv_groesse_" + size);
 		}
 		step("book", 12, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.options.guiScale().set(4);
-			mc.resizeDisplay();
+			mc.resizeGui();
 			PackMixerConfig.settings().invseeScale = 1;
 			mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, true);
-			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
 		});
 		step("check book", 1, () -> {
 			verifyInv(mc, true, 0, 48, 4);
-			var area = (de.testo.packmixer.mixin.ContainerScreenAccessor) mc.screen;
+			var area = (de.testo.packmixer.mixin.ContainerScreenAccessor) mc.gui.screen();
 			var box = invFrame.box;
 			if (box.x() < area.packmixer$leftPos() + area.packmixer$imageWidth()
 					&& box.x() + box.pixelsWide() > area.packmixer$leftPos() - 184)
@@ -1606,22 +1506,22 @@ final class AutoTest {
 		step("check hidden", 1, () -> { if (invFrame != null) throw new AssertionError("still visible"); });
 		shot("inv_eigen_aus");
 		step("plain chest", 10, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, false);
 			PackMixerConfig.settings().invseeOwn = true;
 			invFrame = null;
 			var menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), invSeeFixture());
-			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
 					net.minecraft.network.chat.Component.literal("Truhe")));
 		});
 		step("check ordinary chest", 1, () -> { if (invFrame != null) throw new AssertionError("chest overlay"); });
 		shot("inv_truhe");
 		step("settings list", 14, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			PackMixerSettingsScreen.lastSelected = "invsee";
 			PackMixerSettingsScreen.openDetail = true;
 			try {
-				mc.setScreen(new PackMixerSettingsScreen(null));
+				mc.gui.setScreen(new PackMixerSettingsScreen(null));
 			} finally {
 				PackMixerSettingsScreen.openDetail = false;
 			}
@@ -1629,7 +1529,7 @@ final class AutoTest {
 		shot("inv_regler");
 		for (int percent : new int[]{50, 150, 200, 100}) {
 			step("preview slider " + percent, 8, () -> {
-				var slider = mc.screen.children().stream()
+				var slider = mc.gui.screen().children().stream()
 						.filter(net.minecraft.client.gui.components.AbstractSliderButton.class::isInstance)
 						.map(net.minecraft.client.gui.components.AbstractSliderButton.class::cast).findFirst().orElseThrow();
 				double x = slider.getX() + 4 + (slider.getWidth() - 8) * (percent - 50) / 150.0;
@@ -1641,12 +1541,12 @@ final class AutoTest {
 			});
 			shot("preview_" + percent);
 		}
-		step("version notes", 10, () -> mc.setScreen(new ChangelogScreen(null, ChangelogScreen.modVersion())));
+		step("version notes", 10, () -> mc.gui.setScreen(new ChangelogScreen(null, ChangelogScreen.modVersion())));
 		shot("update_111");
 		step("inv restore", 6, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.options.guiScale().set(3);
-			mc.resizeDisplay();
+			mc.resizeGui();
 		});
 		command("clear @p end_crystal 16");
 		command("item replace entity @p weapon.offhand with totem_of_undying");
@@ -1656,31 +1556,31 @@ final class AutoTest {
 		for (int scale : new int[]{2, 3, 0}) { // the list at the usual GUI sizes (0 = auto, here the biggest)
 			step("invsee scale " + scale, 5, () -> {
 				mc.options.guiScale().set(scale);
-				mc.resizeDisplay();
+				mc.resizeGui();
 			});
 			step("invsee open " + scale, 25, () -> {
 				InvSee.onCommand("invsee xyzoom");
 				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), invSeeFixture());
-				mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
 			});
 			shot("invsee_overlay_g" + scale);
 		}
 		step("invsee log", 1, () -> {
-			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+			if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
 				for (InvSee.Row r : InvSee.rows(cs.getMenu())) PackMixerClient.LOGGER.info("autotest: INVSEE {} x{}", r.name().getString(), r.count());
 		});
-		step("invsee close", 140, () -> mc.setScreen(null));
+		step("invsee close", 140, () -> mc.gui.setScreen(null));
 		step("invsee plain chest", 20, () -> {
 			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), invSeeFixture());
-			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("Truhe")));
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("Truhe")));
 		});
 		shot("invsee_plain_chest");
 		step("invsee page", 25, () -> {
 			PackMixerSettingsScreen.lastSelected = "invsee";
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
 		});
 		shot("page_invsee");
-		step("invsee off", 2, () -> mc.setScreen(null));
+		step("invsee off", 2, () -> mc.gui.setScreen(null));
 	}
 
 	/** The V4 and Christmas V4 packs: sword in the hand, totem in the other, the hotbar, a crystal and a charged anchor. */
@@ -1694,7 +1594,7 @@ final class AutoTest {
 				PackMixerConfig.saveSelection(sel);
 				PackBuilder.rebuildAndApply();
 			});
-			when("v4 reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			when("v4 reload " + tag, () -> mc.gui.overlay() == null, () -> { });
 			command("kill @e[type=end_crystal]");
 			command("fill -12 199 -4 12 199 18 smooth_quartz");
 			command("fill -12 200 -4 12 214 18 air");
@@ -1717,7 +1617,7 @@ final class AutoTest {
 			PackMixerConfig.saveSelection(new LinkedHashMap<>());
 			PackBuilder.rebuildAndApply();
 		});
-		when("v4 back reload", () -> mc.getOverlay() == null, () -> { });
+		when("v4 back reload", () -> mc.gui.overlay() == null, () -> { });
 		command("kill @e[type=end_crystal]");
 	}
 
@@ -1730,7 +1630,7 @@ final class AutoTest {
 		});
 		for (String id : Cosmetics.Slot.PET.items) {
 			step("pet " + id, 30, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				if (id.equals("pet_dog")) Pets.setName(id, "Bello");
 				if (id.equals("pet_wolf")) Pets.setName(id, "Frosty");
 				Cosmetics.Slot.PET.set(id);
@@ -1762,11 +1662,11 @@ final class AutoTest {
 			Cosmetics.Slot.PET.set("pet_fox");
 			Pets.setName("pet_fox", "Rusty");
 			CosmeticsScreen.lastSlot = Cosmetics.Slot.PET;
-			mc.setScreen(new CosmeticsScreen(null));
+			mc.gui.setScreen(new CosmeticsScreen(null));
 		});
 		shot("cos_menu_pet");
 		step("pet off", 2, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Cosmetics.Slot.PET.set("");
 			PackMixerConfig.settings().petNames.clear();
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -1783,12 +1683,12 @@ final class AutoTest {
 			if (CosModels.get(id) == null) continue;
 			step("leg " + id, 12, () -> {
 				Cosmetics.Slot.LEG.set(id);
-				mc.setScreen(new TestViewScreen(0, 90, 180, 270));
+				mc.gui.setScreen(new TestViewScreen(0, 90, 180, 270));
 			});
 			shot("lg_" + id);
 			step("leg hold " + id, 14, () -> { });
 			step("leg walk " + id, 10, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 				mc.options.keyUp.setDown(true);
 			});
@@ -1804,7 +1704,7 @@ final class AutoTest {
 			for (String f : Cosmetics.Slot.FACE.items) if (f.startsWith("face_")) add(f);
 		}}) {
 			step("hw " + id, 16, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				Cosmetics.Slot.LEG.set("");
 				Cosmetics.Slot.HEAD.set(id.startsWith("hat_") ? id : "");
 				Cosmetics.Slot.FACE.set(id.startsWith("face_") ? id : "");
@@ -1827,7 +1727,7 @@ final class AutoTest {
 		for (String fx : new String[]{"fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes"}) {
 			command("tp @p 50.5 200 5.5 0 15");
 			step("afx " + fx, 40, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				Cosmetics.Slot.EFFECT.set(fx);
 				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 			});
@@ -1852,7 +1752,7 @@ final class AutoTest {
 
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
 	private static void perfTour(Minecraft mc) {
-		step("perf open", 60, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("perf open", 60, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		step("perf idle", 1, () -> FrameStats.start("pack menu idle"));
 		step("perf idle end", 60, () -> { });
 		step("perf idle stop", 1, FrameStats::stop);
@@ -1861,18 +1761,18 @@ final class AutoTest {
 			for (int i = 0; i < 26; i++) {
 				int index = i;
 				step("perf cat " + i, 2, () -> {
-					if (mc.screen instanceof PackMixerScreen s) s.testSelect(index % s.categoryCount());
+					if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect(index % s.categoryCount());
 				});
 			}
 		step("perf cats stop", 1, FrameStats::stop);
 		step("perf scroll start", 1, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testSelect(1);
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect(1);
 			FrameStats.start("pack menu fast scrolling");
 		});
 		for (int i = 0; i < 80; i++) {
 			int k = i;
 			step("perf scroll " + i, 1, () -> {
-				if (mc.screen != null) mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, (k / 10) % 2 == 0 ? -1 : 1);
+				if (mc.gui.screen() != null) mc.gui.screen().mouseScrolled(mc.gui.screen().width / 2.0, mc.gui.screen().height / 2.0, 0, (k / 10) % 2 == 0 ? -1 : 1);
 			});
 		}
 		step("perf scroll stop", 1, FrameStats::stop);
@@ -1880,8 +1780,8 @@ final class AutoTest {
 		for (int i = 0; i < 100; i++) {
 			int k = i;
 			step("perf mouse " + i, 1, () -> {
-				if (mc.screen == null) return;
-				double w = mc.screen.width, h = mc.screen.height;
+				if (mc.gui.screen() == null) return;
+				double w = mc.gui.screen().width, h = mc.gui.screen().height;
 				double t = k * 0.37;
 				cursor(mc, w / 2 + Math.cos(t) * w * 0.4, h / 2 + Math.sin(t * 1.3) * h * 0.35);
 			});
@@ -1894,7 +1794,7 @@ final class AutoTest {
 			for (String e : entries)
 				step("perf settings " + e, 2, () -> {
 					PackMixerSettingsScreen.lastSelected = e;
-					mc.setScreen(new PackMixerSettingsScreen(null));
+					mc.gui.setScreen(new PackMixerSettingsScreen(null));
 				});
 		step("perf settings stop", 1, FrameStats::stop);
 		step("perf cosm start", 1, () -> FrameStats.start("cosmetics fast tab switching"));
@@ -1902,55 +1802,34 @@ final class AutoTest {
 			for (Cosmetics.Slot slot : Cosmetics.Slot.values())
 				step("perf cosm " + slot, 3, () -> {
 					CosmeticsScreen.lastSlot = slot;
-					mc.setScreen(new CosmeticsScreen(null));
+					mc.gui.setScreen(new CosmeticsScreen(null));
 				});
 		step("perf cosm stop", 1, FrameStats::stop);
-		step("perf close", 10, () -> mc.setScreen(null));
+		step("perf close", 10, () -> mc.gui.setScreen(null));
 	}
 
 	private static void plan(Minecraft mc) {
-		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
+		when("game ready", () -> mc.gui.overlay() == null && mc.gui.screen() != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
 		if (QUICK && (Boolean.getBoolean("testohd.phoneTest") || String.valueOf(System.getenv("GITHUB_REF_NAME")).startsWith("test/handy"))) {
 			phoneRegression(mc);
 			return;
 		}
-		if (!TRAILER) titleSteps(mc);
-		if (TRAILER) {
-			step("trailer german", 5, () -> { // the video in German, like the players see it
-				mc.getLanguageManager().setSelected("de_de");
-				mc.options.languageCode = "de_de";
-				mc.reloadResourcePacks();
-			});
-			when("trailer german loaded", () -> mc.getOverlay() == null, () -> { });
-			step("trailer gui", 20, () -> mc.options.guiScale().set(0));
-			step("trailer start", 30, () -> {
-				TrailerScreen.testTime = 0;
-				TrailerScreen.wantFrame = 0;
-				mc.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
-			});
-			step("trailer record", 10, () -> {
-				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
-				trailerFrame = 0;
-			});
-			when("trailer done", () -> trailerFrame < 0, () -> { });
-			step("trailer quit", 200, mc::stop);
-			return;
-		}
+		titleSteps(mc);
 		PackMixerSettingsScreen.openDetail = true; // the tests open the mods' pages directly
 		// the new Mods start page: every tab as a grid of cards, then one mod page with the icy look
 		for (String t : new String[]{"items", "pvp", "screen", "menu"}) {
 			step("mods grid " + t, 20, () -> {
 				PackMixerSettingsScreen.openDetail = false;
 				PackMixerSettingsScreen.lastTabForTest(t);
-				mc.setScreen(new PackMixerSettingsScreen(null));
+				mc.gui.setScreen(new PackMixerSettingsScreen(null));
 			});
 			shot("mods_grid_" + t);
 		}
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
-			mc.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
+			mc.gui.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
 		});
 		for (float tt : new float[]{1.6f, 4.4f, 8.6f, 12.0f, 16.4f, 18.6f, 21.0f, 24.8f, 32.0f}) {
 			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
@@ -1958,25 +1837,25 @@ final class AutoTest {
 		}
 		step("trailer music", 8, () -> { // the 1.16.6 trailer: its scene for the new trailer
 			TrailerScreen.testTime = 8.0f;
-			mc.setScreen(new TrailerScreen(null, "1.16.6", "1.16.5"));
+			mc.gui.setScreen(new TrailerScreen(null, "1.16.6", "1.16.5"));
 		});
 		shot("trailer_music");
 		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
 		step("mods grid done", 2, () -> {
 			PackMixerSettingsScreen.openDetail = true;
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 		});
 		for (int scale : new int[]{2, 3, 4}) {
 			step("gui scale " + scale, 5, () -> {
 				mc.options.guiScale().set(scale);
-				mc.resizeDisplay();
+				mc.resizeGui();
 			});
-			step("open menu", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+			step("open menu", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 			int n = PackMixerConfig.loadCategories().size();
 			for (int i = 0; i < n; i++) {
 				int index = i;
 				step("category " + i, 25, () -> {
-					if (mc.screen instanceof PackMixerScreen s) s.testSelect(index);
+					if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect(index);
 				});
 				shot("menu_s" + scale + "_" + String.format("%02d", i));
 				if (scale != 3) break; // all categories once, the other scales only the first one
@@ -1984,13 +1863,13 @@ final class AutoTest {
 			for (String entry : new String[]{"item_position", "durability", "dropped_loot", "drop_protection", "hit_effects", "totem_pop", "low_shield", "zoom", "packmixer", "background"}) {
 				step("settings " + entry, 20, () -> {
 					PackMixerSettingsScreen.lastSelected = entry;
-					mc.setScreen(new PackMixerSettingsScreen(null));
+					mc.gui.setScreen(new PackMixerSettingsScreen(null));
 				});
 				shot("settings_s" + scale + "_" + entry);
 				if (entry.equals("background") && scale == 3) {
 					step("bg sunset", 10, () -> {
 						PackMixerConfig.settings().menuBackground = "aurora";
-						mc.setScreen(new PackMixerScreen(null));
+						mc.gui.setScreen(new PackMixerScreen(null));
 					});
 					shot("bg_aurora_menu");
 					step("bg back", 2, () -> PackMixerConfig.settings().menuBackground = "purple");
@@ -1998,13 +1877,13 @@ final class AutoTest {
 				if (scale != 3) break;
 			}
 			if (scale == 3) {
-				step("changelog", 20, () -> mc.setScreen(new ChangelogScreen(null, "1.6.0")));
+				step("changelog", 20, () -> mc.gui.setScreen(new ChangelogScreen(null, "1.6.0")));
 				shot("changelog_s3");
 			}
 			for (Cosmetics.Slot slot : Cosmetics.Slot.values()) {
 				step("cosmetics " + slot, 20, () -> {
 					CosmeticsScreen.lastSlot = slot;
-					mc.setScreen(new CosmeticsScreen(null));
+					mc.gui.setScreen(new CosmeticsScreen(null));
 				});
 				shot("cosmetics_s" + scale + "_" + slot.name().toLowerCase());
 				if (scale != 3) break;
@@ -2013,8 +1892,8 @@ final class AutoTest {
 		// ---- in a world: one built-in pack for everything + cosmetics
 		step("gui scale back", 5, () -> {
 			mc.options.guiScale().set(0);
-			mc.resizeDisplay();
-			mc.setScreen(null);
+			mc.resizeGui();
+			mc.gui.setScreen(null);
 		});
 		step("select pack", 5, () -> {
 			Map<String, String> sel = new LinkedHashMap<>();
@@ -2023,18 +1902,18 @@ final class AutoTest {
 			PackMixerConfig.saveSelection(sel);
 			PackBuilder.rebuildAndApply();
 		});
-		when("reload done", () -> mc.getOverlay() == null, () -> { });
+		when("reload done", () -> mc.gui.overlay() == null, () -> { });
 		step("create world", 40, () -> CreateWorldScreen.openFresh(mc, () -> { }));
-		when("create screen", () -> mc.screen instanceof CreateWorldScreen, () -> {
+		when("create screen", () -> mc.gui.screen() instanceof CreateWorldScreen, () -> {
 			try {
 				var m = CreateWorldScreen.class.getDeclaredMethod("onCreate");
 				m.setAccessible(true);
-				m.invoke(mc.screen);
+				m.invoke(mc.gui.screen());
 			} catch (Exception e) {
 				PackMixerClient.LOGGER.error("autotest: could not create world", e);
 			}
 		});
-		when("in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> {
+		when("in world", () -> mc.player != null && mc.level != null && mc.gui.screen() == null, () -> {
 			mc.options.renderDistance().set(4);
 			Cosmetics.Slot.HEAD.set("crown");
 			Cosmetics.Slot.BACK.set("phoenix_wings");
@@ -2042,7 +1921,6 @@ final class AutoTest {
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK) {
-			// (RAM / garbage checks: mem(...) and alloc(...), used when looking into lag)
 			basicTotems();
 			glideTest(mc);
 			resetTest(mc);
@@ -2058,38 +1936,37 @@ final class AutoTest {
 			v4PackTest(mc);
 			invseeTest(mc);
 			phoneTest(mc);
-			mem(mc, "end");
 			step("quit", 40, mc::stop);
 			return;
 		}
 		perfTour(mc);
 		// regression: left click on a pack card must choose it (a player could only add favourites)
 		step("click test open", 20, () -> {
-			mc.setScreen(new PackMixerScreen(null));
+			mc.gui.setScreen(new PackMixerScreen(null));
 		});
 		step("click test cat", 20, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testSelect(2);
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect(2);
 		});
 		step("click left", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: LEFT {}", s.testClick(2, 0));
+			if (mc.gui.screen() instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: LEFT {}", s.testClick(2, 0));
 		});
 		step("click right", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RIGHT {}", s.testClick(3, 1));
+			if (mc.gui.screen() instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RIGHT {}", s.testClick(3, 1));
 		});
 		shot("click_test");
-		step("click close", 5, () -> mc.setScreen(null));
+		step("click close", 5, () -> mc.gui.setScreen(null));
 		// regression: switching whole packs (White -> Purple crashed for a player)
 		for (String pk : new String[]{"Testo V1 White", "Testo V1 Purple", "Testo V1 White", "Testo V1 Purple"}) {
 			step("switch " + pk, 5, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();
 				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, pk);
 				PackMixerConfig.saveSelection(sel);
-				mc.setScreen(new PackMixerScreen(null));
+				mc.gui.setScreen(new PackMixerScreen(null));
 			});
 			step("close " + pk, 10, () -> {
-				if (mc.screen instanceof PackMixerScreen s) s.testApply();
+				if (mc.gui.screen() instanceof PackMixerScreen s) s.testApply();
 			});
-			when("reloaded " + pk, () -> mc.getOverlay() == null, () -> { });
+			when("reloaded " + pk, () -> mc.gui.overlay() == null, () -> { });
 			step("look " + pk, 60, () -> { });
 			shot("switch_" + pk.replace(" ", "_"));
 		}
@@ -2101,7 +1978,7 @@ final class AutoTest {
 				Cosmetics.Slot.CAPE.set("");
 				Cosmetics.Slot.EFFECT.set("");
 				Cosmetics.Slot.BACK.set(wing);
-				mc.setScreen(new TestViewScreen(0, 60, 120, 180));
+				mc.gui.setScreen(new TestViewScreen(0, 60, 120, 180));
 			});
 			shot("views_" + wing);
 		}
@@ -2109,7 +1986,7 @@ final class AutoTest {
 			step("wear " + cape, 10, () -> {
 				Cosmetics.Slot.BACK.set("");
 				Cosmetics.Slot.CAPE.set(cape);
-				mc.setScreen(new TestViewScreen(0, 60, 120, 180));
+				mc.gui.setScreen(new TestViewScreen(0, 60, 120, 180));
 			});
 			step("cape load " + cape, 10, () -> { });
 			shot("views_" + cape);
@@ -2119,7 +1996,7 @@ final class AutoTest {
 				Cosmetics.Slot.CAPE.set("");
 				Cosmetics.Slot.HEAD.set(hat);
 				Cosmetics.Slot.FACE.set(hat.equals("space_helmet") ? "" : "neon_visor");
-				mc.setScreen(new TestViewScreen(0, 45, 90, 180));
+				mc.gui.setScreen(new TestViewScreen(0, 45, 90, 180));
 			});
 			shot("views_" + hat);
 		}
@@ -2130,7 +2007,7 @@ final class AutoTest {
 		step("cape + wings", 10, () -> {
 			Cosmetics.Slot.CAPE.set("cape_galaxy");
 			Cosmetics.Slot.BACK.set("galaxy_wings");
-			mc.setScreen(new TestViewScreen(0, 60, 120, 180));
+			mc.gui.setScreen(new TestViewScreen(0, 60, 120, 180));
 		});
 		shot("views_cape_wings");
 		command("item replace entity @p armor.head with diamond_helmet");
@@ -2139,7 +2016,7 @@ final class AutoTest {
 				Cosmetics.Slot.BACK.set("");
 				Cosmetics.Slot.HEAD.set(hat);
 				Cosmetics.Slot.FACE.set("neon_visor");
-				mc.setScreen(new TestViewScreen(0, 45, 90, 180));
+				mc.gui.setScreen(new TestViewScreen(0, 45, 90, 180));
 			});
 			shot("views_helmet_" + hat);
 		}
@@ -2151,23 +2028,23 @@ final class AutoTest {
 		step("emotes start", 5, () -> {
 			Cosmetics.Slot.BACK.set("");
 			Cosmetics.Slot.CAPE.set("cape_rainbow");
-			mc.setScreen(new EmoteWheelScreen());
+			mc.gui.setScreen(new EmoteWheelScreen());
 		});
 		shot("emote_wheel");
 		for (int pg = 1; pg < 4; pg++) {
 			int page = pg;
 			step("emote wheel page " + page, 30, () -> {
 				EmoteWheelScreen.testPage(page);
-				mc.setScreen(new EmoteWheelScreen());
+				mc.gui.setScreen(new EmoteWheelScreen());
 			});
 			shot("emote_wheel_" + (page + 1));
 		}
 		for (Emotes.Emote e : Emotes.ALL) {
 			step("emote " + e.id(), 2, () -> {
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				Emotes.play(e.id());
 			});
-			step("emote view " + e.id(), e.id().equals("basketball") ? 12 : e.id().equals("faint") || e.id().equals("ascend") ? 40 : 14, () -> mc.setScreen(new TestViewScreen(0, 30, 90)));
+			step("emote view " + e.id(), e.id().equals("basketball") ? 12 : e.id().equals("faint") || e.id().equals("ascend") ? 40 : 14, () -> mc.gui.setScreen(new TestViewScreen(0, 30, 90)));
 			shot("emote_" + e.id());
 			if (e.id().equals("basketball")) {
 				step("basketball throw", 24, () -> { });
@@ -2175,19 +2052,19 @@ final class AutoTest {
 			}
 		}
 		step("tab list", 10, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.options.keyPlayerList.setDown(true);
 		});
 		shot("badge_tab");
 		step("tab list off", 2, () -> mc.options.keyPlayerList.setDown(false));
 		step("emote football ingame", 5, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Emotes.play("football");
 		});
 		step("emote football wait", 25, () -> { });
 		shot("emote_ingame_football");
 		step("emote ingame", 5, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Emotes.play("dance");
 		});
 		step("emote ingame wait", 30, () -> { });
@@ -2196,7 +2073,7 @@ final class AutoTest {
 		command("fill ~-8 199 ~-8 ~8 199 ~8 white_concrete");
 		command("tp @p ~ 200 ~");
 		step("aura void", 60, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Cosmetics.Slot.EFFECT.set("fx_void_aura");
 			Cosmetics.Slot.CAPE.set("");
 			mc.player.setXRot(15);
@@ -2244,7 +2121,7 @@ final class AutoTest {
 				Cosmetics.Slot.EFFECT.set("");
 				Cosmetics.Slot.FACE.set("");
 				Cosmetics.Slot.HEAD.set(hat);
-				mc.setScreen(new TestViewScreen(true, 0, 45, 90, 180));
+				mc.gui.setScreen(new TestViewScreen(true, 0, 45, 90, 180));
 			});
 			shot("head_" + hat);
 		}
@@ -2252,19 +2129,19 @@ final class AutoTest {
 			step("close " + face, 6, () -> {
 				Cosmetics.Slot.HEAD.set("");
 				Cosmetics.Slot.FACE.set(face);
-				mc.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
+				mc.gui.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
 			});
 			shot("head_" + face);
 		}
 		step("close backpack", 6, () -> {
 			Cosmetics.Slot.FACE.set("");
 			Cosmetics.Slot.BACK.set("backpack");
-			mc.setScreen(new TestViewScreen(0, 90, 135, 180));
+			mc.gui.setScreen(new TestViewScreen(0, 90, 135, 180));
 		});
 		shot("views_backpack");
 		step("close done", 2, () -> {
 			Cosmetics.Slot.BACK.set("");
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 		});
 		command("item replace entity @p weapon.offhand with shield");
 		step("low shield off", 20, () -> {
@@ -2394,19 +2271,19 @@ final class AutoTest {
 			sel.put("golden_apple", "Testo V1 Purple");
 			sel.put(DefaultCategories.ENCHANTED_APPLE, "Testo V1 Orange");
 			PackMixerConfig.saveSelection(sel);
-			mc.setScreen(new PackMixerScreen(null));
+			mc.gui.setScreen(new PackMixerScreen(null));
 		});
 		step("opgap tab", 20, () -> {
-			if (mc.screen instanceof PackMixerScreen s) {
+			if (mc.gui.screen() instanceof PackMixerScreen s) {
 				java.util.List<Category> cats = PackMixerConfig.loadCategories();
 				for (int i = 0; i < cats.size(); i++) if (cats.get(i).id.equals(DefaultCategories.ENCHANTED_APPLE)) s.testSelect(i);
 			}
 		});
 		shot("opgap_menu");
 		step("opgap apply", 10, () -> {
-			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testApply();
 		});
-		when("opgap reloaded", () -> mc.getOverlay() == null, () -> {
+		when("opgap reloaded", () -> mc.gui.overlay() == null, () -> {
 			java.nio.file.Path a = mc.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME).resolve("assets/minecraft");
 			PackMixerClient.LOGGER.info("autotest: OPGAP texture={} model={} gap={}",
 					java.nio.file.Files.exists(a.resolve("textures/item/enchanted_golden_apple.png")),
@@ -2420,9 +2297,9 @@ final class AutoTest {
 			mc.player.setXRot(10);
 		});
 		shot("opgap_ingame");
-		step("opgap inv", 20, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+		step("opgap inv", 20, () -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
 		shot("opgap_inventory");
-		step("opgap inv close", 5, () -> mc.setScreen(null));
+		step("opgap inv close", 5, () -> mc.gui.setScreen(null));
 		command("gamemode creative @p");
 		command("item replace entity @p weapon.mainhand with diamond_sword[enchantments={sharpness:1}]");
 		command("item replace entity @p weapon.offhand with shield");
@@ -2516,7 +2393,7 @@ final class AutoTest {
 				PackMixerConfig.saveSelection(sel);
 				PackBuilder.rebuildAndApply();
 			});
-			when("reload " + pack, () -> mc.getOverlay() == null, () -> { });
+			when("reload " + pack, () -> mc.gui.overlay() == null, () -> { });
 			String tag = pack.endsWith("Schwarz") ? "schwarz" : "tuerkis";
 			step("close " + pack, 40, () -> {
 				Cosmetics.Slot.HEAD.set("");
@@ -2548,7 +2425,7 @@ final class AutoTest {
 		command("advancement grant @p everything");
 		step("video start", 40, () -> {
 			try {
-				mc.getToastManager().clear();
+				clearToasts(mc);
 			} catch (Throwable ignored) {
 			}
 			startVideo(mc, "v1_video");
@@ -2561,7 +2438,7 @@ final class AutoTest {
 				PackMixerConfig.saveSelection(sel);
 				PackBuilder.rebuildAndApply();
 			});
-			when("reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			when("reload " + tag, () -> mc.gui.overlay() == null, () -> { });
 			command("kill @e[type=end_crystal]");
 			command("kill @e[type=item]");
 			command("fill -12 199 -4 12 199 18 smooth_quartz");
@@ -2581,26 +2458,26 @@ final class AutoTest {
 				command("item replace entity @p weapon.mainhand with " + item);
 				step("hold " + item, 24, () -> { });
 				if (item.equals("netherite_sword") || item.equals("mace")) {
-					step("swing " + item, 14, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+					step("swing " + item, 14, () -> swing(mc));
 				}
 			}
 			// place: obsidian + crystal, anchor charged with glowstone
-			step("place obsidian " + tag, 8, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			step("place obsidian " + tag, 8, () -> swing(mc));
 			command("setblock 0 200 4 obsidian");
 			command("item replace entity @p weapon.mainhand with end_crystal");
 			step("hold crystal " + tag, 18, () -> { });
-			step("place crystal " + tag, 2, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			step("place crystal " + tag, 2, () -> swing(mc));
 			command("summon end_crystal 0.5 201 4.5 {ShowBottom:0b}");
 			step("look crystal " + tag, 22, () -> { });
 			command("item replace entity @p weapon.mainhand with respawn_anchor");
 			step("hold anchor " + tag, 18, () -> { });
-			step("place anchor " + tag, 2, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			step("place anchor " + tag, 2, () -> swing(mc));
 			command("setblock 2 200 4 respawn_anchor");
 			command("item replace entity @p weapon.mainhand with glowstone");
 			step("hold glowstone " + tag, 18, () -> { });
 			for (int ch = 1; ch <= 4; ch++) {
 				int charge = ch;
-				step("charge " + ch + " " + tag, 2, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+				step("charge " + ch + " " + tag, 2, () -> swing(mc));
 				command("setblock 2 200 4 respawn_anchor[charges=" + charge + "]");
 				step("charged " + ch + " " + tag, 8, () -> { });
 			}
@@ -2608,7 +2485,7 @@ final class AutoTest {
 			shot("v1_" + tag + "_placed");
 			step("admire " + tag, 30, () -> { });
 			command("item replace entity @p weapon.mainhand with netherite_sword");
-			step("hit " + tag, 8, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			step("hit " + tag, 8, () -> swing(mc));
 			command("execute at @p run damage @e[type=end_crystal,limit=1,sort=nearest] 1");
 			step("boom " + tag, 3, () -> { });
 			shot("v1_" + tag + "_boom");
@@ -2634,7 +2511,7 @@ final class AutoTest {
 		shot("world_fire");
 		command("setblock ~ ~ ~ air");
 		command("effect give @p fire_resistance 60");
-		step("menu in world", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("menu in world", 30, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		shot("world_menu");
 		step("my packs", 20, () -> {
 			Map<String, String> sel = PackMixerConfig.loadSelection();
@@ -2644,7 +2521,7 @@ final class AutoTest {
 					back != null && back.selection.equals(mix.selection));
 			Mixes.add(mix);
 			Mixes.add(new Mixes.Mix("Weihnachten", Map.of("swords", "Testo Christmas V1 Turquoise", "totem", "Fremdes Pack XY")));
-			mc.setScreen(new MyPacksScreen(new PackMixerScreen(null), sel, PackLibrary.scan()));
+			mc.gui.setScreen(new MyPacksScreen(new PackMixerScreen(null), sel, PackLibrary.scan()));
 		});
 		shot("mypacks");
 		step("preview", 30, () -> {
@@ -2653,12 +2530,11 @@ final class AutoTest {
 			Cosmetics.Slot.EFFECT.set("fx_energy_rings");
 			Map<String, String> sel = new LinkedHashMap<>();
 			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testo V1 Purple");
-			mc.setScreen(new PackPreviewScreen(new PackMixerScreen(null), sel, PackLibrary.scan(), new PreviewCache()));
+			mc.gui.setScreen(new PackPreviewScreen(new PackMixerScreen(null), sel, PackLibrary.scan(), new PreviewCache()));
 		});
 		shot("preview_a");
 		step("preview turn", 25, () -> { });
 		shot("preview_b");
-		fxLoad(mc);
 		basicTotems();
 		glideTest(mc);
 		resetTest(mc);
@@ -2671,7 +2547,7 @@ final class AutoTest {
 		popChamsXmasTest(mc);
 		studioTest(mc);
 		step("quit", 40, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			mc.stop();
 		});
 	}
@@ -2683,20 +2559,15 @@ final class AutoTest {
 	private static int vw, vh;
 
 	private static void startVideo(Minecraft mc, String name) {
-		startVideo(mc, name, 2, 20, 22);
-	}
-
-	private static void startVideo(Minecraft mc, String name, int div, int fps, int crf) {
 		try {
-			vdiv = div;
-			vw = mc.getMainRenderTarget().width / div;
-			vh = mc.getMainRenderTarget().height / div;
+			vw = mc.gameRenderer.mainRenderTarget().width / 2;
+			vh = mc.gameRenderer.mainRenderTarget().height / 2;
 			vw -= vw % 2;
 			vh -= vh % 2;
 			java.nio.file.Path out = mc.gameDirectory.toPath().resolve("screenshots").resolve(name + ".mp4");
 			java.nio.file.Files.createDirectories(out.getParent());
 			video = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "warning", "-f", "rawvideo", "-pix_fmt", "rgba",
-					"-s", vw + "x" + vh, "-r", String.valueOf(fps), "-i", "-", "-c:v", "libx264", "-preset", fps >= 60 ? "slow" : "veryfast", "-crf", String.valueOf(crf),
+					"-s", vw + "x" + vh, "-r", "20", "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
 					"-pix_fmt", "yuv420p", out.toString()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start();
 			videoIn = new java.io.BufferedOutputStream(video.getOutputStream(), 1 << 20);
 			Thread t = new Thread(() -> {
@@ -2721,7 +2592,7 @@ final class AutoTest {
 	}
 
 	private static void captureFrame(Minecraft mc) {
-		Screenshot.takeScreenshot(mc.getMainRenderTarget(), vdiv, img -> {
+		Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), 2, img -> {
 			try {
 				if (video == null) return;
 				byte[] buf = new byte[vw * vh * 4];
@@ -2734,10 +2605,7 @@ final class AutoTest {
 						buf[i + 2] = (byte) p;
 						buf[i + 3] = (byte) 255;
 					}
-				if (trailerFrame >= 0) videoFrames.put(buf); // the trailer: every frame counts
-				else videoFrames.offer(buf);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
+				videoFrames.offer(buf);
 			} finally {
 				img.close();
 			}
@@ -2756,26 +2624,35 @@ final class AutoTest {
 		}
 	}
 
+	/** Arm swing (the method changed between versions, so it is looked up). */
+	private static void swing(Minecraft mc) {
+		for (java.lang.reflect.Method m : mc.player.getClass().getMethods()) {
+			if (!m.getName().equals("swing") || m.getParameterCount() == 0
+					|| m.getParameterTypes()[0] != net.minecraft.world.InteractionHand.class) continue;
+			try {
+				if (m.getParameterCount() == 1) m.invoke(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+				else if (m.getParameterCount() == 2 && m.getParameterTypes()[1] == boolean.class)
+					m.invoke(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, false);
+				else continue;
+				return;
+			} catch (Exception ignored) {
+			}
+		}
+	}
+
+	private static void clearToasts(Minecraft mc) {
+		try {
+			Object tm = mc.getClass().getMethod("getToastManager").invoke(mc);
+			tm.getClass().getMethod("clear").invoke(tm);
+		} catch (Throwable ignored) {
+		}
+	}
+
 	static void tick(Minecraft mc) {
 		if (!ENABLED) return;
-		if (trailerFrame >= 0) { // recording the trailer: one picture per 1/60 s of trailer time
-			if (mc.screen instanceof TrailerScreen && TrailerScreen.renderedFrame == trailerFrame) {
-				captureFrame(mc);
-				trailerFrame++;
-				if (trailerFrame > ((TrailerScreen) mc.screen).LENGTH * 60) {
-					trailerFrame = -1;
-					stopVideo();
-					PackMixerClient.LOGGER.info("autotest: trailer recorded");
-				} else {
-					TrailerScreen.testTime = trailerFrame / 60f;
-					TrailerScreen.wantFrame = trailerFrame;
-				}
-			}
-			return;
-		}
-		if (video != null && mc.level != null && mc.getOverlay() == null) { // loading screens are left out
+		if (video != null && mc.level != null && mc.gui.overlay() == null) { // loading screens are left out
 			try {
-				mc.getToastManager().clear(); // no "recipe unlocked" popups in the video
+				clearToasts(mc); // no "recipe unlocked" popups in the video
 				captureFrame(mc);
 			} catch (Throwable e) {
 				PackMixerClient.LOGGER.error("autotest: frame", e);

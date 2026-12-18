@@ -2,7 +2,7 @@ package de.testo.packmixer.mixin;
 
 import de.testo.packmixer.DropProtection;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,12 +10,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** A small lock in the bottom right corner of items that Drop Protection keeps (hotbar and inventories). */
-@Mixin(GuiGraphics.class)
+@Mixin(GuiGraphicsExtractor.class)
 public abstract class ItemLockMixin {
-	@Inject(method = "renderItemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", at = @At("TAIL"))
+	@Inject(method = "itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", at = @At("TAIL"))
 	private void packmixer$lock(Font font, ItemStack stack, int x, int y, String text, CallbackInfo ci) {
 		if (!DropProtection.showLock(stack)) return;
-		GuiGraphics g = (GuiGraphics) (Object) this;
+		GuiGraphicsExtractor g = (GuiGraphicsExtractor) (Object) this;
 		g.nextStratum(); // over the item
 		int lx = x + 11, ly = y + 9;
 		// shackle

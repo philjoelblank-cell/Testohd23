@@ -2,7 +2,7 @@ package de.testo.packmixer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -243,10 +243,10 @@ public final class Cosmetics {
 	}
 
 	static void init() {
-		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, helper, context) -> {
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, helper, context) -> {
 			if (entityRenderer instanceof AvatarRenderer<?> avatar) {
 				helper.register(new CosmeticLayer(avatar, context.getModelSet()));
-			} else if (entityType == net.minecraft.world.entity.EntityType.ARMOR_STAND) { // pets are drawn at invisible stands
+			} else if (entityType == net.minecraft.world.entity.EntityTypes.ARMOR_STAND) { // pets are drawn at invisible stands
 				registerRaw(helper, new Pets.PetLayer((RenderLayerParent) entityRenderer));
 			}
 		});
@@ -254,7 +254,7 @@ public final class Cosmetics {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private static void registerRaw(Object helper, RenderLayer layer) {
-		((LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper) helper).register(layer);
+		((LivingEntityRenderLayerRegistrationCallback.RegistrationHelper) helper).register(layer);
 	}
 
 	static final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
@@ -423,7 +423,7 @@ public final class Cosmetics {
 					model.body.translateAndRotate(pose);
 					// just behind the jacket layer of the skin (and behind a chestplate if you wear one)
 					pose.translate(0.0F, 0.375F, id.endsWith("wings") ? 0.11F : state.chestEquipment.isEmpty() ? 0.035F : 0.085F);
-					pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+					pose.mulPose(Axis.YP.rotationDegrees((180.0F)));
 					pose.scale(0.625F, -0.625F, -0.625F);
 					if (id.endsWith("wings")) {
 						// wing flap (phoenix wings beat faster)
@@ -437,17 +437,17 @@ public final class Cosmetics {
 					if (overHelmet != 1.0F) pose.scale(overHelmet, overHelmet, overHelmet);
 					if (id.endsWith("_halo")) { // V1 halos: float higher and turn faster
 						pose.translate(0.0F, (float) Math.sin(t * 0.14F) * 0.04F + 0.03F, 0.0F);
-						pose.mulPose(Axis.YP.rotationDegrees(t * 4.5F));
+						pose.mulPose(Axis.YP.rotationDegrees((t * 4.5F)));
 					} else if (id.endsWith("_crown")) {
 						pose.translate(0.0F, (float) Math.sin(t * 0.1F) * 0.012F, 0.0F);
 					} else if (id.equals("halo")) {
 						// floating, slowly spinning halo
 						pose.translate(0.0F, (float) Math.sin(t * 0.12F) * 0.03F, 0.0F);
-						pose.mulPose(Axis.YP.rotationDegrees(t * 3.0F));
+						pose.mulPose(Axis.YP.rotationDegrees((t * 3.0F)));
 					} else if (id.equals("crown")) {
 						pose.translate(0.0F, (float) Math.sin(t * 0.1F) * 0.008F, 0.0F);
 					} else if (id.equals("wizard_hat")) {
-						pose.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(t * 0.08F) * 2.5F));
+						pose.mulPose(Axis.ZP.rotationDegrees(((float) Math.sin(t * 0.08F) * 2.5F)));
 					}
 					float[] fit = FIT.get(id);
 					if (fit != null) { // sit on / around the skin's outer layer, never inside it
