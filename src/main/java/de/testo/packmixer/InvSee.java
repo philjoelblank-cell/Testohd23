@@ -12,7 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.RecipeBookType;
+import de.testo.packmixer.mixin.ContainerScreenAccessor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -33,6 +34,7 @@ import java.util.WeakHashMap;
  */
 final class InvSee {
 	private static String lastName = "";
+	private static java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientPacketListener> lastConnection;
 	private static long lastAt;
 	private static final Map<Screen, String> TARGETS = new WeakHashMap<>();
 	private static Map<String, Item> byId;
@@ -42,25 +44,41 @@ final class InvSee {
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
 			boolean own = screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
-			if (!own && !TARGETS.containsKey(screen)) {
-				if (!(cs.getMenu() instanceof ChestMenu) || lastAt == 0 || System.currentTimeMillis() - lastAt > 6000) return;
-				TARGETS.put(screen, lastName);
+			if (!TARGETS.containsKey(screen)) {
+				// A pending request belongs to one connection and the next container only.
+				boolean pending = lastAt != 0 && lastConnection != null && lastConnection.get() == client.getConnection()
+						&& System.currentTimeMillis() - lastAt <= 6000;
 				lastAt = 0;
+				lastConnection = null;
+				if (!own) {
+					if (!pending || !(cs.getMenu() instanceof ChestMenu)) return;
+					if (screen.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+							&& (tr.getKey().equals("container.chest") || tr.getKey().equals("container.chestDouble"))) return;
+					TARGETS.put(screen, lastName);
+				}
 			}
 			Panel panel = new Panel();
 			ScreenEvents.afterRender(screen).register((sc, g, mx, my, delta) -> {
 				var cfg = PackMixerConfig.settings();
-				panel.visible = false;
+				panel.layout = null;
+				if (AutoTest.ENABLED) AutoTest.invFrame = null;
 				if (client.player == null || !cfg.invseeOverlay || (own && !cfg.invseeOwn)) return;
-				String name = own ? client.getUser().getName() : TARGETS.getOrDefault(sc, "");
+				String name = own ? client.player.getGameProfile().name() : TARGETS.getOrDefault(sc, "");
 				draw(cs, g, name, own, panel, mx, my);
 			});
+			ScreenMouseEvents.allowMouseScroll(screen).register((sc, x, y, horizontal, vertical) -> {
+				if (panel.layout == null || !panel.layout.header(x, y) || vertical == 0 || panel.drag
+						|| !cs.getMenu().getCarried().isEmpty()) return true;
+				var cfg = PackMixerConfig.settings();
+				cfg.invseeScale = InvSeeLayout.limit(Math.round((cfg.invseeScale + Math.copySign(0.1, vertical)) * 100) / 100.0);
+				panel.dirty = true;
+				return false;
+			});
 			ScreenMouseEvents.allowMouseClick(screen).register((sc, event) -> {
-				if (!panel.visible || event.button() != 0 || !cs.getMenu().getCarried().isEmpty()
-						|| event.x() < panel.x || event.x() >= panel.x + panel.w
-						|| event.y() < panel.y || event.y() >= panel.y + 19) return true;
-				panel.dx = (int) event.x() - panel.x;
-				panel.dy = (int) event.y() - panel.y;
+				if (panel.layout == null || event.button() != 0 || !cs.getMenu().getCarried().isEmpty()
+						|| !panel.layout.header(event.x(), event.y())) return true;
+				panel.dx = (int) event.x() - panel.layout.x();
+				panel.dy = (int) event.y() - panel.layout.y();
 				panel.drag = true;
 				return false;
 			});
@@ -74,11 +92,12 @@ final class InvSee {
 	}
 
 	private static final class Panel {
-		int x, y, w, dx, dy;
-		boolean drag, visible;
+		InvSeeLayout layout;
+		int dx, dy;
+		boolean drag, dirty;
 		void finish() {
-			if (drag) PackMixerConfig.saveSettings();
-			drag = false;
+			if (drag || dirty) PackMixerConfig.saveSettings();
+			drag = dirty = false;
 		}
 	}
 
@@ -95,6 +114,7 @@ final class InvSee {
 		if (conn != null && !name.isEmpty()) for (net.minecraft.client.multiplayer.PlayerInfo pi : conn.getOnlinePlayers())
 			if (pi.getProfile().name().equalsIgnoreCase(name)) name = pi.getProfile().name();
 		lastName = name;
+		lastConnection = new java.lang.ref.WeakReference<>(conn);
 		lastAt = System.currentTimeMillis();
 	}
 
@@ -116,7 +136,7 @@ final class InvSee {
 		return rows(menu, null);
 	}
 
-	private static List<Row> rows(AbstractContainerMenu menu, Inventory own) {
+	static List<Row> rows(AbstractContainerMenu menu, Inventory own) {
 		List<Row> out = new java.util.ArrayList<>();
 		for (String raw : PackMixerConfig.settings().invseeItems) {
 			if (raw == null || raw.isBlank()) continue;
@@ -156,35 +176,49 @@ final class InvSee {
 		List<Row> rows = rows(cs.getMenu(), own ? Minecraft.getInstance().player.getInventory() : null);
 		if (rows.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
-		int imageH = cs.getMenu() instanceof ChestMenu cm ? 114 + cm.getRowCount() * 18 : 166;
-		int guiLeft = (cs.width - 176) / 2, guiTop = (cs.height - imageH) / 2;
+		var area = (ContainerScreenAccessor) cs;
+		int left = area.packmixer$leftPos(), top = area.packmixer$topPos();
+		int right = left + area.packmixer$imageWidth(), bottom = top + area.packmixer$imageHeight();
+		if (cs instanceof InventoryScreen && Minecraft.getInstance().player.getRecipeBook().isOpen(RecipeBookType.CRAFTING)) {
+			// In wide mode the book sits to the left. On narrow screens it replaces the central inventory.
+			left = Math.max(0, left - (cs.width < 379 ? 0 : 151));
+			top = Math.min(top, (cs.height - 166) / 2);
+			bottom = Math.max(bottom, top + 166);
+		}
 		String title = who.isEmpty() ? "InvSee" : who;
-		int w = font.width(title) + 30;
-		for (Row r : rows) w = Math.max(w, 22 + font.width(r.name()) + 12 + font.width("x" + r.count()) + 8);
-		// not enough room left of the window (big GUI scale): only icons and numbers
-		int avail = guiLeft - 10;
-		boolean compact = w > avail;
-		if (compact) {
-			w = 0;
-			for (Row r : rows) w = Math.max(w, 26 + font.width("x" + r.count()) + 8);
-			w = Math.max(w, Math.min(Math.max(avail, w), font.width(title) + 16));
-			title = font.plainSubstrByWidth(title, w - 14);
+		int full = font.width(title) + 16, countWidth = 0;
+		for (Row r : rows) {
+			int digits = font.width("x" + r.count());
+			countWidth = Math.max(countWidth, digits);
+			full = Math.max(full, 42 + font.width(r.name()) + digits);
 		}
-		int shown = Math.min(rows.size(), Math.max(1, (cs.height - 34) / 17));
-		int h = 26 + shown * 17;
-		int x1 = guiLeft - 6, x0 = Math.max(4, x1 - w);
 		var cfg = PackMixerConfig.settings();
-		int rw = Math.max(1, cs.width - w - 8), rh = Math.max(1, cs.height - h - 8);
+		InvSeeLayout box = InvSeeLayout.fit(cs.width, cs.height, left, top, right, bottom, full,
+				countWidth, font.width(title), rows.size(), cfg.invseeScale, cfg.invseeX, cfg.invseeY);
+		if (box == null) return;
 		if (panel.drag) {
-			cfg.invseeX = Math.clamp((mx - panel.dx - 4.0) / rw, 0.0, 1.0);
-			cfg.invseeY = Math.clamp((my - panel.dy - 4.0) / rh, 0.0, 1.0);
+			cfg.invseeX = InvSeeLayout.relative(mx - panel.dx, cs.width, box.pixelsWide());
+			cfg.invseeY = InvSeeLayout.relative(my - panel.dy, cs.height, box.pixelsHigh());
+			box = InvSeeLayout.fit(cs.width, cs.height, left, top, right, bottom, full,
+					countWidth, font.width(title), rows.size(), cfg.invseeScale, cfg.invseeX, cfg.invseeY);
 		}
-		x0 = Math.clamp(cfg.invseeX < 0 ? x0 : 4 + (int)Math.round(rw * cfg.invseeX), 4, rw + 4);
-		int y0 = Math.clamp(cfg.invseeY < 0 ? guiTop : 4 + (int)Math.round(rh * cfg.invseeY), 4, rh + 4);
-		x1 = x0 + w;
-		int y1 = y0 + h;
-		panel.x = x0; panel.y = y0; panel.w = w; panel.visible = true;
+		panel.layout = box;
+		if (AutoTest.ENABLED) AutoTest.invFrame = new AutoTest.InvFrame(cs, who, rows, box);
 		g.nextStratum();
+		g.pose().pushMatrix();
+		try {
+			g.pose().translate(box.x(), box.y());
+			g.pose().scale(box.scale(), box.scale());
+			paint(g, font, rows, title, box);
+		} finally {
+			g.pose().popMatrix();
+		}
+	}
+
+	private static void paint(GuiGraphics g, Font font, List<Row> rows, String title, InvSeeLayout box) {
+		int x0 = 0, y0 = 0, x1 = box.width(), y1 = box.height(), shown = box.shown();
+		boolean compact = box.compact();
+		title = shorten(font, title, x1 - 14);
 		// plain: dark, a little see-through, thin frame (no menu style)
 		g.fill(x0, y0, x1, y1, 0xD0141414);
 		g.fill(x0, y0, x1, y0 + 1, 0xFF3A3A3A);
@@ -201,11 +235,15 @@ final class InvSee {
 			if (compact) {
 				g.drawString(font, c, x0 + 26, y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
 			} else {
-				g.drawString(font, r.name(), x0 + 26, y + 3, r.count() > 0 ? 0xFF7CFF6A : 0xFF8A90A0, true);
+				g.drawString(font, shorten(font, r.name().getString(), x1 - 40 - font.width(c)), x0 + 26, y + 3, r.count() > 0 ? 0xFF7CFF6A : 0xFF8A90A0, true);
 				g.drawString(font, c, x1 - 8 - font.width(c), y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
 			}
 			y += 17;
 		}
+	}
+
+	private static String shorten(Font font, String text, int width) {
+		return font.width(text) <= width ? text : font.plainSubstrByWidth(text, Math.max(0, width - font.width("…"))) + "…";
 	}
 
 	private InvSee() {

@@ -808,7 +808,7 @@
   "packmixer.pet.name_hint": "Your pet's name",
   "packmixer.pet.pick_first": "Pick a pet first",
   "packmixer.feature.invsee": "InvSee list",
-  "packmixer.feature.invsee.desc": "Drag the title bar to move. Counts live in /invsee and optionally in your own inventory.",
+  "packmixer.feature.invsee.desc": "Drag the title to move. Scroll over the name to resize.",
   "packmixer.invsee.own": "Own inventory",
   "packmixer.invsee.reset": "Reset position",
   "packmixer.feature.invsee.short": "Count items",

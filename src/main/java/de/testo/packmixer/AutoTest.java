@@ -1322,6 +1322,7 @@ final class AutoTest {
 		command("fill ~-5 ~ ~-5 ~5 ~4 ~5 air replace short_grass");
 		command("fill ~-5 ~ ~-5 ~5 ~4 ~5 air replace tall_grass");
 		command("item replace entity @p armor.chest with diamond_chestplate");
+		inventoryRegression(mc);
 		step("home", 25, () -> {
 			mc.player.setXRot(0);
 			mc.getToastManager().clear();
@@ -1445,23 +1446,126 @@ final class AutoTest {
 		step("phone log2", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE after status={}", pc.service().status()));
 	}
 
+	record InvFrame(Screen screen, String name, java.util.List<InvSee.Row> rows, InvSeeLayout box) {}
+	static InvFrame invFrame;
+
+	private static void verifyInv(Minecraft mc, boolean own, int totems, int crystals, int apples) {
+		String name = own ? mc.player.getGameProfile().name() : "TestPlayer";
+		var frame = invFrame;
+		var expected = java.util.List.of(totems, crystals, apples);
+		if (frame == null || frame.screen != mc.screen || !name.equals(frame.name)
+				|| !frame.rows.stream().map(InvSee.Row::count).toList().equals(expected)
+				|| frame.box.x() < 0 || frame.box.y() < 0 || frame.box.x() + frame.box.pixelsWide() > mc.screen.width
+				|| frame.box.y() + frame.box.pixelsHigh() > mc.screen.height)
+			throw new AssertionError("Expected " + name + " " + expected + ", got " + frame);
+		PackMixerClient.LOGGER.info("autotest: INV PASS gui={} name={} counts={} box={}",
+				mc.getWindow().getGuiScale(), name, expected, frame.box);
+	}
+
+	private static net.minecraft.world.SimpleContainer invSeeFixture() {
+		net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(54);
+		net.minecraft.world.item.Item[] row = {net.minecraft.world.item.Items.NETHERITE_SWORD, net.minecraft.world.item.Items.TOTEM_OF_UNDYING,
+				net.minecraft.world.item.Items.NETHERITE_AXE, net.minecraft.world.item.Items.OBSIDIAN, net.minecraft.world.item.Items.END_CRYSTAL,
+				net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.world.item.Items.ENDER_PEARL, net.minecraft.world.item.Items.COBWEB,
+				net.minecraft.world.item.Items.EXPERIENCE_BOTTLE};
+		int[] counts = {1, 1, 1, 63, 12, 16, 16, 64, 64};
+		for (int i = 0; i < 9; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(row[i], counts[i]));
+		for (int i = 9; i < 36; i++) c.setItem(i, i % 3 == 0 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING) : net.minecraft.world.item.ItemStack.EMPTY);
+		c.setItem(36, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_HELMET));
+		c.setItem(37, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
+		c.setItem(38, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_LEGGINGS));
+		c.setItem(39, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_BOOTS));
+		for (int i = 40; i < 54; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER));
+		return c;
+	}
+
+	private static void inventoryRegression(Minecraft mc) {
+		step("inv defaults", 5, () -> {
+			var cfg = PackMixerConfig.settings();
+			cfg.invseeOverlay = cfg.invseeOwn = true;
+			cfg.invseeScale = 1;
+			cfg.invseeX = cfg.invseeY = -1;
+			mc.getToastManager().clear();
+		});
+		for (int scale : new int[]{1, 2, 3, 4, 0}) {
+			step("gui " + scale, 4, () -> {
+				mc.setScreen(null);
+				mc.options.guiScale().set(scale);
+				mc.resizeDisplay();
+			});
+			step("server menu " + scale, 12, () -> {
+				InvSee.onCommand("invsee TestPlayer");
+				var menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), invSeeFixture());
+				mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
+						net.minecraft.network.chat.Component.literal("TestPlayer")));
+			});
+			step("check target", 1, () -> verifyInv(mc, false, 10, 12, 16));
+			shot("inv_" + scale + "_1_fremd");
+			step("close target", 2, () -> mc.setScreen(null));
+			step("own " + scale, 12, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			step("check own", 1, () -> verifyInv(mc, true, 1, 32, 4));
+			shot("inv_" + scale + "_2_eigen");
+		}
+		command("give @p end_crystal 16");
+		command("item replace entity @p weapon.offhand with air");
+		step("live changes", 18, () -> {});
+		step("check live", 1, () -> verifyInv(mc, true, 0, 48, 4));
+		shot("inv_0_3_live");
+		step("reopen", 3, () -> {
+			mc.setScreen(null);
+			mc.options.guiScale().set(2);
+			mc.resizeDisplay();
+		});
+		step("own after pending request", 12, () -> {
+			InvSee.onCommand("invsee Missing");
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+		});
+		step("check reopened", 2, () -> verifyInv(mc, true, 0, 48, 4));
+		for (int size : new int[]{50, 100, 150, 200}) {
+			step("list scale " + size, 10, () -> PackMixerConfig.settings().invseeScale = size / 100.0);
+			step("check resized", 1, () -> verifyInv(mc, true, 0, 48, 4));
+			shot("inv_groesse_" + size);
+		}
+		step("book", 12, () -> {
+			mc.setScreen(null);
+			mc.options.guiScale().set(4);
+			mc.resizeDisplay();
+			PackMixerConfig.settings().invseeScale = 1;
+			mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, true);
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+		});
+		step("check book", 1, () -> verifyInv(mc, true, 0, 48, 4));
+		shot("inv_rezeptbuch");
+		step("off", 8, () -> PackMixerConfig.settings().invseeOwn = false);
+		step("check hidden", 1, () -> { if (invFrame != null) throw new AssertionError("still visible"); });
+		shot("inv_eigen_aus");
+		step("plain chest", 10, () -> {
+			mc.setScreen(null);
+			mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, false);
+			PackMixerConfig.settings().invseeOwn = true;
+			invFrame = null;
+			var menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), invSeeFixture());
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
+					net.minecraft.network.chat.Component.literal("Truhe")));
+		});
+		step("check ordinary chest", 1, () -> { if (invFrame != null) throw new AssertionError("chest overlay"); });
+		shot("inv_truhe");
+		step("settings list", 14, () -> {
+			mc.setScreen(null);
+			PackMixerSettingsScreen.lastSelected = "invsee";
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("inv_regler");
+		step("inv restore", 6, () -> {
+			mc.setScreen(null);
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+		});
+		command("clear @p end_crystal 16");
+		command("item replace entity @p weapon.offhand with totem_of_undying");
+	}
+
 	private static void invseeTest(Minecraft mc) {
-		java.util.function.Supplier<net.minecraft.world.SimpleContainer> fill = () -> {
-			net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(54);
-			net.minecraft.world.item.Item[] row = {net.minecraft.world.item.Items.NETHERITE_SWORD, net.minecraft.world.item.Items.TOTEM_OF_UNDYING,
-					net.minecraft.world.item.Items.NETHERITE_AXE, net.minecraft.world.item.Items.OBSIDIAN, net.minecraft.world.item.Items.END_CRYSTAL,
-					net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.world.item.Items.ENDER_PEARL, net.minecraft.world.item.Items.COBWEB,
-					net.minecraft.world.item.Items.EXPERIENCE_BOTTLE};
-			int[] counts = {1, 1, 1, 63, 12, 16, 16, 64, 64};
-			for (int i = 0; i < 9; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(row[i], counts[i]));
-			for (int i = 9; i < 36; i++) c.setItem(i, i % 3 == 0 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING) : net.minecraft.world.item.ItemStack.EMPTY);
-			c.setItem(36, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_HELMET));
-			c.setItem(37, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
-			c.setItem(38, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_LEGGINGS));
-			c.setItem(39, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_BOOTS));
-			for (int i = 40; i < 54; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER));
-			return c;
-		};
 		for (int scale : new int[]{2, 3, 0}) { // the list at the usual GUI sizes (0 = auto, here the biggest)
 			step("invsee scale " + scale, 5, () -> {
 				mc.options.guiScale().set(scale);
@@ -1469,7 +1573,7 @@ final class AutoTest {
 			});
 			step("invsee open " + scale, 25, () -> {
 				InvSee.onCommand("invsee xyzoom");
-				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), fill.get());
+				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), invSeeFixture());
 				mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
 			});
 			shot("invsee_overlay_g" + scale);
@@ -1480,7 +1584,7 @@ final class AutoTest {
 		});
 		step("invsee close", 140, () -> mc.setScreen(null));
 		step("invsee plain chest", 20, () -> {
-			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), fill.get());
+			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), invSeeFixture());
 			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("Truhe")));
 		});
 		shot("invsee_plain_chest");

@@ -808,7 +808,7 @@
   "packmixer.pet.name_hint": "Name deines Pets",
   "packmixer.pet.pick_first": "Erst ein Pet wählen",
   "packmixer.feature.invsee": "InvSee-Liste",
-  "packmixer.feature.invsee.desc": "Ziehe die Titelleiste zum Verschieben. Zählt live bei /invsee und optional im eigenen Inventar.",
+  "packmixer.feature.invsee.desc": "Titelleiste ziehen zum Verschieben. Mausrad über dem Namen zum Vergrößern oder Verkleinern.",
   "packmixer.invsee.own": "Eigenes Inventar",
   "packmixer.invsee.reset": "Position zurücksetzen",
   "packmixer.feature.invsee.short": "Items zählen",

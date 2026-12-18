@@ -323,6 +323,9 @@ public class PackMixerSettingsScreen extends Screen {
 				durabilityItemsY = y;
 				y += 30;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.invsee.own", () -> s.invseeOwn, v -> s.invseeOwn = v)); y += 18;
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.size"), InvSeeLayout.limit(s.invseeScale),
+						InvSeeLayout.MIN, InvSeeLayout.MAX, v -> s.invseeScale = Math.round(v * 100) / 100.0,
+						v -> Math.round(v * 100) + "%")); y += 18;
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.invsee.reset"), b -> {
 					s.invseeX = s.invseeY = -1;
 					saved();
@@ -795,6 +798,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "invsee" -> {
 				s.invseeOverlay = true;
 				s.invseeOwn = false;
+				s.invseeScale = 1.0;
 				s.invseeX = s.invseeY = -1;
 				s.invseeItems = new PackMixerConfig.Settings().invseeItems;
 			}
