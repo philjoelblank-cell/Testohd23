@@ -14,7 +14,8 @@ final class GameVideo {
     private boolean inFrontPass, busy;
     private long next, serial;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
-        return PhoneClient.enabled() && svc.videoReady() && svc.shareVideo && mc.level != null
+        return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
+                (svc.snap!=null && svc.snap.camera && mc.screen instanceof PhoneScreen && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
             && mc.player != null && mc.player.isAlive() && mc.getCameraEntity() == mc.player
             && mc.getOverlay() == null && (mc.screen == null || mc.screen instanceof PhoneScreen)
             && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !mc.options.hideGui;
@@ -23,13 +24,20 @@ final class GameVideo {
 
     void world(Minecraft mc, DeltaTracker delta, FaceTimeService svc, boolean before) {
         if (inFrontPass || !allowed(mc, svc)) return;
-        boolean extra = svc.frontView && mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT;
+        var snap=svc.snap;
+        boolean app=snap!=null && snap.camera && svc.callState()==FaceTimeService.CallState.IDLE;
+        boolean front=app?snap.front:svc.frontView;
+        CameraType view=front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON;
+        boolean extra=(front||app) && mc.options.getCameraType()!=view;
         long now = System.nanoTime();
         if (before != extra || now < next) return;
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
-        next = now + 83_333_333L;
+        next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.fps:12):83_333_333L);
+        long session=app?snap.epoch:0;
+        int at=app?snap.recorder.elapsed():0;
+        int quality=app?snap.resolution:0;
         int epoch = svc.videoEpoch();
         boolean portrait = svc.frontView;
         CameraType saved = mc.options.getCameraType();
@@ -37,21 +45,24 @@ final class GameVideo {
             // A second pass only for the selfie view. Restore camera before the player's normal render.
             if (extra) {
                 inFrontPass = true;
-                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                mc.options.setCameraType(view);
                 mc.gameRenderer.updateCamera(delta);
                 mc.gameRenderer.renderLevel(delta);
             }
-            int factor = Math.max(1, mc.getWindow().getHeight() / (portrait ? 1080 : 720));
+            int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> encode(image, ticket, portrait)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality) : encode(image, ticket, portrait)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
-                        if (frame != null && allowed(mc, svc)) svc.publishFrame(epoch, frame.preview, frame.data);
+                        if (frame != null && allowed(mc, svc)) {
+                            if(app)snap.capture(session,frame.data,frame.preview,at);
+                            else svc.publishFrame(epoch, frame.preview, frame.data);
+                        }
                     })));
         } catch (RuntimeException failure) {
             busy = false;
-            svc.changeCamera(false, false);
+            if(app){snap.leave();snap.notice="Kamera nicht verfügbar";}else svc.changeCamera(false,false);
         } finally {
             if (extra) {
                 inFrontPass = false;
@@ -61,6 +72,18 @@ final class GameVideo {
         }
     }
 
+    private static Frame snapFrame(NativeImage img,long ticket,int height) {
+        try(img){
+            int h=Math.min(img.getHeight(),height);
+            int w=Math.min(img.getWidth(),h*9/16);
+            int srcH=Math.min(img.getHeight(),img.getWidth()*16/9),srcW=Math.max(1,srcH*9/16);
+            int[] px=new int[w*h];
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+                px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
+            byte[] data=Photo.encode(px,w,h,w,h,.86f);
+            return data==null?null:new Frame(Photo.decode("live-s-"+ticket,data,1080,1080,Math.max(1,h/480)),data);
+        }
+    }
     private record Frame(Photo preview, byte[] data) {}
     private static Frame encode(NativeImage img, long ticket, boolean portrait) {
         try (img) {

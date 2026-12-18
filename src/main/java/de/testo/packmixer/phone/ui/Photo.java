@@ -62,7 +62,7 @@ public final class Photo {
         return encode(pixels, width, height, 270, 480, .65f);
     }
 
-    private static byte[] encode(int[] argb, int srcW, int srcH, int maxW, int maxH, float quality) {
+    public static byte[] encode(int[] argb, int srcW, int srcH, int maxW, int maxH, float quality) {
         float s = Math.min(1f, Math.min(maxW / (float) srcW, maxH / (float) srcH));
         int w = Math.max(1, Math.round(srcW * s)), h = Math.max(1, Math.round(srcH * s));
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);

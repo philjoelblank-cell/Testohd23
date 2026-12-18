@@ -89,8 +89,13 @@ public final class Apps {
                 int hr = Math.min(12, dockH / 2 - 5);
                 ui.offset().head(me.uuid, me.username, 18 + hr, dy + dockH / 2, hr);
                 int tx = 18 + hr * 2 + 8;
-                ui.text(me.username, tx, dy + dockH / 2 - 9, 0xFFFFFFFF);
-                ui.text("Nr. " + me.formattedId(), tx, dy + dockH / 2 + 2, 0xBBFFFFFF);
+                ui.text(Draw.ellipsize(ui.offset(),me.username,w-tx-49), tx, dy + dockH / 2 - 9, 0xFFFFFFFF);
+                ui.text(me.formattedId(),tx,dy+dockH/2+3,0xCCFFFFFF,.76f);
+                int sx=w-30,sy=dy+dockH/2;
+                boolean hover=ui.button(sx-18,sy-20,36,40,phone::openSnap);
+                Draw.roundRect(ui.offset(),sx-13,sy-18,26,25,8,hover?0xffa4ffe2:0xff62f4cb);
+                Draw.iconPhotoCam(ui.offset(),sx,sy-6,17,0xff142332,0xff62f4cb);
+                Draw.textCentered(ui.offset(),"Snap",sx,sy+10,0xffffffff,1);
             }
         }
 
@@ -571,6 +576,10 @@ public final class Apps {
 
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("Galerie", true, "+", () -> phone.open(new Camera(phone, 0)));
+            if (svc().snap!=null) {
+                ui.pillButton("Snap · Fotos & Videos",8,y,w-16,0xff286558,true,()->phone.openSnap().go(SnapApp.Page.GALLERY));
+                y+=25;
+            }
             List<FaceTimeService.GalleryItem> items = svc().gallery();
             if (items.isEmpty()) {
                 ui.paragraph("Noch keine Fotos. Mach eins mit der Kamera – oder schick dir eins im Chat.", y + 20, 0xFFAEAEB2, 14);

@@ -81,6 +81,15 @@ public final class PhoneScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){
+        if(ui.snapVisible() && event.button()==0){
+            ui.snapDrag(renderer.localX(event.x()),renderer.localY(event.y()));
+            return true;
+        }
+        return super.mouseDragged(event,dx,dy);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (renderer.contains(mouseX, mouseY)) ui.scroll(renderer.localX(mouseX), renderer.localY(mouseY), scrollY);
         return true;

@@ -111,6 +111,7 @@ public final class PhoneClient {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::firstStart));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
             camera.cancel(mc, false);
+            if(service.snap!=null)service.snap.leave();
             service.endCall();
             holder.reset();
             phone.blur();
@@ -130,7 +131,10 @@ public final class PhoneClient {
     private void start(Minecraft mc) {
         UUID id = mc.getUser().getProfileId();
         String name = mc.getUser().getName();
-        if (id != null) service.start(id, name);
+        if (id != null && service.me()==null) {
+            service.start(id,name);
+            service.snap.notify = text -> notifications.info("Snap", text);
+        }
     }
 
     /** The first time in a world: a short hint where the phone is. */
@@ -166,7 +170,8 @@ public final class PhoneClient {
         Minecraft mc = Minecraft.getInstance();
         if (c.camera.isCapturing()) {
             if (!before) c.camera.rendered(mc);
-        } else if (c.service.videoReady()) c.video.world(mc, delta, c.service, before);
+        } else if (c.service.videoReady() || c.service.snap!=null && c.service.snap.camera)
+            c.video.world(mc,delta,c.service,before);
     }
 
     /** The game's default skin (Steve, Alex …) for a player without an own skin. */
@@ -204,6 +209,12 @@ public final class PhoneClient {
     }
 
     private void tick(Minecraft mc) {
+        if (service.snap!=null && (service.snap.camera||service.snap.recorder.recording()) &&
+                (!enabled() || !(mc.screen instanceof PhoneScreen) || mc.player==null || !mc.player.isAlive()
+                || mc.getOverlay()!=null || mc.options.hideGui || (!mc.isWindowActive() && !Boolean.getBoolean("testohd.autotest"))
+                || service.callState()!=FaceTimeService.CallState.IDLE || service.snap.recorder.mic()&&!service.snap.canMic())) {
+            phone.exitSnap();
+        }
         if (!enabled()) {
             camera.cancel(mc, false);
             service.endCall();
@@ -213,6 +224,7 @@ public final class PhoneClient {
             return;
         }
         start(mc);
+        if(!phone.snapVisible()&&service.callState()==FaceTimeService.CallState.IDLE)McGfx.releaseVideo();
         service.tick();
         camera.tick(mc);
         if (camera.isCapturing()) {

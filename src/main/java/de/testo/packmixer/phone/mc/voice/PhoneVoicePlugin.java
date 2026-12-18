@@ -50,6 +50,15 @@ public final class PhoneVoicePlugin implements VoicechatPlugin {
         if (svc == null) return;
         short[] pcm = event.getRawAudio();
         if (pcm == null) return;
+        if (svc.snap != null && svc.snap.recorder.route(pcm, () -> {
+            short[] zero = new short[pcm.length];
+            event.setRawAudio(zero);
+            if (event.isCancellable() && event.cancel()) return true;
+            short[] sent = event.getRawAudio();
+            if (sent == null || sent.length != zero.length) return false;
+            for (short sample : sent) if (sample != 0) return false;
+            return true;
+        })) return;
         svc.onMicrophoneFrame(pcm.clone());
         if (svc.suppressProximityVoice()) event.setRawAudio(new short[pcm.length]);
     }

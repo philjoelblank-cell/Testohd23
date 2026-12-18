@@ -1329,6 +1329,7 @@ final class AutoTest {
 			phone.open();
 		});
 		shot("01_handy");
+		snapRegression(mc);
 		step("monitor", 52, () -> phone.service().testMonitor(true));
 		shot("02_frontkamera");
 		step("monitor controls", 22, phone::open);
@@ -1409,6 +1410,50 @@ final class AutoTest {
 		step("close", 5, () -> mc.setScreen(null));
 		doomSkyTest(mc);
 		step("quit", 12, mc::stop);
+	}
+
+	private static void snapRegression(Minecraft mc) {
+		var phone = de.testo.packmixer.phone.mc.PhoneClient.get();
+		var test = new de.testo.packmixer.phone.snap.SnapRun();
+		step("snap server", 45, () -> test.start(phone.ui(), phone.service().snap));
+		shot("snap_01_home");
+		step("snap rear", 38, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA));
+		shot("snap_02_rear");
+		step("snap front", 34, () -> test.app.flip());
+		shot("snap_03_front");
+		step("snap photo", 10, () -> test.app.shutter());
+		step("snap editor", 12, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.EDIT));
+		shot("snap_04_editor");
+		step("snap send photo", 40, () -> test.saveSend("Hier bin ich!"));
+		step("snap verify photo", 2, () -> {
+			if(!"photo".equals(test.status))throw new AssertionError("photo "+test.status);
+		});
+		step("snap back to world", 20, () -> {test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA);test.app.flip();});
+		step("snap record", 22, () -> test.app.video(false));
+		shot("snap_05_record");
+		step("snap look", 20, () -> mc.player.setYRot(120));
+		step("snap finish", 8, () -> test.app.finish());
+		step("snap play", 12, () -> test.app.play());
+		shot("snap_06_play");
+		step("snap send video", 40, () -> test.saveSend("Blick in die Welt"));
+		step("snap verify video", 3, () -> {
+			if(!"video".equals(test.status)||test.app.media.frames().size()<2 || test.session.library.size()!=2)
+				throw new AssertionError("video "+test.status+" gallery="+test.session.library.size());
+			PackMixerClient.LOGGER.info("autotest: SNAP PASS photo, video {} frames, two unique media",test.app.media.frames().size());
+		});
+		step("snap friends", 15, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.FRIENDS));
+		shot("snap_07_friends");
+		step("snap chat", 15, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CHAT));
+		shot("snap_08_chat");
+		step("snap library", 18, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.GALLERY));
+		shot("snap_09_gallery");
+		step("snap settings", 13, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.SETTINGS));
+		shot("snap_10_settings");
+		for(int size:new int[]{1,2,4,0,3}){
+			step("snap scale "+size,15,()->{mc.options.guiScale().set(size);mc.resizeDisplay();});
+			shot("snap_scale_"+size);
+		}
+		step("snap stop", 8, () -> {phone.ui().home();test.close();});
 	}
 
 	private static void phoneTest(Minecraft mc) {

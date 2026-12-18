@@ -230,11 +230,23 @@ public final class FaceTimeService {
 
     // ================================================================== start / stop
     /** Starts the phone for this Minecraft account. */
+    public volatile de.testo.packmixer.phone.snap.SnapSession snap;
+    public void snapContact(UUID uuid,String username) {
+        if(me==null||me.uuid.equals(uuid))return;
+        User u=users.computeIfAbsent(idOf(uuid),k->new User(uuid));
+        if(!u.uuid.equals(uuid))return;
+        if(u.username==null)u.username=username;
+        if(!contactIds.contains(u.id)){contactIds.add(u.id);dirty=true;fireStatus();}
+    }
+    public boolean snapMicAvailable(){return voice.isAvailable() && voice.isMicrophoneActive() && !mic.isRunning();}
     public void start(UUID uuid, String name) {
         if (started || uuid == null) return;
         started = true;
         me = new User(uuid);
         me.username = name;
+        var home = Boolean.getBoolean("testohd.autotest") || relay instanceof Relay.Memory
+                ? store.dir() : java.nio.file.Path.of(System.getProperty("user.home"),".testo-snap");
+        snap = new de.testo.packmixer.phone.snap.SnapSession(this,main,home.resolve(uuid.toString()));
         Map<String, Object> keys = store.read("key-" + uuid + ".json");
         myPrivate = Crypto.decodePrivate(Json.str(keys, "private"));
         myKey = Json.str(keys, "public");
@@ -264,6 +276,7 @@ public final class FaceTimeService {
 
     public void stop() {
         if (callState != CallState.IDLE) endCall();
+        if(snap!=null)snap.close();
         relay.close();
         save();
     }
@@ -272,6 +285,7 @@ public final class FaceTimeService {
     public void tick() {
         long now = System.currentTimeMillis();
         if (me == null) return;
+        if(snap!=null)snap.tick();
         if (ready() && now - lastAnnounce > ANNOUNCE_MS) announce();
         if (now - lastResendCheck > 5000) {
             lastResendCheck = now;
@@ -936,6 +950,7 @@ public final class FaceTimeService {
     }
 
     public void startCall(long userId, Consumer<String> onError) {
+        if(snap!=null && snap.recorder.recording()){onError.accept("Snap-Aufnahme läuft");return;}
         User u = users.get(userId);
         if (!voice.isAvailable()) {
             onError.accept("Anrufe benötigen Simple Voice Chat");
@@ -983,7 +998,7 @@ public final class FaceTimeService {
         String id = Json.str(m, "id");
         byte[] key = Crypto.unb64(Json.str(m, "key"));
         if (id == null || key == null || key.length != 32) return;
-        if (callState != CallState.IDLE) {
+        if (callState != CallState.IDLE || (snap!=null && snap.recorder.recording())) {
             if (!id.equals(callId)) sendTo(u, Map.of("t", "decline", "id", id, "r", "busy"));
             return;
         }

@@ -52,12 +52,25 @@ public final class PhoneUI {
         activeField = app.initialField();
     }
 
+    public SnapApp openSnap(){
+        ensureRoot();home();var app=new SnapApp(this);open(app);return app;
+    }
+    public void exitSnap(){
+        stack.removeIf(a->{if(a instanceof SnapApp snap){snap.close();return true;}return false;});
+        resetFocus();
+    }
+    public boolean snapVisible(){return stack.peek() instanceof SnapApp;}
+    public void snapDrag(int x,int y){
+        if(stack.peek() instanceof SnapApp app)app.mark(x-BEZEL,y-BEZEL,true);
+    }
     public void back() {
+        if(stack.peek() instanceof SnapApp snap)snap.close();
         if (stack.size() > 1) stack.pop();
         resetFocus();
     }
 
     public void home() {
+        exitSnap();
         while (stack.size() > 1) stack.pop();
         resetFocus();
     }
@@ -81,6 +94,7 @@ public final class PhoneUI {
         }
         boolean inCall = svc.callState() != FaceTimeService.CallState.IDLE || svc.recentCallEnd() != null;
         if (inCall && !callShown && loggedIn) {
+            exitSnap();
             open(new Apps.Call(this));
             callShown = true;
         }
@@ -256,6 +270,7 @@ public final class PhoneUI {
 
     /** Mouse left the phone (back to gameplay): stop typing, hide keyboard focus. */
     public void blur() {
+        exitSnap();
         activeField = null;
         keyboardMode = false;
         focus = -1;
