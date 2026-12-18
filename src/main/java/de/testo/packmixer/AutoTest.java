@@ -1091,6 +1091,8 @@ final class AutoTest {
 			mc.player.setXRot(-12);
 		});
 		shot("doomsky_day");
+        step("doom same view", 9, () -> { });
+        shot("doomsky_day_motion");
 		step("doom sky up", 10, () -> mc.player.setXRot(-88));
 		shot("doomsky_up");
 		command("time set 18000");
