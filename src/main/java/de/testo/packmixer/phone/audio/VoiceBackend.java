@@ -11,6 +11,9 @@ public interface VoiceBackend {
     /** Microphone frames only arrive while Simple Voice Chat is connected to a voice server. */
     boolean isMicrophoneActive();
 
+    /** Always refuse recording unless the active voice adapter can verify its state. */
+    default boolean permitsSnapAudio() { return false; }
+
     /** Opus codec from Simple Voice Chat: 48 kHz mono, 960-sample (20 ms) frames. */
     Codec newCodec();
 
