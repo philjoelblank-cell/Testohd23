@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 
 /** Bounded, independently decodable JPEGs. A lost datagram never blocks the following frame. */
 public final class VideoPackets {
-    public static final int LIMIT = 112_000;
+    public static final int LEGACY_LIMIT=112_000, LIMIT=240_000;
     private static final int PART = 1100, HEADER = 12;
     private long newest = -1;
     private final Frame[] frames = new Frame[3];
