@@ -97,6 +97,11 @@ public final class SnapLink implements AutoCloseable {
         try(var stream=res.body()){
             if(res.statusCode()!=200)throw new IllegalStateException();
             long size=res.headers().firstValueAsLong("Content-Length").orElse(-1);
+            if(size==-1){
+                byte[] chunked=stream.readNBytes(16*1024*1024+1);
+                if(chunked.length==0||chunked.length>16*1024*1024||expected!=null&&!expected.equals(SnapHub.hash(chunked)))throw new IOException();
+                return chunked;
+            }
             if(size<1||size>16*1024*1024)throw new IOException();
             byte[] data=new byte[(int)size];
             for(int n=0;n<size;){
