@@ -136,7 +136,7 @@ final class InvSee {
 		return rows(menu, null);
 	}
 
-	static List<Row> rows(AbstractContainerMenu menu, Inventory own) {
+	private static List<Row> rows(AbstractContainerMenu menu, Inventory own) {
 		List<Row> out = new java.util.ArrayList<>();
 		for (String raw : PackMixerConfig.settings().invseeItems) {
 			if (raw == null || raw.isBlank()) continue;
@@ -181,7 +181,9 @@ final class InvSee {
 		int right = left + area.packmixer$imageWidth(), bottom = top + area.packmixer$imageHeight();
 		if (cs instanceof InventoryScreen && Minecraft.getInstance().player.getRecipeBook().isOpen(RecipeBookType.CRAFTING)) {
 			// In wide mode the book sits to the left. On narrow screens it replaces the central inventory.
-			left = Math.max(0, left - (cs.width < 379 ? 0 : 151));
+			// Include the category tabs that stick out beyond the main recipe panel.
+			int bookLeft = cs.width < 379 ? (cs.width - 147) / 2 : left - 151;
+			left = Math.max(0, Math.min(left, bookLeft - 33));
 			top = Math.min(top, (cs.height - 166) / 2);
 			bottom = Math.max(bottom, top + 166);
 		}

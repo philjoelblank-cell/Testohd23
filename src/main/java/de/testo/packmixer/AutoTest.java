@@ -1521,6 +1521,20 @@ final class AutoTest {
 			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
 		});
 		step("check reopened", 2, () -> verifyInv(mc, true, 0, 48, 4));
+		for (int direction : new int[]{1, -1}) {
+			step("scroll over name", 6, () -> {
+				var box = invFrame.box;
+				var scroll = net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseScroll(mc.screen).invoker();
+				if (!scroll.allowMouseScroll(mc.screen, box.x() + 2, box.y() + box.pixelsHigh(), 0, direction)
+						|| scroll.allowMouseScroll(mc.screen, box.x() + 2, box.y() + 3, 0, direction))
+					throw new AssertionError("wheel hit box");
+			});
+			step("verify scale", 1, () -> {
+				float expected = direction == 1 ? 1.1f : 1f;
+				if (Math.abs(invFrame.box.scale() - expected) > 0.001f) throw new AssertionError("wheel scaling");
+				PackMixerClient.LOGGER.info("autotest: WHEEL PASS {}", expected);
+			});
+		}
 		for (int size : new int[]{50, 100, 150, 200}) {
 			step("list scale " + size, 10, () -> PackMixerConfig.settings().invseeScale = size / 100.0);
 			step("check resized", 1, () -> verifyInv(mc, true, 0, 48, 4));
@@ -1534,7 +1548,14 @@ final class AutoTest {
 			mc.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, true);
 			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
 		});
-		step("check book", 1, () -> verifyInv(mc, true, 0, 48, 4));
+		step("check book", 1, () -> {
+			verifyInv(mc, true, 0, 48, 4);
+			var area = (de.testo.packmixer.mixin.ContainerScreenAccessor) mc.screen;
+			var box = invFrame.box;
+			if (box.x() < area.packmixer$leftPos() + area.packmixer$imageWidth()
+					&& box.x() + box.pixelsWide() > area.packmixer$leftPos() - 184)
+				throw new AssertionError("recipe tabs overlap");
+		});
 		shot("inv_rezeptbuch");
 		step("off", 8, () -> PackMixerConfig.settings().invseeOwn = false);
 		step("check hidden", 1, () -> { if (invFrame != null) throw new AssertionError("still visible"); });
@@ -1553,7 +1574,12 @@ final class AutoTest {
 		step("settings list", 14, () -> {
 			mc.setScreen(null);
 			PackMixerSettingsScreen.lastSelected = "invsee";
-			mc.setScreen(new PackMixerSettingsScreen(null));
+			PackMixerSettingsScreen.openDetail = true;
+			try {
+				mc.setScreen(new PackMixerSettingsScreen(null));
+			} finally {
+				PackMixerSettingsScreen.openDetail = false;
+			}
 		});
 		shot("inv_regler");
 		step("inv restore", 6, () -> {

@@ -42,12 +42,12 @@ record InvSeeLayout(int x, int y, int width, int height, int shown, float scale,
 		}
 		// Prefer a complete label, then abbreviate, then use an icon with its count.
 		// Fit the requested scale locally. Never overwrite the user's preference on a smaller screen.
-		int minWidth = Math.max(50, countWidth + 34);
+		int minWidth = Math.max(Math.max(50, countWidth + 34), titleWidth + 16);
 		float scale = (float)Math.min(limit(requested), Math.min(available / (double)minWidth, (sh - 8) / 43.0));
 		if (Math.ceil(minWidth * scale) > available || Math.ceil(43 * scale) > sh - 8) scale = Math.nextDown(scale);
 		int budget = Math.max(minWidth, (int)Math.floor(available / (double)scale));
 		boolean compact = budget < fullWidth && budget < minWidth + 65;
-		int width = Math.min(budget, compact ? Math.max(minWidth, titleWidth + 16) : fullWidth);
+		int width = Math.min(budget, compact ? minWidth : fullWidth);
 		int shown = Math.min(rows, Math.max(1, (int)(((sh - 8) / (double)scale - 26) / 17)));
 		int height = 26 + 17 * shown;
 		int w = (int)Math.ceil(width * scale), h = (int)Math.ceil(height * scale);
