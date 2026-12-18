@@ -1,9 +1,11 @@
 {
   "required": true,
-  "package": "de.philjoel.packmixer.mixin",
+  "package": "de.testo.packmixer.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "GameRendererMixin",
+    "PhoneMouseMixin",
+    "PhoneKeyboardMixin",
     "LightTextureMixin",
     "ScreenEffectRendererMixin",
     "ItemInHandRendererMixin",

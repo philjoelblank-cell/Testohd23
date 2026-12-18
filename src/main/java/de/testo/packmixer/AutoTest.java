@@ -1,0 +1,2592 @@
+package de.testo.packmixer;
+
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.server.MinecraftServer;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Automatic screenshot test, only active with {@code -Dtestohd.autotest=true} (used by the GitHub build to check
+ * the menus at every GUI scale and the packs / skies / cosmetics in a real world). Does nothing for players.
+ */
+final class AutoTest {
+	static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
+	/** Only the 3D cosmetics (fast check while building them). */
+	static final boolean QUICK = Boolean.getBoolean("testohd.quick");
+	/** Only record the trailer as a 1080p 60 fps video (frame by frame, nothing skipped). */
+	static final boolean TRAILER = Boolean.getBoolean("testohd.trailer");
+	private static int trailerFrame = -1;
+	private static int vdiv = 2;
+
+	private record Step(String name, BooleanSupplier ready, Runnable action, int delay) {
+	}
+
+	private static final Deque<Step> steps = new ArrayDeque<>();
+	/** Time spent in the mod's own per-tick work (effects, features, cosmetics). */
+	static long tickNanos;
+	private static int waitTicks;
+	private static int timeout;
+	private static boolean started;
+
+	private static void step(String name, int wait, Runnable action) {
+		steps.add(new Step(name, () -> true, action, wait));
+	}
+
+	private static void when(String name, BooleanSupplier ready, Runnable action) {
+		steps.add(new Step(name, ready, action, 5));
+	}
+
+	private static void shot(String name) {
+		step("shot " + name, 3, () -> Screenshot.grab(Minecraft.getInstance().gameDirectory, name + ".png",
+				Minecraft.getInstance().getMainRenderTarget(), 1, c -> { }));
+	}
+
+	private static void command(String cmd) {
+		step("cmd " + cmd, 2, () -> {
+			MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+			if (server != null) server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+					// run at the player, so ~ and ^ mean "here" and commands without a target hit the player
+					cmd.startsWith("execute ") || server.getPlayerList().getPlayers().isEmpty() ? cmd : "execute as @p at @p run " + cmd));
+		});
+	}
+
+	/** Moves the real mouse cursor (GUI coordinates). */
+	private static void cursor(Minecraft mc, double guiX, double guiY) {
+		try {
+			long handle = 0;
+			for (var m : mc.getWindow().getClass().getMethods())
+				if (m.getParameterCount() == 0 && m.getReturnType() == long.class && (m.getName().equals("handle") || m.getName().equals("getWindow")))
+					handle = (long) m.invoke(mc.getWindow());
+			double s = mc.getWindow().getGuiScale();
+			Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwSetCursorPos", long.class, double.class, double.class).invoke(null, handle, guiX * s, guiY * s);
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("autotest: cursor", e);
+		}
+	}
+
+	/** Writes a sky pack like many OptiFine sky packs (TXN style) into the resourcepacks folder. */
+	private static void writeTestSkyPack() throws Exception {
+		java.nio.file.Path root = mc().gameDirectory.toPath().resolve("resourcepacks/testohd_testsky");
+		java.nio.file.Path sky = root.resolve("assets/minecraft/optifine/sky");
+		java.nio.file.Files.createDirectories(sky.resolve("world0"));
+		java.nio.file.Files.createDirectories(sky.resolve("world1"));
+		java.nio.file.Files.writeString(root.resolve("pack.mcmeta"),
+				"{\"pack\":{\"pack_format\":46,\"supported_formats\":[1,999],\"min_format\":1,\"max_format\":999,\"description\":\"Testohd sky test\"}}");
+		// day: light blue with a white grid; night: dark violet with dots; dawn / dusk: orange / pink, half see-through
+		box(sky.resolve("world0/day.png"), 0xFF4FA8FF, 0xFFFFFFFF, true);
+		box(sky.resolve("world0/night.png"), 0xFF120A2A, 0xFFE0D0FF, false);
+		box(sky.resolve("world0/dawn.png"), 0x90FF8A2A, 0xC0FFE0A0, true);
+		box(sky.resolve("world0/dusk.png"), 0x90FF3A9A, 0xC0FFC0E0, true);
+		box(sky.resolve("world1/1.png"), 0xFF0A3A2A, 0xFF7AFFB0, false);
+		String[][] w0 = {
+				{"5:00", "5:00", "19:00", "19:00", "replace", "axis=0 -1 0\n", "./day.png"},
+				{"19:00", "19:00", "5:00", "5:00", "replace", "axis=0 -1 0\n", "./night.png"},
+				{"4:00", "4:50", "5:10", "6:30", "alpha", "rotate=false\n", "./dawn.png"},
+				{"17:45", "18:35", "19:10", "20:00", "alpha", "rotate=false\n", "./dusk.png"}};
+		for (int i = 0; i < w0.length; i++) {
+			String[] l = w0[i];
+			java.nio.file.Files.writeString(sky.resolve("world0/sky" + (i + 1) + ".properties"), "startFadeIn=" + l[0] + "\nendFadeIn=" + l[1]
+					+ "\nstartFadeOut=" + l[2] + "\nendFadeOut=" + l[3] + "\nblend=" + l[4] + "\n" + l[5] + "source=" + l[6] + "\n");
+		}
+		java.nio.file.Files.writeString(sky.resolve("world1/sky1.properties"), "blend=replace\naxis=0 -1 0\nsource=./1.png\n");
+	}
+
+	private static Minecraft mc() {
+		return Minecraft.getInstance();
+	}
+
+	/** A 3x2 sky picture: one colour, with grid lines or dots in a second colour, each face numbered by its brightness. */
+	private static void box(java.nio.file.Path file, int bg, int fg, boolean grid) throws Exception {
+		int w = 768, h = 512, face = 256;
+		try (com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(w, h, true)) {
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++) {
+					boolean line = grid ? (x % 32 < 2 || y % 32 < 2) : ((x * 7 + y * 13) % 97 == 0);
+					int f = (y / face) * 3 + x / face; // face number: a band at the top of each face, 1 to 6 marks long
+					boolean mark = y % face < 12 && x % face < 20 * (f + 1) && x % 20 < 14;
+					int c = line || mark ? fg : bg;
+					img.setPixel(x, y, c);
+				}
+			img.writeToFile(file);
+		}
+	}
+
+	/**
+	 * Custom skies from the resourcepacks folder: a TXN-like pack on top of a Testohd sky chosen in the menu.
+	 * The pack on top must win completely (no layers of the other mixed in), at day, night, dawn and dusk.
+	 */
+	private static void skyPackTest(Minecraft mc) {
+		step("sky pack write", 2, () -> {
+			try {
+				writeTestSkyPack();
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.error("autotest: SKY could not write the test pack", e);
+			}
+		});
+		// a Testohd sky chosen in the menu
+		step("sky testohd", 5, () -> {
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.put("sky", "Testo V1 Purple");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("sky testohd wait", 40, () -> { });
+		when("sky testohd reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("time set 6000");
+		step("sky look", 20, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(45);
+			mc.player.setXRot(-40);
+		});
+		shot("skypack_0_testohd_only");
+		// the Testohd sky over the whole day, looking east (sunrise side) and west (sunset side)
+		for (int time : new int[]{6000, 11600, 12300, 12900, 13600, 18000, 22700, 23400}) {
+			command("time set " + time);
+			for (int side = 0; side < 2; side++) {
+				final int sd = side;
+				step("tsky " + time + " " + side, 12, () -> {
+					mc.player.setYRot(sd == 0 ? -90 : 90);
+					mc.player.setXRot(-12);
+				});
+				shot("tsky_" + time + "_" + (side == 0 ? "east" : "west"));
+			}
+		}
+		command("time set 18000");
+		step("tsky night up", 12, () -> mc.player.setXRot(-75));
+		shot("tsky_18000_up");
+		command("time set 6000");
+		step("tsky back", 10, () -> {
+			mc.player.setYRot(45);
+			mc.player.setXRot(-40);
+		});
+		// the other pack in the resourcepacks folder, switched on on top
+		step("sky enable pack", 5, () -> {
+			var repo = mc.getResourcePackRepository();
+			repo.reload();
+			String id = null;
+			for (String i : repo.getAvailableIds()) if (i.contains("testohd_testsky")) id = i;
+			PackMixerClient.LOGGER.info("autotest: SKY test pack id={}", id);
+			if (id == null) return;
+			java.util.List<String> on = new java.util.ArrayList<>(repo.getSelectedIds());
+			on.remove(id);
+			on.add(id); // on top
+			repo.setSelected(on);
+			mc.reloadResourcePacks();
+		});
+		step("sky enable wait", 40, () -> { });
+		when("sky enable reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("sky settle", 20, () -> { });
+		for (Object[] t : new Object[][]{{6000, "day"}, {18000, "night"}, {23300, "dawn"}, {12600, "dusk"}, {13500, "evening"}}) {
+			command("time set " + t[0]);
+			step("sky wait " + t[1], 10, () -> { });
+			shot("skypack_" + t[1]);
+		}
+		command("time set 6000");
+		step("sky up", 10, () -> mc.player.setXRot(-89));
+		shot("skypack_day_up");
+		// switched off again: the Testohd sky is back
+		step("sky disable pack", 5, () -> {
+			var repo = mc.getResourcePackRepository();
+			java.util.List<String> on = new java.util.ArrayList<>(repo.getSelectedIds());
+			on.removeIf(i -> i.contains("testohd_testsky"));
+			repo.setSelected(on);
+			mc.reloadResourcePacks();
+		});
+		step("sky disable wait", 40, () -> { });
+		when("sky disable reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("sky look again", 20, () -> mc.player.setXRot(-40));
+		shot("skypack_9_testohd_again");
+		step("sky reset", 5, () -> {
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.remove("sky");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("sky reset wait", 40, () -> { });
+		when("sky reset reloaded", () -> mc.getOverlay() == null, () -> { });
+	}
+
+	/** 1.13: drop protection, dropped item styles, hit effects, totem pop size. */
+	private static void newFeatures(Minecraft mc) {
+		// --- drop protection: first press keeps the sword, the second (after letting go) drops it
+		command("gamemode survival");
+		command("item replace entity @p weapon.mainhand with netherite_sword");
+		// No Hotbar Dropping: Q (even twice) never drops anything from the hotbar
+		step("nohot on", 2, () -> PackMixerConfig.settings().noHotbarDrop = true);
+		command("item replace entity @p weapon.mainhand with stone 5");
+		for (int i = 0; i < 2; i++) {
+			step("nohot press " + i, 5, () -> ((de.testo.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		}
+		step("nohot check", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: NOHOTBAR kept={} (want true)", mc.player.getMainHandItem().is(net.minecraft.world.item.Items.STONE)
+					&& mc.player.getMainHandItem().getCount() == 5);
+			PackMixerConfig.settings().noHotbarDrop = false;
+		});
+		command("item replace entity @p weapon.mainhand with netherite_sword");
+		step("drop 1", 5, () -> ((de.testo.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop 1 check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP first press kept={}", mc.player.getMainHandItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD)));
+		shot("drop_protect_message");
+		step("drop 2", 5, () -> ((de.testo.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop 2 check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP second press dropped={}", mc.player.getMainHandItem().isEmpty()));
+		command("item replace entity @p weapon.mainhand with dirt");
+		step("drop dirt", 5, () -> ((de.testo.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop dirt check", 2, () -> PackMixerClient.LOGGER.info("autotest: DROP unprotected dropped at once={}", mc.player.getMainHandItem().isEmpty()));
+		// a picked item can't be dropped at all, not even with a second press
+		step("drop pick dirt", 2, () -> PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>(java.util.List.of("dirt")));
+		command("item replace entity @s weapon.mainhand with dirt");
+		step("drop picked 1", 5, () -> ((de.testo.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop picked 2", 5, () -> ((de.testo.packmixer.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		step("drop picked check", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: DROP picked item kept after two presses={}", !mc.player.getMainHandItem().isEmpty());
+			PackMixerConfig.settings().dropProtectedItems = new java.util.ArrayList<>();
+		});
+		// protected items can still go into an ender chest (only throwing them out is blocked)
+		command("item replace entity @s weapon.mainhand with netherite_sword");
+		command("setblock ~ ~ ~2 ender_chest");
+		step("ender open", 10, () -> {
+			net.minecraft.core.BlockPos pos = mc.player.blockPosition().offset(0, 0, 2);
+			mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+					new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+		});
+		step("ender store", 10, () -> {
+			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
+				var menu = cs.getMenu();
+				int hotbar0 = menu.slots.size() - 9 + mc.player.getInventory().getSelectedSlot();
+				mc.gameMode.handleInventoryMouseClick(menu.containerId, hotbar0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+			}
+		});
+		step("ender check", 5, () -> {
+			boolean stored = false;
+			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+				for (int i = 0; i < 27; i++) if (cs.getMenu().slots.get(i).getItem().is(net.minecraft.world.item.Items.NETHERITE_SWORD)) stored = true;
+			PackMixerClient.LOGGER.info("autotest: DROP protected item stored in ender chest={}", stored);
+			mc.setScreen(null);
+		});
+		command("setblock ~ ~ ~2 air");
+		command("gamemode creative");
+		command("kill @e[type=item]");
+		// --- dropped items: a row of items in front of the player, one shot per style
+		step("loot look", 10, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(35);
+		});
+		command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
+		String[] loot = {"netherite_sword", "totem_of_undying", "ender_pearl", "obsidian", "golden_apple"};
+		for (int i = 0; i < loot.length; i++)
+			command("summon item ~" + (i - 2) * 0.8 + " ~ ~3 {Item:{id:\"minecraft:" + loot[i] + "\",count:1},PickupDelay:32767s}");
+		for (String mode : new String[]{"VANILLA", "STILL", "FACE", "FACE_2D", "FLAT"}) {
+			step("loot " + mode, 30, () -> {
+				PackMixerConfig.settings().lootMode = mode;
+				PackMixerConfig.settings().lootScale = mode.equals("FLAT") ? 1.6 : 1.0;
+			});
+			shot("loot_" + mode.toLowerCase());
+		}
+		step("loot only sword", 30, () -> {
+			PackMixerConfig.settings().lootMode = "FLAT";
+			PackMixerConfig.settings().lootScale = 1.6;
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>(java.util.List.of("netherite_sword"));
+		});
+		shot("loot_only_sword");
+		step("loot big totem", 30, () -> {
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>();
+			PackMixerConfig.settings().lootMode = "VANILLA";
+			PackMixerConfig.settings().lootScale = 1.0;
+			PackMixerConfig.settings().lootBigItems = new java.util.ArrayList<>(java.util.List.of("totem_of_undying"));
+		});
+		shot("loot_big_totem");
+		step("loot big reset", 2, () -> PackMixerConfig.settings().lootBigItems = new java.util.ArrayList<>());
+		step("loot reset", 2, () -> {
+			PackMixerConfig.settings().lootItems = new java.util.ArrayList<>();
+			PackMixerConfig.settings().lootMode = "VANILLA";
+			PackMixerConfig.settings().lootScale = 1.0;
+		});
+		command("kill @e[type=item]");
+		// --- hit effects: every shape, in front of the player
+		step("fx look", 10, () -> mc.player.setXRot(20));
+		for (String type : HitEffects.TYPES) {
+			step("fx " + type, 1, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = type;
+				fx.color = 0xB48CFF;
+				HitEffects.play(fx, mc.player.position().add(0, 0, 5), 1.0);
+			});
+			step("fx wait " + type, 7, () -> { });
+			shot("fx_" + type.toLowerCase());
+			step("fx settle " + type, 30, () -> { });
+		}
+		// --- kill effect: a zombie with half a heart, hit once
+		command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
+		command("summon zombie ~ ~ ~2.2 {Health:0.5f,NoAI:1b,PersistenceRequired:1b}");
+		step("kill aim", 15, () -> {
+			PackMixerConfig.settings().killFxMobs = true;
+			mc.player.setXRot(25);
+		});
+		step("kill hit", 4, () -> {
+			for (var e : mc.level.entitiesForRendering())
+				if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("zombie") && e.distanceTo(mc.player) < 5) {
+					mc.gameMode.attack(mc.player, e);
+					break;
+				}
+		});
+		shot("fx_kill_zombie");
+		step("kill reset", 30, () -> PackMixerConfig.settings().killFxMobs = false);
+		// --- mace: the effect only for a smash that really does damage
+		for (String tag : new String[]{"real", "blocked", "kill", "swap"}) { // kill: the smash kills it -> only the kill effect
+			boolean invulnerable = tag.equals("blocked");
+			command("kill @e[type=zombie]");
+			command("fill ~-4 ~ ~1 ~4 ~4 ~7 air");
+			if (tag.equals("kill")) step("mace kill fx on", 1, () -> PackMixerConfig.settings().killFxMobs = true);
+			command("summon zombie ~ ~ ~2 {NoAI:1b,PersistenceRequired:1b,Health:" + (tag.equals("kill") ? "2f" : "200f")
+					+ ",Attributes:[{id:\"minecraft:max_health\",base:200}]"
+					+ (invulnerable ? ",Invulnerable:1b" : "") + ",Tags:[\"macetest\"]}");
+			command("item replace entity @s weapon.mainhand with mace");
+			if (tag.equals("swap")) { // hit with the sword, switch to the mace right after the click
+				command("item replace entity @s hotbar.0 with netherite_sword");
+				command("item replace entity @s hotbar.1 with mace");
+				step("swap select sword", 2, () -> mc.player.getInventory().setSelectedSlot(0));
+			}
+			command("gamemode survival");
+			command("tp @s ~ ~7 ~");
+			step("mace fall " + tag, 2, () -> mc.player.setXRot(70));
+			// hit when the zombie is in reach while still falling
+			when("mace hit " + tag, () -> mc.player.onGround() || nearestZombie(mc) != null && mc.player.getY() - nearestZombie(mc).getY() < 2.6, () -> {
+				var z = nearestZombie(mc);
+				PackMixerClient.LOGGER.info("autotest: MACE {} attack fall={} onGround={}", tag, mc.player.fallDistance, mc.player.onGround());
+				if (z != null) mc.gameMode.attack(mc.player, z);
+				if (tag.equals("swap")) mc.player.getInventory().setSelectedSlot(1);
+			});
+			if (tag.equals("real")) { // the effect moves along when the target is carried away (Wind Burst, knockback)
+				final double[] fx0 = new double[1];
+				step("mace follow a", 1, () -> fx0[0] = HitEffects.testMaceX());
+				command("execute as @e[tag=macetest] at @s run tp @s ~3 ~ ~");
+				step("mace follow b", 3, () -> { });
+				step("mace follow c", 1, () -> PackMixerClient.LOGGER.info("autotest: MACE follow moved={} (want about 3)",
+						HitEffects.testMaceX() - fx0[0]));
+			}
+			step("mace wait " + tag, 15, () -> { });
+			step("mace health " + tag, 2, () -> {
+				var z = nearestZombie(mc);
+				PackMixerClient.LOGGER.info("autotest: MACE {} zombie health after={}", tag,
+						z instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1);
+			});
+			command("kill @e[tag=macetest]");
+			command("kill @e[type=zombie]");
+			command("gamemode creative");
+		}
+		command("item replace entity @s weapon.mainhand with air");
+		// --- never on yourself: your own totem pop / death shows no effect, someone else's does
+		command("summon zombie ~ ~ ~3 {NoAI:1b,PersistenceRequired:1b,Tags:[\"selftest\"]}");
+		step("self fx", 3, () -> {
+			int before = HitEffects.started;
+			HitEffects.onEntityEvent(mc.player, (byte) 35);
+			HitEffects.onEntityEvent(mc.player, (byte) 3);
+			int self = HitEffects.started - before;
+			var z = nearestZombie(mc);
+			int other = 0;
+			if (z != null) {
+				before = HitEffects.started;
+				HitEffects.onEntityEvent(z, (byte) 35);
+				other = HitEffects.started - before;
+			}
+			PackMixerClient.LOGGER.info("autotest: SELF fx on me={} (want 0) on other={} (want 1)", self, other);
+		});
+		command("kill @e[tag=selftest]");
+		// --- totem pop size: small and big
+		for (double size : new double[]{0.5, 2.0}) {
+			step("totem " + size, 1, () -> {
+				PackMixerConfig.settings().totemPopScale = size;
+				mc.gameRenderer.displayItemActivation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+			});
+			step("totem wait " + size, 9, () -> { });
+			shot("totem_pop_" + (int) (size * 100));
+			step("totem settle " + size, 40, () -> { });
+		}
+		step("totem reset", 2, () -> PackMixerConfig.settings().totemPopScale = 1.0);
+		// --- settings pages with their previews, all tabs
+		for (String entry : new String[]{"hit_effects", "dropped_loot", "totem_pop", "drop_protection", "low_shield"}) {
+			step("page " + entry, 25, () -> {
+				PackMixerSettingsScreen.lastSelected = entry;
+				mc.setScreen(new PackMixerSettingsScreen(null));
+			});
+			shot("page_" + entry);
+		}
+		// every effect shape in the settings preview (two moments each)
+		for (String type : HitEffects.TYPES) {
+			step("preview " + type, 12, () -> {
+				PackMixerConfig.settings().killFx.type = type;
+				PackMixerSettingsScreen.lastSelected = "hit_effects";
+				mc.setScreen(new PackMixerSettingsScreen(null));
+			});
+			shot("preview_" + type.toLowerCase() + "_a");
+			step("preview b " + type, 3, () -> { });
+			shot("preview_" + type.toLowerCase() + "_b");
+		}
+		step("preview reset", 2, () -> PackMixerConfig.settings().killFx.type = "SHOCKWAVE");
+		// the item picker (Drop Protection)
+		step("picker open", 25, () -> mc.setScreen(new ItemPickerScreen(null, net.minecraft.network.chat.Component.translatable("packmixer.feature.drop_protection"),
+				java.util.List.of("golden_apple", "totem_of_undying", "*_sword"), list -> PackMixerClient.LOGGER.info("autotest: PICKER {}", list))));
+		shot("picker");
+		step("close pages", 5, () -> mc.setScreen(null));
+	}
+
+	private static net.minecraft.world.entity.Entity nearestZombie(Minecraft mc) {
+		for (var e : mc.level.entitiesForRendering()) // the test zombie first (night zombies may be around too)
+			if (e instanceof net.minecraft.world.entity.LivingEntity le && le.getMaxHealth() > 100) return e;
+		for (var e : mc.level.entitiesForRendering())
+			if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("zombie") && e.distanceTo(mc.player) < 12)
+				return e;
+		return null;
+	}
+
+	/** "Reset textures" button: choose something, then reset with two clicks; afterwards nothing is chosen. */
+	private static void resetTest(Minecraft mc) {
+		// the menus stay open for a while: nothing may hurt the test player meanwhile (fire from earlier tests)
+		command("effect give @s minecraft:fire_resistance infinite 0 true");
+		command("effect give @s minecraft:resistance infinite 4 true");
+		command("effect give @s minecraft:instant_health 1 5 true");
+		step("reset open", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("reset choose", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) {
+				s.testSelect(0);
+				PackMixerClient.LOGGER.info("autotest: RESET choose {}", s.testClick(1, 0));
+			}
+		});
+		// whole packs -> "Default": every category back to default
+		step("fulldefault click", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) {
+				int before = s.testSelected();
+				String r = s.testClick(0, 0);
+				PackMixerClient.LOGGER.info("autotest: FULLDEFAULT before={} after={} (want >1 / 0) {}", before, s.testSelected(), r);
+			}
+		});
+		shot("fulldefault");
+		step("reset choose again", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose again {}", s.testClick(1, 0));
+		});
+		step("reset apply", 5, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+		});
+		step("reset before", 60, () -> {
+			PackMixerClient.LOGGER.info("autotest: RESET before selected={}", PackMixerConfig.loadSelection().size());
+			mc.setScreen(new PackMixerScreen(null));
+		});
+		step("reset arm", 20, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testReset();
+		});
+		shot("reset_confirm");
+		step("reset confirm", 5, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testReset();
+		});
+		step("reset stays", 10, () -> PackMixerClient.LOGGER.info("autotest: RESET stays screen={} chosen={} saved={} (want PackMixerScreen / 0 / still saved)",
+				mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(),
+				mc.screen instanceof PackMixerScreen s ? s.testSelected() : -1, PackMixerConfig.loadSelection().size()));
+		shot("reset_done");
+		step("reset choose new", 5, () -> {
+			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RESET choose new {}", s.testClick(2, 0));
+		});
+		step("reset done", 5, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+		});
+		step("reset after", 60, () -> PackMixerClient.LOGGER.info("autotest: RESET after selected={} screen={} (want >0 / none)",
+				PackMixerConfig.loadSelection().size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+	}
+
+	/** The cosmetics menu in the icy Mods look, in the world (your figure on the left), two tabs. */
+	private static void cosMenu(Minecraft mc) {
+		when("cos menu reloaded", () -> mc.getOverlay() == null, () -> { });
+		for (Cosmetics.Slot sl : new Cosmetics.Slot[]{Cosmetics.Slot.FACE, Cosmetics.Slot.EFFECT}) {
+			step("cos menu " + sl, 25, () -> {
+				CosmeticsScreen.lastSlot = sl;
+				mc.setScreen(new CosmeticsScreen(null));
+			});
+			shot("cos_menu_" + sl.name().toLowerCase());
+		}
+		// how fast the menu draws (the Effects tab with the figure and its effect)
+		step("cos perf start", 1, () -> {
+			FrameStats.start("cosmetics menu effects tab");
+			CosmeticsScreen.perfReport();
+		});
+		step("cos perf", 60, () -> { });
+		step("cos perf stop", 1, () -> {
+			FrameStats.stop();
+			PackMixerClient.LOGGER.info("autotest: PERF cosmetics parts {}", CosmeticsScreen.perfReport());
+		});
+		// Effects has many items: the grid scrolls (smoothly) instead of squeezing the cards
+		step("cos menu scroll", 5, () -> {
+			if (mc.screen instanceof CosmeticsScreen c) c.testScroll(2);
+		});
+		shot("cos_menu_effect_glide");
+		step("cos menu scrolled", 12, () -> { });
+		shot("cos_menu_effect_scrolled");
+		// effects in the preview: the real pieces around the figure (a few kinds)
+		for (String fx : new String[]{"fx_fire_aura", "fx_ice_aura", "fx_dragon_aura", "fx_thunder", "orb_ghosts"}) {
+			step("cos prev " + fx, 45, () -> {
+				Cosmetics.Slot.EFFECT.set(fx);
+				CosmeticsScreen.lastSlot = Cosmetics.Slot.EFFECT;
+				mc.setScreen(new CosmeticsScreen(null));
+			});
+			shot("cos_prev_" + fx);
+		}
+		step("cos prev back", 2, () -> Cosmetics.Slot.EFFECT.set("fx_heavenly"));
+		step("page packmixer", 20, () -> {
+			PackMixerSettingsScreen.lastSelected = "packmixer";
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_packmixer");
+		step("cos menu close", 5, () -> mc.setScreen(null));
+	}
+
+	/** Hover zoom: the mouse over a Mods card and over a pack card (cards zoom in a little). */
+	private static void hoverZoom(Minecraft mc) {
+		step("hover mods", 25, () -> {
+			PackMixerSettingsScreen.openDetail = false; // the cards, not a page
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		step("hover mods move", 15, () -> {
+			if (mc.screen instanceof PackMixerSettingsScreen sc) {
+				int[] c = sc.testCardCenter(1);
+				if (c != null) cursor(mc, c[0], c[1]);
+			}
+		});
+		shot("hover_mods");
+		step("hover mods done", 2, () -> PackMixerSettingsScreen.openDetail = true);
+		step("hover packs", 25, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("hover packs move", 15, () -> {
+			if (mc.screen instanceof PackMixerScreen ps) {
+				int[] c = ps.testCardCenter(2);
+				if (c != null) cursor(mc, c[0], c[1]);
+			}
+		});
+		shot("hover_packs");
+		step("hover close", 5, () -> {
+			cursor(mc, 2, 2);
+			mc.setScreen(null);
+		});
+	}
+
+	/** Garbage per second and cleanup pauses for 20 seconds in the world (render thread = the game thread). */
+	private static void alloc(Minecraft mc, String label, Runnable setup) {
+		final long[] a = new long[4];
+		step("alloc setup " + label, 100, setup);
+		step("alloc start " + label, 400, () -> {
+			a[0] = threadAlloc();
+			a[1] = gcCount();
+			a[2] = gcMillis();
+			a[3] = System.nanoTime();
+		});
+		step("alloc stop " + label, 1, () -> {
+			double secs = (System.nanoTime() - a[3]) / 1e9;
+			PackMixerClient.LOGGER.info("autotest: ALLOC {} garbage={}MB/s cleanups={} pause={}ms fps={}", label,
+					String.format("%.1f", (threadAlloc() - a[0]) / secs / (1 << 20)), gcCount() - a[1], gcMillis() - a[2], mc.getFps());
+		});
+	}
+
+	private static long threadAlloc() {
+		var b = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+		return b.getThreadAllocatedBytes(Thread.currentThread().getId());
+	}
+
+	private static long gcCount() {
+		long n = 0;
+		for (var g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, g.getCollectionCount());
+		return n;
+	}
+
+	private static long gcMillis() {
+		long n = 0;
+		for (var g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, g.getCollectionTime());
+		return n;
+	}
+
+	/** RAM check: Java heap after a cleanup, and the whole process (also textures and other native memory). */
+	private static void mem(Minecraft mc, String label) {
+		step("mem gc " + label, 20, () -> {
+			System.gc();
+			System.gc();
+		});
+		step("mem " + label, 1, () -> {
+			Runtime rt = Runtime.getRuntime();
+			long used = (rt.totalMemory() - rt.freeMemory()) >> 20, committed = rt.totalMemory() >> 20, max = rt.maxMemory() >> 20;
+			String rss = "?", peak = "?";
+			try {
+				for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/proc/self/status"))) {
+					if (line.startsWith("VmRSS:")) rss = line.replaceAll("[^0-9]", "");
+					if (line.startsWith("VmHWM:")) peak = line.replaceAll("[^0-9]", "");
+				}
+			} catch (Exception ignored) {
+			}
+			long direct = 0;
+			for (var pool : java.lang.management.ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean.class))
+				direct += pool.getMemoryUsed();
+			PackMixerClient.LOGGER.info("autotest: MEM {} heapUsed={}MB heapCommitted={}MB max={}MB process={}MB peak={}MB direct={}MB fxPieces={}",
+					label, used, committed, max, rss.equals("?") ? "?" : Long.parseLong(rss) / 1024, peak.equals("?") ? "?" : Long.parseLong(peak) / 1024,
+					direct >> 20, FxParticle.LIVE);
+		});
+	}
+
+	/** FPS check: how many effect pieces each effect keeps alive and how long the mod's tick work takes. */
+	private static void fxLoad(Minecraft mc) {
+		String before = Cosmetics.Slot.EFFECT.get();
+		step("load camera", 2, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		for (String id : Cosmetics.Slot.EFFECT.items) {
+			step("load " + id, 1, () -> Cosmetics.Slot.EFFECT.set(id));
+			step("load warm " + id, 40, () -> tickNanos = 0);
+			step("load measure " + id, 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD {} pieces={} tick={}ms",
+					id, FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
+		}
+		step("load none", 1, () -> Cosmetics.Slot.EFFECT.set(""));
+		step("load none warm", 60, () -> tickNanos = 0);
+		step("load none measure", 40, () -> PackMixerClient.LOGGER.info("autotest: LOAD none pieces={} tick={}ms",
+				FxParticle.LIVE, String.format("%.3f", tickNanos / 40 / 1e6)));
+		step("load back", 1, () -> Cosmetics.Slot.EFFECT.set(before));
+		// in-game FPS with everything on, then parts switched off (same place, same view)
+		step("fps all on", 100, () -> Cosmetics.Slot.EFFECT.set("fx_fire_aura"));
+		step("fps a", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS all on (flames) fps={}", mc.getFps()));
+		step("fps eff", 100, () -> Cosmetics.Slot.EFFECT.set(""));
+		step("fps b", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS no effect fps={}", mc.getFps()));
+		step("fps cos", 100, () -> PackMixerConfig.settings().cosmeticsEnabled = false);
+		step("fps c", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS cosmetics off fps={}", mc.getFps()));
+		step("fps pack", 1, () -> PackBuilder.applyInGame(false));
+		when("fps pack reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("fps pack wait", 100, () -> { });
+		step("fps d", 1, () -> PackMixerClient.LOGGER.info("autotest: FPS textures off fps={}", mc.getFps()));
+		step("fps restore", 1, () -> {
+			PackMixerConfig.settings().cosmeticsEnabled = true;
+			Cosmetics.Slot.EFFECT.set(before);
+			PackBuilder.rebuildAndApply();
+		});
+		when("fps restored", () -> mc.getOverlay() == null, () -> { });
+	}
+
+	/** Crystal Glow: a placed end crystal without and with the glow (colours, see-through glass, shine). */
+	private static void crystalGlowTest(Minecraft mc) {
+		command("kill @e[type=minecraft:end_crystal]");
+		step("cg look", 5, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(8);
+		});
+		command("summon minecraft:end_crystal ~ ~ ~4 {ShowBottom:1b}");
+		step("cg off", 30, () -> PackMixerConfig.settings().crystalGlow = false);
+		shot("cglow_off");
+		step("cg pink", 30, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlow = true;
+			s.crystalGlowColor = 0xFF5AE0;
+			s.crystalGlowStrength = 70;
+			s.crystalGlassOpacity = 100;
+			s.crystalGlint = false;
+		});
+		shot("cglow_pink");
+		step("cg cyan glass", 30, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlowColor = 0x4FD8FF;
+			s.crystalGlowStrength = 100;
+			s.crystalGlassOpacity = 30;
+			s.crystalGlint = true;
+		});
+		shot("cglow_cyan_glass_shine");
+		command("time set midnight");
+		step("cg night", 30, () -> PackMixerConfig.settings().crystalGlowColor = 0xFF4A4A);
+		shot("cglow_red_night");
+		command("time set noon");
+		step("cg page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "crystal_glow";
+			PackMixerSettingsScreen.openDetail = true;
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_crystal_glow");
+		step("cg reset", 5, () -> {
+			mc.setScreen(null);
+			PackMixerConfig.settings().crystalGlow = false;
+		});
+		command("kill @e[type=minecraft:end_crystal]");
+	}
+
+	/** Pop Chams (neon outline at a totem pop) and the christmas totem with its 8 eye colours. */
+	private static void popChamsXmasTest(Minecraft mc) {
+		command("kill @e[type=zombie]");
+		step("chams look", 5, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(10);
+		});
+		command("summon zombie ~ ~ ~4 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Tags:[\"chamstest\"],Rotation:[180f,0f]}");
+		step("chams pop", 4, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.popChams = true;
+			s.popChamsColor = PopChams.COLORS[0];
+			s.popChamsSeconds = 3;
+			var z = nearestZombie(mc);
+			PopChams.lastCount = 0;
+			if (z != null) HitEffects.onEntityEvent(z, (byte) 35); // the real totem pop path
+			PackMixerClient.LOGGER.info("autotest: CHAMS pop pieces={} (want 256)", PopChams.lastCount);
+		});
+		command("kill @e[tag=chamstest]");
+		step("chams show", 4, () -> { });
+		shot("chams_purple");
+		step("chams fading", 36, () -> { });
+		shot("chams_fading");
+		command("time set midnight");
+		step("chams night", 6, () -> PopChams.spawn(mc.player.getX() + 1.2, mc.player.getY(), mc.player.getZ() + 3.5, 200, 1f, PopChams.COLORS[4], 3));
+		shot("chams_green_night");
+		command("time set noon");
+		step("chams page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "pop_chams";
+			PackMixerSettingsScreen.openDetail = true;
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_pop_chams");
+		step("chams off", 3, () -> {
+			mc.setScreen(null);
+			PackMixerConfig.settings().popChams = false;
+		});
+		// --- christmas totem: the 8 packs, then one of them in the hand
+		step("xmas packs", 3, () -> {
+			BuiltinPacks.christmasTotems();
+			int n = 0;
+			for (String c : BuiltinPacks.XMAS_TOTEM_NAMES)
+				if (java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve(BuiltinPacks.XMAS_TOTEM + c + "/assets/minecraft/textures/item/totem_of_undying.png"))) n++;
+			PackMixerClient.LOGGER.info("autotest: XMAS totem packs={} (want 8)", n);
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.put("totem", BuiltinPacks.XMAS_TOTEM + "Rot");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("xmas wait", 40, () -> { });
+		when("xmas reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("item replace entity @p hotbar.0 with totem_of_undying");
+		command("item replace entity @p hotbar.1 with totem_of_undying");
+		step("xmas hand", 15, () -> {
+			mc.player.getInventory().setSelectedSlot(0);
+			mc.player.setXRot(20);
+		});
+		shot("xmas_totem_hand");
+		step("xmas grid", 10, () -> mc.setScreen(new XmasGrid()));
+		shot("xmas_totem_all");
+		step("xmas back", 5, () -> {
+			mc.setScreen(null);
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.remove("totem");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("xmas back wait", 30, () -> { });
+		when("xmas back reloaded", () -> mc.getOverlay() == null, () -> { });
+	}
+
+	/** Test picture: the 8 christmas totems big, with their names. */
+	static final class XmasGrid extends net.minecraft.client.gui.screens.Screen {
+		private final java.util.List<net.minecraft.resources.Identifier> ids = new java.util.ArrayList<>();
+
+		XmasGrid() {
+			super(net.minecraft.network.chat.Component.literal("xmas"));
+			for (int i = 0; i < BuiltinPacks.XMAS_TOTEM_NAMES.length; i++) {
+				try (java.io.InputStream in = java.nio.file.Files.newInputStream(PackMixerConfig.packsDir().resolve(BuiltinPacks.XMAS_TOTEM + BuiltinPacks.XMAS_TOTEM_NAMES[i] + "/pack.png"))) {
+					var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+					var id = net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "test/xmas" + i);
+					Minecraft.getInstance().getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "xmas", img));
+					ids.add(id);
+				} catch (Exception e) {
+					ids.add(null);
+				}
+			}
+		}
+
+		@Override
+		public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float delta) {
+			g.fill(0, 0, this.width, this.height, 0xFF160C2A);
+			int n = ids.size(), size = Math.min(this.width / (n + 1), this.height / 3);
+			int x0 = this.width / 2 - n * size / 2, y0 = this.height / 2 - size / 2;
+			for (int i = 0; i < n; i++) {
+				if (ids.get(i) == null) continue;
+				g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ids.get(i), x0 + i * size + 2, y0, 0f, 0f, size - 4, size - 4, 16, 16, 16, 16, -1);
+				String name = BuiltinPacks.XMAS_TOTEM_NAMES[i];
+				g.drawString(this.font, name, x0 + i * size + size / 2 - this.font.width(name) / 2, y0 + size + 2, 0xFFFFFFFF, true);
+			}
+		}
+	}
+
+	/** Studio: paint a totem and a placed crystal, save; the totem is then used in the game. */
+	private static void studioTest(Minecraft mc) {
+		step("studio open", 25, () -> mc.setScreen(new StudioScreen(null)));
+		step("studio totem", 10, () -> {
+			if (mc.screen instanceof StudioScreen st) {
+				st.testSelect(0);
+				st.testPaint();
+				PackMixerClient.LOGGER.info("autotest: STUDIO painted {}", st.testInfo());
+			}
+		});
+		shot("studio_totem");
+		step("studio save", 5, () -> {
+			if (mc.screen instanceof StudioScreen st) st.testSave();
+		});
+		when("studio reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("studio check", 20, () -> PackMixerClient.LOGGER.info("autotest: STUDIO saved file={} chosen={} (want true / Testo Studio)",
+				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/totem_of_undying.png")),
+				PackMixerConfig.loadSelection().get("totem")));
+		shot("studio_saved");
+		step("studio crystal", 15, () -> {
+			if (mc.screen instanceof StudioScreen st) {
+				st.testSelect(2);
+				PackMixerClient.LOGGER.info("autotest: STUDIO crystal {}", st.testInfo());
+			}
+		});
+		shot("studio_crystal");
+		// the item table ("+"): every item of the game, pick one -> it is in the Studio table and opens
+		step("studio table", 15, () -> {
+			if (mc.screen instanceof StudioScreen st) mc.setScreen(ItemPickerScreen.single(st, net.minecraft.network.chat.Component.translatable("packmixer.studio.table"), null, id -> { }));
+		});
+		shot("studio_table");
+		step("studio add", 15, () -> {
+			StudioScreen st = new StudioScreen(null);
+			mc.setScreen(st);
+			st.testAdd("blaze_rod");
+			st.testPaint();
+			PackMixerClient.LOGGER.info("autotest: STUDIO added {} targets={}", st.testInfo(), st.testTargets());
+			st.testSave();
+		});
+		when("studio add reloaded", () -> mc.getOverlay() == null, () -> { });
+		step("studio add check", 15, () -> PackMixerClient.LOGGER.info("autotest: STUDIO blaze file={} from={} (want true / the Testo Styles pack)",
+				java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Studio/assets/minecraft/textures/item/blaze_rod.png")),
+				mc.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace("textures/item/blaze_rod.png"))
+						.map(r -> r.sourcePackId()).orElse("none")));
+		shot("studio_blaze");
+		step("studio close", 5, () -> mc.setScreen(null));
+		command("item replace entity @p weapon.offhand with blaze_rod");
+		command("item replace entity @p weapon.mainhand with totem_of_undying");
+		step("studio hand", 20, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.player.setXRot(10);
+		});
+		shot("studio_totem_in_hand");
+	}
+
+	/** Cobweb outline: the settings page with its preview, then real cobwebs in the world as frames (red, 3 px). */
+	private static void cobwebTest(Minecraft mc) {
+		step("cobweb page", 25, () -> {
+			PackMixerConfig.settings().cobwebOutline = true;
+			PackMixerConfig.settings().cobwebWidth = 3;
+			PackMixerConfig.settings().cobwebColor = 0xFF3A3A;
+			PackMixerSettingsScreen.lastSelected = "cobweb";
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_cobweb");
+		step("cobweb apply", 5, () -> {
+			mc.setScreen(null);
+			PackBuilder.rebuildAndApply();
+		});
+		when("cobweb reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("fill ~-2 ~ ~3 ~2 ~2 ~3 cobweb");
+		command("setblock ~ ~ ~5 cobweb");
+		step("cobweb look", 30, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(15);
+		});
+		shot("cobweb_world");
+		// like the player's picture: default white thin frame, web inside, one cobweb up close
+		step("cobweb white", 5, () -> {
+			PackMixerConfig.settings().cobwebWidth = 2;
+			PackMixerConfig.settings().cobwebColor = 0xFFFFFF;
+			PackMixerConfig.settings().cobwebShowWeb = true;
+			PackBuilder.rebuildAndApply();
+		});
+		when("cobweb white reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("fill ~-2 ~ ~3 ~2 ~2 ~3 air");
+		step("cobweb close", 30, () -> mc.player.setXRot(20));
+		shot("cobweb_white");
+		step("cobweb off", 5, () -> {
+			PackMixerConfig.settings().cobwebOutline = false;
+			PackMixerConfig.settings().cobwebWidth = 2;
+			PackMixerConfig.settings().cobwebColor = 0xFFFFFF;
+			PackMixerConfig.saveSettings();
+			PackBuilder.rebuildAndApply();
+		});
+		when("cobweb off reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("fill ~-2 ~ ~3 ~2 ~2 ~5 air");
+	}
+
+	/** Every V pack has its Basic totem (no animation, only the eye colour). */
+	private static void basicTotems() {
+		step("basic totems", 2, () -> {
+			int n = 0, ok = 0;
+			for (String name : new String[]{"Testo V1 Purple", "Testo V1 Orange", "Testo V1 Black", "Testo V1 Turquoise", "Testo V1 White",
+					"Testo V2 Mono", "Testo V2 Navy", "Testo V3 Aurora", "Testo V3 Ember", "Testo V3 Warp"}) {
+				n++;
+				java.nio.file.Path tex = PackMixerConfig.packsDir().resolve(name + " Basic/assets/minecraft/textures/item/totem_of_undying.png");
+				java.nio.file.Path meta = PackMixerConfig.packsDir().resolve(name + " Basic/assets/minecraft/textures/item/totem_of_undying.png.mcmeta");
+				if (java.nio.file.Files.exists(tex) && !java.nio.file.Files.exists(meta)) ok++;
+			}
+			PackMixerClient.LOGGER.info("autotest: BASIC totems ok={} of {}", ok, n);
+			basicTotemSheet();
+		});
+	}
+
+	/** Picture of all basic totems side by side (8x scaled), saved next to the screenshots. */
+	private static void basicTotemSheet() {
+		try {
+			java.util.List<java.nio.file.Path> list = new java.util.ArrayList<>();
+			try (var dirs = java.nio.file.Files.list(PackMixerConfig.packsDir())) {
+				dirs.filter(d -> d.getFileName().toString().endsWith(" Basic")).sorted().forEach(d ->
+						list.add(d.resolve("assets/minecraft/textures/item/totem_of_undying.png")));
+			}
+			int s = 8, cell = 16 * s + 16, cols = Math.min(10, Math.max(1, list.size()));
+			int rows = (list.size() + cols - 1) / cols;
+			var out = new java.awt.image.BufferedImage(cols * cell + 16, Math.max(1, rows) * cell + 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < out.getHeight(); y++) for (int x = 0; x < out.getWidth(); x++) out.setRGB(x, y, 0xFF2A2440);
+			for (int i = 0; i < list.size(); i++) {
+				if (!java.nio.file.Files.exists(list.get(i))) continue;
+				var img = javax.imageio.ImageIO.read(list.get(i).toFile());
+				if (img == null) continue;
+				int ox = 16 + (i % cols) * cell, oy = 16 + (i / cols) * cell, w = Math.min(16, img.getWidth()), h = Math.min(16, img.getHeight());
+				for (int y = 0; y < h * s; y++) for (int x = 0; x < w * s; x++) {
+					int p = img.getRGB(x / s, y / s);
+					if ((p >>> 24) > 10) out.setRGB(ox + x, oy + y, p);
+				}
+			}
+			java.nio.file.Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
+			java.nio.file.Files.createDirectories(dir);
+			javax.imageio.ImageIO.write(out, "png", dir.resolve("basic_totems.png").toFile());
+			PackMixerClient.LOGGER.info("autotest: BASIC sheet {} totems", list.size());
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("autotest: BASIC sheet failed", e);
+		}
+	}
+
+	/** Smooth scrolling: the pack cards glide to their new place (one shot in the middle of the movement). */
+	private static void glideTest(Minecraft mc) {
+		step("glide open", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("glide cat", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testSelect(2);
+		});
+		step("glide scroll", 2, () -> {
+			if (mc.screen != null) mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, -1);
+		});
+		shot("glide_mid");
+		step("glide end", 10, () -> { });
+		shot("glide_end");
+		step("glide close", 5, () -> mc.setScreen(null));
+	}
+
+	/**
+	 * Like a player: on the title screen (no world) the intro starts. Esc does nothing, "Next" (bottom right) only comes
+	 * when a clip is through, and a real click on it goes on; clicking through every point ends at the changelog.
+	 */
+	private static void titleSteps(Minecraft mc) {
+		step("steps open", 20, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.1"), "1.1", "1.16.8")));
+		step("steps esc", 4, () -> {
+			if (mc.screen != null) mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+		});
+		step("steps after esc", 1, () -> {
+			var scr = mc.screen;
+			PackMixerClient.LOGGER.info("autotest: STEPS esc screen={} ready={} button={}", scr == null ? "none" : scr.getClass().getSimpleName(),
+					scr instanceof TrailerScreen t && t.testReady(), scr instanceof TrailerScreen t2 ? t2.testButton()[2] : -1);
+		});
+		shot("steps_early");
+		for (int i = 0; i < 18; i++) {
+			final int n = i;
+			when("steps ready " + n, () -> !(mc.screen instanceof TrailerScreen t) || t.testReady(), () -> {
+				if (mc.screen instanceof TrailerScreen t) {
+					int[] b = t.testButton();
+					PackMixerClient.LOGGER.info("autotest: STEPS ready {} scene={}/{} button={},{} {}x{}", n, t.testScene() + 1, t.testScenes(), b[0], b[1], b[2], b[3]);
+				}
+			});
+			step("steps wait " + n, 6, () -> { });
+			if (n < 16) shot("steps_" + (n < 10 ? "0" : "") + n);
+			step("steps click " + n, 14, () -> {
+				if (!(mc.screen instanceof TrailerScreen t)) return;
+				int[] b = t.testButton();
+				var ev = new net.minecraft.client.input.MouseButtonEvent(b[0] + b[2] / 2.0, b[1] + b[3] / 2.0, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				t.mouseClicked(ev, false);
+				t.mouseReleased(ev);
+			});
+			step("steps next " + n, 2, () -> {
+				if (mc.screen instanceof TrailerScreen t)
+					PackMixerClient.LOGGER.info("autotest: STEPS after click {} scene={} ready={}", n, t.testScene() + 1, t.testReady());
+			});
+		}
+		step("steps end", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS end screen={}", mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+		shot("steps_end");
+		step("steps close", 20, () -> {
+			if (mc.screen instanceof ChangelogScreen c) c.onClose();
+		});
+		step("steps back", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS back screen={}", mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+	}
+
+	/** Skipping the intro trailer (early, in the middle) must go on to the changelog and back without a crash. */
+	private static void trailerSkip(Minecraft mc) {
+		for (int at : new int[]{10, 120}) {
+			step("skip open " + at, at, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.16.0"), "1.16.0", "1.15.1")));
+			step("skip press " + at, 20, () -> {
+				PackMixerClient.LOGGER.info("autotest: SKIP at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				if (mc.screen instanceof TrailerScreen t) t.onClose();
+			});
+			shot("skip_changelog_" + at);
+			step("skip changelog close " + at, 20, () -> {
+				PackMixerClient.LOGGER.info("autotest: SKIP after at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				if (mc.screen != null) mc.screen.onClose();
+			});
+			step("skip back " + at, 10, () -> {
+				PackMixerClient.LOGGER.info("autotest: SKIP back at {} screen={}", at, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+				mc.setScreen(null);
+			});
+		}
+	}
+
+	/** The 3D cosmetics: every hat / face piece close up, wings and back pieces around, in the world standing, crouching and running. */
+	private static void cosmetics3d(Minecraft mc) {
+		// a test before can leave the player dead (fire, a fall): respawn first, or every picture shows a corpse
+		step("cos3d alive", 30, () -> {
+			if (mc.player != null && !mc.player.isAlive()) {
+				PackMixerClient.LOGGER.info("autotest: COS3D player was dead, respawning");
+				mc.player.respawn();
+			}
+			mc.setScreen(null);
+		});
+		command("gamemode creative");
+		command("time set 6000");
+		command("weather clear");
+		command("tp @p ~ 150 ~ 180 10");
+		command("fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 smooth_quartz");
+		step("cos3d setup", 20, () -> {
+			Cosmetics.Slot.EFFECT.set("");
+			Cosmetics.Slot.BACK.set("");
+			Cosmetics.Slot.CAPE.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
+		for (String id : Cosmetics.Slot.HEAD.items) {
+			if (CosModels.get(id) == null) continue;
+			step("c3 " + id, 6, () -> {
+				Cosmetics.Slot.HEAD.set(id);
+				mc.setScreen(new TestViewScreen(true, 0, 40, 90, 180));
+			});
+			shot("c3_" + id);
+		}
+		step("c3 head off", 2, () -> Cosmetics.Slot.HEAD.set(""));
+		for (String id : Cosmetics.Slot.FACE.items) {
+			if (CosModels.get(id) == null) continue;
+			step("c3 " + id, 6, () -> {
+				Cosmetics.Slot.FACE.set(id);
+				mc.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
+			});
+			shot("c3_" + id);
+		}
+		step("c3 face off", 2, () -> Cosmetics.Slot.FACE.set(""));
+		for (String id : Cosmetics.Slot.BACK.items) {
+			if (CosModels.get(id) == null) continue;
+			step("c3 " + id, 6, () -> {
+				Cosmetics.Slot.BACK.set(id);
+				mc.setScreen(new TestViewScreen(0, 100, 150, 180));
+			});
+			shot("c3_" + id);
+		}
+		step("c3 back off", 2, () -> Cosmetics.Slot.BACK.set(""));
+		for (String cape : Cosmetics.Slot.CAPE.items) {
+			step("c3 " + cape, 12, () -> {
+				Cosmetics.Slot.CAPE.set(cape);
+				mc.setScreen(new TestViewScreen(180, 150, 120, 30));
+			});
+			shot("c3_" + cape);
+		}
+		step("doom set", 12, () -> { // helmet + cape that go with the Doom pack
+			Cosmetics.Slot.HEAD.set("doom_hood");
+			Cosmetics.Slot.MANTLE.set("doom_mantle");
+			Cosmetics.Slot.CAPE.set("");
+			mc.setScreen(new TestViewScreen(0, 35, 150, 200));
+		});
+		shot("doom_set");
+		step("doom set off", 2, () -> { Cosmetics.Slot.HEAD.set(""); Cosmetics.Slot.MANTLE.set(""); });
+		step("c3 cape off", 2, () -> Cosmetics.Slot.CAPE.set(""));
+		// in the world: standing, crouching and running with wings + crown
+		step("c3 world", 20, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.HEAD.set("crown");
+			Cosmetics.Slot.BACK.set(Cosmetics.Slot.BACK.items.stream().filter(i -> i.endsWith("wings") && CosModels.get(i) != null).findFirst().orElse("angel_wings"));
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		shot("c3w_stand_back");
+		step("c3 front", 8, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("c3w_stand_front");
+		step("c3 crouch", 10, () -> mc.options.keyShift.setDown(true));
+		shot("c3w_crouch");
+		step("c3 crouch off", 6, () -> {
+			mc.options.keyShift.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		step("c3 run", 8, () -> {
+			mc.options.keyUp.setDown(true);
+			mc.options.keySprint.setDown(true);
+		});
+		shot("c3w_run_back");
+		step("c3 run front", 2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("c3w_run_front");
+		step("c3 stop", 6, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.keySprint.setDown(false);
+		});
+		// Doom mask + mantle in the world: does the mantle hang right, swing back when running, stay out of the legs?
+		step("doom world", 20, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.HEAD.set("doom_hood");
+			Cosmetics.Slot.MANTLE.set("doom_mantle");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		shot("doomw_stand_back");
+		step("doom front", 8, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("doomw_stand_front");
+		step("doom crouch", 10, () -> mc.options.keyShift.setDown(true));
+		shot("doomw_crouch");
+		step("doom crouch off", 6, () -> {
+			mc.options.keyShift.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		step("doom run", 8, () -> {
+			mc.options.keyUp.setDown(true);
+			mc.options.keySprint.setDown(true);
+		});
+		shot("doomw_run_back");
+		step("doom run front", 2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("doomw_run_front");
+		step("doom stop", 6, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.keySprint.setDown(false);
+		});
+		step("doom off", 2, () -> {
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.MANTLE.set("");
+		});
+		mantleTest(mc);
+	}
+
+	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
+	private static void doomSkyTest(Minecraft mc) {
+		Map<String, String> before = new LinkedHashMap<>();
+		step("doom sky pack", 2, () -> {
+			before.putAll(PackMixerConfig.loadSelection());
+			Map<String, String> sel = new LinkedHashMap<>();
+			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testo Doom");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		when("doom sky reload", () -> mc.getOverlay() == null, () -> { });
+		command("gamemode creative");
+		command("weather clear");
+		command("tp @p ~ 220 ~");
+		command("time set 6000");
+		step("doom sky day", 30, () -> {
+			mc.setScreen(null);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(-12);
+		});
+		shot("doomsky_day");
+		step("doom sky up", 10, () -> mc.player.setXRot(-88));
+		shot("doomsky_up");
+		command("time set 18000");
+		for (int yaw : new int[]{0, 90, 180, 270}) {
+			step("doom sky night " + yaw, 24, () -> {
+				mc.player.setYRot(yaw);
+				mc.player.setXRot(-22);
+			});
+			shot("doomsky_night_" + yaw);
+		}
+		step("doom sky night up", 10, () -> mc.player.setXRot(-88));
+		shot("doomsky_night_up");
+		command("time set 6000");
+		step("doom sky back", 2, () -> {
+			PackMixerConfig.saveSelection(before);
+			PackBuilder.rebuildAndApply();
+		});
+		when("doom sky back reload", () -> mc.getOverlay() == null, () -> { });
+	}
+
+	/**
+	 * Every mantle close up, then in the world: standing, sprinting, sneaking, jumping, swimming and gliding with an
+	 * elytra (the cloth must stay behind the legs and on the back, nothing may go through the body).
+	 */
+	private static void mantleTest(Minecraft mc) {
+		command("gamemode creative");
+		// go there first: fill only works where the chunks are loaded
+		command("tp @p 50.5 220 5.5");
+		step("mantle arena load", 60, () -> { });
+		command("fill 39 196 -2 61 215 56 air");
+		command("fill 39 199 -2 61 199 56 smooth_quartz");
+		command("fill 39 200 31 61 204 53 glass");
+		command("fill 40 201 32 60 204 52 water");
+		step("mantle clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+		});
+		for (String id : Cosmetics.Slot.MANTLE.items) {
+			if (CosModels.get(id) == null) continue;
+			step("mantle " + id, 12, () -> {
+				Cosmetics.Slot.MANTLE.set(id);
+				mc.setScreen(new TestViewScreen(30, 120, 180, 250));
+			});
+			shot("mt_" + id);
+			command("tp @p 50.5 200 5.5 0 10");
+			step("mantle stand " + id, 14, () -> {
+				mc.setScreen(null);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			});
+			shot("mtw_" + id + "_stand");
+			step("mantle hold stand " + id, 14, () -> { });
+			step("mantle run " + id, 10, () -> {
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("mtw_" + id + "_run");
+			step("mantle hold run " + id, 14, () -> { });
+			step("mantle stop " + id, 6, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+			step("mantle sneak " + id, 10, () -> mc.options.keyShift.setDown(true));
+			shot("mtw_" + id + "_sneak");
+			step("mantle hold sneak " + id, 14, () -> { });
+			step("mantle sneak off " + id, 4, () -> mc.options.keyShift.setDown(false));
+			step("mantle jump " + id, 2, () -> mc.options.keyJump.setDown(true));
+			step("mantle jump up " + id, 4, () -> mc.options.keyJump.setDown(false));
+			shot("mtw_" + id + "_jump");
+			step("mantle hold jump " + id, 14, () -> { });
+			command("tp @p 50.5 202 36.5 0 10");
+			step("mantle in water " + id, 12, () -> { });
+			step("mantle swim " + id, 20, () -> {
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("mtw_" + id + "_swim");
+			step("mantle hold swim " + id, 14, () -> { });
+			step("mantle swim stop " + id, 4, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+			command("item replace entity @p armor.chest with elytra");
+			command("tp @p 50.5 245 5.5 0 10");
+			step("mantle fall " + id, 6, () -> { });
+			step("mantle glide " + id, 2, () -> mc.options.keyJump.setDown(true));
+			step("mantle glide on " + id, 14, () -> mc.options.keyJump.setDown(false));
+			shot("mtw_" + id + "_glide");
+			step("mantle hold glide " + id, 14, () -> { });
+			step("mantle log " + id, 1, () -> PackMixerClient.LOGGER.info("autotest: MANTLE {} gliding={}", id, mc.player != null && mc.player.isFallFlying()));
+			command("item replace entity @p armor.chest with air");
+			command("tp @p 50.5 200 5.5 0 10");
+			step("mantle land " + id, 6, () -> { });
+		}
+		step("mantle off", 2, () -> Cosmetics.Slot.MANTLE.set(""));
+		animeFxTest(mc);
+		legTest(mc);
+		petTest(mc);
+	}
+
+	/** /invsee: a chest window like the one HugoSMP opens (totems, crystals, apples, barriers as filler), right after
+	 * the command -> the list on the left; a normal chest later -> no list; the settings page. */
+	/** The phone: take it out, its apps, in the hand while playing, put away. */
+	private static void phoneRegression(Minecraft mc) {
+		var phone = de.testo.packmixer.phone.mc.PhoneClient.get();
+		step("language", 10, () -> {
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+			mc.getLanguageManager().setSelected("de_de");
+			mc.options.languageCode = "de_de";
+			mc.reloadResourcePacks();
+		});
+		when("ready", () -> mc.getOverlay() == null, () -> { });
+		step("world", 30, () -> CreateWorldScreen.openFresh(mc, () -> { }));
+		when("create", () -> mc.screen instanceof CreateWorldScreen, () -> {
+			try {
+				var method = CreateWorldScreen.class.getDeclaredMethod("onCreate");
+				method.setAccessible(true);
+				method.invoke(mc.screen);
+			} catch (Exception e) { throw new IllegalStateException(e); }
+		});
+		when("in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> mc.options.renderDistance().set(4));
+		step("settle", 55, () -> { });
+		command("time set noon");
+		command("weather clear");
+		command("gamerule send_command_feedback false");
+		command("item replace entity @p weapon.offhand with totem_of_undying");
+		command("item replace entity @p weapon.mainhand with diamond_sword");
+		command("give @p end_crystal 32");
+		command("give @p enchanted_golden_apple 4");
+		step("home", 25, phone::open);
+		shot("01_handy");
+		step("monitor", 52, () -> phone.service().testMonitor(true));
+		shot("02_frontkamera");
+		step("monitor controls", 22, phone::open);
+		shot("03_videomenue");
+		step("switch", 28, () -> { mc.setScreen(null); phone.service().changeCamera(true, false); });
+		shot("04_spielansicht");
+		step("close monitor", 15, () -> { phone.service().testMonitor(false); phone.putAway(); });
+		step("inventory", 12, () -> {
+			InvSee.onCommand("invsee Example");
+			PackMixerConfig.settings().invseeOwn = true;
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+		});
+		shot("05_inventar");
+		command("give @p end_crystal 16");
+		step("moved", 15, () -> { PackMixerConfig.settings().invseeX = .96; PackMixerConfig.settings().invseeY = .18; });
+		shot("06_verschoben");
+		step("off", 8, () -> PackMixerConfig.settings().invseeOwn = false);
+		shot("07_aus");
+		step("close inventory", 5, () -> mc.setScreen(null));
+		command("gamemode creative");
+		command("tp @p ~ 180 ~ 0 0");
+		step("wait", 20, () -> { });
+		command("fill ~-10 177 ~-10 ~10 177 ~25 smooth_quartz");
+		command("tp @p ~ 178 ~ 0 7");
+		command("item replace entity @p armor.chest with diamond_chestplate");
+		step("cloak", 36, () -> {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			Cosmetics.Slot.FACE.set("face_eyes_blue");
+			Cosmetics.Slot.MANTLE.set("doom_mantle");
+			Cosmetics.Slot.PET.set("pet_fox");
+		});
+		shot("08_mantel");
+		step("walking", 19, () -> {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			mc.options.keyUp.setDown(true);
+		});
+		shot("09_pet");
+		step("stop", 12, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			Cosmetics.Slot.EFFECT.set("fx_dragon_aura");
+		});
+		shot("10_drache");
+		step("turn", 22, () -> { });
+		shot("11_drache");
+		step("face", 18, () -> {
+			Cosmetics.Slot.EFFECT.set("");
+			mc.setScreen(new TestViewScreen(20, 70, 145, 220));
+		});
+		shot("12_augen");
+		step("close", 5, () -> mc.setScreen(null));
+		doomSkyTest(mc);
+		step("quit", 12, mc::stop);
+	}
+
+	private static void phoneTest(Minecraft mc) {
+		var pc = de.testo.packmixer.phone.mc.PhoneClient.get();
+		step("phone cam", 5, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		step("phone open", 40, pc::open);
+		shot("phone_home");
+		step("phone log", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE screen={} status={} number={}",
+				mc.screen == null ? "none" : mc.screen.getClass().getSimpleName(), pc.service().status(),
+				pc.service().me() == null ? "-" : pc.service().me().formattedId()));
+		String[] apps = {"contacts", "messages", "calls", "camera", "gallery", "settings"};
+		for (String a : apps) {
+			step("phone " + a, 15, () -> {
+				var ui = pc.ui();
+				ui.home();
+				ui.open(switch (a) {
+					case "contacts" -> de.testo.packmixer.phone.ui.Apps.contacts(ui);
+					case "messages" -> de.testo.packmixer.phone.ui.Apps.messages(ui);
+					case "calls" -> de.testo.packmixer.phone.ui.Apps.calls(ui);
+					case "camera" -> de.testo.packmixer.phone.ui.Apps.camera(ui, 0);
+					case "gallery" -> de.testo.packmixer.phone.ui.Apps.gallery(ui);
+					default -> de.testo.packmixer.phone.ui.Apps.settings(ui);
+				});
+			});
+			shot("phone_" + a);
+		}
+		step("phone home again", 10, () -> pc.ui().home());
+		step("phone to game", 30, () -> mc.setScreen(null)); // like a click next to the phone: it stays in the hand
+		step("phone hand pose", 20, pc::testInHand);
+		shot("phone_in_hand");
+		step("phone banner", 12, pc::testBanner);
+		shot("phone_banner");
+		step("phone away", 30, pc::putAway);
+		shot("phone_away");
+		step("phone log2", 2, () -> PackMixerClient.LOGGER.info("autotest: PHONE after status={}", pc.service().status()));
+	}
+
+	private static void invseeTest(Minecraft mc) {
+		java.util.function.Supplier<net.minecraft.world.SimpleContainer> fill = () -> {
+			net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(54);
+			net.minecraft.world.item.Item[] row = {net.minecraft.world.item.Items.NETHERITE_SWORD, net.minecraft.world.item.Items.TOTEM_OF_UNDYING,
+					net.minecraft.world.item.Items.NETHERITE_AXE, net.minecraft.world.item.Items.OBSIDIAN, net.minecraft.world.item.Items.END_CRYSTAL,
+					net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.world.item.Items.ENDER_PEARL, net.minecraft.world.item.Items.COBWEB,
+					net.minecraft.world.item.Items.EXPERIENCE_BOTTLE};
+			int[] counts = {1, 1, 1, 63, 12, 16, 16, 64, 64};
+			for (int i = 0; i < 9; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(row[i], counts[i]));
+			for (int i = 9; i < 36; i++) c.setItem(i, i % 3 == 0 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING) : net.minecraft.world.item.ItemStack.EMPTY);
+			c.setItem(36, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_HELMET));
+			c.setItem(37, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
+			c.setItem(38, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_LEGGINGS));
+			c.setItem(39, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_BOOTS));
+			for (int i = 40; i < 54; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER));
+			return c;
+		};
+		for (int scale : new int[]{2, 3, 0}) { // the list at the usual GUI sizes (0 = auto, here the biggest)
+			step("invsee scale " + scale, 5, () -> {
+				mc.options.guiScale().set(scale);
+				mc.resizeDisplay();
+			});
+			step("invsee open " + scale, 25, () -> {
+				InvSee.onCommand("invsee xyzoom");
+				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(99, mc.player.getInventory(), fill.get());
+				mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("")));
+			});
+			shot("invsee_overlay_g" + scale);
+		}
+		step("invsee log", 1, () -> {
+			if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+				for (InvSee.Row r : InvSee.rows(cs.getMenu())) PackMixerClient.LOGGER.info("autotest: INVSEE {} x{}", r.name().getString(), r.count());
+		});
+		step("invsee close", 140, () -> mc.setScreen(null));
+		step("invsee plain chest", 20, () -> {
+			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(98, mc.player.getInventory(), fill.get());
+			mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(), net.minecraft.network.chat.Component.literal("Truhe")));
+		});
+		shot("invsee_plain_chest");
+		step("invsee page", 25, () -> {
+			PackMixerSettingsScreen.lastSelected = "invsee";
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("page_invsee");
+		step("invsee off", 2, () -> mc.setScreen(null));
+	}
+
+	/** The V4 and Christmas V4 packs: sword in the hand, totem in the other, the hotbar, a crystal and a charged anchor. */
+	private static void v4PackTest(Minecraft mc) {
+		for (V1Packs.V1 v : V1Packs.PACKS) {
+			if (!v.name().contains(" V4 ")) continue;
+			String tag = v.name().replace("Testo Weihnachten V4 ", "x4_").replace("Testo V4 ", "v4_").toLowerCase().replace(' ', '_');
+			step("v4 " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, v.name());
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("v4 reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			command("kill @e[type=end_crystal]");
+			command("fill -12 199 -4 12 199 18 smooth_quartz");
+			command("fill -12 200 -4 12 214 18 air");
+			command("tp @p 0.5 200 0.5 0 0");
+			command("clear @p");
+			String[] bar = {"netherite_sword", "totem_of_undying", "ender_pearl", "golden_apple", "end_crystal", "obsidian", "respawn_anchor", "netherite_pickaxe", "bow"};
+			for (int k = 0; k < bar.length; k++) command("item replace entity @p hotbar." + k + " with " + bar[k]);
+			command("item replace entity @p weapon.offhand with totem_of_undying");
+			command("setblock 0 200 4 obsidian");
+			command("summon end_crystal 0.5 201 4.5 {ShowBottom:0b}");
+			command("setblock 2 200 4 respawn_anchor[charges=4]");
+			step("v4 look " + tag, 30, () -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.setYRot(8);
+				mc.player.setXRot(18);
+			});
+			shot("v4_" + tag);
+		}
+		step("v4 back", 2, () -> {
+			PackMixerConfig.saveSelection(new LinkedHashMap<>());
+			PackBuilder.rebuildAndApply();
+		});
+		when("v4 back reload", () -> mc.getOverlay() == null, () -> { });
+		command("kill @e[type=end_crystal]");
+	}
+
+	/** Pets: each one next to you (its name above it), trotting after you, sitting when you stand still; the menu tab. */
+	private static void petTest(Minecraft mc) {
+		command("tp @p 50.5 200 5.5 0 10");
+		step("pet clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			PackMixerConfig.settings().petNames.clear();
+		});
+		for (String id : Cosmetics.Slot.PET.items) {
+			step("pet " + id, 30, () -> {
+				mc.setScreen(null);
+				if (id.equals("pet_dog")) Pets.setName(id, "Bello");
+				if (id.equals("pet_wolf")) Pets.setName(id, "Frosty");
+				Cosmetics.Slot.PET.set(id);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("pt_" + id);
+			step("pet log " + id, 1, () -> PackMixerClient.LOGGER.info("autotest: PET {} {}", id, Pets.debug()));
+			step("pet back " + id, 4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			step("pet walk " + id, 16, () -> mc.options.keyUp.setDown(true));
+			shot("ptw_" + id + "_walk");
+			step("pet stop " + id, 2, () -> mc.options.keyUp.setDown(false));
+			step("pet sit " + id, 75, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			shot("pts_" + id + "_sit");
+			if (id.equals("pet_dog")) { // first person: turn and look at it (it stays where it is)
+				step("pet look " + id, 12, () -> {
+					mc.options.setCameraType(CameraType.FIRST_PERSON);
+					double[] pp = Pets.ownPos();
+					if (pp != null && mc.player != null) {
+						double dx = pp[0] - mc.player.getX(), dz = pp[2] - mc.player.getZ();
+						mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+						mc.player.setXRot(38.0F);
+					}
+				});
+				shot("ptf_" + id);
+			}
+			command("tp @p 50.5 200 5.5 0 10");
+		}
+		step("pet menu", 30, () -> {
+			Cosmetics.Slot.PET.set("pet_fox");
+			Pets.setName("pet_fox", "Rusty");
+			CosmeticsScreen.lastSlot = Cosmetics.Slot.PET;
+			mc.setScreen(new CosmeticsScreen(null));
+		});
+		shot("cos_menu_pet");
+		step("pet off", 2, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.PET.set("");
+			PackMixerConfig.settings().petNames.clear();
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+	}
+
+	/** Leg accessories: each on the right thigh, close up, then walking and sneaking (must stay on the leg). */
+	private static void legTest(Minecraft mc) {
+		command("tp @p 50.5 200 5.5 0 10");
+		step("leg clean", 4, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+		});
+		for (String id : Cosmetics.Slot.LEG.items) {
+			if (CosModels.get(id) == null) continue;
+			step("leg " + id, 12, () -> {
+				Cosmetics.Slot.LEG.set(id);
+				mc.setScreen(new TestViewScreen(0, 90, 180, 270));
+			});
+			shot("lg_" + id);
+			step("leg hold " + id, 14, () -> { });
+			step("leg walk " + id, 10, () -> {
+				mc.setScreen(null);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.options.keyUp.setDown(true);
+			});
+			shot("lgw_" + id + "_walk");
+			step("leg hold walk " + id, 14, () -> { });
+			step("leg stop " + id, 6, () -> mc.options.keyUp.setDown(false));
+			command("tp @p 50.5 200 5.5 0 10");
+		}
+		// the new hats and face pieces in the world, with their particles (front view)
+		command("tp @p 50.5 200 5.5 180 10");
+		for (String id : new java.util.ArrayList<String>() {{
+			for (String h : Cosmetics.Slot.HEAD.items) if (h.startsWith("hat_")) add(h);
+			for (String f : Cosmetics.Slot.FACE.items) if (f.startsWith("face_")) add(f);
+		}}) {
+			step("hw " + id, 16, () -> {
+				mc.setScreen(null);
+				Cosmetics.Slot.LEG.set("");
+				Cosmetics.Slot.HEAD.set(id.startsWith("hat_") ? id : "");
+				Cosmetics.Slot.FACE.set(id.startsWith("face_") ? id : "");
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("hw_" + id);
+		}
+		step("hw off", 2, () -> {
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
+		step("leg off", 2, () -> {
+			Cosmetics.Slot.LEG.set("");
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+	}
+
+	/** The anime-inspired effects: standing (from behind and in front) and sprinting, so they stay around you. */
+	private static void animeFxTest(Minecraft mc) {
+		for (String fx : new String[]{"fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes"}) {
+			command("tp @p 50.5 200 5.5 0 15");
+			step("afx " + fx, 40, () -> {
+				mc.setScreen(null);
+				Cosmetics.Slot.EFFECT.set(fx);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("afx_" + fx);
+			command("time set 18000");
+			step("afx night " + fx, 12, () -> { });
+			shot("afx_" + fx + "_night");
+			command("time set 6000");
+			step("afx hold " + fx, 10, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			step("afx run " + fx, 14, () -> {
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("afx_" + fx + "_run");
+			step("afx stop " + fx, 10, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+		}
+		step("afx off", 2, () -> Cosmetics.Slot.EFFECT.set(""));
+	}
+
+	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
+	private static void perfTour(Minecraft mc) {
+		step("perf open", 60, () -> mc.setScreen(new PackMixerScreen(null)));
+		step("perf idle", 1, () -> FrameStats.start("pack menu idle"));
+		step("perf idle end", 60, () -> { });
+		step("perf idle stop", 1, FrameStats::stop);
+		step("perf cats start", 1, () -> FrameStats.start("pack menu fast category switching"));
+		for (int r = 0; r < 3; r++)
+			for (int i = 0; i < 26; i++) {
+				int index = i;
+				step("perf cat " + i, 2, () -> {
+					if (mc.screen instanceof PackMixerScreen s) s.testSelect(index % s.categoryCount());
+				});
+			}
+		step("perf cats stop", 1, FrameStats::stop);
+		step("perf scroll start", 1, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testSelect(1);
+			FrameStats.start("pack menu fast scrolling");
+		});
+		for (int i = 0; i < 80; i++) {
+			int k = i;
+			step("perf scroll " + i, 1, () -> {
+				if (mc.screen != null) mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, (k / 10) % 2 == 0 ? -1 : 1);
+			});
+		}
+		step("perf scroll stop", 1, FrameStats::stop);
+		step("perf mouse start", 1, () -> FrameStats.start("pack menu fast mouse movement"));
+		for (int i = 0; i < 100; i++) {
+			int k = i;
+			step("perf mouse " + i, 1, () -> {
+				if (mc.screen == null) return;
+				double w = mc.screen.width, h = mc.screen.height;
+				double t = k * 0.37;
+				cursor(mc, w / 2 + Math.cos(t) * w * 0.4, h / 2 + Math.sin(t * 1.3) * h * 0.35);
+			});
+		}
+		step("perf mouse stop", 1, FrameStats::stop);
+		step("perf settings start", 1, () -> FrameStats.start("settings fast switching"));
+		String[] entries = {"item_position", "glint", "durability", "zoom", "fullbright", "weather", "particles", "low_fire", "badges",
+				"low_shield", "crystal_fx", "tt", "packmixer", "background", "profiles"};
+		for (int r = 0; r < 3; r++)
+			for (String e : entries)
+				step("perf settings " + e, 2, () -> {
+					PackMixerSettingsScreen.lastSelected = e;
+					mc.setScreen(new PackMixerSettingsScreen(null));
+				});
+		step("perf settings stop", 1, FrameStats::stop);
+		step("perf cosm start", 1, () -> FrameStats.start("cosmetics fast tab switching"));
+		for (int r = 0; r < 4; r++)
+			for (Cosmetics.Slot slot : Cosmetics.Slot.values())
+				step("perf cosm " + slot, 3, () -> {
+					CosmeticsScreen.lastSlot = slot;
+					mc.setScreen(new CosmeticsScreen(null));
+				});
+		step("perf cosm stop", 1, FrameStats::stop);
+		step("perf close", 10, () -> mc.setScreen(null));
+	}
+
+	private static void plan(Minecraft mc) {
+		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
+				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
+		if (QUICK && (Boolean.getBoolean("testohd.phoneTest") || String.valueOf(System.getenv("GITHUB_REF_NAME")).startsWith("test/handy"))) {
+			phoneRegression(mc);
+			return;
+		}
+		if (!TRAILER) titleSteps(mc);
+		if (TRAILER) {
+			step("trailer german", 5, () -> { // the video in German, like the players see it
+				mc.getLanguageManager().setSelected("de_de");
+				mc.options.languageCode = "de_de";
+				mc.reloadResourcePacks();
+			});
+			when("trailer german loaded", () -> mc.getOverlay() == null, () -> { });
+			step("trailer gui", 20, () -> mc.options.guiScale().set(0));
+			step("trailer start", 30, () -> {
+				TrailerScreen.testTime = 0;
+				TrailerScreen.wantFrame = 0;
+				mc.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
+			});
+			step("trailer record", 10, () -> {
+				startVideo(mc, "testo_styles_trailer_1080p60", 1, 60, 16);
+				trailerFrame = 0;
+			});
+			when("trailer done", () -> trailerFrame < 0, () -> { });
+			step("trailer quit", 200, mc::stop);
+			return;
+		}
+		PackMixerSettingsScreen.openDetail = true; // the tests open the mods' pages directly
+		// the new Mods start page: every tab as a grid of cards, then one mod page with the icy look
+		for (String t : new String[]{"items", "pvp", "screen", "menu"}) {
+			step("mods grid " + t, 20, () -> {
+				PackMixerSettingsScreen.openDetail = false;
+				PackMixerSettingsScreen.lastTabForTest(t);
+				mc.setScreen(new PackMixerSettingsScreen(null));
+			});
+			shot("mods_grid_" + t);
+		}
+		// the trailer, at a few moments
+		step("trailer open", 10, () -> {
+			TrailerScreen.testTime = 0.5f;
+			mc.setScreen(new TrailerScreen(null, "1.16.5", "1.16.3"));
+		});
+		for (float tt : new float[]{1.6f, 4.4f, 8.6f, 12.0f, 16.4f, 18.6f, 21.0f, 24.8f, 32.0f}) {
+			step("trailer " + tt, 8, () -> TrailerScreen.testTime = tt);
+			shot("trailer_" + String.format(java.util.Locale.ROOT, "%04.1f", tt));
+		}
+		step("trailer music", 8, () -> { // the 1.16.6 trailer: its scene for the new trailer
+			TrailerScreen.testTime = 8.0f;
+			mc.setScreen(new TrailerScreen(null, "1.16.6", "1.16.5"));
+		});
+		shot("trailer_music");
+		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
+		step("mods grid done", 2, () -> {
+			PackMixerSettingsScreen.openDetail = true;
+			mc.setScreen(null);
+		});
+		for (int scale : new int[]{2, 3, 4}) {
+			step("gui scale " + scale, 5, () -> {
+				mc.options.guiScale().set(scale);
+				mc.resizeDisplay();
+			});
+			step("open menu", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+			int n = PackMixerConfig.loadCategories().size();
+			for (int i = 0; i < n; i++) {
+				int index = i;
+				step("category " + i, 25, () -> {
+					if (mc.screen instanceof PackMixerScreen s) s.testSelect(index);
+				});
+				shot("menu_s" + scale + "_" + String.format("%02d", i));
+				if (scale != 3) break; // all categories once, the other scales only the first one
+			}
+			for (String entry : new String[]{"item_position", "durability", "dropped_loot", "drop_protection", "hit_effects", "totem_pop", "low_shield", "zoom", "packmixer", "background"}) {
+				step("settings " + entry, 20, () -> {
+					PackMixerSettingsScreen.lastSelected = entry;
+					mc.setScreen(new PackMixerSettingsScreen(null));
+				});
+				shot("settings_s" + scale + "_" + entry);
+				if (entry.equals("background") && scale == 3) {
+					step("bg sunset", 10, () -> {
+						PackMixerConfig.settings().menuBackground = "aurora";
+						mc.setScreen(new PackMixerScreen(null));
+					});
+					shot("bg_aurora_menu");
+					step("bg back", 2, () -> PackMixerConfig.settings().menuBackground = "purple");
+				}
+				if (scale != 3) break;
+			}
+			if (scale == 3) {
+				step("changelog", 20, () -> mc.setScreen(new ChangelogScreen(null, "1.6.0")));
+				shot("changelog_s3");
+			}
+			for (Cosmetics.Slot slot : Cosmetics.Slot.values()) {
+				step("cosmetics " + slot, 20, () -> {
+					CosmeticsScreen.lastSlot = slot;
+					mc.setScreen(new CosmeticsScreen(null));
+				});
+				shot("cosmetics_s" + scale + "_" + slot.name().toLowerCase());
+				if (scale != 3) break;
+			}
+		}
+		// ---- in a world: one built-in pack for everything + cosmetics
+		step("gui scale back", 5, () -> {
+			mc.options.guiScale().set(0);
+			mc.resizeDisplay();
+			mc.setScreen(null);
+		});
+		step("select pack", 5, () -> {
+			Map<String, String> sel = new LinkedHashMap<>();
+			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, c.id.equals("sky") ? "Verlauf Sonnenuntergang"
+					: c.id.equals("mace") || c.id.equals("spear") || c.id.equals("armor") ? "Energie Schwarz" : "Galaxie");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		when("reload done", () -> mc.getOverlay() == null, () -> { });
+		step("create world", 40, () -> CreateWorldScreen.openFresh(mc, () -> { }));
+		when("create screen", () -> mc.screen instanceof CreateWorldScreen, () -> {
+			try {
+				var m = CreateWorldScreen.class.getDeclaredMethod("onCreate");
+				m.setAccessible(true);
+				m.invoke(mc.screen);
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.error("autotest: could not create world", e);
+			}
+		});
+		when("in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> {
+			mc.options.renderDistance().set(4);
+			Cosmetics.Slot.HEAD.set("crown");
+			Cosmetics.Slot.BACK.set("phoenix_wings");
+			Cosmetics.Slot.EFFECT.set("fx_heavenly");
+		});
+		step("settle", QUICK ? 60 : 200, () -> { });
+		if (QUICK) {
+			// (RAM / garbage checks: mem(...) and alloc(...), used when looking into lag)
+			basicTotems();
+			glideTest(mc);
+			resetTest(mc);
+			cosMenu(mc);
+			hoverZoom(mc);
+			trailerSkip(mc);
+			cosmetics3d(mc);
+			cobwebTest(mc);
+			crystalGlowTest(mc);
+			popChamsXmasTest(mc);
+			doomSkyTest(mc);
+			studioTest(mc);
+			v4PackTest(mc);
+			invseeTest(mc);
+			phoneTest(mc);
+			mem(mc, "end");
+			step("quit", 40, mc::stop);
+			return;
+		}
+		perfTour(mc);
+		// regression: left click on a pack card must choose it (a player could only add favourites)
+		step("click test open", 20, () -> {
+			mc.setScreen(new PackMixerScreen(null));
+		});
+		step("click test cat", 20, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testSelect(2);
+		});
+		step("click left", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: LEFT {}", s.testClick(2, 0));
+		});
+		step("click right", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) PackMixerClient.LOGGER.info("autotest: RIGHT {}", s.testClick(3, 1));
+		});
+		shot("click_test");
+		step("click close", 5, () -> mc.setScreen(null));
+		// regression: switching whole packs (White -> Purple crashed for a player)
+		for (String pk : new String[]{"Testo V1 White", "Testo V1 Purple", "Testo V1 White", "Testo V1 Purple"}) {
+			step("switch " + pk, 5, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, pk);
+				PackMixerConfig.saveSelection(sel);
+				mc.setScreen(new PackMixerScreen(null));
+			});
+			step("close " + pk, 10, () -> {
+				if (mc.screen instanceof PackMixerScreen s) s.testApply();
+			});
+			when("reloaded " + pk, () -> mc.getOverlay() == null, () -> { });
+			step("look " + pk, 60, () -> { });
+			shot("switch_" + pk.replace(" ", "_"));
+		}
+		// ---- new cosmetics: wings from fixed angles (with chestplate), capes, emotes, auras, low shield
+		command("item replace entity @p armor.chest with netherite_chestplate");
+		for (String wing : new String[]{"thunder_wings", "galaxy_wings", "toxic_wings", "holo_wings", "angel_wings"}) {
+			step("wear " + wing, 10, () -> {
+				Cosmetics.Slot.HEAD.set("");
+				Cosmetics.Slot.CAPE.set("");
+				Cosmetics.Slot.EFFECT.set("");
+				Cosmetics.Slot.BACK.set(wing);
+				mc.setScreen(new TestViewScreen(0, 60, 120, 180));
+			});
+			shot("views_" + wing);
+		}
+		for (String cape : Cosmetics.Slot.CAPE.items) {
+			step("wear " + cape, 10, () -> {
+				Cosmetics.Slot.BACK.set("");
+				Cosmetics.Slot.CAPE.set(cape);
+				mc.setScreen(new TestViewScreen(0, 60, 120, 180));
+			});
+			step("cape load " + cape, 10, () -> { });
+			shot("views_" + cape);
+		}
+		for (String hat : new String[]{"space_helmet", "dragon_horns", "fox_beanie", "propeller_cap", "cowboy_hat", "chef_hat"}) {
+			step("wear " + hat, 10, () -> {
+				Cosmetics.Slot.CAPE.set("");
+				Cosmetics.Slot.HEAD.set(hat);
+				Cosmetics.Slot.FACE.set(hat.equals("space_helmet") ? "" : "neon_visor");
+				mc.setScreen(new TestViewScreen(0, 45, 90, 180));
+			});
+			shot("views_" + hat);
+		}
+		step("hats off", 2, () -> {
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
+		step("cape + wings", 10, () -> {
+			Cosmetics.Slot.CAPE.set("cape_galaxy");
+			Cosmetics.Slot.BACK.set("galaxy_wings");
+			mc.setScreen(new TestViewScreen(0, 60, 120, 180));
+		});
+		shot("views_cape_wings");
+		command("item replace entity @p armor.head with diamond_helmet");
+		for (String hat : new String[]{"cowboy_hat", "crown", "cat_ears"}) {
+			step("helmet + " + hat, 10, () -> {
+				Cosmetics.Slot.BACK.set("");
+				Cosmetics.Slot.HEAD.set(hat);
+				Cosmetics.Slot.FACE.set("neon_visor");
+				mc.setScreen(new TestViewScreen(0, 45, 90, 180));
+			});
+			shot("views_helmet_" + hat);
+		}
+		command("item replace entity @p armor.head with air");
+		step("helmet hats off", 2, () -> {
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
+		step("emotes start", 5, () -> {
+			Cosmetics.Slot.BACK.set("");
+			Cosmetics.Slot.CAPE.set("cape_rainbow");
+			mc.setScreen(new EmoteWheelScreen());
+		});
+		shot("emote_wheel");
+		for (int pg = 1; pg < 4; pg++) {
+			int page = pg;
+			step("emote wheel page " + page, 30, () -> {
+				EmoteWheelScreen.testPage(page);
+				mc.setScreen(new EmoteWheelScreen());
+			});
+			shot("emote_wheel_" + (page + 1));
+		}
+		for (Emotes.Emote e : Emotes.ALL) {
+			step("emote " + e.id(), 2, () -> {
+				mc.setScreen(null);
+				Emotes.play(e.id());
+			});
+			step("emote view " + e.id(), e.id().equals("basketball") ? 12 : e.id().equals("faint") || e.id().equals("ascend") ? 40 : 14, () -> mc.setScreen(new TestViewScreen(0, 30, 90)));
+			shot("emote_" + e.id());
+			if (e.id().equals("basketball")) {
+				step("basketball throw", 24, () -> { });
+				shot("emote_basketball_throw");
+			}
+		}
+		step("tab list", 10, () -> {
+			mc.setScreen(null);
+			mc.options.keyPlayerList.setDown(true);
+		});
+		shot("badge_tab");
+		step("tab list off", 2, () -> mc.options.keyPlayerList.setDown(false));
+		step("emote football ingame", 5, () -> {
+			mc.setScreen(null);
+			Emotes.play("football");
+		});
+		step("emote football wait", 25, () -> { });
+		shot("emote_ingame_football");
+		step("emote ingame", 5, () -> {
+			mc.setScreen(null);
+			Emotes.play("dance");
+		});
+		step("emote ingame wait", 30, () -> { });
+		shot("emote_ingame_dance");
+		// open platform high up, so the effects are not hidden by trees / grass
+		command("fill ~-8 199 ~-8 ~8 199 ~8 white_concrete");
+		command("tp @p ~ 200 ~");
+		step("aura void", 60, () -> {
+			mc.setScreen(null);
+			Cosmetics.Slot.EFFECT.set("fx_void_aura");
+			Cosmetics.Slot.CAPE.set("");
+			mc.player.setXRot(15);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		shot("aura_void");
+		// every effect (custom glowing pieces, never inside the body)
+		for (String fx : Cosmetics.Slot.EFFECT.items) {
+			if (fx.equals("fx_void_aura")) continue;
+			step("aura " + fx, 50, () -> Cosmetics.Slot.EFFECT.set(fx));
+			shot("aura_" + fx);
+		}
+		step("aura front", 30, () -> {
+			Cosmetics.Slot.EFFECT.set("fx_fire_aura");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		shot("aura_front_flames");
+		step("aura front dragon", 40, () -> Cosmetics.Slot.EFFECT.set("fx_dragon_aura"));
+		shot("aura_front_dragon");
+		// sprinting: the effects and the wings must move along with you and stay clear of the swinging arms
+		command("tp @p ~ ~ ~7 180 10");
+		step("run setup", 10, () -> {
+			Cosmetics.Slot.EFFECT.set("fx_fire_aura");
+			Cosmetics.Slot.BACK.set("angel_wings");
+			Cosmetics.Slot.HEAD.set("crown");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		step("run", 9, () -> {
+			mc.options.keyUp.setDown(true);
+			mc.options.keySprint.setDown(true);
+		});
+		shot("run_back");
+		step("run front", 2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("run_front");
+		step("run stop", 10, () -> {
+			mc.options.keyUp.setDown(false);
+			mc.options.keySprint.setDown(false);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			Cosmetics.Slot.BACK.set("");
+			Cosmetics.Slot.HEAD.set("");
+		});
+		// hats and glasses close up: sitting on the skin's outer layer, never inside it
+		for (String hat : Cosmetics.Slot.HEAD.items) {
+			step("close " + hat, 6, () -> {
+				Cosmetics.Slot.EFFECT.set("");
+				Cosmetics.Slot.FACE.set("");
+				Cosmetics.Slot.HEAD.set(hat);
+				mc.setScreen(new TestViewScreen(true, 0, 45, 90, 180));
+			});
+			shot("head_" + hat);
+		}
+		for (String face : Cosmetics.Slot.FACE.items) {
+			step("close " + face, 6, () -> {
+				Cosmetics.Slot.HEAD.set("");
+				Cosmetics.Slot.FACE.set(face);
+				mc.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
+			});
+			shot("head_" + face);
+		}
+		step("close backpack", 6, () -> {
+			Cosmetics.Slot.FACE.set("");
+			Cosmetics.Slot.BACK.set("backpack");
+			mc.setScreen(new TestViewScreen(0, 90, 135, 180));
+		});
+		shot("views_backpack");
+		step("close done", 2, () -> {
+			Cosmetics.Slot.BACK.set("");
+			mc.setScreen(null);
+		});
+		command("item replace entity @p weapon.offhand with shield");
+		step("low shield off", 20, () -> {
+			Cosmetics.Slot.EFFECT.set("");
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setXRot(0);
+			PackMixerConfig.settings().lowShield = false;
+		});
+		shot("lowshield_off");
+		step("low shield on", 10, () -> PackMixerConfig.settings().lowShield = true);
+		shot("lowshield_on");
+		step("low shield reset", 2, () -> {
+			PackMixerConfig.settings().lowShield = false;
+			Cosmetics.Slot.CAPE.set("");
+		});
+		// ---- durability protection: rules, then really mining with an almost broken pickaxe
+		step("durability rules", 2, () -> {
+			PackMixerConfig.Settings st = PackMixerConfig.settings();
+			net.minecraft.world.item.ItemStack p = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+			int max = p.getMaxDamage();
+			StringBuilder r = new StringBuilder();
+			java.util.function.BiConsumer<String, Boolean> ok = (name, cond) -> r.append(name).append(cond ? "=ok " : "=FAIL ");
+			st.durabilityActive = true; st.durabilityLimitType = "PERCENTAGE"; st.durabilityMinPercent = 10; st.durabilityMinDurability = 30;
+			st.durabilityIgnoreUnenchanted = false; st.durabilityWhitelist = false; st.durabilityIgnoredItems = new java.util.ArrayList<>();
+			p.setDamageValue(max - 11);
+			ok.accept("pct_low", DurabilityGuard.blocked(p));
+			p.setDamageValue(max / 2);
+			ok.accept("pct_high", !DurabilityGuard.blocked(p));
+			st.durabilityLimitType = "DURABILITY";
+			p.setDamageValue(max - 20);
+			ok.accept("dur_low", DurabilityGuard.blocked(p));
+			p.setDamageValue(max - 100);
+			ok.accept("dur_high", !DurabilityGuard.blocked(p));
+			st.durabilityLimitType = "BOTH";
+			st.durabilityMinDurability = 200;
+			ok.accept("both", DurabilityGuard.blocked(p)); // 100 left: % fine, durability too low
+			st.durabilityMinDurability = 30;
+			st.durabilityLimitType = "PERCENTAGE";
+			p.setDamageValue(max - 11);
+			st.durabilityIgnoredItems = java.util.List.of("minecraft:diamond_*");
+			ok.accept("ignored_wildcard", !DurabilityGuard.blocked(p));
+			st.durabilityWhitelist = true;
+			ok.accept("whitelist_listed", DurabilityGuard.blocked(p));
+			st.durabilityIgnoredItems = java.util.List.of("netherite_*");
+			ok.accept("whitelist_unlisted", !DurabilityGuard.blocked(p));
+			st.durabilityWhitelist = false;
+			st.durabilityIgnoredItems = new java.util.ArrayList<>();
+			st.durabilityIgnoreUnenchanted = true;
+			ok.accept("ignore_unenchanted", !DurabilityGuard.blocked(p));
+			st.durabilityIgnoreUnenchanted = false;
+			st.durabilityActive = false;
+			ok.accept("inactive", !DurabilityGuard.blocked(p));
+			st.durabilityActive = true;
+			ok.accept("not_damageable", !DurabilityGuard.blocked(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
+			PackMixerClient.LOGGER.info("autotest: DURA rules {}", r);
+		});
+		command("gamemode survival");
+		command("setblock ~ ~ ~2 stone");
+		command("item replace entity @p weapon.mainhand with diamond_pickaxe[damage=1550]");
+		step("dura aim", 20, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(24);
+		});
+		step("dura mine worn", 60, () -> mc.options.keyAttack.setDown(true));
+		step("dura check worn", 2, () -> {
+			mc.options.keyAttack.setDown(false);
+			var pos = mc.player.blockPosition().offset(0, 0, 2);
+			PackMixerClient.LOGGER.info("autotest: DURA worn pickaxe: block still there={} damage={}",
+					!mc.level.getBlockState(pos).isAir(), mc.player.getMainHandItem().getDamageValue());
+		});
+		shot("durability_blocked");
+		command("item replace entity @p weapon.mainhand with diamond_pickaxe");
+		step("dura mine new", 60, () -> mc.options.keyAttack.setDown(true));
+		step("dura check new", 2, () -> {
+			mc.options.keyAttack.setDown(false);
+			var pos = mc.player.blockPosition().offset(0, 0, 2);
+			PackMixerClient.LOGGER.info("autotest: DURA new pickaxe: block broken={}", mc.level.getBlockState(pos).isAir());
+		});
+		command("gamemode creative");
+		command("item replace entity @p weapon.mainhand with air");
+		newFeatures(mc);
+		skyPackTest(mc);
+		// sky by day, looking at a corner of the sky box (seams between the faces)
+		command("time set 6000");
+		command("weather clear");
+		step("sky corner", 40, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(45);
+			mc.player.setXRot(-35);
+		});
+		shot("sky_day_corner");
+		step("sky up", 20, () -> mc.player.setXRot(-89));
+		shot("sky_day_up");
+		// live cosmetics: a line sent by "another player" must arrive without relog
+		final java.util.UUID fake = java.util.UUID.randomUUID();
+		final long[] sentAt = {0};
+		step("cosm live send", 200, () -> {
+			sentAt[0] = System.currentTimeMillis();
+			new Thread(() -> {
+				try {
+					java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(
+							java.net.URI.create("https://ntfy.sh/testohd-styles-cosmetics-7f3k9q")).POST(
+							java.net.http.HttpRequest.BodyPublishers.ofString("ts1;" + fake + ";crown;;;")).build(),
+							java.net.http.HttpResponse.BodyHandlers.discarding());
+				} catch (Exception e) {
+					PackMixerClient.LOGGER.info("autotest: COSMLIVE send failed {}", e.toString());
+				}
+			}).start();
+		});
+		step("cosm live check", 5, () -> {
+			PackMixerClient.LOGGER.info("autotest: COSMLIVE received={} after<={}ms", CosmeticSync.get(fake).head(),
+					System.currentTimeMillis() - sentAt[0]);
+			new Thread(() -> {
+				try {
+					java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(
+							java.net.URI.create("https://ntfy.sh/testohd-styles-cosmetics-7f3k9q")).POST(
+							java.net.http.HttpRequest.BodyPublishers.ofString("ts1;" + fake + ";;;;")).build(),
+							java.net.http.HttpResponse.BodyHandlers.discarding());
+				} catch (Exception ignored) {
+				}
+			}).start();
+		});
+		// OP gaps and normal gaps from different packs
+		step("opgap select", 5, () -> {
+			Map<String, String> sel = new LinkedHashMap<>();
+			sel.put("golden_apple", "Testo V1 Purple");
+			sel.put(DefaultCategories.ENCHANTED_APPLE, "Testo V1 Orange");
+			PackMixerConfig.saveSelection(sel);
+			mc.setScreen(new PackMixerScreen(null));
+		});
+		step("opgap tab", 20, () -> {
+			if (mc.screen instanceof PackMixerScreen s) {
+				java.util.List<Category> cats = PackMixerConfig.loadCategories();
+				for (int i = 0; i < cats.size(); i++) if (cats.get(i).id.equals(DefaultCategories.ENCHANTED_APPLE)) s.testSelect(i);
+			}
+		});
+		shot("opgap_menu");
+		step("opgap apply", 10, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testApply();
+		});
+		when("opgap reloaded", () -> mc.getOverlay() == null, () -> {
+			java.nio.file.Path a = mc.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME).resolve("assets/minecraft");
+			PackMixerClient.LOGGER.info("autotest: OPGAP texture={} model={} gap={}",
+					java.nio.file.Files.exists(a.resolve("textures/item/enchanted_golden_apple.png")),
+					java.nio.file.Files.exists(a.resolve("models/item/enchanted_golden_apple.json")),
+					java.nio.file.Files.exists(a.resolve("textures/item/golden_apple.png")));
+		});
+		command("item replace entity @p weapon.mainhand with enchanted_golden_apple");
+		command("item replace entity @p weapon.offhand with golden_apple");
+		step("opgap look", 40, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setXRot(10);
+		});
+		shot("opgap_ingame");
+		step("opgap inv", 20, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+		shot("opgap_inventory");
+		step("opgap inv close", 5, () -> mc.setScreen(null));
+		command("gamemode creative @p");
+		command("item replace entity @p weapon.mainhand with diamond_sword[enchantments={sharpness:1}]");
+		command("item replace entity @p weapon.offhand with shield");
+		command("item replace entity @p armor.chest with diamond_chestplate");
+		command("item replace entity @p armor.head with netherite_helmet");
+		command("summon end_crystal ^2 ^ ^3");
+		command("time set 1000");
+		command("weather clear");
+		step("look", 40, () -> {
+			mc.player.setXRot(-20);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		shot("world_day_first");
+		step("third back", 30, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		shot("world_day_back");
+		step("third front", 30, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		shot("world_day_front");
+		command("time set 18000");
+		step("night", 60, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		shot("world_night_first");
+		step("night up", 20, () -> mc.player.setXRot(-60));
+		shot("world_night_up");
+		step("night back", 30, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		shot("world_night_back");
+		command("time set 23200");
+		step("sunrise", 40, () -> mc.player.setXRot(-15));
+		shot("world_sunrise");
+		command("time set 12500");
+		step("sunset", 40, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		shot("world_sunset");
+		step("effects", 10, () -> {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			Cosmetics.Slot.EFFECT.set("fx_star_aura");
+			Cosmetics.Slot.HEAD.set("wizard_hat");
+		});
+		command("time set 6000");
+		step("wait fx", 60, () -> { });
+		shot("world_fx_star");
+		command("item replace entity @p armor.chest with air");
+		command("item replace entity @p armor.head with air");
+		command("setblock ^-1 ^ ^2 chest");
+		step("wings test", 40, () -> {
+			Cosmetics.Slot.BACK.set("angel_wings");
+			Cosmetics.Slot.EFFECT.set("fx_wind_aura");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			mc.player.setXRot(10);
+		});
+		shot("world_wings_back");
+		step("wings front", 40, () -> {
+			Cosmetics.Slot.BACK.set("phoenix_wings");
+			Cosmetics.Slot.EFFECT.set("fx_thunder_aura");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		shot("world_wings_front");
+		step("pillars", 40, () -> Cosmetics.Slot.EFFECT.set("fx_flame_pillars"));
+		shot("world_fx_pillars");
+		for (String hat : new String[]{"inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo"}) {
+			step("hat " + hat, 20, () -> {
+				Cosmetics.Slot.HEAD.set(hat);
+				Cosmetics.Slot.BACK.set("");
+				Cosmetics.Slot.EFFECT.set("");
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.options.fov().set(30);
+				mc.player.setXRot(20);
+			});
+			shot("hat_" + hat);
+		}
+		step("fov back", 2, () -> mc.options.fov().set(70));
+		for (String w : new String[]{"plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "angel_wings", "devil_wings"}) {
+			step("wing " + w, 30, () -> {
+				Cosmetics.Slot.BACK.set(w);
+				Cosmetics.Slot.EFFECT.set("");
+				Cosmetics.Slot.HEAD.set("");
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+				mc.player.setXRot(12);
+			});
+			shot("wing_" + w + "_back");
+			step("wing side " + w, 12, () -> mc.player.setYRot(mc.player.getYRot() + 60));
+			shot("wing_" + w + "_side");
+			step("wing back " + w, 2, () -> mc.player.setYRot(mc.player.getYRot() - 60));
+		}
+		command("item replace entity @p weapon.mainhand with netherite_spear[enchantments={sharpness:1}]");
+		command("item replace entity @p weapon.offhand with mace");
+		command("item replace entity @p armor.chest with netherite_chestplate");
+		for (String pack : new String[]{"Energie Schwarz", "Energie Tuerkis"}) {
+			step("pack " + pack, 10, () -> {
+				Map<String, String> sel = PackMixerConfig.loadSelection();
+				sel.put("mace", pack);
+				sel.put("spear", pack);
+				sel.put("armor", pack);
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("reload " + pack, () -> mc.getOverlay() == null, () -> { });
+			String tag = pack.endsWith("Schwarz") ? "schwarz" : "tuerkis";
+			step("close " + pack, 40, () -> {
+				Cosmetics.Slot.HEAD.set("");
+				Cosmetics.Slot.BACK.set("");
+				Cosmetics.Slot.EFFECT.set("");
+				mc.options.fov().set(30);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.player.setXRot(5);
+			});
+			shot("sample_" + tag + "_front");
+			step("fp " + pack, 25, () -> {
+				mc.options.fov().set(70);
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+			});
+			shot("sample_" + tag + "_first");
+			step("fp2 " + pack, 6, () -> { });
+			shot("sample_" + tag + "_first_b");
+		}
+		// ---- animated crystals + their explosion
+		command("item replace entity @p weapon.mainhand with air");
+		command("item replace entity @p weapon.offhand with end_crystal");
+		command("time set 6000");
+		// ---- video: every V1 pack, all items in the hand, then crystal + anchor placed
+		command("gamemode creative @p");
+		command("time set 6000");
+		command("weather clear");
+		command("gamerule announceAdvancements false");
+		command("recipe give @p *");
+		command("advancement grant @p everything");
+		step("video start", 40, () -> {
+			try {
+				mc.getToastManager().clear();
+			} catch (Throwable ignored) {
+			}
+			startVideo(mc, "v1_video");
+		});
+		for (V1Packs.V1 v : V1Packs.PACKS) {
+			String tag = v.name().replace("Testo V1 ", "v1_").replace("Testo V2 ", "v2_").replace("Testo V3 ", "v3_").replace("Testo Christmas V1 ", "xmas_").toLowerCase().replace(' ', '_');
+			step("v1 " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, v.name());
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			command("kill @e[type=end_crystal]");
+			command("kill @e[type=item]");
+			command("fill -12 199 -4 12 199 18 smooth_quartz");
+			command("fill -12 200 -4 12 214 18 air");
+			command("tp @p 0.5 200 0.5 0 0");
+			command("clear @p");
+			command("item replace entity @p weapon.offhand with shield");
+			step("look " + tag, 10, () -> {
+				mc.options.fov().set(70);
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.setYRot(0);
+				mc.player.setXRot(18);
+			});
+			for (String item : new String[]{"netherite_sword", "diamond_sword", "netherite_pickaxe", "netherite_axe", "mace",
+					"netherite_spear", "bow", "totem_of_undying", "ender_pearl", "golden_apple", "splash_potion[potion_contents={potion:\"minecraft:strength\"}]",
+					"obsidian"}) {
+				command("item replace entity @p weapon.mainhand with " + item);
+				step("hold " + item, 24, () -> { });
+				if (item.equals("netherite_sword") || item.equals("mace")) {
+					step("swing " + item, 14, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+				}
+			}
+			// place: obsidian + crystal, anchor charged with glowstone
+			step("place obsidian " + tag, 8, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			command("setblock 0 200 4 obsidian");
+			command("item replace entity @p weapon.mainhand with end_crystal");
+			step("hold crystal " + tag, 18, () -> { });
+			step("place crystal " + tag, 2, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			command("summon end_crystal 0.5 201 4.5 {ShowBottom:0b}");
+			step("look crystal " + tag, 22, () -> { });
+			command("item replace entity @p weapon.mainhand with respawn_anchor");
+			step("hold anchor " + tag, 18, () -> { });
+			step("place anchor " + tag, 2, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			command("setblock 2 200 4 respawn_anchor");
+			command("item replace entity @p weapon.mainhand with glowstone");
+			step("hold glowstone " + tag, 18, () -> { });
+			for (int ch = 1; ch <= 4; ch++) {
+				int charge = ch;
+				step("charge " + ch + " " + tag, 2, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+				command("setblock 2 200 4 respawn_anchor[charges=" + charge + "]");
+				step("charged " + ch + " " + tag, 8, () -> { });
+			}
+			step("look both " + tag, 6, () -> mc.player.setYRot(8));
+			shot("v1_" + tag + "_placed");
+			step("admire " + tag, 30, () -> { });
+			command("item replace entity @p weapon.mainhand with netherite_sword");
+			step("hit " + tag, 8, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+			command("execute at @p run damage @e[type=end_crystal,limit=1,sort=nearest] 1");
+			step("boom " + tag, 3, () -> { });
+			shot("v1_" + tag + "_boom");
+			step("after " + tag, 40, () -> { });
+		}
+		step("video stop", 5, AutoTest::stopVideo);
+		step("hud", 10, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		command("gamemode survival @p");
+		step("wait hud", 30, () -> { });
+		shot("world_hud");
+		step("small particles", 5, () -> PackMixerConfig.settings().particleSize = 0.4);
+		command("particle minecraft:crit ~ ~1 ~2 0.5 0.5 0.5 0.1 80");
+		command("particle minecraft:explosion ~1 ~1 ~3 0 0 0 0 1");
+		step("wait particles", 3, () -> { });
+		shot("particles_small");
+		step("big particles", 5, () -> PackMixerConfig.settings().particleSize = 1.0);
+		command("particle minecraft:crit ~ ~1 ~2 0.5 0.5 0.5 0.1 80");
+		command("particle minecraft:explosion ~1 ~1 ~3 0 0 0 0 1");
+		step("wait particles 2", 3, () -> { });
+		shot("particles_normal");
+		command("setblock ~ ~ ~ fire");
+		step("burn", 25, () -> { });
+		shot("world_fire");
+		command("setblock ~ ~ ~ air");
+		command("effect give @p fire_resistance 60");
+		step("menu in world", 30, () -> mc.setScreen(new PackMixerScreen(null)));
+		shot("world_menu");
+		step("my packs", 20, () -> {
+			Map<String, String> sel = PackMixerConfig.loadSelection();
+			Mixes.Mix mix = new Mixes.Mix("Mein PvP Pack", sel);
+			Mixes.Mix back = Mixes.decode(Mixes.code(mix));
+			PackMixerClient.LOGGER.info("autotest: code {} chars, roundtrip ok = {}", Mixes.code(mix).length(),
+					back != null && back.selection.equals(mix.selection));
+			Mixes.add(mix);
+			Mixes.add(new Mixes.Mix("Weihnachten", Map.of("swords", "Testo Christmas V1 Turquoise", "totem", "Fremdes Pack XY")));
+			mc.setScreen(new MyPacksScreen(new PackMixerScreen(null), sel, PackLibrary.scan()));
+		});
+		shot("mypacks");
+		step("preview", 30, () -> {
+			Cosmetics.Slot.BACK.set("plasma_wings");
+			Cosmetics.Slot.HEAD.set("plasma_crown");
+			Cosmetics.Slot.EFFECT.set("fx_energy_rings");
+			Map<String, String> sel = new LinkedHashMap<>();
+			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, "Testo V1 Purple");
+			mc.setScreen(new PackPreviewScreen(new PackMixerScreen(null), sel, PackLibrary.scan(), new PreviewCache()));
+		});
+		shot("preview_a");
+		step("preview turn", 25, () -> { });
+		shot("preview_b");
+		fxLoad(mc);
+		basicTotems();
+		glideTest(mc);
+		resetTest(mc);
+		cosMenu(mc);
+		hoverZoom(mc);
+		trailerSkip(mc);
+		cosmetics3d(mc); // the 3D cosmetics and capes, close up and in the world
+		cobwebTest(mc);
+		crystalGlowTest(mc);
+		popChamsXmasTest(mc);
+		studioTest(mc);
+		step("quit", 40, () -> {
+			mc.setScreen(null);
+			mc.stop();
+		});
+	}
+
+	// ---- video in CI: every tick the picture is read back from the game and piped into ffmpeg
+	private static Process video;
+	private static java.io.OutputStream videoIn;
+	private static final java.util.concurrent.BlockingQueue<byte[]> videoFrames = new java.util.concurrent.ArrayBlockingQueue<>(64);
+	private static int vw, vh;
+
+	private static void startVideo(Minecraft mc, String name) {
+		startVideo(mc, name, 2, 20, 22);
+	}
+
+	private static void startVideo(Minecraft mc, String name, int div, int fps, int crf) {
+		try {
+			vdiv = div;
+			vw = mc.getMainRenderTarget().width / div;
+			vh = mc.getMainRenderTarget().height / div;
+			vw -= vw % 2;
+			vh -= vh % 2;
+			java.nio.file.Path out = mc.gameDirectory.toPath().resolve("screenshots").resolve(name + ".mp4");
+			java.nio.file.Files.createDirectories(out.getParent());
+			video = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "warning", "-f", "rawvideo", "-pix_fmt", "rgba",
+					"-s", vw + "x" + vh, "-r", String.valueOf(fps), "-i", "-", "-c:v", "libx264", "-preset", fps >= 60 ? "slow" : "veryfast", "-crf", String.valueOf(crf),
+					"-pix_fmt", "yuv420p", out.toString()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start();
+			videoIn = new java.io.BufferedOutputStream(video.getOutputStream(), 1 << 20);
+			Thread t = new Thread(() -> {
+				try {
+					while (true) {
+						byte[] f = videoFrames.take();
+						if (f.length == 0) break;
+						videoIn.write(f);
+					}
+					videoIn.close();
+				} catch (Exception e) {
+					PackMixerClient.LOGGER.error("autotest: video writer", e);
+				}
+			}, "autotest video");
+			t.setDaemon(true);
+			t.start();
+			PackMixerClient.LOGGER.info("autotest: recording {}x{}", vw, vh);
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.error("autotest: video failed", e);
+			video = null;
+		}
+	}
+
+	private static void captureFrame(Minecraft mc) {
+		Screenshot.takeScreenshot(mc.getMainRenderTarget(), vdiv, img -> {
+			try {
+				if (video == null) return;
+				byte[] buf = new byte[vw * vh * 4];
+				int w = Math.min(vw, img.getWidth()), h = Math.min(vh, img.getHeight());
+				for (int y = 0; y < h; y++)
+					for (int x = 0; x < w; x++) {
+						int p = img.getPixel(x, y), i = (y * vw + x) * 4;
+						buf[i] = (byte) (p >> 16);
+						buf[i + 1] = (byte) (p >> 8);
+						buf[i + 2] = (byte) p;
+						buf[i + 3] = (byte) 255;
+					}
+				if (trailerFrame >= 0) videoFrames.put(buf); // the trailer: every frame counts
+				else videoFrames.offer(buf);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			} finally {
+				img.close();
+			}
+		});
+	}
+
+	private static void stopVideo() {
+		if (video == null) return;
+		Process p = video;
+		video = null;
+		try {
+			videoFrames.put(new byte[0]);
+			p.waitFor(60, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (Exception e) {
+			p.destroy();
+		}
+	}
+
+	static void tick(Minecraft mc) {
+		if (!ENABLED) return;
+		if (trailerFrame >= 0) { // recording the trailer: one picture per 1/60 s of trailer time
+			if (mc.screen instanceof TrailerScreen && TrailerScreen.renderedFrame == trailerFrame) {
+				captureFrame(mc);
+				trailerFrame++;
+				if (trailerFrame > ((TrailerScreen) mc.screen).LENGTH * 60) {
+					trailerFrame = -1;
+					stopVideo();
+					PackMixerClient.LOGGER.info("autotest: trailer recorded");
+				} else {
+					TrailerScreen.testTime = trailerFrame / 60f;
+					TrailerScreen.wantFrame = trailerFrame;
+				}
+			}
+			return;
+		}
+		if (video != null && mc.level != null && mc.getOverlay() == null) { // loading screens are left out
+			try {
+				mc.getToastManager().clear(); // no "recipe unlocked" popups in the video
+				captureFrame(mc);
+			} catch (Throwable e) {
+				PackMixerClient.LOGGER.error("autotest: frame", e);
+				video = null;
+			}
+		}
+		if (!started) {
+			started = true;
+			plan(mc);
+			PackMixerClient.LOGGER.info("autotest: {} steps", steps.size());
+		}
+		if (waitTicks > 0) {
+			waitTicks--;
+			return;
+		}
+		Step s = steps.peek();
+		if (s == null) return;
+		if (!s.ready().getAsBoolean()) {
+			if (++timeout > 20 * 180) {
+				PackMixerClient.LOGGER.error("autotest: timed out at '{}'", s.name());
+				steps.clear();
+				mc.stop();
+			}
+			return;
+		}
+		timeout = 0;
+		steps.poll();
+		PackMixerClient.LOGGER.info("autotest: {}", s.name());
+		try {
+			s.action().run();
+		} catch (Throwable e) {
+			PackMixerClient.LOGGER.error("autotest: step '{}' failed", s.name(), e);
+		}
+		waitTicks = s.delay();
+	}
+
+	private AutoTest() {
+	}
+}

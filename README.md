@@ -2,7 +2,7 @@
 **Made by Testohd23**
 
 ## Fertige Mod herunterladen (auch für Freunde)
-Die fertige `.jar` gibt es unter **Releases** auf https://github.com/philjoelblank-cell/Testohd23 .
+Die fertige `.jar` gibt es unter **Releases** auf der GitHub-Projektseite .
 In den mods-Ordner legen (Minecraft 1.21.11 + Fabric Loader + Fabric API) – danach **updatet sich die Mod von selbst**.
 
 ## Mod selbst bauen (Windows, ein Doppelklick)
@@ -10,7 +10,7 @@ In den mods-Ordner legen (Minecraft 1.21.11 + Fabric Loader + Fabric API) – da
 2. **`MOD_BAUEN.bat` doppelklicken.**
    - Fehlt Java 25 (wird zum Bauen gebraucht), installiert das Skript es automatisch.
    - Beim ersten Mal lädt Gradle Minecraft + Fabric herunter (ein paar Minuten).
-   - Die fertige `testohd-styles-1.0.0.jar` wird automatisch in `%APPDATA%\.minecraft\mods` kopiert.
+   - Die fertige `testohd-styles-1.1.1.jar` wird automatisch in `%APPDATA%\.minecraft\mods` kopiert.
 3. **Fabric API** (für 1.21.11) muss auch im mods-Ordner liegen.
 4. Minecraft 1.21.11 mit Fabric Loader starten → im Spiel **K** drücken.
 
