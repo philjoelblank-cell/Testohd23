@@ -26,13 +26,17 @@ public final class SnapLink implements AutoCloseable {
     public String error="";
     public Consumer<Map<String,Object>> onUpdate=m->{};
     private long next,ack;
+    // A background poll must never consume the user's click. Keep one pending
+    // action at most and never retry a submitted POST with an unknown outcome.
+    private boolean polling;
+    private Runnable pending;
     public SnapLink(UUID id,String server,String token,Executor main) {
         this.main=main;self=id.toString();this.token=token;endpoint=URI.create(server);
         if(!token.matches("[a-f0-9]{64}") || endpoint.getHost()==null || endpoint.getUserInfo()!=null ||
             !("https".equals(endpoint.getScheme()) || ("http".equals(endpoint.getScheme()) && "127.0.0.1".equals(endpoint.getHost()))))
             throw new IllegalArgumentException("Invalid Snap connection");
     }
-    public void close(){closed=true;io.shutdownNow();}
+    public void close(){closed=true;pending=null;io.shutdownNow();}
     public void tick(){
         if(!closed&&!busy&&System.currentTimeMillis()>=next) request(Map.of("op","sync","ack",ack),null,null);
     }
@@ -58,19 +62,29 @@ public final class SnapLink implements AutoCloseable {
     }
     private void run(Map<String,Object> meta,byte[] blob,Consumer<byte[]> result){run(meta,blob,result,null);}
     private void run(Map<String,Object> meta,byte[] blob,Consumer<byte[]> result,String expected){
-        if(busy||closed){error="Bitte kurz warten";return;}
-        busy=true;
+        if(closed)return;
         boolean sync="sync".equals(meta.get("op"));
+        if(busy){
+            if(polling&&!sync&&pending==null)pending=()->run(meta,blob,result,expected);
+            else if(!sync)error="Bitte kurz warten";
+            return;
+        }
+        busy=true;polling=sync;
         if(!sync)error="";
         CompletableFuture.supplyAsync(()->{
             try{return exchange(meta,blob,expected);}catch(Exception failed){throw new CompletionException(failed);}
         },io).whenCompleteAsync((b,e)->{
-            progress=-1;busy=false;
+            progress=-1;busy=false;polling=false;
             if(closed)return;
             next=System.currentTimeMillis()+(e==null?4500:12000);
-            if(e!=null){error=e.getCause() instanceof IOException ? "Verbindung prüfen" : "Zugriff verweigert";return;}
-            if(error.equals("Verbindung prüfen"))error="";
-            try{result.accept(b);}catch(RuntimeException invalid){error="Ungültige Antwort";}
+            if(e!=null)error=e.getCause() instanceof IOException ? "Verbindung prüfen" : "Zugriff verweigert";
+            else {
+                if(error.equals("Verbindung prüfen"))error="";
+                try{result.accept(b);}catch(RuntimeException invalid){error="Ungültige Antwort";}
+            }
+            Runnable action=pending;
+            pending=null;
+            if(action!=null&&!closed)action.run();
         },main);
     }
     byte[] exchange(Map<String,Object> msg,byte[] bytes,String expected) throws Exception {

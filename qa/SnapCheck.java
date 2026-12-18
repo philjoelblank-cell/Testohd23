@@ -90,6 +90,20 @@ public class SnapCheck {
             call(y,Map.of("op","sync","ack",num(inbox.getLast(),"ts")),null);
             call(y,Map.of("op","read","message",last,"to",x.self),null);
             var out=list(op(x,"sync",""),"messages");check(bool(out.getFirst(),"read")&&bool(out.getLast(),"delivered"));
+            var tasks=new java.util.concurrent.LinkedBlockingQueue<Runnable>();
+            try(var sender=new SnapLink(a,hub.local(),ka,tasks::add)){
+                boolean[] sent={false};
+                sender.tick();
+                check(sender.busy);
+                sender.request(Map.of("op","send","to",y.self,"type","video"),video.encode(),()->sent[0]=true);
+                for(int i=0;i<2;i++){
+                    var task=tasks.poll(5,java.util.concurrent.TimeUnit.SECONDS);
+                    check(task!=null);task.run();
+                }
+                check(sent[0]&&!sender.busy);
+                var after=list(op(y,"sync",""),"messages");
+                check(after.size()==6&&"video".equals(after.getLast().get("type")));
+            }
             call(y,Map.of("op","report","to",x.self,"text","Test"),null);op(y,"block",x.self);
             check(list(op(x,"sync",""),"messages").isEmpty());
             String ref=last;
