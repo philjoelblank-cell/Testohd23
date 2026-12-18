@@ -12,6 +12,7 @@ public final class Settings {
     public boolean muteProximityDuringCall = true;
     /** 0..200 percent. */
     public boolean autoVideo = true, frontCamera = false;
+    public boolean smoothCalls = true;
     public int callVolume = 100;
     /** The phone opened by itself once on first start. */
     public boolean setupShown;
@@ -22,6 +23,7 @@ public final class Settings {
         if (m.containsKey("muteProximityDuringCall")) muteProximityDuringCall = Json.bool(m, "muteProximityDuringCall");
         if (m.containsKey("autoVideo")) autoVideo = Json.bool(m, "autoVideo");
         if (m.containsKey("frontCamera")) frontCamera = Json.bool(m, "frontCamera");
+        if(m.containsKey("smoothCalls")) smoothCalls=Json.bool(m,"smoothCalls");
         setupShown = Json.bool(m, "setupShown");
         if (m.containsKey("callVolume")) callVolume = (int) Math.max(0, Math.min(200, Json.num(m, "callVolume")));
     }
@@ -29,6 +31,7 @@ public final class Settings {
     public void save() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("muteProximityDuringCall", muteProximityDuringCall);
+        m.put("smoothCalls",smoothCalls);
         m.put("callVolume", callVolume);
         m.put("autoVideo", autoVideo);
         m.put("frontCamera", frontCamera);

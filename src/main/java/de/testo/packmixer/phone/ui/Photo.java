@@ -54,6 +54,48 @@ public final class Photo {
         return encode(argb, srcW, srcH, MAX_W, MAX_H, .94f);
     }
 
+    @FunctionalInterface public interface Pixels { int read(int x,int y); }
+    public record Live(Photo preview,byte[] jpeg) {}
+
+    /** Sample directly from the world buffer. Never JPEG-decode our own thumbnail. */
+    public static Live live(String key,Pixels source,int width,int height,boolean portrait,int cap){
+        int a=portrait?9:16,b=portrait?16:9;
+        int cropH=Math.min(height,width*b/a),cropW=cropH*a/b;
+        if(cropW<1)return null;
+        int h=Math.min(cap,cropH),w=Math.max(1,h*a/b);
+        int[] pixels=new int[w*h];
+        int x0=(width-cropW)/2,y0=(height-cropH)/2;
+        int[] xs=new int[w];
+        for(int x=0;x<w;x++)xs[x]=x0+x*cropW/w;
+        for(int y=0;y<h;y++){
+            int row=y0+y*cropH/h;
+            for(int x=0;x<w;x++)pixels[y*w+x]=source.read(xs[x],row);
+        }
+        byte[] bytes=cap==1080?encodeHD(pixels,w,h):encode(pixels,w,h,w,h,.70f);
+        if(bytes!=null&&bytes.length>de.testo.packmixer.phone.net.VideoPackets.LIMIT)
+            bytes=encode(pixels,w,h,640,360,.60f);
+        if(bytes==null||bytes.length>de.testo.packmixer.phone.net.VideoPackets.LIMIT)return null;
+        int step=Math.max(1,(h+269)/270),pw=Math.max(1,w/step),ph=Math.max(1,h/step);
+        int[] thumb=new int[pw*ph];
+        for(int y=0;y<ph;y++)for(int x=0;x<pw;x++)
+            thumb[y*pw+x]=pixels[y*step*w+x*step]|0xff000000;
+        return new Live(new Photo(key,pw,ph,thumb),bytes);
+    }
+
+    /** Hysteresis prevents a quality change on each frame. Retain the 32 Mbit/s budget. */
+    public static final class LiveRate {
+        private int height=720,slow,fast;
+        public int height(){return height;}
+        public void reset(){height=720;slow=fast=0;}
+        public void sample(long elapsed,int bytes){
+            long cost=Math.max(elapsed,bytes*250L);
+            slow=cost>24_000_000L?slow+1:0;
+            fast=cost<14_000_000L?fast+1:0;
+            if(slow>=4){height=540;slow=0;}
+            if(fast>=45){height=720;fast=0;}
+        }
+    }
+
     public static byte[] encodeHD(int[] pixels,int w,int h){
         for(int height:new int[]{1080,720,540,360}){
             byte[] data=encode(pixels,w,h,height*16/9,height,height==1080?.72f:.76f);
