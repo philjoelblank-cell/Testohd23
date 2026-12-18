@@ -13,6 +13,8 @@ final class GameVideo {
     private CameraType restore;
     private boolean busy;
     private long next, serial;
+    private final Photo.LiveRate rate=new Photo.LiveRate();
+    private int lastEpoch=-1;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
                 (svc.snap!=null && svc.snap.camera && (mc.gui.screen() instanceof PhoneScreen || svc.snap.free && mc.gui.screen()==null) && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
@@ -50,11 +52,14 @@ final class GameVideo {
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
         int epoch = svc.videoEpoch();
         boolean hd=svc.hd;
+        boolean smooth=!app&&hd&&svc.settings.smoothCalls;
+        if(!smooth||lastEpoch!=epoch){rate.reset();lastEpoch=epoch;}
+        int cap=smooth?rate.height():1080;
         boolean portrait = mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
         try {
-            int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait||hd ? 1080 : 720));
+            int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,recording) : encode(image, ticket, portrait, hd)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,recording) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
@@ -62,6 +67,7 @@ final class GameVideo {
                             if(app)snap.capture(session,frame.data,frame.preview,at);
                             else {
                                 // 32 Mbit/s JPEG budget, never queue stale frames.
+                                if(smooth)rate.sample(System.nanoTime()-now,frame.data.length);
                                 if(hd)next=Math.max(next,now+frame.data.length*250L);
                                 svc.publishFrame(epoch, frame.preview, frame.data);
                             }
@@ -87,27 +93,22 @@ final class GameVideo {
         }
     }
     private record Frame(Photo preview, byte[] data) {}
-    private static Frame encode(NativeImage img, long ticket, boolean portrait, boolean hd) {
+    private static Frame encode(NativeImage img, long ticket, boolean portrait, boolean hd,int cap) {
         try (img) {
-            if(hd&&!portrait){
-                int h=Math.min(1080,Math.min(img.getHeight(),img.getWidth()*9/16));
-                if(h<1)return null;
-                int w=h*16/9;
-                int[] px=new int[w*h];
-                for(int y=0;y<h;y++)for(int x=0;x<w;x++)px[y*w+x]=img.getPixel(x*img.getWidth()/w,y*img.getHeight()/h);
-                byte[] data=Photo.encodeHD(px,w,h);
-                return data==null?null:new Frame(Photo.decode("live-l-"+ticket,data,1920,1080,4),data);
+            if(hd){
+                var live=Photo.live("live-l-"+ticket,img::getPixel,img.getWidth(),img.getHeight(),portrait,cap);
+                return live==null?null:new Frame(live.preview(),live.jpeg());
             }
             int h = Math.min(img.getHeight(), img.getWidth() * 16 / 9);
             // Frame the eyes roughly one third from the top, with room for armour below.
-            if (portrait&&!hd) h = Math.max(1, h * 2 / 3);
+            if (portrait) h = Math.max(1, h * 2 / 3);
             int w = Math.max(1, h * 9 / 16);
             int left = (img.getWidth() - w) / 2, top = (img.getHeight() - h) / 2;
             if (portrait) top = Math.min(img.getHeight() - h, top + h / 6);
             int[] pixels = new int[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 pixels[y * w + x] = img.getPixel(left + x, top + y);
-            byte[] data = hd?Photo.encodeHD(pixels,w,h):Photo.encodeVideo(pixels, w, h);
+            byte[] data = Photo.encodeVideo(pixels, w, h);
             if (data == null) return null;
             return new Frame(Photo.decode("live-l-" + ticket, data, 1920, 1080, 2), data);
         }
