@@ -97,7 +97,10 @@ public final class SkyboxRenderer {
 				}
 			}
 			// load the (often big) pictures now, not the first time they fade in (that would make the game stutter at dusk)
-			for (Layer l : w0) mc.getTextureManager().getTexture(l.texture);
+			for (Layer l : w0) {
+                var gt=mc.getTextureManager().getTexture(l.texture).getTexture();
+                box(gt.getWidth(0),gt.getHeight(0));
+            }
 			for (Layer l : w1) mc.getTextureManager().getTexture(l.texture);
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("Could not load custom skies: {}", e.toString());
@@ -222,6 +225,11 @@ public final class SkyboxRenderer {
 	public static void tick(Minecraft mc) {
 		try {
 			ensureLoaded(mc);
+            // RenderPearl must receive uploads outside the open sky render pass.
+            if(mc.level!=null && mc.gui.overlay()==null && !overworld.isEmpty()){
+                int time=(int)Math.floorMod(mc.level.getOverworldClockTime(),24000L);
+                for(Layer l:overworld)if(fade(l,time)>0)DoomLightning.update(l.texture);
+            }
 		} catch (Throwable e) {
 			PackMixerClient.LOGGER.warn("Custom sky could not be loaded", e);
 		}
@@ -276,7 +284,6 @@ public final class SkyboxRenderer {
 			for (Layer l : layers) {
 				float b = Math.max(0f, Math.min(1f, fade(l, time) * rain));
 				if (b < 1e-4f) continue;
-				DoomLightning.update(l.texture);
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
 				var gt = tex.getTexture();
 				GpuBuffer box = box(gt.getWidth(0), gt.getHeight(0));
@@ -299,7 +306,7 @@ public final class SkyboxRenderer {
 				} finally { mv.popMatrix(); }
 			}
 		} catch (Throwable e) {
-			PackMixerClient.LOGGER.warn("Custom sky failed, turning it off", e);
+			PackMixerClient.LOGGER.warn("Custom sky failed, turning it off: {}", e.toString());
 			overworld = List.of();
 			end = List.of();
 		}
