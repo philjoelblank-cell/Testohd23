@@ -35,7 +35,7 @@ final class DoomLightning {
         for(int y=0;y<side*2;y++)for(int face=y<side?2:0;face<3;face++){
             if(y%side>side*0.54)continue;
             int base=y*width+face*side;
-            int end=0;
+            int end=1; // Exclude the first texel as well as the last on every face.
             for(int x=12;x<side-12;x++){
                 int i=base+x,c=original[i],g=c>>8&255;
                 if(g<142||g<(c&255)+12||g-(((original[i-11]>>8&255)+(original[i+11]>>8&255))/2)<32)continue;
