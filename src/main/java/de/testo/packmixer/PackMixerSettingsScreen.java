@@ -174,8 +174,9 @@ public class PackMixerSettingsScreen extends Screen {
 		for (Entry e : settingsEntries) if (e.icon() != null) e.icon().preload();
 		for (Entry e : soundEntries) if (e.icon() != null) e.icon().preload();
 		GuiFit.fit(this);
-		int w = Math.min(this.width - 16, Math.max(380, (int) (this.width * 0.66)));
-		int h = Math.min(this.height - 26, Math.max(220, (int) (this.height * 0.7)));
+		boolean invPreview = !grid && selected.equals("invsee");
+		int w = Math.min(this.width - 16, invPreview ? Math.min(832, this.width / 2 + 296) : Math.max(380, (int) (this.width * 0.66)));
+		int h = Math.min(this.height - 26, Math.max(invPreview ? 244 : 220, (int) (this.height * 0.7)));
 		x0 = (this.width - w) / 2;
 		x1 = x0 + w;
 		y0 = Math.max(18, (this.height - h) / 2);
@@ -192,13 +193,15 @@ public class PackMixerSettingsScreen extends Screen {
 			return;
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
-		boolean hasPreview = selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
+		boolean hasPreview = invPreview || selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
 				|| selected.equals("cobweb") || selected.equals("crystal_glow") || selected.equals("pop_chams");
 		int innerW = x1 - x0 - 28;
-		int[] leftFree = {x0 + 14 + (int) (innerW * 0.56) + 10, y0 + 40, innerW - (int) (innerW * 0.56) - 10, y1 - 28 - (y0 + 40)};
+		// Leave the preview as much room as the panel has beside a normal inventory.
+		int controls = invPreview ? Math.clamp(innerW - this.width / 2 + 72, 152, 340) : (int)(innerW * 0.56);
+		int[] leftFree = {x0 + 14 + controls + 10, y0 + 40, innerW - controls - 10, y1 - 28 - (y0 + 40)};
 		// details (right)
 		int x = x0 + 14;
-		int cw = hasPreview ? (int) (innerW * 0.56) : Math.min(innerW, 340);
+		int cw = hasPreview ? controls : Math.min(innerW, 340);
 		if (!hasPreview) x = (x0 + x1) / 2 - cw / 2;
 		boxY = y0 + 26;
 		preview = null;
@@ -919,6 +922,7 @@ public class PackMixerSettingsScreen extends Screen {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		float t = (System.currentTimeMillis() % 100000) / 1000f;
 		switch (id) {
+			case "invsee" -> InvSee.preview(g, px, py, pw, ph);
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);

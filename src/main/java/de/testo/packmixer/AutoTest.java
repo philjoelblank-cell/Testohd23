@@ -1582,6 +1582,20 @@ final class AutoTest {
 			}
 		});
 		shot("inv_regler");
+		for (int percent : new int[]{50, 150, 200, 100}) {
+			step("preview slider " + percent, 8, () -> {
+				var slider = mc.screen.children().stream()
+						.filter(net.minecraft.client.gui.components.AbstractSliderButton.class::isInstance)
+						.map(net.minecraft.client.gui.components.AbstractSliderButton.class::cast).findFirst().orElseThrow();
+				double x = slider.getX() + 4 + (slider.getWidth() - 8) * (percent - 50) / 150.0;
+				var event = new net.minecraft.client.input.MouseButtonEvent(x, slider.getY() + 6, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				slider.mouseClicked(event, false);
+				slider.mouseReleased(event);
+				if (Math.round(PackMixerConfig.settings().invseeScale * 100) != percent)
+					throw new AssertionError("InvSee preview slider " + percent);
+			});
+			shot("preview_" + percent);
+		}
 		step("version notes", 10, () -> mc.setScreen(new ChangelogScreen(null, ChangelogScreen.modVersion())));
 		shot("update_111");
 		step("inv restore", 6, () -> {

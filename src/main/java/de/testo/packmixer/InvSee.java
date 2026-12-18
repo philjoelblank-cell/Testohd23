@@ -145,7 +145,7 @@ final class InvSee {
 			boolean wild = pat.contains("*");
 			int n = 0;
 			ItemStack first = ItemStack.EMPTY;
-			int size = own == null ? menu.slots.size() : own.getContainerSize();
+			int size = own != null ? own.getContainerSize() : menu == null ? 0 : menu.slots.size();
 			for (int i = 0; i < size; i++) {
 				if (own == null && menu.slots.get(i).container instanceof Inventory) continue;
 				ItemStack st = own == null ? menu.slots.get(i).getItem() : own.getItem(i);
@@ -188,29 +188,68 @@ final class InvSee {
 			bottom = Math.max(bottom, top + 166);
 		}
 		String title = who.isEmpty() ? "InvSee" : who;
+		var metrics = measure(font, title, rows);
+		var cfg = PackMixerConfig.settings();
+		InvSeeLayout box = InvSeeLayout.fit(cs.width, cs.height, left, top, right, bottom, metrics.full(),
+				metrics.count(), font.width(title), rows.size(), cfg.invseeScale, cfg.invseeX, cfg.invseeY);
+		if (box == null) return;
+		if (panel.drag) {
+			cfg.invseeX = InvSeeLayout.relative(mx - panel.dx, cs.width, box.pixelsWide());
+			cfg.invseeY = InvSeeLayout.relative(my - panel.dy, cs.height, box.pixelsHigh());
+			box = InvSeeLayout.fit(cs.width, cs.height, left, top, right, bottom, metrics.full(),
+					metrics.count(), font.width(title), rows.size(), cfg.invseeScale, cfg.invseeX, cfg.invseeY);
+		}
+		panel.layout = box;
+		if (AutoTest.ENABLED) AutoTest.invFrame = new AutoTest.InvFrame(cs, who, rows, box);
+		g.nextStratum();
+		renderPanel(g, font, rows, title, box, box.x(), box.y(), box.scale());
+	}
+
+	private record Metrics(int full, int count) {}
+
+	private static Metrics measure(Font font, String title, List<Row> rows) {
 		int full = font.width(title) + 16, countWidth = 0;
 		for (Row r : rows) {
 			int digits = font.width("x" + r.count());
 			countWidth = Math.max(countWidth, digits);
 			full = Math.max(full, 42 + font.width(r.name()) + digits);
 		}
-		var cfg = PackMixerConfig.settings();
-		InvSeeLayout box = InvSeeLayout.fit(cs.width, cs.height, left, top, right, bottom, full,
-				countWidth, font.width(title), rows.size(), cfg.invseeScale, cfg.invseeX, cfg.invseeY);
-		if (box == null) return;
-		if (panel.drag) {
-			cfg.invseeX = InvSeeLayout.relative(mx - panel.dx, cs.width, box.pixelsWide());
-			cfg.invseeY = InvSeeLayout.relative(my - panel.dy, cs.height, box.pixelsHigh());
-			box = InvSeeLayout.fit(cs.width, cs.height, left, top, right, bottom, full,
-					countWidth, font.width(title), rows.size(), cfg.invseeScale, cfg.invseeX, cfg.invseeY);
+		return new Metrics(full, countWidth);
+	}
+
+	/** Same labels, counts and renderer as the inventory. No screen listeners or changes to its saved position. */
+	static void preview(GuiGraphics g, int x, int y, int w, int h) {
+		Minecraft mc = Minecraft.getInstance();
+		List<Row> rows = rows(null, mc.player == null ? null : mc.player.getInventory());
+		if (rows.isEmpty()) {
+			g.drawCenteredString(mc.font, Component.translatable("packmixer.invsee.picker_title"), x + w / 2, y + h / 2 - 4, 0xFFCCD5E3);
+			return;
 		}
-		panel.layout = box;
-		if (AutoTest.ENABLED) AutoTest.invFrame = new AutoTest.InvFrame(cs, who, rows, box);
-		g.nextStratum();
+		String title = mc.player == null ? "InvSee" : mc.player.getGameProfile().name();
+		var metrics = measure(mc.font, title, rows);
+		var window = mc.getWindow();
+		int normal = window.calculateScale(mc.options.guiScale().get(), mc.isEnforceUnicode());
+		int sw = Math.ceilDiv(window.getWidth(), normal), sh = Math.ceilDiv(window.getHeight(), normal);
+		int left = (sw - 176) / 2, top = (sh - 166) / 2;
+		var box = InvSeeLayout.fit(sw, sh, left, top, left + 176, top + 166, metrics.full(), metrics.count(),
+				mc.font.width(title), rows.size(), PackMixerConfig.settings().invseeScale, -1, -1);
+		if (box == null || w < 8 || h < 8) return;
+		// GuiFit may temporarily use a smaller GUI scale than the actual inventory.
+		float scale = box.scale() * normal / window.getGuiScale();
+		scale = Math.min(scale, Math.min((w - 6f) / box.width(), (h - 6f) / 43));
+		int shown = Math.clamp((int)(((h - 6) / scale - 26) / 17), 1, box.shown());
+		int height = 26 + 17 * shown;
+		var sample = new InvSeeLayout(0, 0, box.width(), height, shown, scale, box.compact());
+		int px = x + (w - sample.pixelsWide()) / 2, py = y + (h - sample.pixelsHigh()) / 2;
+		renderPanel(g, mc.font, rows, title, sample, px, py, scale);
+	}
+
+	private static void renderPanel(GuiGraphics g, Font font, List<Row> rows, String title,
+			InvSeeLayout box, int x, int y, float scale) {
 		g.pose().pushMatrix();
 		try {
-			g.pose().translate(box.x(), box.y());
-			g.pose().scale(box.scale(), box.scale());
+			g.pose().translate(x, y);
+			g.pose().scale(scale, scale);
 			paint(g, font, rows, title, box);
 		} finally {
 			g.pose().popMatrix();
