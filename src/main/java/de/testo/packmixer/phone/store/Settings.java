@@ -11,7 +11,7 @@ public final class Settings {
     /** While in a call, don't also send the microphone to nearby players. Prevents double audio. */
     public boolean muteProximityDuringCall = true;
     /** 0..200 percent. */
-    public boolean autoVideo = true, frontCamera = true;
+    public boolean autoVideo = true, frontCamera = false;
     public int callVolume = 100;
     /** The phone opened by itself once on first start. */
     public boolean setupShown;

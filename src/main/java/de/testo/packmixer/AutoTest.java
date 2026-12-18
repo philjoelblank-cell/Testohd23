@@ -1443,8 +1443,13 @@ final class AutoTest {
         });
         step("snap record", 22, () -> test.app.video(false));
 		shot("snap_05_record");
-		step("snap look", 20, () -> mc.player.setYRot(120));
-		step("snap finish", 8, () -> test.app.finish());
+		step("snap walk", 5, () -> test.app.walk());
+        step("snap look", 12, () -> {
+            if(mc.screen!=null||!test.session.recorder.recording())throw new IllegalStateException("Snap walk blocked");
+            mc.player.setYRot(120);mc.options.keyUp.setDown(true);
+        });
+        shot("snap_05_walk");
+		step("snap finish", 12, () -> {mc.options.keyUp.setDown(false);de.testo.packmixer.phone.mc.PhoneClient.cameraInput(0);});
 		step("snap play", 12, () -> test.app.play());
 		shot("snap_06_play");
 		step("snap send video", 40, () -> test.saveSend("Blick in die Welt"));

@@ -171,6 +171,8 @@ public final class FaceTimeService {
     public volatile boolean micMuted;
     public volatile boolean shareVideo = true, frontView = true;
     private boolean peerVideo;
+    public volatile boolean hd;
+    private final java.util.concurrent.atomic.AtomicBoolean sendingFrame=new java.util.concurrent.atomic.AtomicBoolean();
     private volatile int videoEpoch;
     public int videoEpoch() { return videoEpoch; }
     public boolean videoReady() { return callState == CallState.ACTIVE && peerVideo; }
@@ -205,8 +207,9 @@ public final class FaceTimeService {
         if (!videoReady() || !shareVideo || current == null || videoEpoch != epoch || preview == null) return;
         localFrame = preview;
         localAt = System.nanoTime();
+        if(!sendingFrame.compareAndSet(false,true))return;
         CompletableFuture.runAsync(() -> {
-            if (link == current && videoEpoch == epoch && shareVideo) current.sendVideo(jpeg);
+            try { if (link == current && videoEpoch == epoch && shareVideo) current.sendVideo(jpeg); }finally{sendingFrame.set(false);}
         });
     }
     private volatile VoiceBackend.Codec txCodec, rxCodec;
@@ -473,7 +476,7 @@ public final class FaceTimeService {
             }
             case "answer" -> {
                 if (callState != CallState.OUTGOING || u != callPeer || !String.valueOf(callId).equals(Json.str(m, "id"))) return;
-                peerVideo = Json.bool(m, "video");
+                peerVideo = Json.bool(m, "video"); hd=peerVideo&&Json.bool(m,"hd");
                 callState = CallState.CONNECTING;
                 List<String> cands = strings(m.get("c"));
                 CallLink l = link;
@@ -986,7 +989,7 @@ public final class FaceTimeService {
         String id = callId;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId) || callState != CallState.OUTGOING) return;
-            sendCall("call", Map.of("key", Crypto.b64(callKey), "c", cands, "video", true));
+            sendCall("call", Map.of("key", Crypto.b64(callKey), "c", cands, "video", true, "hd", true));
         }, main);
         fireStatus();
     }
@@ -1011,7 +1014,7 @@ public final class FaceTimeService {
         callKey = key;
         callPeer = u;
         offerCands = strings(m.get("c"));
-        peerVideo = Json.bool(m, "video");
+        peerVideo = Json.bool(m, "video"); hd=peerVideo&&Json.bool(m,"hd");
         callSince = System.currentTimeMillis();
         lastCallEnd = null;
         sendTo(u, Map.of("t", "ringing", "id", id));
@@ -1033,7 +1036,7 @@ public final class FaceTimeService {
         List<String> theirs = offerCands;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId)) return;
-            sendCall("answer", Map.of("c", cands, "video", true));
+            sendCall("answer", Map.of("c", cands, "video", true, "hd", true));
             l.start(theirs, callKey, false, linkListener());
         }, main);
         fireStatus();
@@ -1088,8 +1091,8 @@ public final class FaceTimeService {
             public void onVideo(byte[] jpeg) {
                 long now = System.nanoTime();
                 if (now < decodeAfter || !decoding.compareAndSet(false, true)) return;
-                decodeAfter = now + 35_000_000L;
-                CompletableFuture.supplyAsync(() -> Photo.decode("live-r-" + now, jpeg, 405, 720, 1))
+                decodeAfter = now + (hd?16_666_667L:35_000_000L);
+                CompletableFuture.supplyAsync(() -> Photo.decode("live-r-" + now, jpeg, 1920, 1080, 1))
                     .whenComplete((image, failure) -> main.execute(() -> {
                         decoding.set(false);
                         if (image != null && id.equals(callId) && videoReady()) {
@@ -1131,7 +1134,7 @@ public final class FaceTimeService {
         boolean wasInCall = callState != CallState.IDLE;
         callState = CallState.IDLE;
         changeCamera(false, true);
-        peerVideo = false;
+        peerVideo = false; hd=false;
         remoteFrame = null;
         callId = null;
         CallLink l = link;

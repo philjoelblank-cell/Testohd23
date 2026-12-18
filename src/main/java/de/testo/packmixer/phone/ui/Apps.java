@@ -760,6 +760,12 @@ public final class Apps {
         }
 
         private void portrait(Gfx g, Photo frame, int x, int y, int w, int h) {
+            if(frame.width>frame.height){
+                int height=Math.max(1,w*frame.height/frame.width);
+                g.fill(x,y,x+w,y+h,0xFF0F121B);
+                g.image(frame,x,y+(h-height)/2,w,height);
+                return;
+            }
             int dw = Math.max(w, h * frame.width / frame.height);
             int dh = Math.max(h, w * frame.height / frame.width);
             g.pushClip(x, y, x + w, y + h);

@@ -15,7 +15,7 @@ final class GameVideo {
     private long next, serial;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
-                (svc.snap!=null && svc.snap.camera && mc.screen instanceof PhoneScreen && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
+                (svc.snap!=null && svc.snap.camera && (mc.screen instanceof PhoneScreen || svc.snap.free && mc.screen==null) && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
             && mc.player != null && mc.player.isAlive() && mc.getCameraEntity() == mc.player
             && mc.getOverlay() == null && (mc.screen == null || mc.screen instanceof PhoneScreen)
             && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !mc.options.hideGui;
@@ -34,12 +34,13 @@ final class GameVideo {
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
-        next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.fps:12):83_333_333L);
+        next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.fps:12):svc.hd?16_666_667L:83_333_333L);
         long session=app?snap.epoch:0;
         int at=app?snap.recorder.elapsed():0;
         int quality=app?snap.resolution:0;
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
         int epoch = svc.videoEpoch();
+        boolean hd=svc.hd;
         boolean portrait = svc.frontView;
         CameraType saved = mc.options.getCameraType();
         try {
@@ -50,15 +51,19 @@ final class GameVideo {
                 mc.gameRenderer.updateCamera(delta);
                 mc.gameRenderer.renderLevel(delta);
             }
-            int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait ? 1080 : 720));
+            int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait||hd ? 1080 : 720));
             Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,recording) : encode(image, ticket, portrait)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,recording) : encode(image, ticket, portrait, hd)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
                         if (frame != null && allowed(mc, svc)) {
                             if(app)snap.capture(session,frame.data,frame.preview,at);
-                            else svc.publishFrame(epoch, frame.preview, frame.data);
+                            else {
+                                // 16 Mbit/s JPEG budget, never queue stale frames.
+                                if(hd)next=Math.max(next,now+frame.data.length*500L);
+                                svc.publishFrame(epoch, frame.preview, frame.data);
+                            }
                         }
                     })));
         } catch (RuntimeException failure) {
@@ -87,20 +92,29 @@ final class GameVideo {
         }
     }
     private record Frame(Photo preview, byte[] data) {}
-    private static Frame encode(NativeImage img, long ticket, boolean portrait) {
+    private static Frame encode(NativeImage img, long ticket, boolean portrait, boolean hd) {
         try (img) {
+            if(hd&&!portrait){
+                int h=Math.min(1080,Math.min(img.getHeight(),img.getWidth()*9/16));
+                if(h<1)return null;
+                int w=h*16/9;
+                int[] px=new int[w*h];
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++)px[y*w+x]=img.getPixel(x*img.getWidth()/w,y*img.getHeight()/h);
+                byte[] data=Photo.encodeHD(px,w,h);
+                return data==null?null:new Frame(Photo.decode("live-l-"+ticket,data,1920,1080,4),data);
+            }
             int h = Math.min(img.getHeight(), img.getWidth() * 16 / 9);
             // Frame the eyes roughly one third from the top, with room for armour below.
-            if (portrait) h = Math.max(1, h * 2 / 3);
+            if (portrait&&!hd) h = Math.max(1, h * 2 / 3);
             int w = Math.max(1, h * 9 / 16);
             int left = (img.getWidth() - w) / 2, top = (img.getHeight() - h) / 2;
             if (portrait) top = Math.min(img.getHeight() - h, top + h / 6);
             int[] pixels = new int[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 pixels[y * w + x] = img.getPixel(left + x, top + y);
-            byte[] data = Photo.encodeVideo(pixels, w, h);
+            byte[] data = hd?Photo.encodeHD(pixels,w,h):Photo.encodeVideo(pixels, w, h);
             if (data == null) return null;
-            return new Frame(Photo.decode("live-l-" + ticket, data, 405, 720, 2), data);
+            return new Frame(Photo.decode("live-l-" + ticket, data, 1920, 1080, 2), data);
         }
     }
 }

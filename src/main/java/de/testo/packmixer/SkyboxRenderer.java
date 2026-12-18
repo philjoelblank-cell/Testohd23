@@ -67,7 +67,7 @@ public final class SkyboxRenderer {
 		dirty = false;
 		lastPacks = packs;
 		for (Identifier id : loadedTextures) mc.getTextureManager().release(id);
-		loadedTextures.clear();
+		loadedTextures.clear(); DoomLightning.reset();
 		List<Layer> w0 = new ArrayList<>(), w1 = new ArrayList<>();
 		try {
 			// Only the highest pack that has a sky decides it (per world). Files of several sky packs are never mixed:
@@ -103,8 +103,6 @@ public final class SkyboxRenderer {
 					if (layer != null) (world == 0 ? w0 : w1).add(layer);
 				}
 			}
-			if (loadedTextures.contains(DoomLightning.ID))
-				w0.add(new Layer(DoomLightning.ID, -1, -1, -1, -1, true, true, 0, new Vector3f(0, 1, 0)));
 			// load the (often big) pictures now, not the first time they fade in (that would make the game stutter at dusk)
 			for (Layer l : w0) mc.getTextureManager().getTexture(l.texture);
 			for (Layer l : w1) mc.getTextureManager().getTexture(l.texture);
@@ -138,10 +136,7 @@ public final class SkyboxRenderer {
 		try (InputStream in = res.open()) {
 			String raw = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 			p.load(new java.io.StringReader(raw));
-			if (raw.contains("Doom: green vortex")) {
-				DoomLightning.load(mc);
-				loadedTextures.add(DoomLightning.ID);
-			}
+			if(raw.contains("Doom: green storm")||raw.contains("Doom: eclipsed green moon"))p.setProperty("testo.storm","true");
 		} catch (Exception e) {
 			return null;
 		}
@@ -155,6 +150,7 @@ public final class SkyboxRenderer {
 		else if (source.startsWith("~/")) tex = Identifier.withDefaultNamespace("optifine/" + source.substring(2));
 		else tex = Identifier.withDefaultNamespace(source.startsWith("/") ? source.substring(1) : source);
 		if (tex == null || mc.getResourceManager().getResource(tex).isEmpty()) return null;
+		if("true".equals(p.getProperty("testo.storm")))tex=DoomLightning.load(mc,tex);
 		loadedTextures.add(tex);
 		String blend = p.getProperty("blend", "add").trim().toLowerCase(java.util.Locale.ROOT);
 		boolean additive = blend.equals("add") || blend.equals("screen") || blend.equals("dodge");
@@ -243,15 +239,8 @@ public final class SkyboxRenderer {
 			GpuBuffer indices = quads.getBuffer(36);
 			for (Layer l : layers) {
 				float b = Math.max(0f, Math.min(1f, fade(l, time) * rain));
-				boolean bolt = l.texture.equals(DoomLightning.ID);
-				float phase = (System.nanoTime() / 1_000_000L % 360000L) / 1000f;
-				if (bolt) {
-					if (additive() == null) continue;
-					float flash = phase % 3.6F;
-					b *= 0.11F + 0.77F * (float)Math.exp(-flash * 4.5F)
-							+ 0.34F * (float)Math.exp(-Math.abs(flash - 0.36F) * 10F);
-				}
 				if (b < 1e-4f) continue;
+				DoomLightning.update(l.texture);
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
 				var gt = tex.getTexture();
 				GpuBuffer box = box(gt.getWidth(0), gt.getHeight(0));
@@ -261,8 +250,7 @@ public final class SkyboxRenderer {
 				Matrix4fStack mv = RenderSystem.getModelViewStack();
 				mv.pushMatrix();
 				try {
-				if (bolt) mv.rotateY(phase * 0.07F + (float)Math.floor(phase / 3.6F) * 1.31F);
-				else if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
+				if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
 				mv.rotateY((float) Math.toRadians(-90));
 				mv.scale(boxDistance(mc) / 100f); // the box is 100 big: move it behind the world
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(mv, tint, new Vector3f(), new Matrix4f());

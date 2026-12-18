@@ -146,7 +146,7 @@ public final class PhoneScreen extends Screen {
     @Override
     public void removed() {
         // Screen replaced by something else (death screen, server kick…): leave the phone in hand.
-        ui.blur();
+        if(ui.walking()==null)ui.blur();
         holder.setFocused(false);
     }
 }
