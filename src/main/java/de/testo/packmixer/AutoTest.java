@@ -1428,8 +1428,20 @@ final class AutoTest {
 		step("snap verify photo", 2, () -> {
 			if(!"photo".equals(test.status))throw new AssertionError("photo "+test.status);
 		});
-		step("snap back to world", 20, () -> {test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA);test.app.flip();});
-		step("snap record", 22, () -> test.app.video(false));
+		step("snap back to world", 30, () -> {test.session.wide=true;test.session.resolution=1080;test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA);test.app.flip();});
+		step("snap check landscape", 2, () -> {
+            var photo=de.testo.packmixer.phone.ui.Photo.decode("qa",test.session.jpeg);
+            if(photo==null||photo.width!=1920||photo.height!=1080)throw new IllegalStateException("Full HD");
+            PackMixerClient.LOGGER.info("autotest: 1920x1080 capture PASS");
+        });
+        step("snap cancel", 8, () -> test.app.video(false));
+        step("snap close", 4, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.HOME));
+        step("snap reopen", 26, () -> {
+            if(test.session.recorder.recording() || test.session.camera || test.session.jpeg!=null)throw new IllegalStateException("cancel");
+            test.session.wide=false;test.session.resolution=720;
+            test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA);
+        });
+        step("snap record", 22, () -> test.app.video(false));
 		shot("snap_05_record");
 		step("snap look", 20, () -> mc.player.setYRot(120));
 		step("snap finish", 8, () -> test.app.finish());
@@ -1453,7 +1465,9 @@ final class AutoTest {
 			step("snap scale "+size,15,()->{mc.options.guiScale().set(size);mc.resizeDisplay();});
 			shot("snap_scale_"+size);
 		}
-		step("snap stop", 8, () -> {phone.ui().home();test.close();});
+		step("snap light", 15, () -> {test.session.light=true;test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.HOME);});
+        shot("snap_11_light");
+        step("snap stop", 8, () -> {phone.ui().home();test.close();});
 	}
 
 	private static void phoneTest(Minecraft mc) {

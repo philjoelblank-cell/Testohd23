@@ -42,7 +42,7 @@ public final class ChangelogScreen extends Screen {
 		String v = modVersion();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		// Early test builds of 1.1.1 recorded the version before the notes existed.
-		int revision = v.equals("1.1.1") ? 1 : 0;
+		int revision = v.equals("1.1.1") ? 2 : 0;
 		if (v.isEmpty() || (v.equals(s.lastChangelog) && s.lastChangelogRevision >= revision)) return;
 		String since = s.lastChangelog == null || s.lastChangelog.isEmpty() ? null : s.lastChangelog; // the trailer shows everything since then
 		s.lastChangelog = v;

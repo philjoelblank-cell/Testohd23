@@ -81,7 +81,7 @@ public final class SnapHub implements AutoCloseable {
                 var h=ex.getRequestHeaders();
                 String who=id(h.getFirst("X-Account"));
                 String key=h.getFirst("Authorization");
-                if (!"POST".equals(ex.getRequestMethod()) || !tokens.containsKey(who) || key==null || !key.matches("Bearer [0-9a-f]{64}")
+                if (!"/snap".equals(ex.getRequestURI().toString()) || !"POST".equals(ex.getRequestMethod()) || !tokens.containsKey(who) || key==null || !key.matches("Bearer [0-9a-f]{64}")
                         || !MessageDigest.isEqual(hash(key.substring(7).getBytes(UTF)).getBytes(UTF),str(obj(tokens,who),"hash").getBytes(UTF))) {
                     answer(ex,403,new byte[0]); return;
                 }
@@ -159,15 +159,24 @@ public final class SnapHub implements AutoCloseable {
                 case "block" -> {table("blocked").put(self+to,true);table("pairs").remove(pair);}
                 case "unblock" -> table("blocked").remove(self+to);
                 case "report" -> {
-                    require(permit(self+"reports",4,now));
+                    require(permit(self+"reports",4,now) && !text.isBlank());
+                    String ref=value(msg,"message",36);
+                    if(!ref.isEmpty()){
+                        var original=obj(msgs,id(ref));
+                        require(pair.equals(pair(str(original,"from"),str(original,"to"))));
+                    }
                     table("reports").put(UUID.randomUUID().toString(),Map.of("by",self,"target",to,"ts",now,"reason",text,"message",value(msg,"message",36)));
                 }
                 case "read" -> {
                     require(rel.equals("friends"));
-                    long through=num(obj(msgs,id(value(msg,"message",36))),"ts");
+                    var last=obj(msgs,id(value(msg,"message",36)));
+                    require(to.equals(last.get("from")) && self.equals(last.get("to")));
+                    long through=num(last,"ts");
                     for(String k:msgs.keySet()){
                         var m=obj(msgs,k);
-                        if(to.equals(m.get("from"))&&self.equals(m.get("to"))&&num(m,"ts")<=through)m.put("read",true);
+                        if(to.equals(m.get("from"))&&self.equals(m.get("to"))&&num(m,"ts")<=through){
+                            m.put("read",true);m.put("delivered",true);
+                        }
                     }
                 }
                 case "send" -> {
@@ -178,9 +187,9 @@ public final class SnapHub implements AutoCloseable {
                         var orig=obj(msgs,id(reply));
                         require(pair.equals(pair(str(orig,"from"),str(orig,"to"))));
                     }
-                    long used=0; int total=0;
-                    for(String k:msgs.keySet()){var m=obj(msgs,k);if(self.equals(m.get("from"))){used+=num(m,"size");total++;}}
-                    require(total<2000 && used+body.length<=quota*1048576L);
+                    long used=0; int total=0,received=0;
+                    for(String k:msgs.keySet()){var m=obj(msgs,k);if(to.equals(m.get("to")))received++;if(self.equals(m.get("from"))){used+=num(m,"size");total++;}}
+                    require(received<2000 && total<2000 && used+body.length<=quota*1048576L);
                     String sha=body.length==0?"":hash(body);
                     if(body.length>0 && !Files.exists(dir.resolve(sha)))writeFile(dir.resolve(sha),body);
                     var item=new LinkedHashMap<String,Object>();String key=UUID.randomUUID().toString();

@@ -17,7 +17,7 @@ public final class SnapApp extends Apps.App {
     private int w,h,bg,card,fg,sub;
     private long opened,countdown,started;
     private int delay,mode;
-    private boolean microphone,playing,decoding,choosing,favourites;
+    private boolean chatsOnly,microphone,playing,decoding,choosing,favourites;
     private final TextField search=field("Name oder UUID",36),input=field("Nachricht",420),caption=field("Dein Text",32),
         alias=field("Anzeigename",24),reason=field("Grund",180);
     private final ScrollArea scroll=new ScrollArea();
@@ -48,15 +48,17 @@ public final class SnapApp extends Apps.App {
     public void close(){s.leave();media=null;preview=null;thumbs.clear();countdown=0;playing=false;microphone=false;}
     public void go(Page target){
         if(page==Page.CAMERA||s.recorder.recording())s.leave();
+        else s.epoch++;
+        if(target==Page.HOME)chatsOnly=false;
         stop();countdown=0;pen=false;page=target;opened=System.currentTimeMillis();
         phone.activeField=null;scroll.offset=0;scroll.max=0;scroll.stickToBottom=target==Page.CHAT;
         if(target==Page.CAMERA){s.camera=true;s.epoch++;s.jpeg=null;s.live=null;microphone=false;mode=0;}
         if(target==Page.HOME){media=null;preview=null;edit=null;selected=null;choosing=false;reply="";input.clear();}
         if(target==Page.SETTINGS&&s.link!=null)alias.set(str(obj(s.link.state,"profile"),"display"));
     }
-    public void openPerson(String id){if(!peer.equals(id)){reply="";input.clear();}peer=id;go(Page.PERSON);}
+    public void openPerson(String id){if(!peer.equals(id)){flag=reply="";input.clear();}peer=id;go(Page.PERSON);}
     private void back(){
-        if(s.recorder.recording()){s.recorder.cancel();s.epoch++;s.notice="Abgebrochen";return;}
+        if(s.recorder.recording()){s.recorder.cancel();s.epoch++;mode=0;microphone=false;s.camera=true;s.notice="Abgebrochen";return;}
         if(page==Page.HOME)phone.back();
         else if(page==Page.REPORT)go(Page.PERSON);
         else if(page==Page.PERSON||page==Page.CHAT){choosing=false;go(Page.FRIENDS);}
@@ -126,7 +128,7 @@ public final class SnapApp extends Apps.App {
             for(var m:list(s.link.state,"messages"))if(s.link.self.equals(m.get("to"))&&!bool(m,"read"))n++;
         }
         single("Freunde"+(r==0?"":"  ·  "+r),y,()->{choosing=false;go(Page.FRIENDS);});
-        single("Chats"+(n==0?"":"  ·  "+n),y+27,()->{choosing=false;go(Page.FRIENDS);});
+        single("Chats"+(n==0?"":"  ·  "+n),y+27,()->{choosing=false;chatsOnly=true;go(Page.FRIENDS);});
         single("Galerie",y+54,()->go(Page.GALLERY));
         single("Einstellungen",y+81,()->go(Page.SETTINGS));
         center(s.link==null?"Lokal":s.link.state.isEmpty()?"Verbinde …":"Verbunden",w/2,h-32,sub);
@@ -151,7 +153,7 @@ public final class SnapApp extends Apps.App {
         else if(s.start(mode==2,mode==2||microphone)){s.camera=mode!=2;}
     }
     public void finish(){
-        try{show(s.recorder.finish());}catch(IllegalStateException ex){s.notice="Keine Aufnahme";s.camera=true;}
+        try{show(s.recorder.finish());}catch(IllegalStateException ex){s.notice="Keine Aufnahme";s.camera=true;mode=0;microphone=false;}
     }
     public void video(boolean withMic){mode=1;microphone=withMic;shutter();}
     public void flip(){if(!s.recorder.recording()){s.front=!s.front;s.epoch++;s.live=null;s.jpeg=null;}}
@@ -277,11 +279,14 @@ public final class SnapApp extends Apps.App {
     }
     private int contactRow(Map<String,Object> c,int y){
         String id=str(c,"id"),rel=str(c,"relation");
-        if(choosing&&!"friends".equals(rel))return y;
+        if((choosing||chatsOnly)&&!"friends".equals(rel))return y;
         Runnable action=()->{
             if(choosing){
-                export(m->s.send(id,"","",m,()->{choosing=false;peer=id;go(Page.CHAT);s.notice="Gesendet";}));
-            }else if("friends".equals(rel)){peer=id;reply="";input.clear();go(Page.CHAT);}
+                String quote=peer.equals(id)?reply:"";
+                export(m->s.send(id,"",quote,m,()->{
+                    choosing=false;flag=reply="";input.clear();peer=id;go(Page.CHAT);s.notice="Gesendet";
+                }));
+            }else if("friends".equals(rel)){peer=id;flag=reply="";input.clear();go(Page.CHAT);}
             else openPerson(id);
         };
         boolean over=u.button(7,y,w-14,32,action);
@@ -293,17 +298,26 @@ public final class SnapApp extends Apps.App {
         text(info,41,y+18,sub);text("›",w-20,y+12,fg);return y+36;
     }
     private void friends(){
-        heading(choosing?"Senden an":"Freunde");
+        heading(choosing?"Senden an":chatsOnly?"Chats":"Freunde");
         if(s.link==null){u.paragraph("Snap ist lokal. Für Freunde brauchst du einen eingerichteten Snap-Server.",61,sub,12);return;}
-        if(!choosing){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
-        int top=choosing?46:75;
+        if(!choosing&&!chatsOnly){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
+        int top=choosing||chatsOnly?46:75;
         int y=u.beginScroll(scroll,0,top,w,h-top-17),start=y;
         var entries=list(s.link.state,"contacts");
-        if(!choosing&&!s.link.found.isEmpty()&&entries.stream().noneMatch(c->c.get("id").equals(s.link.found.get("id"))))
+        if(chatsOnly&&!choosing){
+            Map<String,Long> recent=new HashMap<>();
+            for(var m:list(s.link.state,"messages")){
+                String id=str(m,s.link.self.equals(m.get("to"))?"from":"to");
+                recent.merge(id,num(m,"ts"),Math::max);
+            }
+            entries=new ArrayList<>(entries);
+            entries.sort(Comparator.comparingLong(c->-recent.getOrDefault(str(c,"id"),0L)));
+        }
+        if(!chatsOnly&&!choosing&&!s.link.found.isEmpty()&&entries.stream().noneMatch(c->c.get("id").equals(s.link.found.get("id"))))
             y=contactRow(s.link.found,y);
         for(var c:entries)y=contactRow(c,y);
         if(y==start){center("Noch keine Freunde",w/2,y+12,sub);y+=32;}
-        if(!choosing&&!svc().contacts().isEmpty()){
+        if(!choosing&&!chatsOnly&&svc().contacts().stream().anyMatch(c->!labels.containsKey(c.uuid.toString()))){
             text("Handykontakte",10,y+5,sub);y+=18;
             for(var user:svc().contacts()){
                 var id=user.uuid.toString();if(labels.containsKey(id))continue;
@@ -360,7 +374,6 @@ public final class SnapApp extends Apps.App {
             if(!peer.equals(m.get("to"))&&!peer.equals(m.get("from")))continue;
             boolean mine=peer.equals(m.get("to"));
             String type=str(m,"type"),mid=str(m,"id"),response=quotes.get(str(m,"reply"));
-            if(!mine&&!bool(m,"read"))unread=mid;
             boolean file=!"text".equals(type);
             String t=file?switch(type){case "photo"->"▸ Foto";case "voice"->"▸ Sprachnachricht";default->"▸ Video";}:str(m,"text");
             if(file && !"".equals(m.get("text")))t+=" "+str(m,"text");
@@ -369,6 +382,7 @@ public final class SnapApp extends Apps.App {
             var lines=Draw.wrap(u.offset(),t,bw-14);
             int bh=22+lines.size()*11+(response==null?0:12);
             if(y+bh>=top&&y<top+height){
+                if(!mine&&!bool(m,"read")&&y+bh<=top+height)unread=mid;
                 boolean over=u.button(x,y,bw,bh,()->{
                     flag=mid;
                     if(!file){reply=mid;return;}
@@ -434,6 +448,7 @@ public final class SnapApp extends Apps.App {
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
         pair(s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
             ()->{s.fps=s.fps==15?30:s.fps==30?60:15;s.save();});y+=26;
+        single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;
         single("Datei · "+s.maxMiB+" MB",y,()->{s.maxMiB=s.maxMiB>=16?4:s.maxMiB+4;s.save();});y+=26;

@@ -86,6 +86,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
             short[] local=samples.clone();Arrays.fill(samples,(short)0);
             try{
                 if(!isolate.getAsBoolean()){failed=true;return true;}
+                if(local.length==0 || failed || full || elapsed()>=SECONDS*1000)return true;
                 int offset=Math.max(write,elapsed()*96-local.length*2);
                 for(short v:local){if(offset+1>=audio.length)break;audio[offset++]=(byte)v;audio[offset++]=(byte)(v>>8);}
                 write=Math.min(offset,audio.length);

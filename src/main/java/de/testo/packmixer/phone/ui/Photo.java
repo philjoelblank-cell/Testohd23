@@ -67,7 +67,8 @@ public final class Photo {
         int w = Math.max(1, Math.round(srcW * s)), h = Math.max(1, Math.round(srcH * s));
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         // box filter: average all source pixels that fall into each target pixel
-        for (int y = 0; y < h; y++) {
+        if (w == srcW && h == srcH) out.setRGB(0,0,w,h,argb,0,w);
+        else for (int y = 0; y < h; y++) {
             int sy0 = y * srcH / h, sy1 = Math.max(sy0 + 1, (y + 1) * srcH / h);
             for (int x = 0; x < w; x++) {
                 int sx0 = x * srcW / w, sx1 = Math.max(sx0 + 1, (x + 1) * srcW / w);
