@@ -47,12 +47,13 @@ final class GameVideo {
         long session=app?snap.epoch:0;
         int at=app?snap.recorder.elapsed():0;
         int quality=app?snap.resolution:0;
+        boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
         int epoch = svc.videoEpoch();
         boolean portrait = mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
         try {
             int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality) : encode(image, ticket, portrait)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,recording) : encode(image, ticket, portrait)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
@@ -67,16 +68,17 @@ final class GameVideo {
         }
     }
 
-    private static Frame snapFrame(NativeImage img,long ticket,int height) {
+    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,boolean recording) {
         try(img){
-            int h=Math.min(img.getHeight(),height);
-            int w=Math.min(img.getWidth(),h*9/16);
-            int srcH=Math.min(img.getHeight(),img.getWidth()*16/9),srcW=Math.max(1,srcH*9/16);
+            int xUnits=wide?16:9, yUnits=wide?9:16;
+            int srcH=Math.max(1, Math.min(img.getHeight(),img.getWidth()*yUnits/xUnits));
+            int srcW=Math.max(1,srcH*xUnits/yUnits);
+            int h=Math.min(srcH,height), w=Math.max(1,h*xUnits/yUnits);
             int[] px=new int[w*h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
-            byte[] data=Photo.encode(px,w,h,w,h,.86f);
-            return data==null?null:new Frame(Photo.decode("live-s-"+ticket,data,1080,1080,Math.max(1,h/480)),data);
+            byte[] data=Photo.encode(px,w,h,w,h,recording?.86f:.95f);
+            return data==null?null:new Frame(Photo.decode("live-s-"+ticket,data,1920,1080,Math.max(1,h/480)),data);
         }
     }
     private record Frame(Photo preview, byte[] data) {}

@@ -77,6 +77,7 @@ public final class PhoneClient {
         VoiceBackend delegating = new VoiceBackend() {
             @Override public boolean isAvailable() { return voice.isAvailable(); }
             @Override public boolean isMicrophoneActive() { return voice.isMicrophoneActive(); }
+            @Override public boolean permitsSnapAudio() { return voice.permitsSnapAudio(); }
             @Override public Codec newCodec() { return voice.newCodec(); }
         };
         Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));

@@ -11,3 +11,14 @@ java -Djava.awt.headless=true -cp build/phone-qa de.testo.packmixer.phone.PhoneC
 ```
 
 Ein optionales PNG mit 1920 × 1080 als Argument an PhoneCheck ergibt zusätzlich eine Galerieansicht aller drei Konten. Der Test zeichnet die Handyoberfläche mit Java2D. Die Minecraft-Bilder entstehen separat im Screenshot-Workflow auf dem Test-Branch. Im Kamera-Monitor wird zur Sichtprüfung die eigene Aufnahme als Gegenstelle angezeigt.
+
+## Snap
+
+Nach dem Kompilieren im selben Ordner ausführen.
+
+```bash
+java -Djava.awt.headless=true -cp build/phone-qa de.testo.packmixer.phone.snap.SnapCheck
+java -Djava.awt.headless=true -cp build/phone-qa de.testo.packmixer.phone.ui.SnapEditCheck
+```
+
+Der erste Test startet zweimal einen lokalen Snap-Server und prüft drei Konten, gesperrte Zugriffe, Offline-Zustellung, Medien und künstliche PCM-Signale. Der zweite prüft die Bildbearbeitung und das Rückgängigmachen. Beide Tests brauchen weder einen produktiven Zugang noch ein Mikrofon. Der Minecraft-Test prüft zusätzlich die Übertragung an einen zweiten API-Client. Der Screenshot-Workflow fängt Abstürze zum Sichern der Diagnose ab. Deshalb immer das Log auf die beiden PASS-Meldungen und Fehler prüfen.

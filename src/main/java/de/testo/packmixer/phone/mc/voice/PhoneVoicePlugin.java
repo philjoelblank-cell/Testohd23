@@ -23,6 +23,7 @@ import de.maxhenkel.voicechat.api.opus.OpusEncoder;
 public final class PhoneVoicePlugin implements VoicechatPlugin {
     private volatile VoicechatApi api;
     private volatile boolean connected;
+    private volatile de.maxhenkel.voicechat.api.VoicechatClientApi clientApi;
 
     @Override
     public String getPluginId() { return "testohd_styles_phone"; }
@@ -33,6 +34,12 @@ public final class PhoneVoicePlugin implements VoicechatPlugin {
         PhoneClient.setVoiceBackend(new VoiceBackend() {
             @Override public boolean isAvailable() { return PhoneVoicePlugin.this.api != null; }
             @Override public boolean isMicrophoneActive() { return connected; }
+            @Override public boolean permitsSnapAudio() {
+                var client = clientApi;
+                try {
+                    return connected && client != null && !client.isMuted() && !client.isDisabled() && !client.isDisconnected();
+                } catch (RuntimeException | LinkageError incompatible) { return false; }
+            }
             @Override public Codec newCodec() { return new SvcCodec(PhoneVoicePlugin.this.api); }
         });
     }
@@ -40,7 +47,11 @@ public final class PhoneVoicePlugin implements VoicechatPlugin {
     @Override
     public void registerEvents(EventRegistration registration) {
         registration.registerEvent(ClientSoundEvent.class, this::onMicrophone);
-        registration.registerEvent(ClientVoicechatConnectionEvent.class, e -> connected = e.isConnected());
+        registration.registerEvent(ClientVoicechatConnectionEvent.class, e -> {
+            connected = false;
+            clientApi = e.isConnected() ? e.getVoicechat() : null;
+            connected = clientApi != null;
+        });
     }
 
     private void onMicrophone(ClientSoundEvent event) {

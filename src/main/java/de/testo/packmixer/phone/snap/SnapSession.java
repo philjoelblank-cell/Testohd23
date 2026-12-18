@@ -22,7 +22,7 @@ public final class SnapSession {
     public SnapLink link;
     public volatile String notice="";
     public Consumer<String> notify=s->{};
-    public boolean light, autoSave, front, camera, busy;
+    public boolean wide, light, autoSave, front, camera, busy;
     public int resolution,fps,maxMiB,quota;
     public long epoch;
     public Photo live;
@@ -36,7 +36,7 @@ public final class SnapSession {
     public SnapSession(FaceTimeService svc,Executor main,Path root){
         phone=svc;this.main=main;disk=new Store(root);
         settings=disk.read("options.json");
-        light=bool(settings,"light");autoSave=bool(settings,"autosave");
+        wide=bool(settings,"wide");light=bool(settings,"light");autoSave=bool(settings,"autosave");
         resolution=option("height",720,480,1080);fps=option("fps",15,10,60);
         maxMiB=option("limit",12,4,16);quota=option("quota",128,32,1024);
         var auth=disk.read("connection.json");
@@ -51,7 +51,7 @@ public final class SnapSession {
     }
     private int option(String key,int fallback,int min,int max){return settings.containsKey(key)?Math.clamp(num(settings,key),min,max):fallback;}
     public void save(){
-        settings.putAll(Map.of("light",light,"autosave",autoSave,"height",resolution,"fps",fps,"limit",maxMiB,"quota",quota));
+        settings.putAll(Map.of("wide",wide,"light",light,"autosave",autoSave,"height",resolution,"fps",fps,"limit",maxMiB,"quota",quota));
         var copy=Map.copyOf(settings);work.execute(()->disk.write("options.json",copy,true));
     }
     public void tick(){
@@ -77,10 +77,11 @@ public final class SnapSession {
     }
     public boolean canMic(){return phone.snapMicAvailable() && phone.callState()==FaceTimeService.CallState.IDLE;}
     public boolean start(boolean voice, boolean withMic){
-        if(busy||recorder.recording() || phone.callState()!=FaceTimeService.CallState.IDLE || withMic&&!canMic()){
+        boolean ready=canMic();
+        if(busy||recorder.recording() || phone.callState()!=FaceTimeService.CallState.IDLE || (voice||withMic)&&(!ready||!withMic)){
             notice="Voice Chat prüfen";return false;
         }
-        player.stop();epoch++;recorder.begin(voice,withMic,canMic(),false);notice="";return true;
+        player.stop();epoch++;recorder.begin(voice,withMic,ready,false);notice="";return true;
     }
     public void leave(){
         camera=false;epoch++;recorder.cancel();player.stop();live=null;jpeg=null;captured=0;
@@ -93,12 +94,13 @@ public final class SnapSession {
     }
     public boolean has(String hash){return library.stream().anyMatch(a->a.sha.equals(hash));}
     public void star(String hash){settings.put("star-"+hash,!bool(settings,"star-"+hash));save();}
-    private String file(Media m){return "media/"+m.time+"-"+m.sha+"."+m.type;}
+    private String file(Media m){return "media/"+m.sha+"."+m.type;}
     private void scan(){
         var out=new ArrayList<Media>();
         for(String name:disk.list("media"))try{
-            if(!name.matches("[0-9]{13}-[0-9a-f]{64}\\.(photo|video|voice)"))continue;
-            out.add(new Media(name.substring(14,78),name.substring(79),Long.parseLong(name.substring(0,13)),Files.size(disk.dir().resolve("media/"+name))));
+            if(!name.matches("[0-9a-f]{64}\\.(photo|video|voice)"))continue;
+            var path=disk.dir().resolve("media/"+name);
+            out.add(new Media(name.substring(0,64),name.substring(65),Files.getLastModifiedTime(path).toMillis(),Files.size(path)));
         }catch(IOException ignored){}
         out.sort(Comparator.comparingLong(Media::time).reversed());library=List.copyOf(out);
     }

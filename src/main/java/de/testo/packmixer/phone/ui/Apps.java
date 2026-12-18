@@ -626,7 +626,11 @@ public final class Apps {
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("", true, null, null);
             Photo photo = svc().galleryPhoto(item);
-            int bottomBar = 64;
+            int bottomBar = 90;
+            ui.pillButton("In Snap öffnen", 8, h - PhoneUI.HOMEBAR_H - 35, w-16, 0xff286558, photo!=null, () -> {
+                byte[] jpeg = svc().galleryJpeg(item);
+                if (jpeg!=null) phone.openSnap().show(de.testo.packmixer.phone.snap.SnapMedia.photo(jpeg));
+            });
             if (photo != null) {
                 int pw = w, ph = pw * photo.height / Math.max(1, photo.width);
                 int maxH = h - y - PhoneUI.HOMEBAR_H - bottomBar;
