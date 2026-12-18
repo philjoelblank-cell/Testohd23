@@ -111,6 +111,7 @@ public final class PhoneClient {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::firstStart));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
             camera.cancel(mc, false);
+            video.restore(mc);
             if(service.snap!=null)service.snap.leave();
             service.endCall();
             holder.reset();
@@ -164,14 +165,14 @@ public final class PhoneClient {
         return true;
     }
 
-    public static void worldPass(net.minecraft.client.DeltaTracker delta, boolean before) {
+    public static void worldPass() {
         PhoneClient c = instance;
-        if (c == null || c.camera == null || c.video.nested()) return;
+        if (c == null || c.camera == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (c.camera.isCapturing()) {
-            if (!before) c.camera.rendered(mc);
+            c.camera.rendered(mc);
         } else if (c.service.videoReady() || c.service.snap!=null && c.service.snap.camera)
-            c.video.world(mc,delta,c.service,before);
+            c.video.world(mc,c.service);
     }
 
     /** The game's default skin (Steve, Alex …) for a player without an own skin. */
@@ -209,6 +210,7 @@ public final class PhoneClient {
     }
 
     private void tick(Minecraft mc) {
+        video.prepare(mc,service);
         if (service.snap!=null && (service.snap.camera||service.snap.recorder.recording()) &&
                 (!enabled() || !(mc.gui.screen() instanceof PhoneScreen) || mc.player==null || !mc.player.isAlive()
                 || mc.gui.overlay()!=null || HudHide.hidden(mc) || (!mc.isWindowActive() && !Boolean.getBoolean("testohd.autotest"))

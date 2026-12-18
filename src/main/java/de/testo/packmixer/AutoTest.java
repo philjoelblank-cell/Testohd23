@@ -1225,7 +1225,7 @@ final class AutoTest {
 		inventoryRegression(mc);
 		step("home", 25, () -> {
 			mc.player.setXRot(0);
-			mc.getToastManager().clear();
+			clearToasts(mc);
 			phone.open();
 		});
 		shot("01_handy");
@@ -1430,7 +1430,7 @@ final class AutoTest {
 			cfg.invseeOverlay = cfg.invseeOwn = true;
 			cfg.invseeScale = 1;
 			cfg.invseeX = cfg.invseeY = -1;
-			mc.getToastManager().clear();
+			clearToasts(mc);
 		});
 		for (int scale : new int[]{1, 2, 3, 4, 0}) {
 			step("gui " + scale, 4, () -> {

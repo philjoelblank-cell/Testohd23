@@ -282,7 +282,6 @@ public final class SkyboxRenderer {
 				boolean bolt = l.texture.equals(DoomLightning.ID);
 				float phase = (System.nanoTime() / 1_000_000L % 360000L) / 1000f;
 				if (bolt) {
-					if (additive() == null) continue;
 					float flash = phase % 3.6F;
 					b *= 0.11F + 0.77F * (float)Math.exp(-flash * 4.5F)
 							+ 0.34F * (float)Math.exp(-Math.abs(flash - 0.36F) * 10F);

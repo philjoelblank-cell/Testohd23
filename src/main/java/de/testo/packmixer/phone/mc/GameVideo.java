@@ -4,14 +4,14 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.testo.packmixer.phone.FaceTimeService;
 import de.testo.packmixer.phone.ui.Photo;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import java.util.concurrent.CompletableFuture;
 
 /** A portrait from the world pass, before HUD, messages, the phone or inventory are drawn. */
 final class GameVideo {
-    private boolean inFrontPass, busy;
+    private CameraType restore;
+    private boolean busy;
     private long next, serial;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
@@ -20,17 +20,26 @@ final class GameVideo {
             && mc.gui.overlay() == null && (mc.gui.screen() == null || mc.gui.screen() instanceof PhoneScreen)
             && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !HudHide.hidden(mc);
     }
-    boolean nested() { return inFrontPass; }
-
-    void world(Minecraft mc, DeltaTracker delta, FaceTimeService svc, boolean before) {
-        if (inFrontPass || !allowed(mc, svc)) return;
+    // 26.x extracts the frame before rendering. Change perspective only while the
+    // focused phone controls the camera. Never re-enter the renderer.
+    void prepare(Minecraft mc, FaceTimeService svc) {
+        if (allowed(mc,svc) && mc.gui.screen() instanceof PhoneScreen) {
+            if (restore == null) restore=mc.options.getCameraType();
+            boolean front = svc.snap!=null && svc.snap.camera ? svc.snap.front : svc.frontView;
+            CameraType view=front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON;
+            if(mc.options.getCameraType()!=view)mc.options.setCameraType(view);
+        } else restore(mc);
+    }
+    void restore(Minecraft mc) {
+        if (restore!=null) {mc.options.setCameraType(restore);restore=null;}
+    }
+    void world(Minecraft mc,FaceTimeService svc) {
+        if(!allowed(mc,svc))return;
         var snap=svc.snap;
         boolean app=snap!=null && snap.camera && svc.callState()==FaceTimeService.CallState.IDLE;
-        boolean front=app?snap.front:svc.frontView;
-        CameraType view=front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON;
-        boolean extra=(front||app) && mc.options.getCameraType()!=view;
+        if(app && mc.options.getCameraType()!=(snap.front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON))return;
         long now = System.nanoTime();
-        if (before != extra || now < next) return;
+        if (now < next) return;
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
@@ -39,16 +48,8 @@ final class GameVideo {
         int at=app?snap.recorder.elapsed():0;
         int quality=app?snap.resolution:0;
         int epoch = svc.videoEpoch();
-        boolean portrait = svc.frontView;
-        CameraType saved = mc.options.getCameraType();
+        boolean portrait = mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
         try {
-            // A second pass only for the selfie view. Restore camera before the player's normal render.
-            if (extra) {
-                inFrontPass = true;
-                mc.options.setCameraType(view);
-                mc.gameRenderer.updateCamera(delta);
-                mc.gameRenderer.renderLevel(delta);
-            }
             int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), factor, image ->
                 CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality) : encode(image, ticket, portrait)).whenComplete((frame, failure) ->
@@ -63,12 +64,6 @@ final class GameVideo {
         } catch (RuntimeException failure) {
             busy = false;
             if(app){snap.leave();snap.notice="Kamera nicht verfügbar";}else svc.changeCamera(false,false);
-        } finally {
-            if (extra) {
-                inFrontPass = false;
-                mc.options.setCameraType(saved);
-                mc.gameRenderer.updateCamera(delta);
-            }
         }
     }
 
