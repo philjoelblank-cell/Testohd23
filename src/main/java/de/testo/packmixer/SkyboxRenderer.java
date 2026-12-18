@@ -282,7 +282,6 @@ public final class SkyboxRenderer {
 				boolean bolt = l.texture.equals(DoomLightning.ID);
 				float phase = (System.nanoTime() / 1_000_000L % 360000L) / 1000f;
 				if (bolt) {
-					if (additive() == null) continue;
 					float flash = phase % 3.6F;
 					b *= 0.11F + 0.77F * (float)Math.exp(-flash * 4.5F)
 							+ 0.34F * (float)Math.exp(-Math.abs(flash - 0.36F) * 10F);
@@ -298,17 +297,16 @@ public final class SkyboxRenderer {
 				else if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
 				mv.rotateY((float) Math.toRadians(-90));
 				mv.scale(boxDistance(mc) / 100f); // the box is 100 big: move it behind the world
-				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(mv, tint, new Vector3f(), new Matrix4f());
-				try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testohd sky",
-						color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
-					pass.setPipeline(pipeline);
-					RenderSystem.bindDefaultUniforms(pass);
-					pass.setUniform("DynamicTransforms", transform);
-					pass.bindTexture("Sampler0", tex.getTextureView(), tex.getSampler());
-					pass.setVertexBuffer(0, box);
-					pass.setIndexBuffer(indices, quads.type());
-					pass.drawIndexed(0, 0, 36, 1);
-				}
+				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv), new Vector4f(1f, 1f, 1f, b));
+				pass.pushDebugGroup(() -> "Testohd sky");
+				pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline()));
+				RenderSystem.bindDefaultUniforms(pass);
+				pass.setUniform("DynamicTransforms", transform);
+				pass.setUniform("Sampler0", tex.getTextureView(), tex.getSampler());
+				pass.setVertexBuffer(0, box.slice());
+				pass.setIndexBuffer(indices, quads.type());
+				pass.drawIndexed(36, 1, 0, 0, 0);
+				pass.popDebugGroup();
 				} finally { mv.popMatrix(); }
 			}
 		} catch (Throwable e) {

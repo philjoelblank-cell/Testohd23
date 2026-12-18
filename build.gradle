@@ -52,17 +52,3 @@ loom {
 tasks.named("jar") {
 	archiveVersion = "${project.version}+mc${project.minecraft_version}"
 }
-
-// Verify the render hooks used by the 26.x adapter on this test branch.
-tasks.named('compileJava') {
-    doFirst {
-        def jars = classpath.files.findAll { it.name.contains('minecraft') }
-        if (jars) {
-            def output = providers.exec {
-                commandLine 'javap','-p','-classpath',jars.join(File.pathSeparator),'net.minecraft.client.renderer.GameRenderer','net.minecraft.client.KeyboardHandler','net.minecraft.client.MouseHandler','net.minecraft.client.Screenshot'
-                ignoreExitValue = true
-            }.standardOutput.asText.get()
-            output.readLines().findAll { it.contains('(') && !it.contains('lambda$') }.each { println "HOOK " + it }
-        }
-    }
-}

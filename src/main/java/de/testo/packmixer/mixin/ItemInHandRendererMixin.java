@@ -20,11 +20,6 @@ public abstract class ItemInHandRendererMixin {
 	private void packmixer$itemStart(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state,
 			float partialTick, float pitch, InteractionHand hand, float attack, ItemStack stack, float equip, PoseStack pose,
 			SubmitNodeCollector collector, int light, CallbackInfo ci) {
-		// Testo Handy in the left hand: nothing else is held there (cancelled before the push, so RETURN does not pop)
-		if (hand == InteractionHand.OFF_HAND && de.testo.packmixer.phone.mc.PhoneClient.phoneInHand()) {
-			ci.cancel();
-			return;
-		}
 		pose.pushPose();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (s.itemPositionEnabled && !stack.isEmpty()) {
