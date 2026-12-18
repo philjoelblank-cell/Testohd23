@@ -36,6 +36,8 @@ public final class SnapRun {
         var m=Objects.requireNonNull(app.media);
         session.process(m::encode,bytes->{
             session.importMedia(m.type(),bytes);session.importMedia(m.type(),bytes);
+            // Exercise a send alongside normal inbox polling.
+            session.link.tick();
             session.send(peer.self,text,"",m,()->{
                 Thread.startVirtualThread(()->{
                     try{

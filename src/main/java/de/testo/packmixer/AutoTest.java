@@ -1450,7 +1450,10 @@ final class AutoTest {
 		step("snap send video", 40, () -> test.saveSend("Blick in die Welt"));
 		step("snap verify video", 3, () -> {
 			if(!"video".equals(test.status)||test.app.media.frames().size()<2 || test.session.library.size()!=2)
-				throw new AssertionError("video "+test.status+" gallery="+test.session.library.size());
+				{
+                    PackMixerClient.LOGGER.error("Snap verification failed, status="+test.status+" frames="+test.app.media.frames().size()+" gallery="+test.session.library.size()+" transfer="+test.session.link.error);
+                    throw new AssertionError("video");
+                }
 			PackMixerClient.LOGGER.info("autotest: SNAP PASS photo, video {} frames, two unique media",test.app.media.frames().size());
 		});
 		step("snap friends", 15, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.FRIENDS));
