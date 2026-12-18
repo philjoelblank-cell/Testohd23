@@ -54,6 +54,14 @@ public final class Photo {
         return encode(argb, srcW, srcH, MAX_W, MAX_H, .94f);
     }
 
+    public static byte[] encodeHD(int[] pixels,int w,int h){
+        for(int height:new int[]{1080,720,540,360}){
+            byte[] data=encode(pixels,w,h,height*16/9,height,height==1080?.84f:.75f);
+            if(data!=null&&data.length<=de.testo.packmixer.phone.net.VideoPackets.LIMIT)return data;
+        }
+        return null;
+    }
+
     public static byte[] encodeVideo(int[] pixels, int width, int height) {
         for (float q : new float[]{.87f, .74f, .56f}) {
             byte[] data = encode(pixels, width, height, 405, 720, q);

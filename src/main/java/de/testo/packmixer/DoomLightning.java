@@ -4,43 +4,73 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import java.util.Random;
+import java.util.HashMap;
 
-/** A small set of forked storm paths on the four vertical faces of the Doom cubemap. */
+/** Deform the actual lit paths in the two original atlases, fading to zero at face edges. */
 final class DoomLightning {
-    static final Identifier ID = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "dynamic/doom_bolts");
-    private static final int SIZE = 384;
-    private static final Random random = new Random(79401L);
-    static void load(Minecraft mc) {
-        NativeImage pixels = new NativeImage(SIZE * 3, SIZE * 2, true);
-        for (int face : new int[]{2, 3, 4, 5}) {
-            int ox = face % 3 * SIZE, oy = face / 3 * SIZE;
-            for (int i = 0; i < 2; i++) {
-                int x = ox + 78 + i * 195 + random.nextInt(50);
-                branch(pixels, ox, x, oy + 2, random.nextInt(85) - 42, 136 + random.nextInt(60), true);
+    private static final HashMap<Identifier,DoomLightning> active=new HashMap<>();
+    private final DynamicTexture texture;
+    private final int[] original, offsets;
+    private final int width,side;
+    private long next;
+    static void reset(){active.clear();}
+    static Identifier load(Minecraft mc,Identifier source){
+        Identifier id=Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID,"dynamic/doom/"+source.getPath());
+        if(active.containsKey(id))return id;
+        try(var in=mc.getResourceManager().open(source)){
+            NativeImage img=NativeImage.read(in);
+            if(img.getWidth()!=1536||img.getHeight()!=1024){img.close();return source;}
+            var animation=new DoomLightning(img);
+            mc.getTextureManager().register(id,animation.texture);
+            active.put(id,animation);
+            return id;
+        }catch(Exception e){return source;}
+    }
+    private DoomLightning(NativeImage img){
+        width=img.getWidth();side=width/3;
+        original=new int[width*img.getHeight()];
+        int[] work=new int[original.length];
+        int n=0;
+        for(int y=0;y<img.getHeight();y++)for(int x=0;x<width;x++)original[y*width+x]=img.getPixel(x,y);
+        for(int y=0;y<side*2;y++)for(int face=y<side?2:0;face<3;face++){
+            if(y%side>side*0.54)continue;
+            int base=y*width+face*side;
+            int end=0;
+            for(int x=12;x<side-12;x++){
+                int i=base+x,c=original[i],g=c>>8&255;
+                if(g<142||g<(c&255)+12||g-(((original[i-11]>>8&255)+(original[i+11]>>8&255))/2)<32)continue;
+                for(int k=Math.max(end,x-25);k<=Math.min(side-2,x+25);k++)work[n++]=base+k;
+                end=x+26;
             }
         }
-        mc.getTextureManager().register(ID, new DynamicTexture(() -> "Doom lightning", pixels));
+        offsets=java.util.Arrays.copyOf(work,n);
+        texture=new DynamicTexture(()->"Doom storm",img);
     }
-
-    private static void branch(NativeImage img, int ox, int x, int y, int dx, int len, boolean main) {
-        int start = x;
-        for (int k = 0; k < len; k += 9) {
-            int end = Math.clamp(start + dx * (k + 9) / len + random.nextInt(31) - 15, ox + 11, ox + SIZE - 12);
-            for (int j = 0; j < 9; j++) {
-                int px = x + (end - x) * j / 9;
-                for (int offset = -9; offset <= 9; offset++) {
-                    double a = (1 - 0.9 * k / len) * (main ? 1 : .58);
-                    int green = (int)(a * (offset == 0 ? 255 : 130 * Math.exp(-.32 * Math.abs(offset))));
-                    int c = offset == 0 ? green * 4 / 5 : green / 5;
-                    if ((img.getPixel(px + offset, y + k + j) >> 8 & 255) < green)
-                        img.setPixel(px + offset, y + k + j, 0xFF000000 | c << 16 | green << 8 | c);
-                }
+    static void update(Identifier id){
+        var a=active.get(id);
+        if(a!=null)a.animate(System.nanoTime());
+    }
+    private void animate(long now){
+        if(now<next||offsets.length==0)return;
+        next=now+33333333L;
+        var img=texture.getPixels();
+        if(img==null)return;
+        double t=now*1e-9;
+        int last=-1; double drift=0;
+        for(int i:offsets){
+            int x=i%width,y=i/width,u=x%side,v=y%side;
+            int row=i/side;
+            if(last!=row){
+                last=row;
+                drift=(6*Math.sin(t*3.4+v*.038+x/side*2)+2*Math.sin(t*7.2-v*.093))
+                    *Math.min(1,Math.min(v,side-v)/26.0);
             }
-            x = end;
-            if (main && k > 18 && k < len - 24 && random.nextInt(4) == 0)
-                branch(img, ox, x, y + k + 9, random.nextBoolean() ? 44 : -44, 32 + random.nextInt(37), false);
+            double d=drift*Math.min(1,Math.min(u-1,side-2-u)/22.0);
+            int k=(int)Math.floor(d),f=(int)((d-k)*256),a=original[i+k],b=original[i+k+1];
+            int rb=(((a&0xff00ff)*(256-f)+(b&0xff00ff)*f)>>>8)&0xff00ff;
+            int green=(((a&0xff00)*(256-f)+(b&0xff00)*f)>>>8)&0xff00;
+            img.setPixel(x,y,(a&0xff000000)|rb|green);
         }
+        texture.upload();
     }
-    private DoomLightning() {}
 }

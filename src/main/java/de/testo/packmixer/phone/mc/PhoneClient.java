@@ -123,6 +123,10 @@ public final class PhoneClient {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("testohd_styles", "phone"), (graphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
             if (!enabled() || mc.gui.screen() instanceof PhoneScreen || HudHide.hidden(mc) || camera.isCapturing()) return;
+            if(phone.walking()!=null){
+                graphics.text(mc.font,phone.walking().walkHint(),8,8,0xFFFFFFFF,true);
+                return;
+            }
             renderer.render(graphics, phone, holder, graphics.guiWidth(), graphics.guiHeight(), -1, -1, false);
             if (service.videoReady() && service.shareVideo && !holder.isOut())
                 graphics.text(mc.font, "● FaceTime · " + PhoneKeys.INSTANCE.openKeyName(), 8, 8, 0xFF61EDAA, true);
@@ -159,6 +163,12 @@ public final class PhoneClient {
     private final GameVideo video = new GameVideo();
     public static boolean cameraInput(int button) {
         PhoneClient c = instance;
+        if(c!=null&&c.phone!=null&&c.phone.walking()!=null&&Minecraft.getInstance().gui.screen()==null){
+            if(button==0)c.phone.walking().shutter();
+            else if(button==1)c.phone.exitSnap();
+            else return false;
+            return true;
+        }
         if (c == null || c.camera == null || !c.camera.isCapturing() || Minecraft.getInstance().gui.screen() != null) return false;
         if (button == 0) c.camera.shutter();
         else if (button == 1) c.camera.cancel(Minecraft.getInstance(), true);
@@ -210,10 +220,11 @@ public final class PhoneClient {
         return phone;
     }
 
+    private boolean walking;
     private void tick(Minecraft mc) {
         video.prepare(mc,service);
         if (service.snap!=null && (service.snap.camera||service.snap.recorder.recording()) &&
-                (!enabled() || !(mc.gui.screen() instanceof PhoneScreen) || mc.player==null || !mc.player.isAlive()
+                (!enabled() || (!(mc.gui.screen() instanceof PhoneScreen) && !(service.snap.free && mc.gui.screen()==null)) || mc.player==null || !mc.player.isAlive()
                 || mc.gui.overlay()!=null || HudHide.hidden(mc) || (!mc.isWindowActive() && !Boolean.getBoolean("testohd.autotest"))
                 || service.callState()!=FaceTimeService.CallState.IDLE || service.snap.recorder.mic()&&!service.snap.canMic())) {
             phone.exitSnap();
@@ -229,6 +240,20 @@ public final class PhoneClient {
         start(mc);
         if(!phone.snapVisible()&&service.callState()==FaceTimeService.CallState.IDLE)McGfx.releaseVideo();
         service.tick();
+        var app=phone.walking();
+        if(app!=null){
+            if(mc.gui.screen() instanceof PhoneScreen){mc.gui.setScreen(null);holder.reset();}
+            walking=true;
+            app.walkTick();
+            while(PhoneKeys.INSTANCE.open.consumeClick())service.snap.free=false;
+            while(PhoneKeys.INSTANCE.close.consumeClick())phone.exitSnap();
+            if(phone.walking()!=null)return;
+        }
+        if(walking){
+            walking=false;
+            if(phone.snapVisible()&&mc.gui.screen()==null&&mc.player!=null&&mc.player.isAlive())
+                mc.gui.setScreen(new PhoneScreen(phone,holder,renderer));
+        }
         camera.tick(mc);
         if (camera.isCapturing()) {
             while (PhoneKeys.INSTANCE.open.consumeClick()) { }
@@ -260,18 +285,12 @@ public final class PhoneClient {
             if (service.callState() == FaceTimeService.CallState.INCOMING) service.declineCall();
             else holder.putAway();
         }
-        // call connected: like in a FaceTime video the phone goes into the hand and you keep playing –
-        // the mouse turns the camera again, the call shows on the phone in the corner
+        // Restore normal play once the call connects. The phone key reopens controls.
         FaceTimeService.CallState cs = service.callState();
         if (cs == FaceTimeService.CallState.ACTIVE && lastCall != FaceTimeService.CallState.ACTIVE) {
-            if (mc.gui.screen() instanceof PhoneScreen) {
-                mc.gui.setScreen(null);
-                outForCall = true;
-            } else if (!holder.isOut() || holder.isPuttingAway()) {
-                holder.takeOut();
-                outForCall = true;
-            }
-            holder.setFocused(false);
+            if(mc.gui.screen() instanceof PhoneScreen)mc.gui.setScreen(null);
+            holder.reset();
+            outForCall=false;
         }
         if (cs != FaceTimeService.CallState.ACTIVE && lastCall == FaceTimeService.CallState.ACTIVE) McGfx.releaseVideo();
         lastCall = cs;

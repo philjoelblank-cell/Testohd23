@@ -59,6 +59,7 @@ public final class PhoneUI {
         stack.removeIf(a->{if(a instanceof SnapApp snap){snap.close();return true;}return false;});
         resetFocus();
     }
+    public SnapApp walking(){return stack.peek() instanceof SnapApp app&&svc.snap!=null&&svc.snap.free?app:null;}
     public boolean snapVisible(){return stack.peek() instanceof SnapApp;}
     public void snapDrag(int x,int y){
         if(stack.peek() instanceof SnapApp app)app.mark(x-BEZEL,y-BEZEL,true);
