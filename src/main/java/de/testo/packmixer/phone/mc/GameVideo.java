@@ -61,8 +61,8 @@ final class GameVideo {
                         if (frame != null && allowed(mc, svc)) {
                             if(app)snap.capture(session,frame.data,frame.preview,at);
                             else {
-                                // 16 Mbit/s JPEG budget, never queue stale frames.
-                                if(hd)next=Math.max(next,now+frame.data.length*500L);
+                                // 32 Mbit/s JPEG budget, never queue stale frames.
+                                if(hd)next=Math.max(next,now+frame.data.length*250L);
                                 svc.publishFrame(epoch, frame.preview, frame.data);
                             }
                         }

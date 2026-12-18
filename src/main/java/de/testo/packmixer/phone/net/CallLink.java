@@ -62,6 +62,7 @@ public final class CallLink {
     public CallLink() throws SocketException {
         socket = new DatagramSocket(0);
         socket.setSoTimeout(250);
+        try { socket.setReceiveBufferSize(1<<20); } catch(SocketException ignored) {}
         rxThread = new Thread(this::receiveLoop, "Testo-Phone-Call");
         rxThread.setDaemon(true);
         rxThread.start();
@@ -147,7 +148,15 @@ public final class CallLink {
     public void sendVideo(byte[] jpeg) {
         InetSocketAddress to = remote;
         if (to == null || !isConnected()) return;
+        // Pace bursts on the encoder thread so voice packets can interleave.
+        long start=System.nanoTime();
+        int[] sent={0};
         VideoPackets.split(++frameId, jpeg, part -> {
+            if(!isConnected())return;
+            if((sent[0]++ & 7)==7) {
+                long delay=start+sent[0]*110_000L-System.nanoTime();
+                if(delay>0)java.util.concurrent.locks.LockSupport.parkNanos(delay);
+            }
             if (isConnected()) packet(VIDEO, part, to);
         });
     }
