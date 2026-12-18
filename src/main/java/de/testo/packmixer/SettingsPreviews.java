@@ -1,6 +1,6 @@
 package de.testo.packmixer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -27,7 +27,7 @@ final class SettingsPreviews {
 	// ------------------------------------------------------------------ shared drawing
 
 	/** Soft background: a dark sky that gets lighter towards the horizon, a vignette at the edges. */
-	private static void backdrop(GuiGraphics g, int x, int y, int w, int h, int top, int bottom) {
+	private static void backdrop(GuiGraphicsExtractor g, int x, int y, int w, int h, int top, int bottom) {
 		g.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, top, bottom);
 		for (int i = 0; i < 4; i++) { // vignette
 			int a = 0x18 - i * 5;
@@ -39,7 +39,7 @@ final class SettingsPreviews {
 	}
 
 	/** Filled ellipse (rows of pixels), used for shadows and glows. */
-	private static void ellipse(GuiGraphics g, float cx, float cy, float rx, float ry, int argb) {
+	private static void ellipse(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, int argb) {
 		if (rx < 0.5f || ry < 0.5f) return;
 		int r = (int) Math.ceil(ry);
 		for (int dy = -r; dy <= r; dy++) {
@@ -51,7 +51,7 @@ final class SettingsPreviews {
 	}
 
 	/** A soft round light: several ellipses from big and faint to small and bright. */
-	private static void softLight(GuiGraphics g, float cx, float cy, float radius, int rgb, float strength) {
+	private static void softLight(GuiGraphicsExtractor g, float cx, float cy, float radius, int rgb, float strength) {
 		if (strength <= 0.01f || radius < 1) return;
 		for (int i = 4; i >= 1; i--) {
 			float r = radius * i / 4f;
@@ -61,7 +61,7 @@ final class SettingsPreviews {
 	}
 
 	/** One glowing particle: faint halo, coloured body, light core. */
-	private static void glowDot(GuiGraphics g, float x, float y, int rgb, float alpha, float size) {
+	private static void glowDot(GuiGraphicsExtractor g, float x, float y, int rgb, float alpha, float size) {
 		if (alpha <= 0.02f) return;
 		int ix = Math.round(x), iy = Math.round(y);
 		int s = Math.max(1, Math.round(size));
@@ -73,7 +73,7 @@ final class SettingsPreviews {
 	}
 
 	/** A short streak from one point to another (motion blur), brighter at the head. */
-	private static void streak(GuiGraphics g, float x0, float y0, float x1, float y1, int rgb, float alpha) {
+	private static void streak(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, int rgb, float alpha) {
 		float len = (float) Math.hypot(x1 - x0, y1 - y0);
 		int steps = Math.max(1, Math.round(len));
 		for (int i = 0; i <= steps; i++) {
@@ -87,7 +87,7 @@ final class SettingsPreviews {
 	// ------------------------------------------------------------------ dropped items
 
 	/** Dropped items over a strip of ground, moving like the chosen mode. */
-	static void loot(GuiGraphics g, int x, int y, int w, int h, String mode, float scale, float t) {
+	static void loot(GuiGraphicsExtractor g, int x, int y, int w, int h, String mode, float scale, float t) {
 		boolean ready = items();
 		int ground = y + h - 14;
 		backdrop(g, x, y, w, ground - y + 1, 0xFF2A2440, 0xFF6C5F95);
@@ -128,7 +128,7 @@ final class SettingsPreviews {
 			g.pose().pushMatrix();
 			g.pose().translate(cx, cy);
 			g.pose().scale(size / 16f * Math.abs(turn), size / 16f * squash); // never mirrored: a flipped item is not drawn
-			g.renderItem(items[i], -8, -8);
+			g.item(items[i], -8, -8);
 			g.pose().popMatrix();
 		}
 	}
@@ -143,7 +143,7 @@ final class SettingsPreviews {
 	 * Crystal Glow: the crystal from the side (glass, inner glass and core turning), the glow around the core in its
 	 * colour and strength, the glass as see-through as set, the shine running over it.
 	 */
-	static void crystalGlow(GuiGraphics g, int x, int y, int w, int h, boolean on, int rgb, int strength, int glass, boolean glint, float t) {
+	static void crystalGlow(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, int rgb, int strength, int glass, boolean glint, float t) {
 		backdrop(g, x, y, w, h, 0xFF100A22, 0xFF2A1A44);
 		if (crystal3d(g, x, y, w, h)) return;
 		float cx = x + w / 2f, cy = y + h / 2f - 4 + (float) Math.sin(t * 1.6) * 4;
@@ -170,16 +170,16 @@ final class SettingsPreviews {
 	 * The real end crystal, drawn by Minecraft's own crystal renderer (with Crystal Glow on it, exactly like in the
 	 * game): it turns and floats over its bedrock base. False if it can't be drawn (then the flat drawing is used).
 	 */
-	static boolean crystal3d(GuiGraphics g, int x, int y, int w, int h) {
+	static boolean crystal3d(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		return crystal3d(g, x, y, w, h, 1f);
 	}
 
 	/** @param zoom 1 = as in the settings preview, bigger = the crystal fills more of the box */
-	static boolean crystal3d(GuiGraphics g, int x, int y, int w, int h, float zoom) {
+	static boolean crystal3d(GuiGraphicsExtractor g, int x, int y, int w, int h, float zoom) {
 		if (crystal3dFailed) return false;
 		try {
 			var st = new net.minecraft.client.renderer.entity.state.EndCrystalRenderState();
-			st.entityType = net.minecraft.world.entity.EntityType.END_CRYSTAL;
+			st.entityType = net.minecraft.world.entity.EntityTypes.END_CRYSTAL;
 			st.ageInTicks = Ui.time() * 20f;
 			st.lightCoords = 15728880;
 			st.outlineColor = 0;
@@ -190,7 +190,7 @@ final class SettingsPreviews {
 			float size = Math.min(w * 0.27f, h * 0.24f) * zoom;
 			org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-14));
 			org.joml.Vector3f translate = new org.joml.Vector3f(0, zoom > 1 ? 1.1f : 1.35f, 0); // bigger: a bit higher, so the base stays in the box
-			g.submitEntityRenderState(st, size, translate, rot, null, x, y, x + w, y + h);
+			g.entity(st, size, translate, rot, null, x, y, x + w, y + h);
 			return true;
 		} catch (Throwable e) {
 			crystal3dFailed = true;
@@ -200,7 +200,7 @@ final class SettingsPreviews {
 	}
 
 	/** A turning square with a light rim (one cube of the crystal, seen from the side). */
-	private static void cube(GuiGraphics g, float cx, float cy, float size, float ang, int alpha, int fill, int rim) {
+	private static void cube(GuiGraphicsExtractor g, float cx, float cy, float size, float ang, int alpha, int fill, int rim) {
 		if (alpha <= 2) return;
 		float r = size / 2f;
 		g.pose().pushMatrix();
@@ -226,7 +226,7 @@ final class SettingsPreviews {
 	private static ItemStack COBWEB;
 
 	/** Straight front view: the real cobweb, the frame around the block edge in the chosen width and colour. */
-	static void cobweb(GuiGraphics g, int x, int y, int w, int h, int widthPx, int rgb, boolean web, float t) {
+	static void cobweb(GuiGraphicsExtractor g, int x, int y, int w, int h, int widthPx, int rgb, boolean web, float t) {
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
 		int horizon = y + h * 3 / 5;
 		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
@@ -238,7 +238,7 @@ final class SettingsPreviews {
 			g.pose().pushMatrix();
 			g.pose().translate(bx + s / 2f, by + s / 2f);
 			g.pose().scale(s / 16f, s / 16f);
-			g.renderItem(COBWEB, -8, -8);
+			g.item(COBWEB, -8, -8);
 			g.pose().popMatrix();
 		}
 		if (!frame) return;
@@ -252,7 +252,7 @@ final class SettingsPreviews {
 	}
 
 	/** A small cobweb: threads from the middle and a few rings. */
-	private static void cobwebX(GuiGraphics g, int x0, int y0, int s) {
+	private static void cobwebX(GuiGraphicsExtractor g, int x0, int y0, int s) {
 		int c = 0xD8F2F2F2, mx = x0 + s / 2, my = y0 + s / 2;
 		int[][] ends = {{x0, y0}, {x0 + s, y0}, {x0, y0 + s}, {x0 + s, y0 + s}, {mx, y0}, {mx, y0 + s}, {x0, my}, {x0 + s, my}};
 		for (int[] e : ends) line(g, mx, my, e[0], e[1], 1, c);
@@ -263,7 +263,7 @@ final class SettingsPreviews {
 	}
 
 	/** Pop Chams: a neon outline of a player that appears (the pop) and slowly fades, again and again. */
-	static void popChams(GuiGraphics g, int x, int y, int w, int h, boolean on, int rgb, int seconds, float t) {
+	static void popChams(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, int rgb, int seconds, float t) {
 		backdrop(g, x, y, w, h, 0xFF0C0718, 0xFF231140);
 		// a floor grid going into the distance
 		int horizon = y + h * 3 / 4;
@@ -304,7 +304,7 @@ final class SettingsPreviews {
 		return v * v;
 	}
 
-	private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int k, int col) {
+	private static void line(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int k, int col) {
 		int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
 		for (int i = 0; i <= steps; i++) {
 			int px = x0 + (x1 - x0) * i / Math.max(1, steps), py = y0 + (y1 - y0) * i / Math.max(1, steps);
@@ -312,7 +312,7 @@ final class SettingsPreviews {
 		}
 	}
 
-	static void shield(GuiGraphics g, int x, int y, int w, int h, float offset, float t) {
+	static void shield(GuiGraphicsExtractor g, int x, int y, int w, int h, float offset, float t) {
 		boolean ready = items();
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
 		int horizon = y + h * 3 / 5;
@@ -342,14 +342,14 @@ final class SettingsPreviews {
 		g.pose().pushMatrix();
 		g.pose().translate(nx, ny + drop + bob);
 		g.pose().scale(size / 16f, size / 16f);
-		g.renderItem(SHIELD, 0, 0);
+		g.item(SHIELD, 0, 0);
 		g.pose().popMatrix();
 	}
 
 	// ------------------------------------------------------------------ totem pop
 
 	/** The totem flying in front of a little "screen", at the chosen size, with the green and yellow pop particles. */
-	static void totem(GuiGraphics g, int x, int y, int w, int h, float scale, float t) {
+	static void totem(GuiGraphicsExtractor g, int x, int y, int w, int h, float scale, float t) {
 		boolean ready = items();
 		backdrop(g, x, y, w, h, 0xFF1F1A30, 0xFF3A2F55);
 		float cycle = t % 2.2f;
@@ -377,7 +377,7 @@ final class SettingsPreviews {
 		g.pose().pushMatrix();
 		g.pose().translate(cx, cy);
 		g.pose().scale(size / 16f * Math.abs(spin), size / 16f); // never mirrored: a flipped item is not drawn
-		g.renderItem(TOTEM, -8, -8);
+		g.item(TOTEM, -8, -8);
 		g.pose().popMatrix();
 	}
 
@@ -394,12 +394,12 @@ final class SettingsPreviews {
 	}
 
 	/** Particle at (X, Y, Z) in blocks around the feet; further back = darker. */
-	private static void p3(GuiGraphics g, double X, double Y, double Z, int rgb, float alpha, float size) {
+	private static void p3(GuiGraphicsExtractor g, double X, double Y, double Z, int rgb, float alpha, float size) {
 		glowDot(g, sx(X, Z), sy(Y, Z), Z < 0 ? HitEffects.dark(rgb, 0.3) : rgb, Z < 0 ? alpha * 0.75f : alpha, size);
 	}
 
 	/** Streak along a ray: head at k (0..1) of the way from A to B, tail a bit behind. */
-	private static void ray(GuiGraphics g, double ax, double ay, double az, double bx, double by, double bz, float k, int rgb, float alpha) {
+	private static void ray(GuiGraphicsExtractor g, double ax, double ay, double az, double bx, double by, double bz, float k, int rgb, float alpha) {
 		float tail = Math.max(0, k - 0.22f);
 		float x0 = sx(ax + (bx - ax) * tail, az + (bz - az) * tail), y0 = sy(ay + (by - ay) * tail, az + (bz - az) * tail);
 		float x1 = sx(ax + (bx - ax) * k, az + (bz - az) * k), y1 = sy(ay + (by - ay) * k, az + (bz - az) * k);
@@ -413,7 +413,7 @@ final class SettingsPreviews {
 	}
 
 	/** The effect seen from a little above, looping. */
-	static void effect(GuiGraphics g, int x, int y, int w, int h, PackMixerConfig.HitFx fx, float t) {
+	static void effect(GuiGraphicsExtractor g, int x, int y, int w, int h, PackMixerConfig.HitFx fx, float t) {
 		backdrop(g, x, y, w, h, 0xFF15121F, 0xFF2B2440);
 		cx = x + w / 2f;
 		gy = y + h - 12;
@@ -611,7 +611,7 @@ final class SettingsPreviews {
 	}
 
 	/** A smooth glowing ring lying on the ground: soft wide light, then a thin bright line. */
-	private static void glowRing(GuiGraphics g, PackMixerConfig.HitFx fx, double r, float alpha) {
+	private static void glowRing(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double r, float alpha) {
 		if (alpha <= 0.02f || r < 0.05) return;
 		int m = Math.max(40, (int) (r * unit * 7));
 		for (int pass = 0; pass < 2; pass++)
@@ -631,7 +631,7 @@ final class SettingsPreviews {
 	}
 
 	/** A ring on the ground at radius r, with a bright edge. */
-	private static void groundWave(GuiGraphics g, PackMixerConfig.HitFx fx, double r, int n, float alpha) {
+	private static void groundWave(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double r, int n, float alpha) {
 		if (r < 0.05) return;
 		int m = Math.max(12, (int) (n * Math.max(0.6, r / 2.5)));
 		for (int i = 0; i < m; i++) {
@@ -643,14 +643,14 @@ final class SettingsPreviews {
 		}
 	}
 
-	private static void groundRing(GuiGraphics g, PackMixerConfig.HitFx fx, double r, int n, float alpha) {
+	private static void groundRing(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double r, int n, float alpha) {
 		for (int i = 0; i < n; i++) {
 			double u = i / (double) n, a = u * Math.PI * 2;
 			p3(g, Math.cos(a) * r, 0.08, Math.sin(a) * r, HitEffects.dark(HitEffects.color(fx, u), 0.2), alpha, 1);
 		}
 	}
 
-	private static void crown(GuiGraphics g, PackMixerConfig.HitFx fx, double y, double r, int n, float q, float alpha) {
+	private static void crown(GuiGraphicsExtractor g, PackMixerConfig.HitFx fx, double y, double r, int n, float q, float alpha) {
 		float e = ease(q * 1.4f);
 		for (int i = 0; i < n; i++) {
 			double u = i / (double) n, a = u * Math.PI * 2, up = 0.3 + 0.5 * ((i * 37) % 11) / 10.0;

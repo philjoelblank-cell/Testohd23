@@ -70,8 +70,8 @@ final class Auras3D {
 			pose.translate(m[0], m[1], m[2]);
 			// world yaw a -> model yaw -a (the model space is mirrored); ghosts look where they fly
 			float worldYaw = (float) Math.toDegrees(q[3]);
-			pose.mulPose(Axis.YP.rotationDegrees(-worldYaw + (180F - state.bodyRot)));
-			pose.mulPose(Axis.XP.rotationDegrees(180F)); // models are upright in item space, the model space has y down
+			pose.rotateDegrees(Axis.YP, -worldYaw + (180F - state.bodyRot));
+			pose.rotateDegrees(Axis.XP, 180F); // models are upright in item space, the model space has y down
 			float sc = 0.8F;
 			pose.scale(sc, sc, sc);
 			item.submit(pose, collector, BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);

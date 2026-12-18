@@ -2,7 +2,7 @@ package de.testo.packmixer.phone.mc;
 
 import de.testo.packmixer.phone.ui.PhoneUI;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Draws the phone in the left hand, both on the HUD (while playing) and in {@link PhoneScreen}.
@@ -44,7 +44,7 @@ public final class PhoneRenderer {
     /**
      * @param interactive true while the cursor is free (PhoneScreen), so hover effects show
      */
-    public void render(GuiGraphics g, PhoneUI ui, PhoneHolder holder, int width, int height,
+    public void render(GuiGraphicsExtractor g, PhoneUI ui, PhoneHolder holder, int width, int height,
                        int mouseX, int mouseY, boolean interactive) {
         long now = System.currentTimeMillis();
         float t = holder.progress(now);

@@ -15,10 +15,10 @@ final class GameVideo {
     private long next, serial;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
-                (svc.snap!=null && svc.snap.camera && mc.screen instanceof PhoneScreen && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
+                (svc.snap!=null && svc.snap.camera && mc.gui.screen() instanceof PhoneScreen && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
             && mc.player != null && mc.player.isAlive() && mc.getCameraEntity() == mc.player
-            && mc.getOverlay() == null && (mc.screen == null || mc.screen instanceof PhoneScreen)
-            && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !mc.options.hideGui;
+            && mc.gui.overlay() == null && (mc.gui.screen() == null || mc.gui.screen() instanceof PhoneScreen)
+            && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !HudHide.hidden(mc);
     }
     boolean nested() { return inFrontPass; }
 
@@ -50,7 +50,7 @@ final class GameVideo {
                 mc.gameRenderer.renderLevel(delta);
             }
             int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : portrait ? 1080 : 720));
-            Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
+            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), factor, image ->
                 CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality) : encode(image, ticket, portrait)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;

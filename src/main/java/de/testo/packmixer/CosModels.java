@@ -204,9 +204,9 @@ final class CosModels {
 		pose.pushPose();
 		float k = 1.0F / d.dens;
 		pose.scale(k, k, k);
-		collector.submitModel(d.model, s, pose, RenderTypes.entityTranslucent(d.tex), light, OverlayTexture.NO_OVERLAY, outline, null);
+		collector.submitModel(d.model, s, pose, RenderTypes.entityTranslucent(d.tex), light, OverlayTexture.NO_OVERLAY, outline);
 		if (d.glow != null) {
-			collector.submitModel(d.model, s, pose, d.attach.equals("aura") ? RenderTypes.energySwirl(d.glow, 0F, 0F) : RenderTypes.entityTranslucentEmissive(d.glow), BRIGHT, OverlayTexture.NO_OVERLAY, outline, null);
+			collector.submitModel(d.model, s, pose, d.attach.equals("aura") ? RenderTypes.energySwirl(d.glow, 0F, 0F) : RenderTypes.entityTranslucentEmissive(d.glow), BRIGHT, OverlayTexture.NO_OVERLAY, outline);
 		}
 		pose.popPose();
 	}

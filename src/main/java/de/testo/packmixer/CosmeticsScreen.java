@@ -1,6 +1,6 @@
 package de.testo.packmixer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -182,7 +182,7 @@ public class CosmeticsScreen extends Screen {
 		private int shortLabelW = -1;
 
 		@Override
-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			Cosmetics.Rarity rarity = id.isEmpty() ? Cosmetics.Rarity.COMMON : Cosmetics.rarity(id);
 			// icy card like the Mods menu
@@ -201,7 +201,7 @@ public class CosmeticsScreen extends Screen {
 			int headY = y + h / 2 - headS / 2 - 2;
 			float t = Ui.time();
 			if (id.isEmpty()) {
-				g.renderOutline(cx - 9, headY - 2, 18, 18, Ui.DIM);
+				g.outline(cx - 9, headY - 2, 18, 18, Ui.DIM);
 				for (int k = -8; k <= 8; k++) g.fill(cx + k, headY + 7 - k, cx + k + 1, headY + 8 - k, Ui.DIM);
 			} else if (slot == Cosmetics.Slot.EFFECT) {
 				// animated swirl of the effect symbol
@@ -212,12 +212,12 @@ public class CosmeticsScreen extends Screen {
 					double a = t * 1.6 + k * Math.PI / 2;
 					int gx = cx + (int) (Math.cos(a) * r) - 3;
 					int gy = y + h / 2 - 6 + (int) (Math.sin(a) * r * 0.5);
-					g.drawString(font, glyph, gx, gy, k % 2 == 0 ? col : Ui.lerp(col, 0xFFFFFFFF, 0.5f), false);
+					g.text(font, glyph, gx, gy, k % 2 == 0 ? col : Ui.lerp(col, 0xFFFFFFFF, 0.5f), false);
 				}
 				g.pose().pushMatrix();
 				g.pose().translate(cx, y + h / 2f - 4);
 				g.pose().scale(2f, 2f);
-				g.drawString(font, glyph, -font.width(glyph) / 2, -4, col, true);
+				g.text(font, glyph, -font.width(glyph) / 2, -4, col, true);
 				g.pose().popMatrix();
 			} else {
 				// one 3D model: a dark bust wearing the item, so it sits exactly where it sits on your skin
@@ -269,7 +269,7 @@ public class CosmeticsScreen extends Screen {
 			java.util.Map.entry("orb_ghosts", 0xFFFFFFFF));
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		FrameStats.frame();
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
@@ -278,7 +278,7 @@ public class CosmeticsScreen extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private void renderContent(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ui.header(g, this.width, null);
 		Ice.on = true;
 		try {
@@ -289,10 +289,10 @@ public class CosmeticsScreen extends Screen {
 	}
 
 	/** Same look as the Mods menu: frosted window with icicles, the preview in its own icy box. */
-	private void renderIcy(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderIcy(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		long tA = System.nanoTime();
 		Ice.window(g, x0, y0, x1, y1);
-		g.drawString(this.font, Component.translatable("packmixer.cosmetics"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
+		g.text(this.font, Component.translatable("packmixer.cosmetics"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 		Ui.small(g, Component.translatable("packmixer.cosmetics.only_you").getString(),
 				x0 + 16 + this.font.width(Component.translatable("packmixer.cosmetics")), y0 + 10, 0xFFC9D4E6);
 		Ice.card(g, x0 + 6, y0 + 24, previewX1 - 2, y1 - 22, 0, 7);
@@ -343,7 +343,7 @@ public class CosmeticsScreen extends Screen {
 		int glideY = Math.round(glide.now());
 		if (glideY != 0) Ui.hide(cards);
 		long tD = System.nanoTime();
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		PERF[3] += System.nanoTime() - tD;
 		if (petNameBox != null) { // "Name:" in front of the pet's name field
 			String lab = Component.translatable("packmixer.pet.name").getString() + ":";
@@ -376,7 +376,7 @@ public class CosmeticsScreen extends Screen {
 	}
 
 	/** A drawn version of the worn effect: sparkles rising around the body, a ring at the feet / orbit / trail. */
-	private void effectPreview(GuiGraphics g, float cx, float cy, int size) {
+	private void effectPreview(GuiGraphicsExtractor g, float cx, float cy, int size) {
 		String id = Cosmetics.Slot.EFFECT.get();
 		if (id.isEmpty() || !PackMixerConfig.settings().cosmeticsEnabled) return;
 		String glyph = EFFECT_GLYPH.getOrDefault(id, "✦");
@@ -411,7 +411,7 @@ public class CosmeticsScreen extends Screen {
 			g.pose().pushMatrix();
 			g.pose().translate(x, y);
 			g.pose().scale(sc, sc);
-			g.drawString(font, glyph, -font.width(glyph) / 2, -4, alpha << 24 | col, false);
+			g.text(font, glyph, -font.width(glyph) / 2, -4, alpha << 24 | col, false);
 			g.pose().popMatrix();
 		}
 		if (!id.startsWith("orb_") && !id.startsWith("trail_")) { // a soft turning ring at the feet
@@ -440,7 +440,7 @@ public class CosmeticsScreen extends Screen {
 	}
 
 	/** Like the inventory figure (follows the mouse), plus a small tilt so you see it a little from above. */
-	private void previewEntity(GuiGraphics g, int bx0, int by0, int bx1, int by1, int size, float xAngle, float yAngle, float tilt) {
+	private void previewEntity(GuiGraphicsExtractor g, int bx0, int by0, int bx1, int by1, int size, float xAngle, float yAngle, float tilt) {
 		var player = this.minecraft.player;
 		org.joml.Quaternionf rotation = new org.joml.Quaternionf().rotateZ((float) Math.PI);
 		org.joml.Quaternionf xRotation = new org.joml.Quaternionf().rotateX(tilt);
@@ -460,14 +460,14 @@ public class CosmeticsScreen extends Screen {
 		}
 		org.joml.Vector3f translation = new org.joml.Vector3f(0.0F, state.boundingBoxHeight / 2.0F + 0.0625F, 0.0F);
 		Pets.markGui(state); // your pet stands next to the figure
-		g.submitEntityRenderState(state, size, translation, rotation, xRotation, bx0, by0, bx1, by1);
+		g.entity(state, size, translation, rotation, xRotation, bx0, by0, bx1, by1);
 	}
 
 	/**
 	 * Draws the preview pieces of your effects (the real pictures, colours, sizes and movements) projected exactly
 	 * like the figure: first the ones behind it, then the ones in front.
 	 */
-	private void drawPreviewFx(GuiGraphics g, boolean behind, float cx, float cy, int size, float tilt, float partial) {
+	private void drawPreviewFx(GuiGraphicsExtractor g, boolean behind, float cx, float cy, int size, float tilt, float partial) {
 		if (FxParticle.PREVIEW_LIST.isEmpty()) return;
 		double cos = Math.cos(tilt), sin = Math.sin(tilt), mid = 1.8 / 2 + 0.0625;
 		float flat = (float) Math.max(0.12, Math.abs(sin));
@@ -507,7 +507,7 @@ public class CosmeticsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	@Override

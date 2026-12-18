@@ -1,6 +1,6 @@
 package de.testo.packmixer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -168,7 +168,7 @@ public final class ItemPickerScreen extends Screen {
 				if (onlyChosen) rebuildWidgets();
 			}) {
 				@Override
-				protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+				protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 					boolean on = isChosen(e), hover = isHoveredOrFocused();
 					if (hover) hovered = e;
 					float a = Ui.anim("pick" + e.id, on, 10f);
@@ -210,17 +210,17 @@ public final class ItemPickerScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ice.on = true;
 		try {
 			Ui.header(g, this.width, null);
 			Ice.window(g, x0, y0, x1, y1, 10);
-			g.drawString(this.font, heading, x0 + 12, y0 + 9, 0xFFFFFFFF, true);
+			g.text(this.font, heading, x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 			int n = 0;
 			for (String c : chosen) if (!c.isBlank()) n++;
 			String count = single ? Component.translatable("packmixer.picker.found", shown.size()).getString()
 					: Component.translatable("packmixer.picker.count", n, shown.size()).getString();
-			g.drawString(this.font, count, x1 - 12 - this.font.width(count), y0 + 9, 0xFFC9D4E6, true);
+			g.text(this.font, count, x1 - 12 - this.font.width(count), y0 + 9, 0xFFC9D4E6, true);
 			// scroll bar
 			int total = Math.max(1, (shown.size() + cols - 1) / cols);
 			int barH = y1 - 46 - gy;
@@ -232,15 +232,15 @@ public final class ItemPickerScreen extends Screen {
 			hovered = null;
 			int glideY = Math.round(glide.now());
 			if (glideY != 0) Ui.hide(cells);
-			super.render(g, mouseX, mouseY, delta);
+			super.extractRenderState(g, mouseX, mouseY, delta);
 			if (glideY != 0) Ui.drawShifted(g, cells, glideY, gx - 2, gy - 1, x1 - 16, gy + rows * cell, mouseX, mouseY, delta);
 			if (shown.isEmpty()) {
 				String none = Component.translatable("packmixer.picker.none").getString();
-				g.drawString(this.font, none, (x0 + x1) / 2 - this.font.width(none) / 2, gy + 30, 0xFFC9D4E6, true);
+				g.text(this.font, none, (x0 + x1) / 2 - this.font.width(none) / 2, gy + 30, 0xFFC9D4E6, true);
 			}
 			if (hovered != null) {
 				String t = hovered.name + "  ·  " + plain(hovered.id);
-				g.drawString(this.font, t, (x0 + x1) / 2 - this.font.width(t) / 2, y1 - 38, 0xFFFFFFFF, true);
+				g.text(this.font, t, (x0 + x1) / 2 - this.font.width(t) / 2, y1 - 38, 0xFFFFFFFF, true);
 			}
 		} finally {
 			Ice.on = false;
@@ -250,6 +250,6 @@ public final class ItemPickerScreen extends Screen {
 	@Override
 	public void onClose() {
 		done.accept(new ArrayList<>(chosen));
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 }

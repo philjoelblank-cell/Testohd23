@@ -3,7 +3,7 @@ package de.testo.packmixer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
@@ -80,31 +80,31 @@ public final class LootStyle {
 		switch (mode) {
 			case "STILL" -> {
 				pose.translate(0.0F, lift, 0.0F);
-				pose.mulPose(Axis.YP.rotation(state.bobOffset));
+				pose.rotate(Axis.YP, state.bobOffset);
 			}
 			case "FACE" -> {
 				pose.translate(0.0F, bob + lift, 0.0F);
-				pose.mulPose(Axis.YP.rotation(towardsCamera()));
+				pose.rotate(Axis.YP, towardsCamera());
 			}
 			case "FACE_2D" -> {
 				pose.translate(0.0F, 0.15F + lift, 0.0F);
-				if (camera != null) pose.mulPose(new Quaternionf(camera.orientation));
-				pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+				if (camera != null) pose.rotate(new Quaternionf(camera.orientation));
+				pose.rotateDegrees(Axis.YP, 180.0F);
 				pose.scale(1.0F, 1.0F, 0.02F); // paper thin
 			}
 			case "FLAT" -> {
 				if (thin) {
 					pose.translate(0.0F, 0.02F * scale, 0.0F);
-					pose.mulPose(Axis.YP.rotation(state.bobOffset));
-					pose.mulPose(Axis.XP.rotationDegrees(90.0F));
+					pose.rotate(Axis.YP, state.bobOffset);
+					pose.rotateDegrees(Axis.XP, 90.0F);
 				} else { // blocks stand on the ground, without bobbing
 					pose.translate(0.0F, lift, 0.0F);
-					pose.mulPose(Axis.YP.rotation(state.bobOffset));
+					pose.rotate(Axis.YP, state.bobOffset);
 				}
 			}
 			default -> { // vanilla movement, only the size changes
 				pose.translate(0.0F, bob + lift, 0.0F);
-				pose.mulPose(Axis.YP.rotation(net.minecraft.world.entity.item.ItemEntity.getSpin(state.ageInTicks, state.bobOffset)));
+				pose.rotate(Axis.YP, net.minecraft.world.entity.item.ItemEntity.getSpin(state.ageInTicks, state.bobOffset));
 			}
 		}
 		pose.scale(scale, scale, scale);

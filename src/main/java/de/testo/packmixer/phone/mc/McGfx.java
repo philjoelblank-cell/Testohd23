@@ -12,17 +12,17 @@ import net.minecraft.resources.Identifier;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Version-specific: maps the phone's drawing calls onto Minecraft 1.21.11's GuiGraphics.
+ * Version-specific: maps the phone's drawing calls onto Minecraft 1.21.11's GuiGraphicsExtractor.
  * When porting to 26.x only this class (and the screen/keybind glue) should need changes.
  */
 public final class McGfx implements Gfx {
-    private final GuiGraphics g;
+    private final GuiGraphicsExtractor g;
     private final Font font;
 
-    public McGfx(GuiGraphics g, Font font) {
+    public McGfx(GuiGraphicsExtractor g, Font font) {
         this.g = g;
         this.font = font;
     }
@@ -39,7 +39,7 @@ public final class McGfx implements Gfx {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         if (scale != 1f) g.pose().scale(scale, scale);
-        g.drawString(font, s, 0, 0, argb, false);
+        g.text(font, s, 0, 0, argb, false);
         g.pose().popMatrix();
     }
 

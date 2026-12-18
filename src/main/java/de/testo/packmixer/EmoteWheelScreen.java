@@ -1,6 +1,6 @@
 package de.testo.packmixer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -55,7 +55,7 @@ public class EmoteWheelScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float in = 1f; // no fly-in (some versions draw the screen only once)
 		g.fill(0, 0, this.width, this.height, (int) (0x70 * in) << 24);
 		int hov = hovered(mouseX, mouseY);
@@ -76,7 +76,7 @@ public class EmoteWheelScreen extends Screen {
 				g.pose().pushMatrix();
 				g.pose().translate(px, py - 6);
 				g.pose().scale(2f, 2f);
-				g.drawString(this.font, e.glyph(), -this.font.width(e.glyph()) / 2, -4, hv ? 0xFFFFFFFF : 0xFFE6D6FF, true);
+				g.text(this.font, e.glyph(), -this.font.width(e.glyph()) / 2, -4, hv ? 0xFFFFFFFF : 0xFFE6D6FF, true);
 				g.pose().popMatrix();
 			}
 			String name = Component.translatable("packmixer.emote." + e.id()).getString();
@@ -90,8 +90,8 @@ public class EmoteWheelScreen extends Screen {
 			Ui.small(g, hint, cx() - Ui.smallWidth(hint) / 2, this.height - 12, Ui.FAINT);
 		}
 		String title = Component.translatable("packmixer.emotes").getString();
-		g.drawString(this.font, title, cx() - this.font.width(title) / 2, cy() - 4, 0xFFFFFFFF, true);
-		super.render(g, mouseX, mouseY, delta);
+		g.text(this.font, title, cx() - this.font.width(title) / 2, cy() - 4, 0xFFFFFFFF, true);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 
 	@Override

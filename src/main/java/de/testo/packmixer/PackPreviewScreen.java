@@ -1,7 +1,7 @@
 package de.testo.packmixer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -55,7 +55,7 @@ public class PackPreviewScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -95,12 +95,12 @@ public class PackPreviewScreen extends Screen {
 			Ui.small(g, label, cx + (cw - lw) / 2, cy + ch - 10, pack == null ? Ui.DIM : Ui.TEXT);
 		}
 		Ui.small(g, Component.translatable("packmixer.preview.hint").getString(), gx0, py1 - 18, Ui.DIM);
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		g.pose().popMatrix();
 	}
 
 	/** Your player model turning once around every few seconds (same picture-in-picture as the inventory). */
-	private void doll(GuiGraphics g, int x0, int y0, int x1, int y1) {
+	private void doll(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
 		Minecraft mc = this.minecraft;
 		if (mc.player == null) {
 			Ui.small(g, Component.translatable("packmixer.preview.no_world").getString(), x0 + 6, (y0 + y1) / 2, Ui.DIM);
@@ -119,7 +119,7 @@ public class PackPreviewScreen extends Screen {
 			int size = (int) Math.min((x1 - x0) * 0.45f, (y1 - y0) * 0.36f);
 			Quaternionf rot = new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-8)).rotateY(angle);
 			Vector3f translate = new Vector3f(0, state.boundingBoxHeight / 2.0F + 0.0625F, 0);
-			g.submitEntityRenderState(state, size, translate, rot, null, x0, y0, x1, y1);
+			g.entity(state, (float) size, translate, rot, null, x0, y0, x1, y1);
 		} catch (Throwable e) {
 			Ui.small(g, Component.translatable("packmixer.preview.no_world").getString(), x0 + 6, (y0 + y1) / 2, Ui.DIM);
 		}
@@ -127,6 +127,6 @@ public class PackPreviewScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 }

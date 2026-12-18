@@ -1,7 +1,7 @@
 package de.testo.packmixer;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -47,8 +47,8 @@ public class StudioScreen extends Screen {
 
 	/** The pack the works are saved in. */
 	static final String PACK = "Testo Studio";
-	/** Mouse buttons (0 = left, 1 = right on this Minecraft version). */
-	private static final int LEFT = 0, RIGHT = 1;
+	/** Mouse buttons (1 = left, 3 = right on this Minecraft version). */
+	private static final int LEFT = 1, RIGHT = 3;
 	private static final int MAX_SIZE = 64;
 	private static final int[] PALETTE = {
 			0xFF000000, 0xFF3A3A44, 0xFF6E6E7A, 0xFFA8A8B4, 0xFFDADAE4, 0xFFFFFFFF,
@@ -296,7 +296,7 @@ public class StudioScreen extends Screen {
 	}
 
 	private void openTable() {
-		this.minecraft.setScreen(ItemPickerScreen.single(this, Component.translatable("packmixer.studio.table"),
+		this.minecraft.gui.setScreen(ItemPickerScreen.single(this, Component.translatable("packmixer.studio.table"),
 				t().key().startsWith("item:") ? t().key().substring(5) : null, this::addItem));
 	}
 
@@ -431,7 +431,7 @@ public class StudioScreen extends Screen {
 			if (n == show.size()) { // the "+" cell
 				addRenderableWidget(new Ui.FlatButton(bx, by, tc - 2, tc - 2, Component.translatable("packmixer.studio.add"), this::openTable) {
 					@Override
-					protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+					protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 						boolean hover = isHoveredOrFocused();
 						if (hover) hoveredTarget = null;
 						g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), hover ? 0x5070C0FF : 0x30101624);
@@ -455,7 +455,7 @@ public class StudioScreen extends Screen {
 				rebuildWidgets();
 			}) {
 				@Override
-				protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+				protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 					boolean on = k == target, hover = isHoveredOrFocused();
 					if (hover) hoveredTarget = tg;
 					float a = Ui.anim("studio" + tg.key(), on, 10f);
@@ -652,23 +652,23 @@ public class StudioScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ui.header(g, this.width, null);
 		Ice.on = true;
 		try {
 			Ice.window(g, x0, y0, x1, y1);
-			g.drawString(this.font, Component.translatable("packmixer.studio"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
+			g.text(this.font, Component.translatable("packmixer.studio"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 			Ui.small(g, Component.translatable("packmixer.studio.sub").getString(), x0 + 18 + this.font.width(Component.translatable("packmixer.studio")),
 					y0 + 10, 0xFFC9D4E6);
 			Target shownTarget = hoveredTarget != null ? hoveredTarget : t();
 			hoveredTarget = null;
 			String nm = targetName(shownTarget).getString() + (shownTarget.path().contains("entity/")
 					? " · " + Component.translatable("packmixer.studio.placed").getString() : "");
-			g.drawString(this.font, nm, x1 - 12 - this.font.width(nm), y0 + 9, 0xFFDCE8FA, true);
+			g.text(this.font, nm, x1 - 12 - this.font.width(nm), y0 + 9, 0xFFDCE8FA, true);
 			drawCanvas(g, mouseX, mouseY);
 			drawColors(g);
 			drawPreview(g);
-			super.render(g, mouseX, mouseY, delta);
+			super.extractRenderState(g, mouseX, mouseY, delta);
 			String foot = System.currentTimeMillis() < statusUntil ? status
 					: Component.translatable(unsaved ? "packmixer.studio.unsaved" : "packmixer.studio.hint").getString();
 			Ui.smallWrapped(g, foot, cx, cy + h * cell + 4, w * cell - 34, 1, System.currentTimeMillis() < statusUntil ? Ui.GOOD : Ui.FAINT);
@@ -677,7 +677,7 @@ public class StudioScreen extends Screen {
 		}
 	}
 
-	private void drawCanvas(GuiGraphics g, int mouseX, int mouseY) {
+	private void drawCanvas(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int cw = w * cell, ch = h * cell;
 		g.fill(cx - 2, cy - 2, cx + cw + 2, cy + ch + 2, 0xFF0C0A14);
 		// checkerboard = see-through
@@ -701,7 +701,7 @@ public class StudioScreen extends Screen {
 		}
 	}
 
-	private void drawColors(GuiGraphics g) {
+	private void drawColors(GuiGraphicsExtractor g) {
 		for (int i = 0; i < PALETTE.length; i++) {
 			int sx = palX + (i % palCols) * (sw + 2), sy = palY + (i / palCols) * (sw + 2);
 			if ((PALETTE[i] >>> 24) == 0) { // see-through = eraser
@@ -741,7 +741,7 @@ public class StudioScreen extends Screen {
 	}
 
 	/** Your work small, like in the hotbar / big, like in the hand. */
-	private void drawPreview(GuiGraphics g) {
+	private void drawPreview(GuiGraphicsExtractor g) {
 		if (texId == null) return;
 		int py = hueY + 12, rx = svX;
 		boolean wide = w > h;
@@ -763,7 +763,7 @@ public class StudioScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	// ------------------------------------------------------------------ autotest

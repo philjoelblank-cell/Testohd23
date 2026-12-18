@@ -2,7 +2,7 @@ package de.testo.packmixer;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.resources.language.I18n;
@@ -25,7 +25,7 @@ public final class ChangelogScreen extends Screen {
 		this.parent = parent;
 		this.version = version;
 		String key = "packmixer.changelog." + version;
-		if (I18n.exists(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
+		if (net.minecraft.locale.Language.getInstance().has(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
 	}
 
 	static String modVersion() {
@@ -48,9 +48,9 @@ public final class ChangelogScreen extends Screen {
 		s.lastChangelog = v;
 		s.lastChangelogRevision = revision;
 		PackMixerConfig.saveSettings();
-		if (!I18n.exists("packmixer.changelog." + v)) return;
+		if (!net.minecraft.locale.Language.getInstance().has("packmixer.changelog." + v)) return;
 		Minecraft mc = Minecraft.getInstance();
-		mc.execute(() -> mc.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
+		mc.execute(() -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
 	}
 
 	@Override
@@ -87,7 +87,7 @@ public final class ChangelogScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -98,15 +98,15 @@ public final class ChangelogScreen extends Screen {
 		for (String l : lines) {
 			if (y > py1 - 34) break;
 			boolean head = !l.startsWith("•") && !l.startsWith("   ");
-			g.drawString(this.font, l, px0 + 14, y, head ? 0xFFFFD86B : 0xFFE6E6F0, false);
+			g.text(this.font, l, px0 + 14, y, head ? 0xFFFFD86B : 0xFFE6E6F0);
 			y += 12;
 		}
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		g.pose().popMatrix();
 	}
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 }

@@ -1,13 +1,12 @@
 package de.testo.packmixer.phone.mc;
 
 import de.testo.packmixer.phone.ui.PhoneUI;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * "Using the phone": only open after pressing the phone key, so the cursor is never freed by
@@ -37,16 +36,16 @@ public final class PhoneScreen extends Screen {
     public boolean isPauseScreen() { return false; }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // Keep the world visible, like a real phone in front of the camera.
-        if (minecraft != null && minecraft.level == null) super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        if (minecraft != null && minecraft.level == null) super.extractBackground(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderer.render(graphics, ui, holder, width, height, mouseX, mouseY, true);
-        if (!holder.isOut()) minecraft.setScreen(null); // put-away animation finished
+        if (!holder.isOut()) minecraft.gui.setScreen(null); // put-away animation finished
     }
 
     private boolean ready() { return holder.progress(System.currentTimeMillis()) >= 1f && !holder.isPuttingAway(); }
@@ -55,7 +54,7 @@ public final class PhoneScreen extends Screen {
     private void releaseMouse() {
         ui.blur();
         holder.setFocused(false);
-        minecraft.setScreen(null);
+        minecraft.gui.setScreen(null);
     }
 
     /** Put the phone away completely. */
@@ -72,9 +71,9 @@ public final class PhoneScreen extends Screen {
             releaseMouse(); // clicked on the game: mouse goes back to the camera
             return true;
         }
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (event.button() == 1) {
             ui.click(renderer.localX(event.x()), renderer.localY(event.y()), renderer.logicalW, renderer.logicalH);
-        } else if (event.button() == GLFW.GLFW_MOUSE_BUTTON_4) { // mouse "back" side button
+        } else if (event.button() == 4) { // mouse "back" side button
             ui.key(PhoneUI.Key.LEFT, false);
         }
         return true;
@@ -98,22 +97,22 @@ public final class PhoneScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        boolean ctrl = (event.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
-        if (key == GLFW.GLFW_KEY_ESCAPE) { putAway(); return true; }
+        boolean ctrl = (event.modifiers() & (2 | 8)) != 0;
+        if (key == 256) { putAway(); return true; }
 
         if (ui.isTyping()) {
-            if (ctrl && key == GLFW.GLFW_KEY_V) { ui.paste(minecraft.keyboardHandler.getClipboard()); return true; }
+            if (ctrl && key == 86) { ui.paste(minecraft.keyboardHandler.getClipboard()); return true; }
             PhoneUI.Key edit = switch (key) {
-                case GLFW.GLFW_KEY_BACKSPACE -> PhoneUI.Key.BACKSPACE;
-                case GLFW.GLFW_KEY_DELETE -> PhoneUI.Key.DELETE;
-                case GLFW.GLFW_KEY_LEFT -> PhoneUI.Key.LEFT;
-                case GLFW.GLFW_KEY_RIGHT -> PhoneUI.Key.RIGHT;
-                case GLFW.GLFW_KEY_HOME -> PhoneUI.Key.HOME;
-                case GLFW.GLFW_KEY_END -> PhoneUI.Key.END;
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> PhoneUI.Key.ENTER;
-                case GLFW.GLFW_KEY_TAB -> PhoneUI.Key.TAB;
-                case GLFW.GLFW_KEY_UP -> PhoneUI.Key.UP;
-                case GLFW.GLFW_KEY_DOWN -> PhoneUI.Key.DOWN;
+                case 259 -> PhoneUI.Key.BACKSPACE;
+                case 261 -> PhoneUI.Key.DELETE;
+                case 263 -> PhoneUI.Key.LEFT;
+                case 262 -> PhoneUI.Key.RIGHT;
+                case 268 -> PhoneUI.Key.HOME;
+                case 269 -> PhoneUI.Key.END;
+                case 257, 335 -> PhoneUI.Key.ENTER;
+                case 258 -> PhoneUI.Key.TAB;
+                case 265 -> PhoneUI.Key.UP;
+                case 264 -> PhoneUI.Key.DOWN;
                 default -> null;
             };
             if (edit != null) ui.key(edit, ctrl);
@@ -127,7 +126,7 @@ public final class PhoneScreen extends Screen {
         else if (k.back.matches(event)) ui.key(PhoneUI.Key.LEFT, ctrl);
         else if (k.next.matches(event)) ui.key(PhoneUI.Key.RIGHT, ctrl);
         else if (k.select.matches(event)) ui.key(PhoneUI.Key.ENTER, ctrl);
-        else if (key == GLFW.GLFW_KEY_TAB) ui.key(PhoneUI.Key.TAB, ctrl);
+        else if (key == 258) ui.key(PhoneUI.Key.TAB, ctrl);
         return true;
     }
 

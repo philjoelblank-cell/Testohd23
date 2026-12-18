@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.QuadParticleRenderState;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -79,8 +79,6 @@ final class FxParticle extends SingleQuadParticle {
 			return p;
 		}
 		mc.particleEngine.add(p);
-		p.counted = true;
-		LIVE++;
 		if (collect != null) collect.add(p);
 		if (FOLLOW != null) p.followGround(FOLLOW);
 		return p;
@@ -94,19 +92,6 @@ final class FxParticle extends SingleQuadParticle {
 	}
 
 	// ---------------------------------------------------------------- preview in the cosmetics menu
-
-	/** Test only: how many pieces are in the world right now. */
-	static int LIVE;
-	private boolean counted;
-
-	@Override
-	public void remove() {
-		if (counted) {
-			counted = false;
-			LIVE--;
-		}
-		super.remove();
-	}
 
 	/** While true, new pieces go into the menu preview instead of the world. */
 	static boolean PREVIEW;
@@ -337,7 +322,7 @@ final class FxParticle extends SingleQuadParticle {
 	}
 
 	@Override
-	protected int getLightColor(float partial) {
+	protected int getLightCoords(float partial) {
 		return 15728880; // full bright
 	}
 

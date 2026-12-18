@@ -1,7 +1,7 @@
 package de.testo.packmixer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.joml.Quaternionf;
@@ -15,7 +15,7 @@ final class Doll {
 	 * @param stateId render state id (Emotes preview ids make the doll play that emote), 0 = keep
 	 * @return false if it could not be drawn
 	 */
-	static boolean draw(GuiGraphics g, int x0, int y0, int x1, int y1, int stateId, float yawDeg, float scale) {
+	static boolean draw(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int stateId, float yawDeg, float scale) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return false;
 		try {
@@ -36,7 +36,7 @@ final class Doll {
 			Quaternionf rot = new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-6))
 					.rotateY((float) Math.toRadians(yawDeg));
 			Vector3f translate = new Vector3f(0, state.boundingBoxHeight / 2.0F + 0.0625F, 0);
-			g.submitEntityRenderState(state, size, translate, rot, null, x0, y0, x1, y1);
+			g.entity(state, (float) size, translate, rot, null, x0, y0, x1, y1);
 			return true;
 		} catch (Throwable e) {
 			if (!failedLogged) {

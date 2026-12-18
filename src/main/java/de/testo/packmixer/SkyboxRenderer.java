@@ -1,18 +1,15 @@
 package de.testo.packmixer;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -30,8 +27,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalDouble;
-import java.util.OptionalInt;
 import java.util.Properties;
 
 /**
@@ -50,8 +45,6 @@ public final class SkyboxRenderer {
 	private static List<String> lastPacks;
 	/** One box per texture size: the UVs stay half a pixel inside every face (no lines from the neighbouring face). */
 	private static final java.util.Map<Long, GpuBuffer> boxes = new java.util.HashMap<>();
-	private static RenderPipeline additivePipeline;
-	private static boolean additiveFailed;
 
 	/** Called after the resource packs were (re)applied. */
 	public static void markDirty() {
@@ -63,7 +56,7 @@ public final class SkyboxRenderer {
 	private static void ensureLoaded(Minecraft mc) {
 		List<String> packs = new ArrayList<>(mc.getResourcePackRepository().getSelectedIds());
 		if (!dirty && packs.equals(lastPacks)) return;
-		if (mc.getOverlay() != null) return; // resources are still reloading
+		if (mc.gui.overlay() != null) return; // resources are still reloading
 		dirty = false;
 		lastPacks = packs;
 		for (Identifier id : loadedTextures) mc.getTextureManager().release(id);
@@ -156,6 +149,7 @@ public final class SkyboxRenderer {
 		else tex = Identifier.withDefaultNamespace(source.startsWith("/") ? source.substring(1) : source);
 		if (tex == null || mc.getResourceManager().getResource(tex).isEmpty()) return null;
 		loadedTextures.add(tex);
+		mc.getTextureManager().getTexture(tex); // upload now: 26.x can't upload textures while the sky is being drawn
 		String blend = p.getProperty("blend", "add").trim().toLowerCase(java.util.Locale.ROOT);
 		boolean additive = blend.equals("add") || blend.equals("screen") || blend.equals("dodge");
 		float speed = parseFloat(p.getProperty("speed"), 1f);
@@ -214,32 +208,74 @@ public final class SkyboxRenderer {
 
 	// ======================================================================= drawing
 
-	/** Overworld: after the sky colour, before sun / moon / stars. */
-	public static void renderOverworld(float sunAngle, float rainBrightness) {
-		render(overworldLayers(), sunAngle, rainBrightness);
+	/** Overworld: after the sky colour, before sun / moon / stars (inside the vanilla sky render pass). */
+	public static void renderOverworld(RenderPass pass, float sunAngle, float rainBrightness) {
+		render(pass, overworldLayers(), sunAngle, rainBrightness);
 	}
 
 	/** The End: on top of the vanilla end sky. */
-	public static void renderEnd() {
-		Minecraft mc = Minecraft.getInstance();
-		ensureLoaded(mc);
-		render(end, 0f, 1f);
+	public static void renderEnd(RenderPass pass) {
+		render(pass, end, 0f, 1f);
 	}
 
 	private static List<Layer> overworldLayers() {
-		ensureLoaded(Minecraft.getInstance());
 		return overworld;
 	}
 
-	private static void render(List<Layer> layers, float sunAngle, float rain) {
+	/** Every client tick (outside of rendering): (re)load the sky layers and their textures. */
+	public static void tick(Minecraft mc) {
+		try {
+			ensureLoaded(mc);
+		} catch (Throwable e) {
+			PackMixerClient.LOGGER.warn("Custom sky could not be loaded", e);
+		}
+	}
+
+	private static com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline;
+	private static boolean pipelineFailed;
+
+	/**
+	 * Like the end sky, but it checks the depth and never writes it: the sky box sits behind everything (further than
+	 * the render distance), so it only shows where nothing else is - also when Sodium / Iris draw the sky after the
+	 * world (then a sky without depth check would cover the whole world).
+	 */
+	private static com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline() {
+		if (pipeline != null) return pipeline;
+		if (!pipelineFailed) {
+			try {
+				pipeline = com.mojang.renderpearl.api.pipeline.RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+						.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.PROJECTION)
+						.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.DYNAMIC_TRANSFORMS)
+						.withLocation(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "pipeline/custom_sky"))
+						.withVertexShader("core/position_tex_color")
+						.withFragmentShader("core/position_tex_color")
+						.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0)
+						.withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(com.mojang.renderpearl.api.pipeline.BlendFunction.TRANSLUCENT))
+						.withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, false))
+						.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+						.withPrimitiveTopology(PrimitiveTopology.QUADS)
+						.build();
+				return pipeline;
+			} catch (Throwable e) {
+				pipelineFailed = true;
+				PackMixerClient.LOGGER.warn("Custom sky pipeline could not be made, using the end sky one", e);
+			}
+		}
+		return RenderPipelines.END_SKY;
+	}
+
+	/** How far away the sky box is: behind the furthest chunks, but in front of the far plane (4 x render distance). */
+	private static float boxDistance(Minecraft mc) {
+		return Math.max(160f, mc.options.getEffectiveRenderDistance() * 16f * 1.6f);
+	}
+
+	private static void render(RenderPass pass, List<Layer> layers, float sunAngle, float rain) {
 		if (layers.isEmpty()) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		try {
-			int time = (int) Math.floorMod(mc.level.getDayTime(), 24000L);
-			GpuTextureView color = mc.getMainRenderTarget().getColorTextureView();
-			GpuTextureView depth = mc.getMainRenderTarget().getDepthTextureView();
-			RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+			int time = (int) Math.floorMod(mc.level.getOverworldClockTime(), 24000L);
+			RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
 			GpuBuffer indices = quads.getBuffer(36);
 			for (Layer l : layers) {
 				float b = Math.max(0f, Math.min(1f, fade(l, time) * rain));
@@ -255,9 +291,6 @@ public final class SkyboxRenderer {
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
 				var gt = tex.getTexture();
 				GpuBuffer box = box(gt.getWidth(0), gt.getHeight(0));
-				RenderPipeline pipeline = l.additive ? additive() : null;
-				Vector4f tint = pipeline == null ? new Vector4f(1f, 1f, 1f, b) : new Vector4f(b, b, b, 1f);
-				if (pipeline == null) pipeline = RenderPipelines.END_SKY; // (checks the depth, writes none)
 				Matrix4fStack mv = RenderSystem.getModelViewStack();
 				mv.pushMatrix();
 				try {
@@ -279,40 +312,10 @@ public final class SkyboxRenderer {
 				} finally { mv.popMatrix(); }
 			}
 		} catch (Throwable e) {
-			PackMixerClient.LOGGER.warn("Custom sky failed, turning it off: {}", e.toString());
+			PackMixerClient.LOGGER.warn("Custom sky failed, turning it off", e);
 			overworld = List.of();
 			end = List.of();
 		}
-	}
-
-	/**
-	 * How far away the sky box is: behind the furthest chunks, in front of the far plane (4 x render distance). Together
-	 * with the depth check the sky only shows where nothing else is - also when Sodium / Iris draw it after the world.
-	 */
-	private static float boxDistance(Minecraft mc) {
-		return Math.max(160f, mc.options.getEffectiveRenderDistance() * 16f * 1.6f);
-	}
-
-	private static RenderPipeline additive() {
-		if (additivePipeline == null && !additiveFailed) {
-			try {
-				additivePipeline = RenderPipeline.builder()
-						.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
-						.withUniform("Projection", UniformType.UNIFORM_BUFFER)
-						.withLocation(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "pipeline/sky_additive"))
-						.withVertexShader("core/position_tex_color")
-						.withFragmentShader("core/position_tex_color")
-						.withSampler("Sampler0")
-						.withBlend(BlendFunction.ADDITIVE)
-						.withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
-						.withDepthWrite(false)
-						.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
-						.build();
-			} catch (Throwable e) {
-				additiveFailed = true;
-			}
-		}
-		return additivePipeline;
 	}
 
 	/** The 6 faces exactly like OptiFine lays them out in the 3x2 image. */
@@ -323,7 +326,7 @@ public final class SkyboxRenderer {
 	private static GpuBuffer buildBox(float du, float dv) {
 		VertexFormat format = DefaultVertexFormat.POSITION_TEX_COLOR;
 		try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(24 * format.getVertexSize())) {
-			BufferBuilder b = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, format);
+			BufferBuilder b = new BufferBuilder(bytes, PrimitiveTopology.QUADS, format);
 			for (int side : new int[]{4, 1, 0, 5, 2, 3}) {
 				float tx = (side % 3) / 3f, ty = (side / 3) / 2f;
 				vertex(b, side, -1, -1, tx + du, ty + dv);

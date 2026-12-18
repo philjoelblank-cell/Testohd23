@@ -139,28 +139,31 @@ public final class CrystalGlow {
 	public static void submit(EndCrystalRenderState st, PoseStack pose, SubmitNodeCollector c, RenderType normal, int light, int overlay, int outline) {
 		ensure();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		c.submitModel(core, st, pose, normal, light, overlay, -1, null, outline, null);
+		c.submitModel(core, st, pose, normal, light, overlay, -1, null, outline);
 		float glassA = trailerColor >= 0 ? 0.55f : Math.max(0, Math.min(100, s.crystalGlassOpacity)) / 100f;
-		if (glassA > 0.97f) c.submitModel(glass, st, pose, normal, light, overlay, -1, null, outline, null);
-		else if (glassA > 0.02f) c.submitModel(glass, st, pose, RenderTypes.entityTranslucent(TEX), light, overlay, argb(glassA, 0xFFFFFF), null, outline, null);
+		if (glassA > 0.97f) c.submitModel(glass, st, pose, normal, light, overlay, -1, null, outline);
+		else if (glassA > 0.02f) c.submitModel(glass, st, pose, RenderTypes.entityTranslucent(TEX), light, overlay, argb(glassA, 0xFFFFFF), null, outline);
 		float k = trailerColor >= 0 ? 1f : Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f);
 		if (k > 0.01f) {
 			int rgb = color();
 			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
-			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0, null);
+			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0);
 			// the light shines out of the core: soft layers, each a bit bigger and fainter (added on top, like real light)
 			float reach = bloomReach();
 			if (reach > 0.13f) {
 				for (int i = 0; i < bloom.length; i++) {
 					float l = BLOOM_LIGHT[i] * k;
 					int tint = 0xFF000000 | Math.round(((rgb >> 16) & 255) * l) << 16 | Math.round(((rgb >> 8) & 255) * l) << 8 | Math.round((rgb & 255) * l);
-					c.submitModel(bloom[i], st, pose, RenderTypes.energySwirl(BLOOM, 0f, 0f), BRIGHT, overlay, tint, null, 0, null);
+					c.submitModel(bloom[i], st, pose, RenderTypes.energySwirl(BLOOM, 0f, 0f), BRIGHT, overlay, tint, null, 0);
 				}
 			}
 		}
 		if (s.crystalGlint && trailerColor < 0) {
-			c.submitModel(glass, st, pose, RenderTypes.entityGlint(), light, overlay, -1, null, 0, null);
-			c.submitModel(glowCore, st, pose, RenderTypes.entityGlint(), light, overlay, -1, null, 0, null);
+			// (here the shine comes with the texture, so only on glass that is not see-through)
+			if (glassA > 0.97f) c.submitModel(glass, st, pose, RenderTypes.armorCutoutNoCullGlint(TEX), light, overlay, -1, null, 0);
+			// (here the shine comes with a texture: with glow on the coloured core one, so the colour stays)
+			if (k > 0.01f) c.submitModel(glowCore, st, pose, RenderTypes.armorCutoutNoCullGlint(coreTexture()), BRIGHT, overlay, argb(1f, color()), null, 0);
+			else c.submitModel(glowCore, st, pose, RenderTypes.armorCutoutNoCullGlint(TEX), light, overlay, -1, null, 0);
 		}
 	}
 

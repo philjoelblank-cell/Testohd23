@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -58,7 +58,7 @@ final class InvSee {
 				}
 			}
 			Panel panel = new Panel();
-			ScreenEvents.afterRender(screen).register((sc, g, mx, my, delta) -> {
+			ScreenEvents.afterExtract(screen).register((sc, g, mx, my, delta) -> {
 				var cfg = PackMixerConfig.settings();
 				panel.layout = null;
 				if (AutoTest.ENABLED) AutoTest.invFrame = null;
@@ -172,7 +172,7 @@ final class InvSee {
 		return out;
 	}
 
-	static void draw(AbstractContainerScreen<?> cs, GuiGraphics g, String who, boolean own, Panel panel, int mx, int my) {
+	static void draw(AbstractContainerScreen<?> cs, GuiGraphicsExtractor g, String who, boolean own, Panel panel, int mx, int my) {
 		List<Row> rows = rows(cs.getMenu(), own ? Minecraft.getInstance().player.getInventory() : null);
 		if (rows.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
@@ -218,11 +218,11 @@ final class InvSee {
 	}
 
 	/** Same labels, counts and renderer as the inventory. No screen listeners or changes to its saved position. */
-	static void preview(GuiGraphics g, int x, int y, int w, int h) {
+	static void preview(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		Minecraft mc = Minecraft.getInstance();
 		List<Row> rows = rows(null, mc.player == null ? null : mc.player.getInventory());
 		if (rows.isEmpty()) {
-			g.drawCenteredString(mc.font, Component.translatable("packmixer.invsee.picker_title"), x + w / 2, y + h / 2 - 4, 0xFFCCD5E3);
+			g.centeredText(mc.font, Component.translatable("packmixer.invsee.picker_title"), x + w / 2, y + h / 2 - 4, 0xFFCCD5E3);
 			return;
 		}
 		String title = mc.player == null ? "InvSee" : mc.player.getGameProfile().name();
@@ -244,7 +244,7 @@ final class InvSee {
 		renderPanel(g, mc.font, rows, title, sample, px, py, scale);
 	}
 
-	private static void renderPanel(GuiGraphics g, Font font, List<Row> rows, String title,
+	private static void renderPanel(GuiGraphicsExtractor g, Font font, List<Row> rows, String title,
 			InvSeeLayout box, int x, int y, float scale) {
 		g.pose().pushMatrix();
 		try {
@@ -256,7 +256,7 @@ final class InvSee {
 		}
 	}
 
-	private static void paint(GuiGraphics g, Font font, List<Row> rows, String title, InvSeeLayout box) {
+	private static void paint(GuiGraphicsExtractor g, Font font, List<Row> rows, String title, InvSeeLayout box) {
 		int x0 = 0, y0 = 0, x1 = box.width(), y1 = box.height(), shown = box.shown();
 		boolean compact = box.compact();
 		title = shorten(font, title, x1 - 14);
@@ -266,7 +266,7 @@ final class InvSee {
 		g.fill(x0, y1 - 1, x1, y1, 0xFF3A3A3A);
 		g.fill(x0, y0, x0 + 1, y1, 0xFF3A3A3A);
 		g.fill(x1 - 1, y0, x1, y1, 0xFF3A3A3A);
-		g.drawString(font, title, x0 + 8, y0 + 7, 0xFFFFFFFF, true);
+		g.text(font, title, x0 + 8, y0 + 7, 0xFFFFFFFF, true);
 		g.fill(x0 + 1, y0 + 18, x1 - 1, y0 + 19, 0xFFE8B83A);
 		int y = y0 + 23;
 		int page = rows.size() > shown ? (int)((System.currentTimeMillis() / 4000) % ((rows.size() + shown - 1) / shown)) : 0;
@@ -274,10 +274,10 @@ final class InvSee {
 			if (!r.icon().isEmpty()) Ui.item(g, r.icon(), x0 + 6, y - 1, 16);
 			String c = "x" + r.count();
 			if (compact) {
-				g.drawString(font, c, x0 + 26, y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
+				g.text(font, c, x0 + 26, y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
 			} else {
-				g.drawString(font, shorten(font, r.name().getString(), x1 - 40 - font.width(c)), x0 + 26, y + 3, r.count() > 0 ? 0xFF7CFF6A : 0xFF8A90A0, true);
-				g.drawString(font, c, x1 - 8 - font.width(c), y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
+				g.text(font, shorten(font, r.name().getString(), x1 - 40 - font.width(c)), x0 + 26, y + 3, r.count() > 0 ? 0xFF7CFF6A : 0xFF8A90A0, true);
+				g.text(font, c, x1 - 8 - font.width(c), y + 3, r.count() > 0 ? 0xFFFFC832 : 0xFF8A90A0, true);
 			}
 			y += 17;
 		}
