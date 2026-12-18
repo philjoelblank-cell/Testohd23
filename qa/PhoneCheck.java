@@ -50,7 +50,7 @@ public class PhoneCheck {
         }
         require(Arrays.equals(result,bytes), "fragments");
         require(rx.receive(new byte[2000]) == null, "size guard");
-        System.out.println("OK reversed 112 kB frame, duplicates, size limit");
+        System.out.println("OK reversed 240 kB frame, duplicates, size limit");
         int[] pixels = new Random(7).ints(1920*1080).toArray();
         if (args.length > 0) {
             var photo = javax.imageio.ImageIO.read(new java.io.File(args[0]));
@@ -104,6 +104,16 @@ public class PhoneCheck {
             b.publishFrame(b.videoEpoch(),small,video);
             waitUntil(()->a.remoteFrame()!=null && b.remoteFrame()!=null,"two-way UDP images");
             require(Arrays.equals(a.remoteFrame().argb,small.argb),"decoded image");
+            require(a.hd&&b.hd,"HD negotiation");
+            byte[] hd=Photo.encodeHD(pixels,1920,1080);
+            Photo big=Photo.decode("hd",hd,1920,1080,1);
+            require(big!=null&&hd.length<=VideoPackets.LIMIT,"bounded HD");
+            Thread.sleep(100);
+            a.publishFrame(a.videoEpoch(),big,hd);
+            b.publishFrame(b.videoEpoch(),big,hd);
+            waitUntil(()->a.remoteFrame()!=null && b.remoteFrame()!=null && a.remoteFrame().width==big.width && b.remoteFrame().width==big.width,"two-way HD UDP");
+            require(Arrays.equals(a.remoteFrame().argb,big.argb)&&Arrays.equals(b.remoteFrame().argb,big.argb),"decoded HD");
+            System.out.println("OK HD "+big.width+"x"+big.height+" / "+hd.length+" bytes");
             int epoch=a.videoEpoch();
             a.changeCamera(false,true);
             a.publishFrame(epoch,small,video);

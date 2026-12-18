@@ -56,7 +56,7 @@ public final class Photo {
 
     public static byte[] encodeHD(int[] pixels,int w,int h){
         for(int height:new int[]{1080,720,540,360}){
-            byte[] data=encode(pixels,w,h,height*16/9,height,height==1080?.84f:.75f);
+            byte[] data=encode(pixels,w,h,height*16/9,height,height==1080?.72f:.76f);
             if(data!=null&&data.length<=de.testo.packmixer.phone.net.VideoPackets.LIMIT)return data;
         }
         return null;
@@ -65,7 +65,7 @@ public final class Photo {
     public static byte[] encodeVideo(int[] pixels, int width, int height) {
         for (float q : new float[]{.87f, .74f, .56f}) {
             byte[] data = encode(pixels, width, height, 405, 720, q);
-            if (data != null && data.length <= de.testo.packmixer.phone.net.VideoPackets.LIMIT) return data;
+            if (data != null && data.length <= de.testo.packmixer.phone.net.VideoPackets.LEGACY_LIMIT) return data;
         }
         return encode(pixels, width, height, 270, 480, .65f);
     }
@@ -75,7 +75,7 @@ public final class Photo {
         int w = Math.max(1, Math.round(srcW * s)), h = Math.max(1, Math.round(srcH * s));
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         // box filter: average all source pixels that fall into each target pixel
-        if (w == srcW && h == srcH) out.setRGB(0,0,w,h,argb,0,w);
+        if (w == srcW && h == srcH) System.arraycopy(argb,0,((java.awt.image.DataBufferInt)out.getRaster().getDataBuffer()).getData(),0,w*h);
         else for (int y = 0; y < h; y++) {
             int sy0 = y * srcH / h, sy1 = Math.max(sy0 + 1, (y + 1) * srcH / h);
             for (int x = 0; x < w; x++) {
