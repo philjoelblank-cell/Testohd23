@@ -31,6 +31,7 @@ final class GameVideo {
         long ticket = ++serial;
         next = now + 83_333_333L;
         int epoch = svc.videoEpoch();
+        boolean portrait = svc.frontView;
         CameraType saved = mc.options.getCameraType();
         try {
             // A second pass only for the selfie view. Restore camera before the player's normal render.
@@ -40,9 +41,9 @@ final class GameVideo {
                 mc.gameRenderer.updateCamera(delta);
                 mc.gameRenderer.renderLevel(delta);
             }
-            int factor = Math.max(1, mc.getWindow().getHeight() / 720);
+            int factor = Math.max(1, mc.getWindow().getHeight() / (portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> encode(image, ticket)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> encode(image, ticket, portrait)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
@@ -61,11 +62,14 @@ final class GameVideo {
     }
 
     private record Frame(Photo preview, byte[] data) {}
-    private static Frame encode(NativeImage img, long ticket) {
+    private static Frame encode(NativeImage img, long ticket, boolean portrait) {
         try (img) {
             int h = Math.min(img.getHeight(), img.getWidth() * 16 / 9);
+            // Frame the eyes roughly one third from the top, with room for armour below.
+            if (portrait) h = Math.max(1, h * 2 / 3);
             int w = Math.max(1, h * 9 / 16);
             int left = (img.getWidth() - w) / 2, top = (img.getHeight() - h) / 2;
+            if (portrait) top = Math.min(img.getHeight() - h, top + h / 6);
             int[] pixels = new int[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 pixels[y * w + x] = img.getPixel(left + x, top + y);

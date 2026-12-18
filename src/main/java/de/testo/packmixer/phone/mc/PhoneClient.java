@@ -207,6 +207,7 @@ public final class PhoneClient {
         if (!enabled()) {
             camera.cancel(mc, false);
             service.endCall();
+            McGfx.releaseVideo();
             if (holder.isOut()) holder.reset();
             while (PhoneKeys.INSTANCE.open.consumeClick()) { }
             return;
@@ -257,6 +258,7 @@ public final class PhoneClient {
             }
             holder.setFocused(false);
         }
+        if (cs != FaceTimeService.CallState.ACTIVE && lastCall == FaceTimeService.CallState.ACTIVE) McGfx.releaseVideo();
         lastCall = cs;
         if (outForCall && service.callState() == FaceTimeService.CallState.IDLE && service.recentCallEnd() == null) {
             outForCall = false;

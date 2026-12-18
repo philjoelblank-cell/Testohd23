@@ -148,17 +148,24 @@ final class CosModels {
 	}
 
 	private static void addBone(PartDefinition parent, JsonObject b, Map<String, List<Anim>> anims) {
+		// Recess the collar-facing ends of the pauldrons so they cannot reach the cheeks.
+		String name = b.get("name").getAsString();
+		boolean shoulder = name.equals("shcap") || name.equals("shcap_1");
 		CubeListBuilder cubes = CubeListBuilder.create();
 		for (JsonElement ce : b.getAsJsonArray("cubes")) {
 			JsonObject c = ce.getAsJsonObject();
 			JsonArray o = c.getAsJsonArray("o"), s = c.getAsJsonArray("s"), uv = c.getAsJsonArray("uv");
 			cubes.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt());
 			cubes.mirror(c.get("mirror").getAsBoolean());
-			cubes.addBox(o.get(0).getAsFloat(), o.get(1).getAsFloat(), o.get(2).getAsFloat(),
-					s.get(0).getAsFloat(), s.get(1).getAsFloat(), s.get(2).getAsFloat(), new CubeDeformation(c.get("inf").getAsFloat()));
+			float x = o.get(0).getAsFloat(), width = s.get(0).getAsFloat();
+			if (shoulder && width > 20) {
+				if (x >= -1) x += 7;
+				width -= 7;
+			}
+			cubes.addBox(x, o.get(1).getAsFloat(), o.get(2).getAsFloat(),
+					width, s.get(1).getAsFloat(), s.get(2).getAsFloat(), new CubeDeformation(c.get("inf").getAsFloat()));
 		}
 		JsonArray p = b.getAsJsonArray("pivot"), r = b.getAsJsonArray("rot");
-		String name = b.get("name").getAsString();
 		PartDefinition part = parent.addOrReplaceChild(name, cubes, PartPose.offsetAndRotation(
 				p.get(0).getAsFloat(), p.get(1).getAsFloat(), p.get(2).getAsFloat(), r.get(0).getAsFloat(), r.get(1).getAsFloat(), r.get(2).getAsFloat()));
 		JsonArray an = b.getAsJsonArray("anim");

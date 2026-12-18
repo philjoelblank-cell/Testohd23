@@ -371,7 +371,7 @@ public final class Cosmetics {
 								case "sunglasses" -> -.4F;
 								case "neon_visor" -> -.55F;
 								case "face_cybervisor", "face_redvisor" -> 1.1F;
-								default -> id.startsWith("face_eyes_") ? .65F : 1.0F;
+								default -> id.startsWith("face_eyes_") ? .48F : 1.0F;
 							};
 							pose.translate(0, down / 16F, 0);
 						}
@@ -392,8 +392,8 @@ public final class Cosmetics {
 						if (slot == Slot.MANTLE) {
 							boolean armor = !state.chestEquipment.isEmpty();
 							if (armor) {
-								pose.translate(0, -0.045F, 0.016F);
-								pose.scale(slim(state) ? 1.05F : 1.15F, 1.0F, 1.28F);
+								pose.translate(0, -0.008F, 0.025F);
+								pose.scale(slim(state) ? 1.05F : 1.15F, 1.0F, 1.23F);
 							} else if (slim(state)) pose.scale(0.90F, 1.0F, 1.0F);
 						} else if (!state.chestEquipment.isEmpty()) { // around a chestplate: a bit wider and deeper
 							pose.translate(0.0F, 0.375F, 0.0F);

@@ -104,20 +104,39 @@ public final class McGfx implements Gfx {
     private static final Map<String, Identifier> TEXTURES = new LinkedHashMap<>(32, 0.75f, true);
     private static final int MAX_TEXTURES = 32;
     private static int counter;
-    private static final Map<String, String> lastFrame = new java.util.HashMap<>();
+    private record Stream(Identifier id, DynamicTexture texture, String key) {}
+    private static final Map<String, Stream> streams = new java.util.HashMap<>();
+    private static Identifier videoTexture(Photo photo) {
+        String slot = photo.key.substring(0, 6);
+        Stream old = streams.get(slot);
+        if (old != null && old.key.equals(photo.key)) return old.id;
+        Identifier id = Identifier.fromNamespaceAndPath("testohd_styles", "phone_video/" + slot);
+        NativeImage img = old == null ? null : old.texture.getPixels();
+        boolean allocate = img == null || img.getWidth() != photo.width || img.getHeight() != photo.height;
+        if (allocate) img = new NativeImage(photo.width, photo.height, false);
+        for (int y = 0; y < photo.height; y++)
+            for (int x = 0; x < photo.width; x++) img.setPixel(x, y, photo.argb[y * photo.width + x]);
+        DynamicTexture tex;
+        if (allocate) {
+            tex = new DynamicTexture(() -> "Testo call", img);
+            Minecraft.getInstance().getTextureManager().register(id, tex);
+        } else {
+            tex = old.texture;
+            tex.upload();
+        }
+        streams.put(slot, new Stream(id, tex, photo.key));
+        return id;
+    }
+
+    static void releaseVideo() {
+        for (Stream s : streams.values()) Minecraft.getInstance().getTextureManager().release(s.id);
+        streams.clear();
+    }
 
     @Override
     public void image(Photo photo, int x, int y, int w, int h) {
         String key = photo.key;
-        if (key.startsWith("live-")) {
-            String slot = key.substring(0, 6);
-            if (!key.equals(lastFrame.put(slot, key))) {
-                Identifier old = TEXTURES.remove(slot);
-                if (old != null) Minecraft.getInstance().getTextureManager().release(old);
-            }
-            key = slot;
-        }
-        Identifier id = TEXTURES.get(key);
+        Identifier id = key.startsWith("live-") ? videoTexture(photo) : TEXTURES.get(key);
         if (id == null) {
             NativeImage img = new NativeImage(photo.width, photo.height, false);
             for (int py = 0; py < photo.height; py++)

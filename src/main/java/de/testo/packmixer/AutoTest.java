@@ -1319,7 +1319,14 @@ final class AutoTest {
 		command("item replace entity @p weapon.mainhand with diamond_sword");
 		command("give @p end_crystal 32");
 		command("give @p enchanted_golden_apple 4");
-		step("home", 25, phone::open);
+		command("fill ~-5 ~ ~-5 ~5 ~4 ~5 air replace short_grass");
+		command("fill ~-5 ~ ~-5 ~5 ~4 ~5 air replace tall_grass");
+		command("item replace entity @p armor.chest with diamond_chestplate");
+		step("home", 25, () -> {
+			mc.player.setXRot(0);
+			mc.getToastManager().clear();
+			phone.open();
+		});
 		shot("01_handy");
 		step("monitor", 52, () -> phone.service().testMonitor(true));
 		shot("02_frontkamera");
@@ -1328,6 +1335,23 @@ final class AutoTest {
 		step("switch", 28, () -> { mc.setScreen(null); phone.service().changeCamera(true, false); });
 		shot("04_spielansicht");
 		step("close monitor", 15, () -> { phone.service().testMonitor(false); phone.putAway(); });
+		step("camera app", 18, () -> {
+			phone.open();
+			phone.ui().home();
+			phone.ui().open(de.testo.packmixer.phone.ui.Apps.camera(phone.ui(), 0));
+		});
+		shot("04a_kamera");
+		step("start viewfinder", 6, () -> phone.ui().click(84, 146, 170, 340));
+		step("aim camera", 9, () -> { mc.player.setYRot(60); mc.player.setXRot(-12); });
+		shot("04b_sucher");
+		step("shutter", 25, () -> de.testo.packmixer.phone.mc.PhoneClient.cameraInput(0));
+		shot("04c_foto");
+		step("gallery", 15, () -> {
+			phone.ui().home();
+			phone.ui().open(de.testo.packmixer.phone.ui.Apps.gallery(phone.ui()));
+		});
+		shot("04d_galerie");
+		step("close phone", 12, () -> { phone.putAway(); mc.setScreen(null); });
 		step("inventory", 12, () -> {
 			InvSee.onCommand("invsee Example");
 			PackMixerConfig.settings().invseeOwn = true;
@@ -1355,12 +1379,14 @@ final class AutoTest {
 		shot("08_mantel");
 		step("walking", 19, () -> {
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			mc.player.setXRot(23);
 			mc.options.keyUp.setDown(true);
 		});
 		shot("09_pet");
 		step("stop", 12, () -> {
 			mc.options.keyUp.setDown(false);
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			mc.player.setXRot(5);
 			Cosmetics.Slot.EFFECT.set("fx_dragon_aura");
 		});
 		shot("10_drache");
@@ -1371,6 +1397,14 @@ final class AutoTest {
 			mc.setScreen(new TestViewScreen(20, 70, 145, 220));
 		});
 		shot("12_augen");
+		step("visor", 9, () -> {
+			Cosmetics.Slot.MANTLE.set("");
+			Cosmetics.Slot.FACE.set("face_cybervisor");
+			mc.setScreen(new TestViewScreen(true, 0, 35, 285));
+		});
+		shot("13_visier");
+		step("eyes", 9, () -> Cosmetics.Slot.FACE.set("face_eyes_blue"));
+		shot("14_augen_detail");
 		step("close", 5, () -> mc.setScreen(null));
 		doomSkyTest(mc);
 		step("quit", 12, mc::stop);
