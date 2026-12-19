@@ -80,13 +80,17 @@ final class DoomLightning {
         var img=texture.getPixels();
         if(img==null)return;
         double t=now*1e-9;
-        int last=-1; double drift=0;
+        int last=-1; double drift=0,pulse=0;
         for(int point=0;point<offsets.length;point++){
             int i=offsets[point];
             int x=i%width,y=i/width,v=y%side;
             int row=i/side;
             if(last!=row){
                 last=row;
+                // Travelling charge, then a soft return stroke. Each direction has its own phase.
+                double phase=t/(4.7+.51*(row%3))+.29*(row%3)+(y/side)*.43-v*.00029;
+                phase=phase-Math.floor(phase)-.26;
+                pulse=Math.exp(-phase*phase*230)+.35*Math.exp(-Math.pow((phase-.125)*16,2));
                 drift=(6*Math.sin(t*3.4+v*.038+x/side*2)+2*Math.sin(t*7.2-v*.093))
                     *Math.min(1,Math.min(v,side-v)/26.0);
             }
@@ -94,7 +98,12 @@ final class DoomLightning {
             int k=(int)Math.floor(d),f=(int)((d-k)*256),a=original[i+k],b=original[i+k+1];
             int rb=(((a&0xff00ff)*(256-f)+(b&0xff00ff)*f)>>>8)&0xff00ff;
             int green=(((a&0xff00)*(256-f)+(b&0xff00)*f)>>>8)&0xff00;
-            img.setPixel(x,y,(a&0xff000000)|rb|green);
+            int c=rb|green;
+            double light=weights[point]*pulse;
+            int red=Math.min(255,(c>>16)+(int)(light*54));
+            int g=Math.min(255,(c>>8&255)+(int)(light*86));
+            int blue=Math.min(255,(c&255)+(int)(light*65));
+            img.setPixel(x,y,(a&0xff000000)|red<<16|g<<8|blue);
         }
         texture.upload();
     }
