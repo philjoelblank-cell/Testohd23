@@ -37,11 +37,10 @@ jobs:
             timeout 90 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.$check
           done
       - name: Compare photo and call quality on the same captured game frame
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api -H 'Accept: application/vnd.github.raw+json' 'repos/{owner}/{repo}/contents/04_live_gameplay.png?ref=0a25a5fa3ba3a4feab02a78dd23e4606397a1aa8' > build/game.png
+          git fetch --depth=1 origin 0a25a5fa3ba3a4feab02a78dd23e4606397a1aa8
+          git show 0a25a5fa3ba3a4feab02a78dd23e4606397a1aa8:04_live_gameplay.png > build/game.png
           jar=$(find build/libs -name '*.jar' ! -name '*-sources.jar' | head -1)
           java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.ui.QualityCheck build/game.png
       - uses: actions/upload-artifact@v4
