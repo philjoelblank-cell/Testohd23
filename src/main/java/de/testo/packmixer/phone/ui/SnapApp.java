@@ -135,7 +135,8 @@ public final class SnapApp extends Apps.App {
         if(kind==0)Draw.iconBubble(u.offset(),cx,cy,17,color);
         else if(kind==1)Draw.iconPerson(u.offset(),cx,cy,17,color);
         else Draw.iconGallery(u.offset(),cx,cy,17,color,tile);
-        center(fit(title,width-4),cx,cy+12,fg);
+        float labelScale=Math.min(1f,(width-4f)/Math.max(1,u.width(title)));
+        Draw.textCentered(u.offset(),title,cx,cy+12,fg,labelScale);
         if(count>0){box(x+width-21,y+3,18,12,RED);center(count>9?"9+":""+count,x+width-12,y+5,INK);}
     }
     private void home(){
