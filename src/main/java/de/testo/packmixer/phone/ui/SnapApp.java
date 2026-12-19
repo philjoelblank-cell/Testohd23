@@ -237,7 +237,7 @@ public final class SnapApp extends Apps.App {
         if(decoding||media.voice()||frame==index&&revision==edit.version)return;
         int v=edit.version;var original=media;var style=edit.state();
         decoding=true;
-        CompletableFuture.supplyAsync(()->SnapEdit.draw(Photo.decode("live-p-"+System.nanoTime(),original.frames().get(index).jpeg(),1920,1920,2),style))
+        CompletableFuture.supplyAsync(()->SnapEdit.draw(Photo.decode("live-p-"+System.nanoTime(),original.frames().get(index).jpeg(),1920,1920,original.still()?1:2),style))
             .whenCompleteAsync((p,err)->{
                 decoding=false;if(media!=original||edit.version!=v)return;
                 frame=index;revision=v;preview=p;if(p==null)s.notice="Defektes Bild";
@@ -479,7 +479,7 @@ public final class SnapApp extends Apps.App {
     private void settings(){
         heading("Einstellungen");
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
-        pair(s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
+        pair("Video "+s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
             ()->{s.fps=s.fps==15?30:s.fps==30?60:15;s.save();});y+=26;
         single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;

@@ -39,7 +39,7 @@ final class GameVideo {
         next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.fps:12):svc.hd?16_666_667L:83_333_333L);
         long session=app?snap.epoch:0;
         int at=app?snap.recorder.elapsed():0;
-        int quality=app?snap.resolution:0;
+        int quality=app?(snap.recorder.recording()?snap.resolution:1080):0;
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
         int epoch = svc.videoEpoch();
         boolean hd=svc.hd;
@@ -93,8 +93,14 @@ final class GameVideo {
             int[] px=new int[w*h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
-            byte[] data=Photo.encode(px,w,h,w,h,recording?.86f:.95f);
-            return data==null?null:new Frame(Photo.decode("live-s-"+ticket,data,1920,1080,Math.max(1,h/480)),data);
+            byte[] data=recording?Photo.encode(px,w,h,w,h,.86f):Photo.still(px,w,h,w,h);
+            if(data==null)return null;
+            // Keep the uncompressed camera preview instead of decoding our own JPEG.
+            int step=h>=1000?2:1, pw=w/step,ph=h/step;
+            int[] preview=step==1?px:new int[pw*ph];
+            for(int y=0;y<ph;y++)for(int x=0;x<pw;x++)
+                preview[y*pw+x]=px[y*step*w+x*step]|0xff000000;
+            return new Frame(new Photo("live-s-"+ticket,pw,ph,preview),data);
         }
     }
     private record Frame(Photo preview, byte[] data) {}
