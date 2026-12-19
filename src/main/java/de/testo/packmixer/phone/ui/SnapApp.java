@@ -155,8 +155,17 @@ public final class SnapApp extends Apps.App {
     public void finish(){
         try{show(s.recorder.finish());}catch(IllegalStateException ex){s.notice="Keine Aufnahme";s.camera=true;mode=0;microphone=false;}
     }
+    public void selectVideo(){mode=1;countdown=0;s.camera=true;s.epoch++;microphone=false;}
     public void video(boolean withMic){mode=1;microphone=withMic;shutter();}
     public void flip(){if(!s.recorder.recording()){s.front=!s.front;s.epoch++;s.live=null;s.jpeg=null;}}
+    // Enter gameplay before taking a photo. Video and timed photos start immediately.
+    public void cameraButton(){
+        if(mode!=2&&!s.recorder.recording()){
+            walk();
+            if(mode==0 && delay==0)return;
+        }
+        shutter();
+    }
     public void walk(){
         if(page==Page.CAMERA&&mode!=2&&s.camera)s.free=true;
     }
@@ -167,7 +176,7 @@ public final class SnapApp extends Apps.App {
     public String walkHint(){
         String what=s.recorder.recording()?(s.recorder.mic()?"● MIKRO ":"● STUMM ")+s.recorder.elapsed()/1000+"s · Stop":
             countdown>0?"Timer "+Math.max(0,(countdown-System.currentTimeMillis()+999)/1000):mode==0?"Foto":microphone?"Video + Mikro":"Video stumm";
-        return "Snap · L: "+what+" · R/Esc: Zurück";
+        return "Snap · Linksklick: "+what+" · Rechts/Esc: Zurück";
     }
     private void camera(){
         if(s.recorder.done()&&s.recorder.recording()){finish();return;}
@@ -186,17 +195,17 @@ public final class SnapApp extends Apps.App {
             single("Abbrechen",h-89,()->{s.recorder.cancel();s.epoch++;s.camera=true;microphone=false;mode=0;});
         }else{
             int n=(w-18)/3;
-            for(int i=0;i<3;i++){int k=i;btn(new String[]{"Foto","Video","Ton"}[i],7+i*(n+2),h-87,n,19,i==mode?MINT:card,()->{mode=k;countdown=0;s.camera=k!=2;s.epoch++;microphone=false;});}
+            for(int i=0;i<3;i++){int k=i;btn(new String[]{"Foto","Video","Ton"}[i],7+i*(n+2),h-87,n,19,i==mode?MINT:card,()->{if(k==1){selectVideo();return;}mode=k;countdown=0;s.camera=k!=2;s.epoch++;microphone=false;});}
             if(mode==1)btn(microphone?"Mic an":"Mic aus",w-66,45,58,18,microphone?RED:card,()->{
                 if(!s.canMic()){s.notice="Voice Chat fehlt";return;}microphone=!microphone;
             });
             btn(delay+" s",8,h-53,37,23,card,()->delay=(delay+3)%9);
-            if(mode!=2)btn("Laufen",8,45,46,18,card,this::walk);
+            if(mode!=2)btn("Bewegen",8,45,52,18,card,this::walk);
             if(mode!=2)btn("Flip",w-45,h-53,37,23,card,this::flip);
             if(countdown>0)Draw.textCentered(u.offset(),""+((countdown-u.now+999)/1000),w/2,h/2-15,MINT,3f);
         }
         int cy=h-41;
-        boolean hover=u.button(w/2-22,cy-22,44,44,()->{if(mode==1&&!rec)walk();shutter();});
+        boolean hover=u.button(w/2-22,cy-22,44,44,this::cameraButton);
         Draw.circle(u.offset(),w/2,cy,hover?22:20,rec?RED:0xffffffff);
         Draw.circle(u.offset(),w/2,cy,18,bg);
         if(rec)box(w/2-8,cy-8,16,16,RED);

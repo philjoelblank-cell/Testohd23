@@ -69,6 +69,7 @@ public final class PhoneScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (!ready()) return true;
         if (!renderer.contains(event.x(), event.y())) {
+            if (ui.walkCamera()) return true;
             releaseMouse(); // clicked on the game: mouse goes back to the camera
             return true;
         }
@@ -120,6 +121,19 @@ public final class PhoneScreen extends Screen {
             return true; // all other keys become text via charTyped (so "H" can be typed)
         }
 
+        // Transfer the triggering key too. Minecraft received this press in a GUI,
+        // so it will otherwise only see its release after the screen closes.
+        if (ui.snapVisible()) {
+            var o = minecraft.options;
+            for (var move : java.util.List.of(o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump)) {
+                if (move.matches(event) && ui.walkCamera()) {
+                    minecraft.setScreen(null);
+                    holder.reset();
+                    if (minecraft.screen == null) move.setDown(true);
+                    return true;
+                }
+            }
+        }
         PhoneKeys k = PhoneKeys.INSTANCE;
         if (k.open.matches(event) || k.close.matches(event)) { putAway(); return true; }
         if (k.up.matches(event)) ui.key(PhoneUI.Key.UP, ctrl);
