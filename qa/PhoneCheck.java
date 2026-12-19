@@ -123,5 +123,7 @@ public class PhoneCheck {
             require(a.remoteFrame()==null && b.remoteFrame()==null,"frames removed");
             System.out.println("OK stopped sharing and cleared both frames");
         } finally { a.stop(); b.stop(); c.stop(); }
+        Relay.Memory.reset();
+        StandaloneCheck.main(new String[0]);
     }
 }

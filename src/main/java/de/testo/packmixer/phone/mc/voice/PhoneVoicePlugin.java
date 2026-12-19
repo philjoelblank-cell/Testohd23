@@ -15,10 +15,8 @@ import de.maxhenkel.voicechat.api.opus.OpusEncoder;
  * Simple Voice Chat plugin (entrypoint "voicechat" in fabric.mod.json). Only loaded by
  * Simple Voice Chat itself, so the mod starts fine without it.
  *
- * <p>The microphone is taken from Simple Voice Chat (same device, same settings, no second
- * microphone stream). During a call the frames also go to the FaceTime partner; nearby players
- * get silence instead, so nobody hears the same voice twice. The normal voice chat is
- * otherwise untouched.
+ * The phone owns its microphone. This optional adapter isolates proximity audio
+ * and provides Opus for calls with older clients.
  */
 public final class PhoneVoicePlugin implements VoicechatPlugin {
     private volatile VoicechatApi api;
@@ -76,7 +74,6 @@ public final class PhoneVoicePlugin implements VoicechatPlugin {
             for (short sample : sent) if (sample != 0) return false;
             return true;
         })) return;
-        svc.onMicrophoneFrame(pcm.clone());
         if (svc.suppressProximityVoice()) event.setRawAudio(new short[pcm.length]);
     }
 

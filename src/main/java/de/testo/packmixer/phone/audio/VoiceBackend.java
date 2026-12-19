@@ -2,7 +2,7 @@ package de.testo.packmixer.phone.audio;
 
 /**
  * Bridge to Simple Voice Chat. The Fabric module provides the real implementation when the
- * voicechat mod is loaded; without it {@link #NONE} is used and calls are disabled.
+ * voicechat mod is loaded; without it the phone uses its built-in audio path.
  */
 public interface VoiceBackend {
     /** Simple Voice Chat is installed and its API is ready. */
@@ -11,7 +11,7 @@ public interface VoiceBackend {
     /** Microphone frames only arrive while Simple Voice Chat is connected to a voice server. */
     boolean isMicrophoneActive();
 
-    /** Always refuse recording unless the active voice adapter can verify its state. */
+    /** Whether the optional adapter can provide non-muted voice chat samples. */
     default boolean permitsSnapAudio() { return false; }
 
     /** Only true for a connected, locally muted client. */

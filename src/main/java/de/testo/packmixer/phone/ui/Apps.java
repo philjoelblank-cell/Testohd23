@@ -222,8 +222,7 @@ public final class Apps {
             actionTile(ui, 25 + bw, y, bw, "FaceTime", Draw.GREEN, 2, canCall,
                     () -> svc().startCall(userId, e -> error = e));
             y += 46;
-            if (!svc().callsAvailable()) y = ui.paragraph("Anrufe benötigen Simple Voice Chat.", y, Draw.TEXT2, 10) + 4;
-            else if (!u.reachable()) y = ui.paragraph("Sobald " + u.username + " einmal online war, könnt ihr schreiben und telefonieren.", y, Draw.TEXT2, 10) + 4;
+            if (!u.reachable()) y = ui.paragraph("Sobald " + u.username + " einmal online war, könnt ihr schreiben und telefonieren.", y, Draw.TEXT2, 10) + 4;
 
             Draw.roundRect(ui.offset(), 10, y, w - 20, 30, 8, Draw.CARD);
             ui.text("Nummer", 18, y + 5, Draw.TEXT2);
@@ -679,15 +678,7 @@ public final class Apps {
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("FaceTime", true, null, null);
             if (svc().settings.autoVideo) y = ui.paragraph("Dein Spielbild startet beim Verbinden.", y, Draw.TEXT2, 10) + 3;
-            if (!svc().callsAvailable()) {
-                Draw.roundRect(ui.offset(), 10, y, w - 20, 54, 10, Draw.CARD);
-                Draw.textCentered(ui.offset(), "Simple Voice Chat fehlt", w / 2, y + 8, Draw.TEXT, 1f);
-                ui.paragraph("Installiere Simple Voice Chat, um Anrufe zu nutzen. SMS funktionieren trotzdem.", y + 22, Draw.TEXT2, 14);
-                return;
-            }
-            if (!svc().microphoneActive()) {
-                y = ui.paragraph("Ohne Voice-Server nutzt der Anruf das lokale Mikrofon.", y, Draw.ORANGE, 10) + 4;
-            }
+            y = ui.paragraph("Das Handy nutzt beim Anruf dein Standardmikrofon.", y, Draw.TEXT2, 10) + 4;
             if (error != null) y = ui.paragraph(error, y, Draw.RED, 10) + 4;
             List<User> list = svc().contacts();
             if (list.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
@@ -745,8 +736,8 @@ public final class Apps {
                 state = String.format("%02d:%02d", s / 60, s % 60);
             }
             Draw.textCentered(ui.offset(), state, w / 2, ay + r + 32, 0xCCFFFFFF, 1f);
-            if (st == CallState.ACTIVE && !svc().microphoneActive()) {
-                ui.paragraph("Mikrofon nicht aktiv – Simple Voice Chat verbinden bzw. Push-to-Talk drücken.", ay + r + 48, Draw.ORANGE, 12);
+            if (st == CallState.ACTIVE && !svc().micMuted && !svc().microphoneActive()) {
+                ui.paragraph("Mikrofon nicht aktiv. Standardgerät prüfen.", ay + r + 48, Draw.ORANGE, 12);
             }
 
             int by = h - PhoneUI.HOMEBAR_H - 64;
@@ -803,17 +794,17 @@ public final class Apps {
             boolean camera = service.videoReady() && service.shareVideo;
             for (int i = 0; i < 3; i++) {
                 int cx = 10 + size * i + size / 2;
-                boolean selected = i == 0 ? camera : i == 1 ? !service.micMuted : service.frontView;
+                boolean selected = i == 0 ? camera : i == 1 ? !service.micMuted && service.microphoneActive() : service.frontView;
                 Runnable action = switch (i) {
                     case 0 -> () -> service.changeCamera(!service.shareVideo, service.frontView);
-                    case 1 -> () -> service.micMuted = !service.micMuted;
+                    case 1 -> service::togglePhoneMic;
                     default -> () -> service.changeCamera(true, !service.frontView);
                 };
                 boolean enabled = i == 1 || service.videoReady();
                 boolean hover = enabled && ui.button(cx - size / 2, y, size, 26, action);
                 Draw.roundRect(g, cx - size / 2 + 1, y, size - 2, 23, 10,
                     hover ? 0xCC585D67 : selected && enabled ? 0xB9424855 : 0xA9161C28);
-                String label = i == 0 ? (camera ? "Video" : "Aus") : i == 1 ? (service.micMuted ? "Stumm" : "Mikro") : (service.frontView ? "Front" : "Spiel");
+                String label = i == 0 ? (camera ? "Video" : "Aus") : i == 1 ? (service.micMuted ? "Stumm" : service.microphoneActive() ? "Mikro" : "Erneut") : (service.frontView ? "Front" : "Spiel");
                 Draw.textCentered(g, label, cx, y + 7, !enabled ? 0xFF888A92 : selected ? 0xFFFFFFFF : 0xFFFFCAA5, 1f);
             }
             roundAction(ui, w / 2, y + 42, 13, Draw.RED, "Beenden", false, service::endCall);
@@ -880,8 +871,7 @@ public final class Apps {
             y = cardTop + cardH + 8;
 
 
-            String voice = svc().callsAvailable() ? (svc().microphoneActive() ? "verbunden" : "installiert, nicht verbunden") : "nicht installiert";
-            y = ui.paragraph("Simple Voice Chat: " + voice, y, Draw.TEXT2, 12) + 2;
+            y = ui.paragraph("Handy-Audio über das Standardmikrofon des PCs.", y, Draw.TEXT2, 12) + 2;
             y = ui.paragraph("Tasten änderst du unter Optionen › Steuerung › Testo Handy.", y, Draw.TEXT2, 12) + 2;
             y = ui.paragraph("Nachrichten sind Ende-zu-Ende verschlüsselt. Anrufe gehen direkt von PC zu PC.", y, Draw.TEXT2, 12) + 8;
             Draw.textCentered(ui.offset(), "Testo Handy · Made by Testo", w / 2, y, 0xFFC7C7CC, 1f);
