@@ -37,7 +37,7 @@ public final class SnapSession {
         phone=svc;this.main=main;disk=new Store(root);
         settings=disk.read("options.json");
         wide=bool(settings,"wide");light=bool(settings,"light");autoSave=bool(settings,"autosave");
-        seconds=option("seconds",60,15,60);
+        seconds=option("seconds",120,15,120);
         resolution=option("height",720,480,1080);fps=option("fps",15,10,60);
         maxMiB=option("limit",12,4,16);quota=option("quota",128,32,1024);
         var auth=disk.read("connection.json");
@@ -86,9 +86,9 @@ public final class SnapSession {
         return phone.snapMuted()||phone.snapMicAvailable();
     }
     public int recordingFps(){
-        int track=recorder.mic()?Math.max(1440000,recorder.seconds()*32000):0;
+        int track=recorder.mic()?Math.max(1440000,Math.min(60,recorder.seconds())*32000):0;
         int available=maxMiB*1048576-track;
-        return Math.min(fps,Math.max(5,available/recorder.seconds()/14000));
+        return Math.min(fps,Math.max(4,available/recorder.seconds()/(recorder.seconds()>60?10500:14000)));
     }
     public boolean start(boolean voice, boolean withMic){
         boolean ready=canMic();
