@@ -1,6 +1,7 @@
 package de.testo.packmixer.phone.snap;
 
 import de.testo.packmixer.phone.ui.Photo;
+import de.testo.packmixer.phone.audio.MicCapture;
 import java.io.*;
 import java.util.*;
 import javax.sound.sampled.*;
@@ -65,6 +66,38 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         private int write,bytes;
         private long since;
         private boolean voice,failed,full;
+        private LocalInput input;
+        interface LocalInput {
+            boolean start(java.util.function.Consumer<short[]> sink);
+            void stop();
+        }
+        public synchronized boolean local(){return input!=null;}
+        public boolean beginLocal(boolean speech){
+            return beginLocal(speech,new LocalInput(){
+                private final MicCapture mic=new MicCapture();
+                public boolean start(java.util.function.Consumer<short[]> sink){return mic.start(sink);}
+                public void stop(){mic.stop();}
+            });
+        }
+        synchronized boolean beginLocal(boolean speech,LocalInput source){
+            begin(speech,true,true,false);
+            input=source;
+            try {
+                if(source.start(samples -> localFrame(source,samples)))return true;
+            } catch(RuntimeException | LinkageError unavailable) { /* close below */ }
+            cancel();
+            return false;
+        }
+        private synchronized void localFrame(LocalInput source,short[] samples){
+            if(input!=source||!mic())return;
+            if(done()){source.stop();return;}
+            append(samples);
+        }
+        private void stopInput(){
+            var source=input;
+            input=null;
+            if(source!=null)source.stop();
+        }
         public synchronized void begin(boolean voice, boolean withMic, boolean connected, boolean inCall){
             if(since!=0||inCall||voice&&!withMic||withMic&&!connected)throw new IllegalStateException();
             this.voice=voice;audio=withMic?new byte[SECONDS*96000]:null;write=bytes=0;full=failed=false;frames.clear();
@@ -83,17 +116,27 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         /** Silence the outgoing packet before keeping any samples. No mute settings are changed. */
         public synchronized boolean route(short[] samples,java.util.function.BooleanSupplier isolate){
             if(!mic())return false;
+            if(input!=null){
+                // If the user unmutes mid-take, never mix the two sources.
+                Arrays.fill(samples,(short)0);
+                failed=true;
+                isolate.getAsBoolean();
+                return true;
+            }
             short[] local=samples.clone();Arrays.fill(samples,(short)0);
             try{
                 if(!isolate.getAsBoolean()){failed=true;return true;}
-                if(local.length==0 || failed || full || elapsed()>=SECONDS*1000)return true;
-                int offset=Math.max(write,elapsed()*96-local.length*2);
-                for(short v:local){if(offset+1>=audio.length)break;audio[offset++]=(byte)v;audio[offset++]=(byte)(v>>8);}
-                write=Math.min(offset,audio.length);
+                append(local);
             }catch(RuntimeException invalid){failed=true;}
             return true;
         }
-        public synchronized void cancel(){since=0;audio=null;frames.clear();full=false;failed=false;}
+        private void append(short[] local){
+                if(local.length==0 || failed || full || elapsed()>=SECONDS*1000)return;
+                int offset=Math.max(write,elapsed()*96-local.length*2);
+                for(short v:local){if(offset+1>=audio.length)break;audio[offset++]=(byte)v;audio[offset++]=(byte)(v>>8);}
+                write=Math.min(offset,audio.length);
+        }
+        public synchronized void cancel(){stopInput();since=0;audio=null;frames.clear();full=false;failed=false;}
         public synchronized SnapMedia finish(){
             try{
                 if(!recording()||failed||(!voice&&frames.isEmpty())||(mic()&&write==0))throw new IllegalStateException();

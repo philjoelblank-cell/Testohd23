@@ -78,6 +78,7 @@ public final class PhoneClient {
             @Override public boolean isAvailable() { return voice.isAvailable(); }
             @Override public boolean isMicrophoneActive() { return voice.isMicrophoneActive(); }
             @Override public boolean permitsSnapAudio() { return voice.permitsSnapAudio(); }
+            @Override public boolean snapMuted() { return voice.snapMuted(); }
             @Override public Codec newCodec() { return voice.newCodec(); }
         };
         Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));

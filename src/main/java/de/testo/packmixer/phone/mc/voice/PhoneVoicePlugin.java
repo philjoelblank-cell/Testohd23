@@ -40,6 +40,12 @@ public final class PhoneVoicePlugin implements VoicechatPlugin {
                     return connected && client != null && !client.isMuted() && !client.isDisabled() && !client.isDisconnected();
                 } catch (RuntimeException | LinkageError incompatible) { return false; }
             }
+            @Override public boolean snapMuted() {
+                var client = clientApi;
+                try {
+                    return connected && client != null && client.isMuted() && !client.isDisabled() && !client.isDisconnected();
+                } catch (RuntimeException | LinkageError incompatible) { return false; }
+            }
             @Override public Codec newCodec() { return new SvcCodec(PhoneVoicePlugin.this.api); }
         });
     }

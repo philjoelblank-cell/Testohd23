@@ -240,6 +240,7 @@ public final class FaceTimeService {
         if(u.username==null)u.username=username;
         if(!contactIds.contains(u.id)){contactIds.add(u.id);dirty=true;fireStatus();}
     }
+    public boolean snapMuted(){return voice.isAvailable() && voice.snapMuted() && !mic.isRunning();}
     public boolean snapMicAvailable(){return voice.isAvailable() && voice.permitsSnapAudio() && !mic.isRunning();}
     public void start(UUID uuid, String name) {
         if (started || uuid == null) return;

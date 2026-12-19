@@ -14,6 +14,9 @@ public interface VoiceBackend {
     /** Always refuse recording unless the active voice adapter can verify its state. */
     default boolean permitsSnapAudio() { return false; }
 
+    /** Only true for a connected, locally muted client. */
+    default boolean snapMuted() { return false; }
+
     /** Opus codec from Simple Voice Chat: 48 kHz mono, 960-sample (20 ms) frames. */
     Codec newCodec();
 

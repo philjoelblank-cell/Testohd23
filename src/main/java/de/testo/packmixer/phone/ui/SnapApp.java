@@ -151,9 +151,18 @@ public final class SnapApp extends Apps.App {
         if(mode!=2&&(s.jpeg==null||System.nanoTime()-s.captured>2000000000L)){s.notice="Warte auf Kamera";return;}
         if(mode==0)show(SnapMedia.photo(s.jpeg));
         else if(s.start(mode==2,mode==2||microphone)){s.camera=mode!=2;}
+        else s.free=false;
     }
     public void finish(){
         try{show(s.recorder.finish());}catch(IllegalStateException ex){s.notice="Keine Aufnahme";s.camera=true;mode=0;microphone=false;}
+    }
+    private void toggleAudio(){
+        if(microphone){microphone=false;countdown=0;return;}
+        if(!s.canMic()){s.notice="Voice Chat prüfen";return;}
+        if(mode==0)selectVideo();
+        countdown=0;
+        microphone=true;
+        s.notice=s.phone.snapMuted()?"Video · Standardmikro":"Video · nur Snap";
     }
     public void selectVideo(){mode=1;countdown=0;s.camera=true;s.epoch++;microphone=false;}
     public void video(boolean withMic){mode=1;microphone=withMic;shutter();}
@@ -187,7 +196,7 @@ public final class SnapApp extends Apps.App {
         else {
             for(int i=-7;i<=7;i++){int v=(int)(7+Math.sin(i+u.now/120.0)*5)*(rec?3:1);
                 box(w/2+i*7-2,h/2-v-13,4,2*v,MINT);}
-            center("Nur dein Mikro",w/2,h/2+28,fg);
+            center(s.phone.snapMuted()?"Standardmikro · privat":"Nur dein Mikro",w/2,h/2+28,fg);
         }
         if(rec){
             box(9,46,w-18,18,RED);
@@ -196,9 +205,11 @@ public final class SnapApp extends Apps.App {
         }else{
             int n=(w-18)/3;
             for(int i=0;i<3;i++){int k=i;btn(new String[]{"Foto","Video","Ton"}[i],7+i*(n+2),h-87,n,19,i==mode?MINT:card,()->{if(k==1){selectVideo();return;}mode=k;countdown=0;s.camera=k!=2;s.epoch++;microphone=false;});}
-            if(mode==1)btn(microphone?"Mic an":"Mic aus",w-66,45,58,18,microphone?RED:card,()->{
-                if(!s.canMic()){s.notice="Voice Chat fehlt";return;}microphone=!microphone;
-            });
+            if(mode!=2)btn(microphone?"Ton aus":"Ton an",w-66,45,58,18,microphone?RED:card,this::toggleAudio);
+            if(microphone && mode==1){
+                box(8,67,w-16,16,card);
+                center(s.phone.snapMuted()?"Nur Snap · VC stumm":"Mikro nur für Snap",w/2,71,fg);
+            }
             btn(delay+" s",8,h-53,37,23,card,()->delay=(delay+3)%9);
             if(mode!=2)btn("Bewegen",8,45,52,18,card,this::walk);
             if(mode!=2)btn("Flip",w-45,h-53,37,23,card,this::flip);
