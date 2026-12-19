@@ -45,6 +45,10 @@ public final class SnapSession {
         }catch(Exception e){notice="Zugang prüfen";}
         work.execute(this::scan);
     }
+    public void usePhoneInbox(){
+        if(link==null&&!Files.exists(disk.dir().resolve("connection.json")))
+            connect(new SnapDirect(this,disk));
+    }
     public void connect(SnapLink api){
         if(link!=null)link.close();
         link=api;link.onUpdate=this::update;

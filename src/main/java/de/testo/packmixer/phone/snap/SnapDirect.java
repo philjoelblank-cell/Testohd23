@@ -1,0 +1,236 @@
+package de.testo.packmixer.phone.snap;
+
+import de.testo.packmixer.phone.FaceTimeService;
+import de.testo.packmixer.phone.FaceTimeService.User;
+import de.testo.packmixer.phone.store.Store;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+import static de.testo.packmixer.phone.net.Json.*;
+
+/** Uses the existing encrypted phone inbox. No public media links or shared login. */
+public final class SnapDirect extends SnapLink {
+    private static final int PART=900000,MAX=16*1048576;
+    private final SnapSession session;
+    private final FaceTimeService phone;
+    private final Store disk;
+    private final ExecutorService queue=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"Snap inbox");t.setDaemon(true);return t;});
+    private final Map<String,Map<String,Object>> people=new LinkedHashMap<>();
+    private final List<Map<String,Object>> messages=new ArrayList<>();
+    private final Map<String,Transfer> pending=new HashMap<>();
+    private long next;
+    private volatile long generation;
+    private static final class Transfer {
+        final long created=System.currentTimeMillis();
+        final byte[][] parts;
+        Transfer(int n){parts=new byte[n][];}
+    }
+    SnapDirect(SnapSession s,Store store){
+        super(s.phone.me().uuid,s.main);
+        phone=s.phone;session=s;disk=store;
+        var saved=disk.read("direct.json");
+        for(var c:list(saved,"contacts"))people.put(str(c,"id"),c);
+        messages.addAll(list(saved,"messages"));
+        refresh(false);
+    }
+    private void refresh(boolean save){
+        var all=new ArrayList<>(people.values());
+        for(var u:phone.contacts())if(!people.containsKey(u.uuid.toString()))all.add(card(u,"",""));
+        state=Map.of("id",self,"contacts",all,"messages",List.copyOf(messages));
+        if(save){
+            var copy=Map.<String,Object>of("contacts",List.copyOf(people.values()),"messages",List.copyOf(messages));
+            queue.execute(()->disk.write("direct.json",copy,true));
+            onUpdate.accept(state);
+        }
+    }
+    @Override public void tick(){
+        long now=System.currentTimeMillis();
+        if(closed||now<next)return;
+        next=now+1200;
+        pending.values().removeIf(t->now-t.created>180000);
+        refresh(false);
+    }
+    @Override public void close(){super.close();queue.shutdown();pending.clear();}
+    private Map<String,Object> card(User u,String relation,String nonce){
+        return Map.of("id",u.uuid.toString(),"name",u.username,"relation",relation,"nonce",nonce,
+                "key",phone.snapKey(u),"display","","online",false);
+    }
+    private String rel(String id){return str(people.getOrDefault(id,Map.of()),"relation");}
+    private String nonce(String id){return str(people.getOrDefault(id,Map.of()),"nonce");}
+    private boolean pinned(User u){
+        String id=u.uuid.toString();
+        return !people.containsKey(id)||Objects.equals(phone.snapKey(u),str(people.get(id),"key"));
+    }
+    private static boolean valid(String id){return id!=null&&id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");}
+    private static String fresh(){return UUID.randomUUID().toString();}
+    private User lookup(String q){
+        for(User u:phone.contacts())if(u.username.equalsIgnoreCase(q)||u.uuid.toString().equalsIgnoreCase(q)||q.equals(u.facetimeId))return u;
+        return null;
+    }
+    @Override public void request(Map<String,Object> meta,byte[] payload,Runnable ok){
+        if(closed||busy){error="Bitte warten";return;}
+        String op=str(meta,"op"),id=str(meta,"to");
+        if("find".equals(op)){
+            String q=str(meta,"text").trim();
+            User match=lookup(q);
+            if(match!=null){found=card(match,"","");refresh(false);return;}
+            busy=true;
+            phone.addContact(q,reason->{
+                busy=false;if(closed)return;
+                if(reason!=null){error=reason;return;}
+                refresh(false);
+                session.notice="Kontakt hinzugefügt";
+            });return;
+        }
+        if(!valid(id))return;
+        User u=phone.snapUser(id);
+        if(u==null){error="Kontakt fehlt";return;}
+        String current=rel(id);
+        error="";
+        if("block".equals(op)||"unblock".equals(op)||"remove".equals(op)){
+            generation++;
+            if(!"blocked".equals(current)&&current!=null&&pinned(u))phone.snapPacket(u,Map.of("op","remove","nonce",nonce(id)));
+            if("block".equals(op))people.put(id,card(u,"blocked",""));else people.remove(id);
+            pending.keySet().removeIf(k->k.startsWith(id));
+            refresh(true);if(ok!=null)ok.run();return;
+        }
+        if(!u.reachable()||!phone.ready()){error="Handy noch offline";return;}
+        if(!pinned(u)){error="Kontakt neu prüfen";return;}
+        if(("request".equals(op)&&current==null)||("accept".equals(op)&&"request".equals(current))){
+            String token="request".equals(op)?fresh():nonce(id);
+            String nextRel="request".equals(op)?"sent":"friends";
+            busy=true;
+            phone.snapPacket(u,Map.of("op",op,"nonce",token)).whenCompleteAsync((sent,e)->{
+                busy=false;if(closed)return;
+                if(!Boolean.TRUE.equals(sent)){error="Senden fehlgeschlagen";return;}
+                if(!Objects.equals(current,rel(id))||!pinned(u))return;
+                people.put(id,card(u,nextRel,token));refresh(true);if(ok!=null)ok.run();
+            },session.main);return;
+        }
+        if(!"friends".equals(current)){error="Freundschaft fehlt";return;}
+        if("read".equals(op)){
+            String mid=str(meta,"message");
+            receipt(id,mid,"read",false);
+            phone.snapPacket(u,Map.of("op","read","nonce",nonce(id),"id",mid));
+            if(ok!=null)ok.run();return;
+        }
+        if(!"send".equals(op)){error="Nicht verfügbar";return;}
+        byte[] bytes=payload==null?new byte[0]:payload;
+        if(bytes.length>MAX){error="Datei zu groß";return;}
+        String mid=fresh(),token=nonce(id),key=phone.snapKey(u);
+        long ticket=generation;
+        busy=true;progress=0;
+        queue.execute(()->{
+            boolean success=false;
+            try{
+                int count=Math.max(1,(bytes.length+PART-1)/PART);
+                String hash=SnapHub.hash(bytes);
+                for(int p=0;p<count;p++){
+                    if(closed||ticket!=generation)throw new CancellationException();
+                    var m=new LinkedHashMap<String,Object>(meta);
+                    m.put("id",mid);m.put("nonce",token);m.put("part",p);m.put("count",count);m.put("hash",hash);
+                    m.put("data",Base64.getEncoder().encodeToString(Arrays.copyOfRange(bytes,p*PART,Math.min(bytes.length,(p+1)*PART))));
+                    if(!phone.snapSendPinned(u,key,m).get(40,TimeUnit.SECONDS))throw new IllegalStateException();
+                    progress=(p+1)*100/count;
+                }
+                cache(mid,bytes);success=true;
+            }catch(Exception ignored){}
+            boolean sent=success;
+            session.main.execute(()->{
+                busy=false;progress=-1;if(closed)return;
+                if(!sent){error="Senden fehlgeschlagen";return;}
+                if(!token.equals(nonce(id))||!"friends".equals(rel(id)))return;
+                add(self,id,mid,meta,bytes);if(ok!=null)ok.run();
+            });
+        });
+    }
+    private void cache(String id,byte[] data){
+        if(data.length>0){
+            String path="direct/"+id;
+            disk.writeBytes(path,data);
+            if(!Arrays.equals(data,disk.readBytes(path)))throw new IllegalStateException("Media storage failed");
+        }
+    }
+    private void add(String from,String to,String mid,Map<String,Object> meta,byte[] bytes){
+        var m=new LinkedHashMap<String,Object>();
+        m.put("id",mid);m.put("from",from);m.put("to",to);m.put("type",str(meta,"type"));
+        m.put("text",str(meta,"text"));m.put("reply",str(meta,"reply"));m.put("ts",System.currentTimeMillis());
+        m.put("size",bytes.length);m.put("hash",SnapHub.hash(bytes));
+        messages.add(m);
+        long total=messages.stream().mapToLong(x->num(x,"size")).sum();
+        while(messages.size()>400||total>session.quota*1048576L){
+            var old=messages.removeFirst();total-=num(old,"size");
+            String id=str(old,"id");if(valid(id))queue.execute(()->disk.delete("direct/"+id));
+        }
+        refresh(true);
+    }
+    @Override public void fetch(Map<String,Object> m,Consumer<byte[]> result){
+        String mid=str(m,"id"),id=self.equals(m.get("to"))?str(m,"from"):str(m,"to");
+        if(closed||!valid(mid)||!"friends".equals(rel(id)))return;
+        queue.execute(()->{
+            byte[] data=disk.readBytes("direct/"+mid);
+            boolean valid=data!=null&&SnapHub.hash(data).equals(m.get("hash"));
+            session.main.execute(()->{
+                if(closed||!"friends".equals(rel(id)))return;
+                if(valid)result.accept(data);else error="Medium fehlt";
+            });
+        });
+    }
+    private void receipt(String peer,String mid,String flag,boolean sent){
+        for(int i=messages.size()-1;i>=0;i--){
+            var m=messages.get(i);
+            if(!Objects.equals(mid,m.get("id"))||!peer.equals(m.get(sent?"to":"from")))continue;
+            var copy=new LinkedHashMap<>(m);copy.put(flag,true);messages.set(i,copy);refresh(true);return;
+        }
+    }
+    public void receive(User u,Map<String,Object> m){
+        String id=u.uuid.toString(),op=str(m,"op"),token=str(m,"nonce"),mid=str(m,"id");
+        if(closed||!valid(token)||!pinned(u)||"blocked".equals(rel(id)))return;
+        if("request".equals(op)){
+            if(rel(id)==null&&people.size()<250){
+                people.put(id,card(u,"request",token));refresh(true);session.notify.accept("Neue Snap-Anfrage");
+            }else if("sent".equals(rel(id))&&token.compareTo(nonce(id))<0){
+                people.put(id,card(u,"request",token));refresh(true);
+            }
+            return;
+        }
+        if(!token.equals(nonce(id)))return;
+        if("remove".equals(op)){people.remove(id);refresh(true);return;}
+        if("accept".equals(op)&&"sent".equals(rel(id))){
+            people.put(id,card(u,"friends",token));refresh(true);session.notify.accept("Anfrage angenommen");return;
+        }
+        if(!"friends".equals(rel(id))||!valid(mid))return;
+        if("read".equals(op)||"delivered".equals(op)){receipt(id,mid,op,true);return;}
+        if(!"send".equals(op)||!self.equals(m.get("to"))||messages.stream().anyMatch(x->mid.equals(x.get("id"))))return;
+        String type=str(m,"type"),body=str(m,"data"),text=str(m,"text"),reply=str(m,"reply"),hash=str(m,"hash");
+        long count=num(m,"count"),part=num(m,"part");
+        if(type==null||!Set.of("text","photo","video","voice").contains(type)||body==null||body.length()>1200000||
+           text==null||text.length()>500||reply==null||(!reply.isEmpty()&&!valid(reply))||hash==null||!hash.matches("[0-9a-f]{64}")||
+           count<1||count>(session.maxMiB*1048576L+PART-1)/PART||part<0||part>=count)return;
+        String slot=id+mid;
+        if(pending.size()>=3&&!pending.containsKey(slot))return;
+        var t=pending.computeIfAbsent(slot,k->new Transfer((int)count));
+        if(t.parts.length!=count||t.parts[(int)part]!=null)return;
+        byte[] piece;
+        try{piece=Base64.getDecoder().decode(body);}catch(IllegalArgumentException ex){return;}
+        if(part<count-1&&piece.length!=PART||part==count-1&&part*PART+piece.length>session.maxMiB*1048576L)return;
+        t.parts[(int)part]=piece;
+        for(var p:t.parts)if(p==null)return;
+        queue.execute(()->{
+            byte[] data=new byte[(t.parts.length-1)*PART+t.parts[t.parts.length-1].length];
+            for(int k=0;k<t.parts.length;k++)System.arraycopy(t.parts[k],0,data,k*PART,t.parts[k].length);
+            boolean valid=hash.equals(SnapHub.hash(data))&&("text".equals(type)==(data.length==0));
+            if(valid&&data.length>0){
+                try{SnapMedia.parse(type,data);cache(mid,data);}
+                catch(Exception invalid){valid=false;}
+            }
+            boolean good=valid;
+            session.main.execute(()->{
+                pending.remove(slot);
+                if(closed||!good||!token.equals(nonce(id))||!"friends".equals(rel(id))||!pinned(u))return;
+                add(id,self,mid,m,data);
+                phone.snapPacket(u,Map.of("op","delivered","id",mid,"nonce",token));
+            });
+        });
+    }
+}
