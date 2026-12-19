@@ -189,10 +189,10 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         public synchronized boolean route(short[] samples,java.util.function.BooleanSupplier isolate){
             if(!mic())return false;
             if(input!=null){
-                // If the user unmutes mid-take, never mix the two sources.
+                // Suppress proximity audio without mixing it into the phone microphone.
                 Arrays.fill(samples,(short)0);
-                failed=true;
-                isolate.getAsBoolean();
+                try {if(!isolate.getAsBoolean())failed=true;}
+                catch(RuntimeException incompatible){failed=true;}
                 return true;
             }
             short[] local=samples.clone();Arrays.fill(samples,(short)0);

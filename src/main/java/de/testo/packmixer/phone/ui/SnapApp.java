@@ -176,7 +176,7 @@ public final class SnapApp extends Apps.App {
     public void shutter(){
         if(s.recorder.recording()){finish();return;}
         if(countdown!=0){countdown=0;return;}
-        if(delay>0){countdown=System.currentTimeMillis()+delay*1000L;return;}
+        if(mode==0&&delay>0){countdown=System.currentTimeMillis()+delay*1000L;return;}
         capture();
     }
     private void capture(){
@@ -187,15 +187,16 @@ public final class SnapApp extends Apps.App {
         else s.free=false;
     }
     public void finish(){
+        s.free=false;
         try{show(s.recorder.finish());}catch(IllegalStateException ex){s.notice="Keine Aufnahme";s.camera=true;mode=0;microphone=false;}
     }
     private void toggleAudio(){
         if(microphone){microphone=false;countdown=0;return;}
-        if(!s.canMic()){s.notice="Voice Chat prüfen";return;}
+        if(!s.canMic()){s.notice="Mikro gerade belegt";return;}
         if(mode==0)selectVideo();
         countdown=0;
         microphone=true;
-        s.notice=s.phone.snapMuted()?"Video · Standardmikro":"Video · nur Snap";
+        s.notice="Video · Standardmikro";
     }
     public void selectVideo(){mode=1;countdown=0;s.camera=true;s.epoch++;microphone=false;}
     public void video(boolean withMic){mode=1;microphone=withMic;shutter();}
@@ -216,8 +217,11 @@ public final class SnapApp extends Apps.App {
         else if(countdown>0&&System.currentTimeMillis()>=countdown){countdown=0;capture();}
     }
     public String walkHint(){
-        String what=s.recorder.recording()?(s.recorder.mic()?"● MIKRO ":"● STUMM ")+s.recorder.elapsed()/1000+"/"+s.recorder.seconds()+"s · Stop":
-            countdown>0?"Timer "+Math.max(0,(countdown-System.currentTimeMillis()+999)/1000):mode==0?"Foto":microphone?"Video + Mikro":"Video stumm";
+        if(s.recorder.recording()){
+            int t=s.recorder.elapsed()/1000;
+            return String.format(Locale.ROOT,"● %02d:%02d / 02:00 · %s · Linksklick zum Beenden",t/60,t%60,s.recorder.mic()?"Mikro":"Stumm");
+        }
+        String what=countdown>0?"Timer "+Math.max(0,(countdown-System.currentTimeMillis()+999)/1000):mode==0?"Foto":microphone?"Video + Mikro":"Video stumm";
         return "Snap · Linksklick: "+what+" · Rechts/Esc: Zurück";
     }
     private void camera(){
@@ -229,7 +233,7 @@ public final class SnapApp extends Apps.App {
         else {
             for(int i=-7;i<=7;i++){int v=(int)(7+Math.sin(i+u.now/120.0)*5)*(rec?3:1);
                 box(w/2+i*7-2,h/2-v-13,4,2*v,MINT);}
-            center(s.phone.snapMuted()?"Standardmikro · privat":"Nur dein Mikro",w/2,h/2+28,fg);
+            center("Standardmikro · privat",w/2,h/2+28,fg);
         }
         if(rec){
             box(9,46,w-18,18,RED);
@@ -241,11 +245,10 @@ public final class SnapApp extends Apps.App {
             if(mode!=2)btn(microphone?"Ton aus":"Ton an",w-66,45,58,18,microphone?RED:card,this::toggleAudio);
             if(microphone && mode==1){
                 box(8,67,w-16,16,card);
-                center(s.phone.snapMuted()?"Nur Snap · VC stumm":"Mikro nur für Snap",w/2,71,fg);
+                center("Mikro nur für Snap",w/2,71,fg);
             }
-            btn(delay+" s",8,h-53,37,23,card,()->delay=(delay+3)%9);
+            if(mode==0)btn(delay+" s",8,h-53,37,23,card,()->delay=(delay+3)%9);
             if(mode!=2)btn("Bewegen",8,45,52,18,card,this::walk);
-            if(mode==1)btn(s.seconds==120?"2 min":s.seconds+" s",w-54,89,46,16,card,this::cycleDuration);
             if(mode!=2)btn("Flip",w-45,h-53,37,23,card,this::flip);
             if(countdown>0)Draw.textCentered(u.offset(),""+((countdown-u.now+999)/1000),w/2,h/2-15,MINT,3f);
         }
@@ -531,13 +534,11 @@ public final class SnapApp extends Apps.App {
         if(y==start)center("Keine Aufnahmen",w/2,y+19,sub);
         u.endScroll(scroll,y-start+2);
     }
-    private void cycleDuration(){countdown=0;s.seconds=s.seconds==15?30:s.seconds==30?60:s.seconds==60?120:15;s.save();}
     private void settings(){
         heading("Einstellungen");
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
         pair("Video "+s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
             ()->{s.fps=s.fps==15?30:s.fps==30?60:15;s.save();});y+=26;
-        single("Videolänge · "+(s.seconds==120?"2 min":s.seconds+" s"),y,this::cycleDuration);y+=26;
         single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;

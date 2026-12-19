@@ -49,7 +49,8 @@ public class SnapCheck {
         var changed=new Source();
         check(r.beginLocal(true,changed));
         short[] unexpected={12};
-        check(r.route(unexpected,()->true)&&unexpected[0]==0&&r.done());
+        check(r.route(unexpected,()->true)&&unexpected[0]==0&&!r.done());
+        check(r.route(new short[]{5},()->false)&&r.done());
         denied(()->r.finish());
         check(changed.closed);
         var speech=new Source();
