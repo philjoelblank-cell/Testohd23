@@ -1347,6 +1347,14 @@ final class AutoTest {
 			phone.open();
 		});
 		shot("01_handy");
+        step("check phone inbox",36,()->{
+            if(!(phone.service().snap.link instanceof de.testo.packmixer.phone.snap.SnapDirect)) throw new AssertionError("Phone inbox unavailable");
+            phone.service().snapContact(java.util.UUID.randomUUID(),"Mira");
+            phone.service().snapContact(java.util.UUID.randomUUID(),"Noah");
+            phone.ui().openSnap().go(de.testo.packmixer.phone.ui.SnapApp.Page.FRIENDS);
+        });
+        shot("snap_phone_contacts");
+        step("close phone inbox",4,()->phone.ui().home());
 		snapRegression(mc);
 		step("monitor", 52, () -> {phone.service().testMonitor(true);phone.service().hd=true;});
 		shot("02_frontkamera");
