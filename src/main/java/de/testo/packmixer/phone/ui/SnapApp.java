@@ -82,7 +82,10 @@ public final class SnapApp extends Apps.App {
     private void heading(String title){
         btn(page==Page.HOME?"×":"‹",7,20,21,19,card,this::back);
         text(fit(title,w-63),33,26,fg);
-        if(!s.recorder.recording())btn(page==Page.HOME?"⚙":"⌂",w-28,20,21,19,card,()->go(page==Page.HOME?Page.SETTINGS:Page.HOME));
+        if(!s.recorder.recording()){
+            btn(page==Page.HOME?"":"⌂",w-28,20,21,19,card,()->go(page==Page.HOME?Page.SETTINGS:Page.HOME));
+            if(page==Page.HOME)Draw.iconGear(u.offset(),w-18,29,13,fg,card);
+        }
     }
     @Override void render(Ui ui,int width,int height){
         u=ui;w=width;h=height;
@@ -241,7 +244,7 @@ public final class SnapApp extends Apps.App {
             }
             btn(delay+" s",8,h-53,37,23,card,()->delay=(delay+3)%9);
             if(mode!=2)btn("Bewegen",8,45,52,18,card,this::walk);
-            if(mode==1)btn(s.seconds+" s",w-54,89,46,16,card,this::cycleDuration);
+            if(mode==1)btn(s.seconds==120?"2 min":s.seconds+" s",w-54,89,46,16,card,this::cycleDuration);
             if(mode!=2)btn("Flip",w-45,h-53,37,23,card,this::flip);
             if(countdown>0)Draw.textCentered(u.offset(),""+((countdown-u.now+999)/1000),w/2,h/2-15,MINT,3f);
         }
@@ -527,13 +530,13 @@ public final class SnapApp extends Apps.App {
         if(y==start)center("Keine Aufnahmen",w/2,y+19,sub);
         u.endScroll(scroll,y-start+2);
     }
-    private void cycleDuration(){countdown=0;s.seconds=s.seconds==15?30:s.seconds==30?60:15;s.save();}
+    private void cycleDuration(){countdown=0;s.seconds=s.seconds==15?30:s.seconds==30?60:s.seconds==60?120:15;s.save();}
     private void settings(){
         heading("Einstellungen");
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
         pair("Video "+s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
             ()->{s.fps=s.fps==15?30:s.fps==30?60:15;s.save();});y+=26;
-        single("Videolänge · "+s.seconds+" s",y,this::cycleDuration);y+=26;
+        single("Videolänge · "+(s.seconds==120?"2 min":s.seconds+" s"),y,this::cycleDuration);y+=26;
         single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;
