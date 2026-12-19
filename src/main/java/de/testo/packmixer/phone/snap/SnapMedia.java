@@ -9,6 +9,22 @@ import javax.sound.sampled.*;
 /** JPEG keyframes with capture timestamps, optional little endian 48 kHz mono PCM. */
 public record SnapMedia(String type, int duration, List<Frame> frames, byte[] sound) {
     public static final int MAX=16*1024*1024, SECONDS=15;
+    // Encode off the game thread. Keep full resolution when possible and
+    // progressively reduce detail on noisy frames instead of ending the clip.
+    public static byte[] videoFrame(int[] px,int w,int h,int budget){
+        if(budget<1024)return null;
+        int target=h;
+        for(int pass=0;pass<6;pass++){
+            float q=pass==0?.86f:pass==1?.74f:pass==2?.67f:.58f;
+            byte[] data=Photo.encode(px,w,h,w,target,q);
+            if(data==null||data.length<=budget)return data;
+            if(pass==0&&data.length<=budget*1.35)continue;
+            target=Math.max(16,(int)(target*Math.min(.90,.95*Math.sqrt((double)budget/data.length))));
+        }
+        byte[] tiny=Photo.encode(px,w,h,48,48,.5f);
+        return tiny!=null&&tiny.length<=budget?tiny:null;
+    }
+
     public record Frame(int ms,byte[] jpeg){}
     public static SnapMedia photo(byte[] jpeg){return new SnapMedia("photo",0,List.of(new Frame(0,jpeg)),new byte[0]);}
     public boolean still(){return type.equals("photo");}
@@ -65,7 +81,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         private byte[] audio;
         private int write,bytes;
         private long since;
-        private boolean voice,failed,full;
+        private boolean voice,failed;
         private LocalInput input;
         interface LocalInput {
             boolean start(java.util.function.Consumer<short[]> sink);
@@ -100,17 +116,25 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         }
         public synchronized void begin(boolean voice, boolean withMic, boolean connected, boolean inCall){
             if(since!=0||inCall||voice&&!withMic||withMic&&!connected)throw new IllegalStateException();
-            this.voice=voice;audio=withMic?new byte[SECONDS*96000]:null;write=bytes=0;full=failed=false;frames.clear();
+            this.voice=voice;audio=withMic?new byte[SECONDS*96000]:null;write=bytes=0;failed=false;frames.clear();
             since=System.nanoTime();
         }
         public synchronized int elapsed(){return since==0?0:(int)Math.min(SECONDS*1000,(System.nanoTime()-since)/1000000);}
         public synchronized boolean recording(){return since!=0;}
         public synchronized boolean mic(){return since!=0&&audio!=null;}
         public synchronized boolean voice(){return voice&&recording();}
-        public synchronized boolean done(){return full||failed||elapsed()>=SECONDS*1000;}
+        public synchronized boolean done(){return failed||elapsed()>=SECONDS*1000;}
+        // Reserve the entire PCM track, container header and per-frame lengths.
+        // Reclaim unused space when a frame is small or the client runs below target FPS.
+        public synchronized int frameBudget(int limit,int fps,int at){
+            int remaining=Math.max(1,SECONDS*1000-at);
+            int slots=Math.clamp((remaining*fps+500)/1000,1,Math.max(1,900-frames.size()));
+            int available=Math.min(MAX,limit)-16-bytes-(audio==null?0:audio.length);
+            return Math.max(0,available/slots-8);
+        }
         public synchronized void frame(int at,byte[] jpeg,int limit){
-            if(!recording()||voice||failed||full)return;
-            if(bytes+jpeg.length+16+(audio==null?0:audio.length)>limit-32||frames.size()>=900){full=true;return;}
+            if(!recording()||voice||failed)return;
+            if(jpeg==null||frames.size()>=900||bytes+jpeg.length+24+(audio==null?0:audio.length)>Math.min(limit,MAX))return;
             frames.add(new Frame(Math.clamp(at,0,elapsed()),jpeg));bytes+=jpeg.length+8;
         }
         /** Silence the outgoing packet before keeping any samples. No mute settings are changed. */
@@ -131,12 +155,12 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
             return true;
         }
         private void append(short[] local){
-                if(local.length==0 || failed || full || elapsed()>=SECONDS*1000)return;
+                if(local.length==0 || failed || elapsed()>=SECONDS*1000)return;
                 int offset=Math.max(write,elapsed()*96-local.length*2);
                 for(short v:local){if(offset+1>=audio.length)break;audio[offset++]=(byte)v;audio[offset++]=(byte)(v>>8);}
                 write=Math.min(offset,audio.length);
         }
-        public synchronized void cancel(){stopInput();since=0;audio=null;frames.clear();full=false;failed=false;}
+        public synchronized void cancel(){stopInput();since=0;audio=null;frames.clear();failed=false;}
         public synchronized SnapMedia finish(){
             try{
                 if(!recording()||failed||(!voice&&frames.isEmpty())||(mic()&&write==0))throw new IllegalStateException();

@@ -43,6 +43,7 @@ jobs:
           git show 0a25a5fa3ba3a4feab02a78dd23e4606397a1aa8:04_live_gameplay.png > build/game.png
           jar=$(find build/libs -name '*.jar' ! -name '*-sources.jar' | head -1)
           java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.ui.QualityCheck build/game.png
+          java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.snap.DurationCheck build/game.png
       - uses: actions/upload-artifact@v4
         with:
           name: testohd-styles
