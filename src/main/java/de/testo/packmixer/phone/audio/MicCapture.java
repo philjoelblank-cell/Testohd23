@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 /**
  * The microphone for a call when Simple Voice Chat does not deliver one (it only does while it is connected to a
  * voice server - on a server without voice chat it stays silent). Same format as Simple Voice Chat: 48 kHz, 16 bit,
- * mono, 20 ms frames. Only open while a call is running, so the microphone is never used otherwise.
+ * mono, 20 ms frames. Snap uses a separate instance only during an explicitly started private recording.
  */
 public final class MicCapture {
     private static final AudioFormat FORMAT = new AudioFormat(48_000f, 16, 1, true, false);
@@ -26,6 +26,7 @@ public final class MicCapture {
             line.open(FORMAT, FRAME * 2 * 4);
             line.start();
         } catch (Exception | LinkageError e) {
+            if (line != null) try { line.close(); } catch (RuntimeException ignored) {}
             line = null;
             return false;
         }
@@ -58,8 +59,7 @@ public final class MicCapture {
         running = false;
         if (line != null) {
             try {
-                line.stop();
-                line.close();
+                try { line.stop(); } finally { line.close(); }
             } catch (RuntimeException ignored) {
             }
         }

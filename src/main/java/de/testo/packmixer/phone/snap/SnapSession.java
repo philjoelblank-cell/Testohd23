@@ -79,13 +79,24 @@ public final class SnapSession {
         }
         if(last!=null)notify.accept(last);
     }
-    public boolean canMic(){return phone.snapMicAvailable() && phone.callState()==FaceTimeService.CallState.IDLE;}
+    public boolean canMic(){
+        if(phone.callState()!=FaceTimeService.CallState.IDLE)return false;
+        if(recorder.mic())return recorder.local()?phone.snapMuted():phone.snapMicAvailable();
+        return phone.snapMuted()||phone.snapMicAvailable();
+    }
     public boolean start(boolean voice, boolean withMic){
         boolean ready=canMic();
         if(busy||recorder.recording() || phone.callState()!=FaceTimeService.CallState.IDLE || (voice||withMic)&&(!ready||!withMic)){
             notice="Voice Chat prüfen";return false;
         }
-        player.stop();epoch++;recorder.begin(voice,withMic,ready,false);notice="";return true;
+        player.stop();epoch++;
+        if(withMic && phone.snapMuted()){
+            if(!recorder.beginLocal(voice)){notice="Mikro nicht verfügbar";return false;}
+        }else{
+            if(withMic&&!phone.snapMicAvailable()){notice="Voice Chat prüfen";return false;}
+            recorder.begin(voice,withMic,ready,false);
+        }
+        notice="";return true;
     }
     public void leave(){
         free=false;camera=false;epoch++;recorder.cancel();player.stop();live=null;jpeg=null;captured=0;
