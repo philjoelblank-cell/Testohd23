@@ -51,7 +51,15 @@ public final class Photo {
      * Downscales a captured frame (ARGB, row-major) to at most 1920x1080 and encodes it as JPEG.
      */
     public static byte[] encodeScaled(int[] argb, int srcW, int srcH) {
-        return encode(argb, srcW, srcH, MAX_W, MAX_H, .94f);
+        return still(argb,srcW,srcH,MAX_W,MAX_H);
+    }
+
+    /** Keep fine coloured edges on stills without exceeding the existing transfer cap. */
+    public static byte[] still(int[] argb,int w,int h,int maxW,int maxH){
+        byte[] data=encode(argb,w,h,maxW,maxH,.97f);
+        if(data!=null && data.length<=2_500_000)return data;
+        data=encode(argb,w,h,maxW,maxH,.92f);
+        return data!=null&&data.length<=2_500_000?data:encode(argb,w,h,maxW,maxH,.85f);
     }
 
     @FunctionalInterface public interface Pixels { int read(int x,int y); }
@@ -71,11 +79,9 @@ public final class Photo {
             int row=y0+y*cropH/h;
             for(int x=0;x<w;x++)pixels[y*w+x]=source.read(xs[x],row);
         }
-        byte[] bytes=cap==1080?encodeHD(pixels,w,h):encode(pixels,w,h,w,h,.70f);
-        if(bytes!=null&&bytes.length>de.testo.packmixer.phone.net.VideoPackets.LIMIT)
-            bytes=encode(pixels,w,h,640,360,.60f);
-        if(bytes==null||bytes.length>de.testo.packmixer.phone.net.VideoPackets.LIMIT)return null;
-        int step=Math.max(1,(h+269)/270),pw=Math.max(1,w/step),ph=Math.max(1,h/step);
+        byte[] bytes=encodeHD(pixels,w,h);
+        if(bytes==null)return null;
+        int step=Math.max(1,(h+539)/540),pw=Math.max(1,w/step),ph=Math.max(1,h/step);
         int[] thumb=new int[pw*ph];
         for(int y=0;y<ph;y++)for(int x=0;x<pw;x++)
             thumb[y*pw+x]=pixels[y*step*w+x*step]|0xff000000;
@@ -84,24 +90,32 @@ public final class Photo {
 
     /** Hysteresis prevents a quality change on each frame. Retain the 32 Mbit/s budget. */
     public static final class LiveRate {
-        private int height=720,slow,fast;
+        private int height=1080,slow,fast;
         public int height(){return height;}
-        public void reset(){height=720;slow=fast=0;}
+        public void reset(){height=1080;slow=fast=0;}
         public void sample(long elapsed,int bytes){
             long cost=Math.max(elapsed,bytes*250L);
-            slow=cost>24_000_000L?slow+1:0;
-            fast=cost<14_000_000L?fast+1:0;
-            if(slow>=4){height=540;slow=0;}
-            if(fast>=45){height=720;fast=0;}
+            slow=cost>36_000_000L?slow+1:0;
+            fast=cost<21_000_000L?fast+1:0;
+            if(slow>=5){height=height==1080?900:height==900?720:540;slow=0;}
+            if(fast>=45){height=height==540?720:height==720?900:1080;fast=0;}
         }
     }
 
     public static byte[] encodeHD(int[] pixels,int w,int h){
-        for(int height:new int[]{1080,720,540,360}){
-            byte[] data=encode(pixels,w,h,height*16/9,height,height==1080?.72f:.76f);
-            if(data!=null&&data.length<=de.testo.packmixer.phone.net.VideoPackets.LIMIT)return data;
+        int limit=de.testo.packmixer.phone.net.VideoPackets.LIMIT;
+        byte[] data=encode(pixels,w,h,w,h,.86f);
+        if(data==null||data.length<=limit)return data;
+        // Reduce compression quality first for modest overshoots, then the frame size.
+        int target=data.length<limit*1.35?h:Math.min(h,(int)(h*Math.sqrt((double)limit/data.length)));
+        data=encode(pixels,w,h,w,Math.max(1,target),.76f);
+        if(data!=null&&data.length<=limit)return data;
+        if(target>540){
+            data=encode(pixels,w,h,w,Math.min(720,target*4/5),.72f);
+            if(data!=null&&data.length<=limit)return data;
         }
-        return null;
+        data=encode(pixels,w,h,w,Math.min(h,360),.65f);
+        return data!=null&&data.length<=limit?data:null;
     }
 
     public static byte[] encodeVideo(int[] pixels, int width, int height) {
@@ -138,7 +152,20 @@ public final class Photo {
             param.setCompressionQuality(quality);
             try (ImageOutputStream ios = new javax.imageio.stream.MemoryCacheImageOutputStream(bos)) {
                 writer.setOutput(ios);
-                writer.write(null, new IIOImage(out, null, null), param);
+                javax.imageio.metadata.IIOMetadata meta=null;
+                if(quality>=.97f){
+                    meta=writer.getDefaultImageMetadata(javax.imageio.ImageTypeSpecifier.createFromRenderedImage(out),param);
+                    String format=meta.getNativeMetadataFormatName();
+                    var root=(javax.imageio.metadata.IIOMetadataNode)meta.getAsTree(format);
+                    var components=root.getElementsByTagName("componentSpec");
+                    for(int i=0;i<components.getLength();i++){
+                        var c=(javax.imageio.metadata.IIOMetadataNode)components.item(i);
+                        c.setAttribute("HsamplingFactor","1");
+                        c.setAttribute("VsamplingFactor","1");
+                    }
+                    meta.setFromTree(format,root);
+                }
+                writer.write(null, new IIOImage(out, null, meta), param);
             } finally {
                 writer.dispose();
             }

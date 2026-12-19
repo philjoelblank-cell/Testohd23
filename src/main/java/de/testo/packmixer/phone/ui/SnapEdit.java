@@ -74,7 +74,7 @@ final class SnapEdit {
             if(Thread.currentThread().isInterrupted())throw new IOException();
             Photo p=draw(Photo.decode("edit",f.jpeg()),edits);
             if(p==null)throw new IOException();
-            byte[] data=Photo.encode(p.argb,p.width,p.height,p.width,p.height,src.still()?.94f:.86f);
+            byte[] data=src.still()?Photo.still(p.argb,p.width,p.height,p.width,p.height):Photo.encode(p.argb,p.width,p.height,p.width,p.height,.86f);
             if(data==null||(used+=data.length+8)>cap)throw new IOException();
             out.add(new SnapMedia.Frame(f.ms(),data));
         }
