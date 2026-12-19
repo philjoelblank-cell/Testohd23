@@ -1,7 +1,7 @@
-name: Publish verified Snap jars
+name: Publish verified Doom jars
 on:
   push:
-    branches: ['release/snap-1.1.1']
+    branches: ['release/doom-1.1.2']
 permissions:
   actions: read
   contents: write
@@ -24,16 +24,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          test "$(gh run view 50372153625 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "f670b47cba0e56771e2836006b82b3058589a1f0 success"
-          gh run download 50372153625 -n testohd-styles -D jars
-          test "$(gh run view 50372161392 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "e92d2fb538ea6a403039ffccdd93d12c8f2074e7 success"
-          gh run download 50372161392 -n testohd-styles -D jars
-          test "$(gh run view 50372174050 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "0a6ff98914cdd55d81ae57dcd10bfc1bbc44aa2d success"
-          gh run download 50372174050 -n testohd-styles -D jars
+          test "$(gh run view 50493006491 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "c637103d386f7e7c837ac3068a752264992b0306 success"
+          gh run download 50493006491 -n testohd-styles -D jars
+          test "$(gh run view 50493019934 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "5ab67a20b175426ce9dd5a65e9617dd502412de6 success"
+          gh run download 50493019934 -n testohd-styles -D jars
+          test "$(gh run view 50493031906 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "29996c4d761448b3c25d17aaf79bace78ba53f6f success"
+          gh run download 50493031906 -n testohd-styles -D jars
           sha256sum --check <<'HASHES'
-          1af828e75aee109340310b7fc936c082a33448d96e8b705ca956d19944780f18  jars/testohd-styles-1.1.1.jar
-          f1c6edfd35f10d9dba787554b77a04d9244791dca0bd12ffa6161125fbcdd5ba  jars/testohd-styles-1.1.1+mc26.2.jar
-          145d431125420b267ec09a28eb66d3b87641f07a048a8f624df1429d21488135  jars/testohd-styles-1.1.1+mc26.3.jar
+          2714d1203358551355bc3cc5835d1b42ccd44c91bc0954703bd161287622d9ef  jars/testohd-styles-1.1.2.jar
+          1b3a9895d406755d19cf21816af52f8eb12481e79c8f90acaf0fd821176119c3  jars/testohd-styles-1.1.2+mc26.2.jar
+          42010a8fbbbfb49846b2e35f8ce61d22d7eaa1f105edfd40e2d46ca8c2792734  jars/testohd-styles-1.1.2+mc26.3.jar
           HASHES
       - name: Test every packaged client on Java 25
         run: |
@@ -56,40 +56,37 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1
-          if gh release view v1.1.1 >/dev/null 2>&1; then exit 1; fi
-          test "$(gh run view 50372153625 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "f670b47cba0e56771e2836006b82b3058589a1f0 success"
-          gh run download 50372153625 -n testohd-styles -D jars
-          test "$(gh run view 50372161392 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "e92d2fb538ea6a403039ffccdd93d12c8f2074e7 success"
-          gh run download 50372161392 -n testohd-styles -D jars
-          test "$(gh run view 50372174050 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "0a6ff98914cdd55d81ae57dcd10bfc1bbc44aa2d success"
-          gh run download 50372174050 -n testohd-styles -D jars
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.1
+          if gh release view v1.1.2 >/dev/null 2>&1; then exit 1; fi
+          test "$(gh run view 50493006491 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "c637103d386f7e7c837ac3068a752264992b0306 success"
+          gh run download 50493006491 -n testohd-styles -D jars
+          test "$(gh run view 50493019934 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "5ab67a20b175426ce9dd5a65e9617dd502412de6 success"
+          gh run download 50493019934 -n testohd-styles -D jars
+          test "$(gh run view 50493031906 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "29996c4d761448b3c25d17aaf79bace78ba53f6f success"
+          gh run download 50493031906 -n testohd-styles -D jars
           sha256sum --check <<'HASHES'
-          1af828e75aee109340310b7fc936c082a33448d96e8b705ca956d19944780f18  jars/testohd-styles-1.1.1.jar
-          f1c6edfd35f10d9dba787554b77a04d9244791dca0bd12ffa6161125fbcdd5ba  jars/testohd-styles-1.1.1+mc26.2.jar
-          145d431125420b267ec09a28eb66d3b87641f07a048a8f624df1429d21488135  jars/testohd-styles-1.1.1+mc26.3.jar
+          2714d1203358551355bc3cc5835d1b42ccd44c91bc0954703bd161287622d9ef  jars/testohd-styles-1.1.2.jar
+          1b3a9895d406755d19cf21816af52f8eb12481e79c8f90acaf0fd821176119c3  jars/testohd-styles-1.1.2+mc26.2.jar
+          42010a8fbbbfb49846b2e35f8ce61d22d7eaa1f105edfd40e2d46ca8c2792734  jars/testohd-styles-1.1.2+mc26.3.jar
           HASHES
           cat > notes.md <<'END'
-          ## Testo Styles 1.1.1 für Fabric
+          ## Testo Styles 1.1.2 für Fabric
 
-          - Snap im Handy mit Foto, Video, Editor, Freundesanfragen und Chat. Mikrofon bleibt standardmäßig aus. Für den privaten Dienst ist pro Spieler eine eigene connection.json erforderlich. Die Zugangsdaten nur privat austauschen.
-          - In der Snap-Kamera ermöglicht „Laufen“ das Bewegen und Umsehen. Links auslösen oder stoppen, rechts oder Esc abbrechen. Die Videotaste wechselt direkt ins Spiel. Beim Verbinden eines Anrufs geht das Handy weg. Die Handytaste öffnet die Steuerung wieder.
-          - FaceTime verwendet standardmäßig „Flüssiges Video“ mit 540p oder 720p. Für bis zu 1080p den Schalter in den Handy-Einstellungen ausschalten. Die Bildrate hängt von Szene, CPU und Verbindung ab.
-          - Doom animiert die vorhandenen Blitzlinien. Die zusätzlichen kantigen Blitzäste entfallen.
-          - InvSee hat eine verschiebbare, skalierbare Liste mit Vorschau. Das eigene Inventar verwendet eigene Zählwerte und Nebenhand. Die Galerie prüft beim erneuten Speichern auf Duplikate.
+          - Der Doom-Himmel hat jetzt einen rotierenden Wirbel, ein leuchtendes Sturmauge, bewegte Polarlichter und Wolken.
+          - Die ursprünglichen Blitzformen leuchten ein- bis dreimal auf, glühen kurz grün nach und wechseln anschließend die Position. Enthält helle, wiederholte Lichtblitze.
+          - Nachts lösen Sterne und Mondrand keine flächigen Blitze mehr aus. Die kantigen Lichtflächen am Horizont wurden korrigiert.
 
-          ## Installation und Grenzen
+          Die drei Varianten wurden in einer automatisierten Minecraft-Welt getestet. Die Programmdateien entsprechen den getesteten Builds.
+          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation nur die passende JAR verwenden und die alte Mod ersetzen.
 
-          Nur die zur Spielversion passende JAR verwenden. Ohne Zusatz für 1.21.11, mit +mc26.2 oder +mc26.3 für die weiteren Versionen. Bei einer Testfassung mit derselben Versionsnummer die Datei von Hand ersetzen. Vorher sichern. Die bisherigen Handydaten bleiben getrennt von Snap erhalten.
-
-          Die Tests verwenden eine automatisierte Minecraft-Welt und Testkonten. Kein Hörtest mit zwei echten Voice-Chat-Clients. Bis zur Prüfung stumm aufnehmen. Keine Prüfung aller Client- und Serverkombinationen. Snap ist für eine geschlossene Gruppe mit vertrauenswürdigem Betreiber ausgelegt. Der Transport ist verschlüsselt, der Betreiber kann auf gespeicherte Inhalte zugreifen.
-
-          - Minecraft 1.21.11 · Quellstand f670b47cba0e56771e2836006b82b3058589a1f0
-          - Minecraft 26.2 · Quellstand e92d2fb538ea6a403039ffccdd93d12c8f2074e7
-          - Minecraft 26.3 · Quellstand 0a6ff98914cdd55d81ae57dcd10bfc1bbc44aa2d
+          - Minecraft 1.21.11 · Quellstand c637103d386f7e7c837ac3068a752264992b0306
+          - Minecraft 26.2 · Quellstand 5ab67a20b175426ce9dd5a65e9617dd502412de6
+          - Minecraft 26.3 · Quellstand 29996c4d761448b3c25d17aaf79bace78ba53f6f
           END
-          gh release create v1.1.1 --target f670b47cba0e56771e2836006b82b3058589a1f0 --draft --title "Testo Styles 1.1.1 · Snap" --notes-file notes.md jars/testohd-styles-1.1.1.jar jars/testohd-styles-1.1.1+mc26.2.jar jars/testohd-styles-1.1.1+mc26.3.jar
-          gh release view v1.1.1 --json assets --jq '.assets[].name' | sort > actual
+          gh release create v1.1.2 --target c637103d386f7e7c837ac3068a752264992b0306 --draft --title "Testo Styles 1.1.2 · Doom" --notes-file notes.md jars/testohd-styles-1.1.2.jar jars/testohd-styles-1.1.2+mc26.2.jar jars/testohd-styles-1.1.2+mc26.3.jar
+          gh release view v1.1.2 --json assets --jq '.assets[].name' | sort > actual
           printf '%s\n' jars/*.jar | cut -d/ -f2 | sort > expected
           diff -u expected actual
-          gh release edit v1.1.1 --draft=false --latest
+          gh release download v1.1.2 -D staged
+          for file in jars/*.jar; do cmp "$file" "staged/$(basename "$file")"; done
+          gh release edit v1.1.2 --draft=false --latest
