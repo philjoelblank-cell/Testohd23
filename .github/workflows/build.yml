@@ -28,6 +28,14 @@ jobs:
           else
             ./gradlew build --no-configuration-cache
           fi
+      - name: Test private camera audio and phone calls
+        run: |
+          set -euo pipefail
+          jar=$(find build/libs -name '*.jar' ! -name '*-sources.jar' | head -1)
+          javac -proc:none -cp "$jar" -d build/phone-tests qa/*.java
+          for check in PhoneCheck snap.SnapCheck ui.SnapEditCheck; do
+            timeout 90 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.$check
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: testohd-styles

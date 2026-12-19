@@ -22,6 +22,41 @@ public class SnapCheck {
     public static void main(String[] args)throws Exception{
         byte[] image=Photo.encode(new int[320*180],320,180,320,180,.94f);
         var r=new SnapMedia.Recorder();
+        class Source implements SnapMedia.Recorder.LocalInput {
+            java.util.function.Consumer<short[]> sink;
+            boolean available=true,closed;
+            public boolean start(java.util.function.Consumer<short[]> target){sink=target;return available;}
+            public void stop(){closed=true;}
+        }
+        var first=new Source();
+        check(r.beginLocal(false,first)&&r.local());
+        r.frame(0,image,SnapMedia.MAX);
+        first.sink.accept(new short[]{1234,-1234});
+        byte[] sound=r.finish().sound();
+        check(first.closed&&!r.local()&&sound[sound.length-4]==(byte)1234);
+        var second=new Source();
+        check(r.beginLocal(true,second));
+        first.sink.accept(new short[]{567});
+        denied(()->r.finish());
+        check(second.closed);
+        var absent=new Source();
+        absent.available=false;
+        check(!r.beginLocal(true,absent)&&absent.closed&&!r.recording());
+        var aborted=new Source();
+        check(r.beginLocal(true,aborted));
+        r.cancel();
+        check(aborted.closed&&!r.mic());
+        var changed=new Source();
+        check(r.beginLocal(true,changed));
+        short[] unexpected={12};
+        check(r.route(unexpected,()->true)&&unexpected[0]==0&&r.done());
+        denied(()->r.finish());
+        check(changed.closed);
+        var speech=new Source();
+        check(r.beginLocal(true,speech));
+        speech.sink.accept(new short[]{42});
+        check(r.finish().voice()&&speech.closed);
+        System.out.println("Private Snap microphone PASS");
         denied(()->r.begin(true,false,true,false));
         denied(()->r.begin(false,true,false,false));
         denied(()->r.begin(false,true,true,true));
