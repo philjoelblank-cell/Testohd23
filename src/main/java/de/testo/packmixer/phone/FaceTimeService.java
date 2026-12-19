@@ -1,6 +1,7 @@
 package de.testo.packmixer.phone;
 
 import de.testo.packmixer.phone.audio.MicCapture;
+import de.testo.packmixer.phone.audio.PhoneCodec;
 import de.testo.packmixer.phone.audio.PcmPlayer;
 import de.testo.packmixer.phone.audio.VoiceBackend;
 import de.testo.packmixer.phone.net.CallLink;
@@ -214,9 +215,22 @@ public final class FaceTimeService {
     private volatile VoiceBackend.Codec txCodec, rxCodec;
     private final PcmPlayer player;
     private final MicCapture mic = new MicCapture();
-    private volatile long lastSvcFrame;
+    private boolean nativeSpeech;
+    private volatile int captureId;
+    interface Device {
+        boolean open(java.util.function.Consumer<short[]> sink);
+        void play(short[] pcm);
+        void close();
+    }
+    private final Device device;
+    private volatile boolean deviceActive;
 
     public FaceTimeService(Executor main, Store store, VoiceBackend voice, Relay relay, NameLookup names) {
+        this(main,store,voice,relay,names,null);
+    }
+
+    FaceTimeService(Executor main, Store store, VoiceBackend voice, Relay relay, NameLookup names, Device device) {
+        this.device=device;
         this.main = main;
         this.store = store;
         this.settings = new Settings(store);
@@ -241,7 +255,7 @@ public final class FaceTimeService {
         if(!contactIds.contains(u.id)){contactIds.add(u.id);dirty=true;fireStatus();}
     }
     public boolean snapMuted(){return voice.isAvailable() && voice.snapMuted() && !mic.isRunning();}
-    public boolean snapMicAvailable(){return voice.isAvailable() && voice.permitsSnapAudio() && !mic.isRunning();}
+    public boolean snapMicAvailable(){return callState==CallState.IDLE && !mic.isRunning() && !deviceActive;}
     public void start(UUID uuid, String name) {
         if (started || uuid == null) return;
         started = true;
@@ -504,6 +518,12 @@ public final class FaceTimeService {
             case "answer" -> {
                 if (callState != CallState.OUTGOING || u != callPeer || !String.valueOf(callId).equals(Json.str(m, "id"))) return;
                 peerVideo = Json.bool(m, "video"); hd=peerVideo&&Json.bool(m,"hd");
+                nativeSpeech=PhoneCodec.ID.equals(Json.str(m,"audio"));
+                if(!nativeSpeech&&!voice.isAvailable()){
+                    sendCall("end",Map.of());
+                    endCallLocally("Gegenstelle braucht Update",true);
+                    return;
+                }
                 callState = CallState.CONNECTING;
                 List<String> cands = strings(m.get("c"));
                 CallLink l = link;
@@ -511,7 +531,7 @@ public final class FaceTimeService {
             }
             case "decline" -> {
                 if (callState != CallState.IDLE && u == callPeer && String.valueOf(callId).equals(Json.str(m, "id")))
-                    endCallLocally("busy".equals(Json.str(m, "r")) ? "Besetzt" : "Abgelehnt", true);
+                    endCallLocally("update".equals(Json.str(m,"r"))?"Handy-Update nötig":"busy".equals(Json.str(m, "r")) ? "Besetzt" : "Abgelehnt", true);
             }
             case "end" -> {
                 if (callState != CallState.IDLE && u == callPeer && String.valueOf(callId).equals(Json.str(m, "id")))
@@ -955,11 +975,11 @@ public final class FaceTimeService {
 
     // ================================================================== calls
     public boolean callsAvailable() {
-        return voice.isAvailable();
+        return true;
     }
 
     public boolean microphoneActive() {
-        return voice.isMicrophoneActive() || mic.isRunning();
+        return deviceActive || mic.isRunning();
     }
 
     public CallState callState() {
@@ -982,10 +1002,6 @@ public final class FaceTimeService {
     public void startCall(long userId, Consumer<String> onError) {
         if(snap!=null && snap.recorder.recording()){onError.accept("Snap-Aufnahme läuft");return;}
         User u = users.get(userId);
-        if (!voice.isAvailable()) {
-            onError.accept("Anrufe benötigen Simple Voice Chat");
-            return;
-        }
         if (!ready()) {
             onError.accept("Keine Verbindung");
             return;
@@ -1006,6 +1022,7 @@ public final class FaceTimeService {
             return;
         }
         link = l;
+        nativeSpeech=false;
         callState = CallState.OUTGOING;
         callPeer = u;
         callId = UUID.randomUUID().toString();
@@ -1016,7 +1033,7 @@ public final class FaceTimeService {
         String id = callId;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId) || callState != CallState.OUTGOING) return;
-            sendCall("call", Map.of("key", Crypto.b64(callKey), "c", cands, "video", true, "hd", true));
+            sendCall("call", Map.of("key", Crypto.b64(callKey), "c", cands, "video", true, "hd", true, "audio", PhoneCodec.ID));
         }, main);
         fireStatus();
     }
@@ -1032,8 +1049,9 @@ public final class FaceTimeService {
             if (!id.equals(callId)) sendTo(u, Map.of("t", "decline", "id", id, "r", "busy"));
             return;
         }
-        if (!voice.isAvailable()) {
-            sendTo(u, Map.of("t", "decline", "id", id));
+        nativeSpeech=PhoneCodec.ID.equals(Json.str(m,"audio"));
+        if (!nativeSpeech && !voice.isAvailable()) {
+            sendTo(u, Map.of("t", "decline", "id", id,"r","update"));
             return;
         }
         callState = CallState.INCOMING;
@@ -1063,7 +1081,7 @@ public final class FaceTimeService {
         List<String> theirs = offerCands;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId)) return;
-            sendCall("answer", Map.of("c", cands, "video", true, "hd", true));
+            sendCall("answer", Map.of("c", cands, "video", true, "hd", true, "audio",nativeSpeech?PhoneCodec.ID:"opus"));
             l.start(theirs, callKey, false, linkListener());
         }, main);
         fireStatus();
@@ -1111,7 +1129,8 @@ public final class FaceTimeService {
                 synchronized (c) {
                     pcm = c.decode(opus);
                 }
-                player.push(pcm);
+                if(pcm==null||rxCodec!=c)return;
+                if(device!=null)device.play(pcm);else player.push(pcm);
             }
 
             // One active decode and one replaceable frame per call. No backlog on the game thread.
@@ -1155,20 +1174,19 @@ public final class FaceTimeService {
 
     private void beginAudio() {
         try {
-            txCodec = voice.newCodec();
-            rxCodec = voice.newCodec();
+            txCodec = nativeSpeech?new PhoneCodec():voice.newCodec();
+            rxCodec = nativeSpeech?new PhoneCodec():voice.newCodec();
         } catch (RuntimeException e) {
             endCall();
             lastCallEnd = "Audio konnte nicht starten";
             return;
         }
         callStartedAt = System.currentTimeMillis();
-        player.start();
+        if(device==null)player.start();
         micMuted = false;
         changeCamera(settings.autoVideo, settings.frontCamera);
         callState = CallState.ACTIVE;
-        // no microphone from Simple Voice Chat (not on a voice chat server): use the microphone directly
-        if (!voice.isMicrophoneActive()) mic.start(this::ownMicFrame);
+        openPhoneMic();
         fireStatus();
     }
 
@@ -1182,7 +1200,7 @@ public final class FaceTimeService {
         CallLink l = link;
         link = null;
         if (l != null) l.close();
-        mic.stop();
+        closePhoneMic();
         player.stop();
         VoiceBackend.Codec t = txCodec, r = rxCodec;
         txCodec = null;
@@ -1202,15 +1220,29 @@ public final class FaceTimeService {
         return callState == CallState.ACTIVE && settings.muteProximityDuringCall;
     }
 
-    /** Microphone frame from Simple Voice Chat (its audio thread). */
-    public void onMicrophoneFrame(short[] pcm) {
-        lastSvcFrame = System.currentTimeMillis();
-        sendFrame(pcm);
+    // Only the phone's selected input can feed a call. Closing invalidates late frames.
+    private void openPhoneMic(){
+        int ticket=++captureId;
+        java.util.function.Consumer<short[]> sink=pcm->{
+            if(ticket==captureId)sendFrame(pcm);
+        };
+        if(device!=null)deviceActive=device.open(sink);
+        else if(!loopbackOnly)mic.start(sink);
     }
-
-    private void ownMicFrame(short[] pcm) {
-        if (System.currentTimeMillis() - lastSvcFrame < 300) return; // Simple Voice Chat delivers: use only that one
-        sendFrame(pcm);
+    private void closePhoneMic(){
+        captureId++;
+        if(deviceActive){deviceActive=false;device.close();}
+        mic.stop();
+    }
+    public void togglePhoneMic(){
+        if(callState!=CallState.ACTIVE)return;
+        if(!micMuted&&microphoneActive()){
+            micMuted=true;
+            closePhoneMic();
+        }else{
+            micMuted=false;
+            openPhoneMic();
+        }
     }
 
     private void sendFrame(short[] pcm) {

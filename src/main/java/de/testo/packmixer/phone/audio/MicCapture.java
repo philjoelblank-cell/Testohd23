@@ -6,9 +6,7 @@ import javax.sound.sampled.TargetDataLine;
 import java.util.function.Consumer;
 
 /**
- * The microphone for a call when Simple Voice Chat does not deliver one (it only does while it is connected to a
- * voice server - on a server without voice chat it stays silent). Same format as Simple Voice Chat: 48 kHz, 16 bit,
- * mono, 20 ms frames. Snap uses a separate instance only during an explicitly started private recording.
+ * Default phone microphone, 48 kHz mono, 20 ms frames. Snap uses a separate instance only during an explicitly started private recording.
  */
 public final class MicCapture {
     private static final AudioFormat FORMAT = new AudioFormat(48_000f, 16, 1, true, false);
@@ -16,7 +14,7 @@ public final class MicCapture {
 
     private volatile boolean running;
     private Thread thread;
-    private TargetDataLine line;
+    private volatile TargetDataLine line;
 
     /** Starts the microphone. False if there is none or it is in use. */
     public synchronized boolean start(Consumer<short[]> onFrame) {
@@ -34,14 +32,14 @@ public final class MicCapture {
         TargetDataLine l = line;
         thread = new Thread(() -> {
             byte[] buf = new byte[FRAME * 2];
-            while (running) {
+            try { while (running && line==l) {
                 int n = 0;
-                while (running && n < buf.length) {
+                while (running && line==l && n < buf.length) {
                     int r = l.read(buf, n, buf.length - n);
                     if (r <= 0) break;
                     n += r;
                 }
-                if (n < buf.length) continue;
+                if (n < buf.length || !running || line!=l) break;
                 short[] pcm = new short[FRAME];
                 for (int i = 0; i < FRAME; i++) pcm[i] = (short) ((buf[2 * i] & 0xFF) | (buf[2 * i + 1] << 8));
                 try {
@@ -49,6 +47,8 @@ public final class MicCapture {
                 } catch (RuntimeException ignored) {
                 }
             }
+            } catch (RuntimeException lost) { /* device disconnected */ }
+            finally { synchronized (this) { if(line==l)stop(); } }
         }, "Testo-Phone-Mic");
         thread.setDaemon(true);
         thread.start();

@@ -23,7 +23,7 @@ public final class SnapSession {
     public volatile String notice="";
     public Consumer<String> notify=s->{};
     public boolean free, wide, light, autoSave, front, camera, busy;
-    public int resolution,fps,maxMiB,quota,seconds;
+    public int resolution,fps,maxMiB,quota;
     public long epoch;
     public Photo live;
     public byte[] jpeg;
@@ -37,7 +37,6 @@ public final class SnapSession {
         phone=svc;this.main=main;disk=new Store(root);
         settings=disk.read("options.json");
         wide=bool(settings,"wide");light=bool(settings,"light");autoSave=bool(settings,"autosave");
-        seconds=option("seconds",120,15,120);
         resolution=option("height",720,480,1080);fps=option("fps",15,10,60);
         maxMiB=option("limit",12,4,16);quota=option("quota",128,32,1024);
         var auth=disk.read("connection.json");
@@ -56,7 +55,7 @@ public final class SnapSession {
     }
     private int option(String key,int fallback,int min,int max){return settings.containsKey(key)?Math.clamp(num(settings,key),min,max):fallback;}
     public void save(){
-        settings.put("seconds",seconds);settings.putAll(Map.of("wide",wide,"light",light,"autosave",autoSave,"height",resolution,"fps",fps,"limit",maxMiB,"quota",quota));
+        settings.remove("seconds");settings.putAll(Map.of("wide",wide,"light",light,"autosave",autoSave,"height",resolution,"fps",fps,"limit",maxMiB,"quota",quota));
         var copy=Map.copyOf(settings);work.execute(()->disk.write("options.json",copy,true));
     }
     public void tick(){
@@ -82,8 +81,7 @@ public final class SnapSession {
     }
     public boolean canMic(){
         if(phone.callState()!=FaceTimeService.CallState.IDLE)return false;
-        if(recorder.mic())return recorder.local()?phone.snapMuted():phone.snapMicAvailable();
-        return phone.snapMuted()||phone.snapMicAvailable();
+        return phone.snapMicAvailable();
     }
     public int recordingFps(){
         int track=recorder.mic()?Math.max(1440000,Math.min(60,recorder.seconds())*32000):0;
@@ -93,13 +91,12 @@ public final class SnapSession {
     public boolean start(boolean voice, boolean withMic){
         boolean ready=canMic();
         if(busy||recorder.recording() || phone.callState()!=FaceTimeService.CallState.IDLE || (voice||withMic)&&(!ready||!withMic)){
-            notice="Voice Chat prüfen";return false;
+            notice="Mikro gerade belegt";return false;
         }
-        player.stop();epoch++;recorder.durationLimit(voice?15:seconds);
-        if(withMic && phone.snapMuted()){
+        player.stop();epoch++;recorder.durationLimit(voice?15:SnapMedia.SECONDS);
+        if(withMic){
             if(!recorder.beginLocal(voice)){notice="Mikro nicht verfügbar";return false;}
         }else{
-            if(withMic&&!phone.snapMicAvailable()){notice="Voice Chat prüfen";return false;}
             recorder.begin(voice,withMic,ready,false);
         }
         notice="";return true;
