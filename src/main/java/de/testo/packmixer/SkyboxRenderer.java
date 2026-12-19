@@ -61,7 +61,7 @@ public final class SkyboxRenderer {
 		dirty = false;
 		lastPacks = packs;
 		for (Identifier id : loadedTextures) mc.getTextureManager().release(id);
-		loadedTextures.clear(); DoomLightning.reset();
+		loadedTextures.clear(); DoomLightning.reset(); DoomAtmosphere.vortex=null;
 		List<Layer> w0 = new ArrayList<>(), w1 = new ArrayList<>();
 		try {
 			// Only the highest pack that has a sky decides it (per world). Files of several sky packs are never mixed:
@@ -97,7 +97,14 @@ public final class SkyboxRenderer {
 					if (layer != null) (world == 0 ? w0 : w1).add(layer);
 				}
 			}
-			// load the (often big) pictures now, not the first time they fade in (that would make the game stutter at dusk)
+			if(DoomAtmosphere.vortex!=null){
+                for(Identifier id:List.of(DoomAtmosphere.VEIL,DoomAtmosphere.EYE)){
+                    DoomAtmosphere.bake(mc,id);
+                    loadedTextures.add(id);
+                    w0.add(new Layer(id,-1,-1,-1,-1,false,false,0,new Vector3f(0,1,0)));
+                }
+            }
+            // load the (often big) pictures now, not the first time they fade in (that would make the game stutter at dusk)
 			for (Layer l : w0) mc.getTextureManager().getTexture(l.texture);
 			for (Layer l : w1) mc.getTextureManager().getTexture(l.texture);
 		} catch (Exception e) {
@@ -130,7 +137,8 @@ public final class SkyboxRenderer {
 		try (InputStream in = res.open()) {
 			String raw = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 			p.load(new java.io.StringReader(raw));
-			if(raw.contains("Doom: green storm")||raw.contains("Doom: eclipsed green moon"))p.setProperty("testo.storm","true");
+			if(raw.contains("Doom: green vortex"))p.setProperty("testo.vortex","true");
+            if(raw.contains("Doom: green storm")||raw.contains("Doom: eclipsed green moon"))p.setProperty("testo.storm","true");
 		} catch (Exception e) {
 			return null;
 		}
@@ -144,7 +152,8 @@ public final class SkyboxRenderer {
 		else if (source.startsWith("~/")) tex = Identifier.withDefaultNamespace("optifine/" + source.substring(2));
 		else tex = Identifier.withDefaultNamespace(source.startsWith("/") ? source.substring(1) : source);
 		if (tex == null || mc.getResourceManager().getResource(tex).isEmpty()) return null;
-		if("true".equals(p.getProperty("testo.storm")))tex=DoomLightning.load(mc,tex);
+		if("true".equals(p.getProperty("testo.vortex")))DoomAtmosphere.vortex=tex;
+            if("true".equals(p.getProperty("testo.storm")))tex=DoomLightning.load(mc,tex);
 		loadedTextures.add(tex);
 		mc.getTextureManager().getTexture(tex); // upload now: 26.x can't upload textures while the sky is being drawn
 		String blend = p.getProperty("blend", "add").trim().toLowerCase(java.util.Locale.ROOT);
@@ -274,7 +283,8 @@ public final class SkyboxRenderer {
 			RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
 			GpuBuffer indices = quads.getBuffer(36);
 			for (Layer l : layers) {
-				float b = Math.max(0f, Math.min(1f, fade(l, time) * rain));
+				double stormTime=DoomAtmosphere.seconds();
+                float b = Math.max(0f, Math.min(1f, fade(l, time) * rain))*DoomAtmosphere.opacity(l.texture,stormTime);
 				if (b < 1e-4f) continue;
 				DoomLightning.update(l.texture);
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
@@ -283,7 +293,9 @@ public final class SkyboxRenderer {
 				Matrix4fStack mv = RenderSystem.getModelViewStack();
 				mv.pushMatrix();
 				try {
-				if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
+				if(l.texture.equals(DoomAtmosphere.vortex)||l.texture.equals(DoomAtmosphere.EYE)||l.texture.equals(DoomAtmosphere.VEIL))
+                    mv.rotateY(DoomAtmosphere.angle(l.texture,stormTime));
+                else if (l.rotate) mv.rotate(sunAngle * l.speed, l.axis);
 				mv.rotateY((float) Math.toRadians(-90));
 				mv.scale(boxDistance(mc) / 100f); // the box is 100 big: move it behind the world
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv), new Vector4f(1f, 1f, 1f, b));

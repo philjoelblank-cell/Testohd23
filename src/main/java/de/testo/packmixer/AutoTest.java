@@ -1090,11 +1090,17 @@ final class AutoTest {
 			mc.player.setYRot(0);
 			mc.player.setXRot(-12);
 		});
-		shot("doomsky_day");
+		step("storm capture", 35, () -> {
+            mc.options.hideGui=true;
+            startVideo(mc,"Doom-Storm");
+        });
+        shot("doomsky_day");
         step("doom same view", 9, () -> { });
         shot("doomsky_day_motion");
 		step("doom sky up", 10, () -> mc.player.setXRot(-88));
 		shot("doomsky_up");
+        step("vortex motion", 65, () -> {});
+        shot("doomsky_up_motion");
 		command("time set 18000");
 		for (int yaw : new int[]{0, 90, 180, 270}) {
 			step("doom sky night " + yaw, 24, () -> {
@@ -1105,6 +1111,9 @@ final class AutoTest {
 		}
 		step("doom sky night up", 10, () -> mc.player.setXRot(-88));
 		shot("doomsky_night_up");
+        step("night rotation", 50, () -> {});
+        shot("doomsky_night_motion");
+        step("end storm capture", 3, () -> {stopVideo();mc.options.hideGui=false;});
 		command("time set 6000");
 		step("doom sky back", 2, () -> {
 			PackMixerConfig.saveSelection(before);
