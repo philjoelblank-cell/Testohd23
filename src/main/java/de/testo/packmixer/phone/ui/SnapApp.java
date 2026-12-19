@@ -18,7 +18,7 @@ public final class SnapApp extends Apps.App {
     private long opened,countdown,started;
     private int delay,mode;
     private boolean chatsOnly,microphone,playing,decoding,choosing,favourites;
-    private final TextField search=field("Name oder UUID",36),input=field("Nachricht",420),caption=field("Dein Text",32),
+    private final TextField search=field("Name oder Nummer",36),input=field("Nachricht",420),caption=field("Dein Text",32),
         alias=field("Anzeigename",24),reason=field("Grund",180);
     private final ScrollArea scroll=new ScrollArea();
     public SnapMedia media;
@@ -131,7 +131,7 @@ public final class SnapApp extends Apps.App {
         single("Chats"+(n==0?"":"  ·  "+n),y+27,()->{choosing=false;chatsOnly=true;go(Page.FRIENDS);});
         single("Galerie",y+54,()->go(Page.GALLERY));
         single("Einstellungen",y+81,()->go(Page.SETTINGS));
-        center(s.link==null?"Lokal":s.link.state.isEmpty()?"Verbinde …":"Verbunden",w/2,h-32,sub);
+        center(s.link instanceof SnapDirect?(svc().ready()?"Handy verbunden":"Handy offline"):s.link==null?"Lokal":s.link.state.isEmpty()?"Verbinde …":"Verbunden",w/2,h-32,sub);
     }
     private void image(Photo photo,int x,int y,int width,int height){
         if(photo==null)return;
@@ -321,7 +321,7 @@ public final class SnapApp extends Apps.App {
     }
     private void friends(){
         heading(choosing?"Senden an":chatsOnly?"Chats":"Freunde");
-        if(s.link==null){u.paragraph("Snap ist lokal. Für Freunde brauchst du einen eingerichteten Snap-Server.",61,sub,12);return;}
+        if(s.link==null){u.paragraph("Gespeicherten Serverzugang prüfen.",61,sub,12);return;}
         if(!choosing&&!chatsOnly){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
         int top=choosing||chatsOnly?46:75;
         int y=u.beginScroll(scroll,0,top,w,h-top-17),start=y;
@@ -338,7 +338,7 @@ public final class SnapApp extends Apps.App {
         if(!chatsOnly&&!choosing&&!s.link.found.isEmpty()&&entries.stream().noneMatch(c->c.get("id").equals(s.link.found.get("id"))))
             y=contactRow(s.link.found,y);
         for(var c:entries)y=contactRow(c,y);
-        if(y==start){center("Noch keine Freunde",w/2,y+12,sub);y+=32;}
+        if(y==start){y=u.paragraph(s.link instanceof SnapDirect?"Gib einen Namen oder eine Handynummer unter Freunde ein. Beide brauchen die neue Mod.":"Noch keine Freunde",y+8,sub,10)+12;}
         if(!choosing&&!chatsOnly&&svc().contacts().stream().anyMatch(c->!labels.containsKey(c.uuid.toString()))){
             text("Handykontakte",10,y+5,sub);y+=18;
             for(var user:svc().contacts()){
@@ -368,7 +368,7 @@ public final class SnapApp extends Apps.App {
             default -> single("Anfrage senden",143,()->relation("request"));
         }
         if(!"blocked".equals(rel))single("Blockieren",201,()->relation("block"));
-        single("Melden",228,()->{reason.clear();go(Page.REPORT);});
+        if(!(s.link instanceof SnapDirect))single("Melden",228,()->{reason.clear();go(Page.REPORT);});
     }
     private void report(){
         heading("Melden");u.paragraph("Deine Meldung geht an die Moderation des Snap-Servers.",54,sub,12);
@@ -475,7 +475,7 @@ public final class SnapApp extends Apps.App {
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;
         single("Datei · "+s.maxMiB+" MB",y,()->{s.maxMiB=s.maxMiB>=16?4:s.maxMiB+4;s.save();});y+=26;
         single("Speicher · "+s.quota+" MB",y,()->{s.quota=s.quota>=512?64:s.quota*2;s.save();});y+=29;
-        if(s.link!=null){
+        if(s.link instanceof SnapDirect){y=u.paragraph("Direkt über dein Handy. Online-Status bleibt privat.",y,sub,10)+6;}else if(s.link!=null){
             boolean show=bool(obj(s.link.state,"profile"),"show");
             single("Online zeigen "+(show?"An":"Aus"),y,()->profile(!show));y+=27;
             u.field(alias,7,y,w-14,20);y+=23;single("Name speichern",y,()->profile(show));y+=27;

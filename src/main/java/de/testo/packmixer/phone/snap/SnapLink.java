@@ -12,7 +12,7 @@ import java.util.function.*;
 import static de.testo.packmixer.phone.net.Json.*;
 
 /** All network I/O runs on one worker. Never use public message topics for Snap. */
-public final class SnapLink implements AutoCloseable {
+public class SnapLink implements AutoCloseable {
     private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).build();
     private final URI endpoint;
     private final String token;
@@ -21,7 +21,7 @@ public final class SnapLink implements AutoCloseable {
     private final ExecutorService io=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"Snap transfers");t.setDaemon(true);return t;});
     public Map<String,Object> state=Map.of();
     public Map<String,Object> found=Map.of();
-    public boolean busy, closed;
+    public boolean busy; public volatile boolean closed;
     public volatile int progress=-1;
     public String error="";
     public Consumer<Map<String,Object>> onUpdate=m->{};
@@ -30,6 +30,9 @@ public final class SnapLink implements AutoCloseable {
     // action at most and never retry a submitted POST with an unknown outcome.
     private boolean polling;
     private Runnable pending;
+    SnapLink(UUID id,Executor main){
+        this.main=main;self=id.toString();endpoint=null;token=null;
+    }
     public SnapLink(UUID id,String server,String token,Executor main) {
         this.main=main;self=id.toString();this.token=token;endpoint=URI.create(server);
         if(!token.matches("[a-f0-9]{64}") || endpoint.getHost()==null || endpoint.getUserInfo()!=null ||

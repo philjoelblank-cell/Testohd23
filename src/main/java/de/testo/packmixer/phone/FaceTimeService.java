@@ -266,6 +266,7 @@ public final class FaceTimeService {
         me.online = true;
         users.put(me.id, me);
         load();
+        snap.usePhoneInbox();
         setStatus(Status.CONNECTING, "Verbinde…");
         relay.subscribe(List.of(inbox(uuid), DIRECTORY), since, line -> main.execute(() -> receive(line)),
                 up -> main.execute(() -> {
@@ -362,6 +363,14 @@ public final class FaceTimeService {
         } catch (RuntimeException e) {
             return;
         }
+        if("snap1".equals(m.get("t"))){
+            if(snap==null||!(snap.link instanceof de.testo.packmixer.phone.snap.SnapDirect direct))return;
+            User known=users.get(idOf(from));
+            if(known!=null&&(!known.uuid.equals(from)||known.key!=null&&!key.equals(known.key)))return;
+            if(known==null&&!"request".equals(m.get("op")))return;
+            direct.receive(learn(from,Json.str(env,"n"),key),m);
+            return;
+        }
         User u = learn(from, Json.str(env, "n"), key);
         u.lastSeen = System.currentTimeMillis();
         u.online = true;
@@ -405,9 +414,27 @@ public final class FaceTimeService {
     }
 
     /** Sends an encrypted packet to a player's inbox. */
+    public User snapUser(String uuid){
+        UUID id=UUID.fromString(uuid);
+        User u=users.get(idOf(id));
+        return u!=null&&u.uuid.equals(id)&&u!=me?u:null;
+    }
+    public String snapKey(User u){return u.key==null?"":u.key;}
+    public CompletableFuture<Boolean> snapPacket(User u,Map<String,Object> msg){
+        return snapSendPinned(u,u.key,msg);
+    }
+    public CompletableFuture<Boolean> snapSendPinned(User u,String key,Map<String,Object> msg){
+        if(key==null||!key.equals(u.key)||!ready())return CompletableFuture.completedFuture(false);
+        var packet=new LinkedHashMap<String,Object>(msg);
+        packet.put("t","snap1");
+        return sendWithKey(u,packet,key);
+    }
     private CompletableFuture<Boolean> sendTo(User u, Map<String, Object> payload) {
-        if (u == null || u.key == null || !ready()) return CompletableFuture.completedFuture(false);
-        PublicKey pk = Crypto.decodePublic(u.key);
+        return sendWithKey(u,payload,u==null?null:u.key);
+    }
+    private CompletableFuture<Boolean> sendWithKey(User u,Map<String,Object> payload,String recipientKey) {
+        if (u == null || recipientKey == null || !ready()) return CompletableFuture.completedFuture(false);
+        PublicKey pk = Crypto.decodePublic(recipientKey);
         byte[] shared = Crypto.sharedKey(myPrivate, pk);
         if (shared == null) return CompletableFuture.completedFuture(false);
         byte[] sealed = Crypto.seal(shared, Json.write(payload).getBytes(StandardCharsets.UTF_8), aad(me.uuid, u.uuid));
