@@ -1,12 +1,11 @@
 # Starts the game on a virtual screen, clicks through the menus and a test world and saves screenshots.
 name: screenshots
 on:
-  workflow_dispatch:
   push:
-    branches: ["test/**"]
+    branches: ["qa/handy-screen-120"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   screenshots:
@@ -14,6 +13,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -30,21 +31,18 @@ jobs:
           mkdir -p run/screenshots
           Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
           sleep 3
-          DISPLAY=:99 timeout 35m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} || true
+          export GITHUB_REF_NAME=test/handy-screen-check
+          DISPLAY=:99 timeout 12m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest -Ptestohd_quick ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} || true
 
+          grep -q 'SNAP PASS' run/logs/latest.log
+          grep -q 'CALL HUD PASS' run/logs/latest.log
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: screenshots
+          name: snap-ui
+          retention-days: 1
+          if-no-files-found: error
           path: |
-            run/screenshots/
-            run/logs/latest.log
-            run/crash-reports/
-      - name: publish screenshots to the ci-screens branch
-        if: always()
-        run: |
-          mkdir -p /tmp/shots && cp -r run/screenshots/* /tmp/shots/ 2>/dev/null || true
-          cp run/logs/*.log* /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q -b ci-screens && git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "screenshots ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens:ci-screens-${GITHUB_REF_NAME//\//-}
+            run/screenshots/snap_01_home.png
+            run/screenshots/snap_02_rear.png
+            run/screenshots/snap_08_chat.png
+            run/screenshots/snap_05_record.png
