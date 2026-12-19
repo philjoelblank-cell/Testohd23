@@ -1246,6 +1246,9 @@ final class AutoTest {
 			phone.open();
 		});
 		shot("01_handy");
+        step("snap connection",16,()->phone.ui().openSnap().go(de.testo.packmixer.phone.ui.SnapApp.Page.FRIENDS));
+        shot("snap_connect");
+        step("snap leave connection",3,()->phone.ui().home());
 		snapRegression(mc);
 		step("monitor", 52, () -> {phone.service().testMonitor(true);phone.service().hd=true;});
 		shot("02_frontkamera");

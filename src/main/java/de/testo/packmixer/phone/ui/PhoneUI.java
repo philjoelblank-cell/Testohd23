@@ -27,6 +27,7 @@ public final class PhoneUI {
         void capture(boolean selfie, java.util.function.Consumer<byte[]> onJpeg, java.util.function.Consumer<String> onError);
     }
 
+    public java.util.function.Consumer<String> copyText = value -> {};
     CameraHost camera;
 
     public void setCamera(CameraHost camera) { this.camera = camera; }

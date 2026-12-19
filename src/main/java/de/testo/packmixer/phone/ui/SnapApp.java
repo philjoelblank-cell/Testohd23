@@ -321,7 +321,17 @@ public final class SnapApp extends Apps.App {
     }
     private void friends(){
         heading(choosing?"Senden an":chatsOnly?"Chats":"Freunde");
-        if(s.link==null){u.paragraph("Snap ist lokal. Für Freunde brauchst du einen eingerichteten Snap-Server.",61,sub,12);return;}
+        if(s.link==null){
+            int y=u.paragraph("Für Freunde brauchst du einen Zugang vom Betreiber.",62,sub,12)+6;
+            text(fit(svc().me().username,w-18),9,y,fg);
+            String id=svc().me().uuid.toString();
+            text(id.substring(0,18),9,y+13,sub);
+            text(id.substring(18),9,y+24,sub);
+            single("UUID kopieren",y+39,()->{phone.copyText.accept(id);s.notice="UUID kopiert";});
+            single("Ordnerpfad kopieren",y+65,()->s.copyProfilePath(phone.copyText));
+            u.paragraph("Öffne den Pfad im Explorer. Lege deine connection.json dort ab und starte Minecraft neu.",y+94,sub,12);
+            return;
+        }
         if(!choosing&&!chatsOnly){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
         int top=choosing||chatsOnly?46:75;
         int y=u.beginScroll(scroll,0,top,w,h-top-17),start=y;
