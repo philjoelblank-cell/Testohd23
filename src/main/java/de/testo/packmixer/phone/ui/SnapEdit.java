@@ -68,13 +68,13 @@ final class SnapEdit {
     static SnapMedia export(SnapMedia src,State edits,int cap)throws IOException{
         var clip=src.cut(edits.start,edits.end,edits.muted);
         if(clean(edits)||src.voice())return clip;
-        int used=clip.sound().length;
+        int used=clip.sound().length+(src.still()?0:16);
         var out=new ArrayList<SnapMedia.Frame>();
         for(var f:clip.frames()){
             if(Thread.currentThread().isInterrupted())throw new IOException();
             Photo p=draw(Photo.decode("edit",f.jpeg()),edits);
             if(p==null)throw new IOException();
-            byte[] data=src.still()?Photo.still(p.argb,p.width,p.height,p.width,p.height):Photo.encode(p.argb,p.width,p.height,p.width,p.height,.86f);
+            byte[] data=src.still()?Photo.still(p.argb,p.width,p.height,p.width,p.height):SnapMedia.videoFrame(p.argb,p.width,p.height,(cap-used)/(clip.frames().size()-out.size())-8);
             if(data==null||(used+=data.length+8)>cap)throw new IOException();
             out.add(new SnapMedia.Frame(f.ms(),data));
         }

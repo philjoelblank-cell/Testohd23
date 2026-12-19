@@ -41,6 +41,7 @@ final class GameVideo {
         int at=app?snap.recorder.elapsed():0;
         int quality=app?(snap.recorder.recording()?snap.resolution:1080):0;
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
+        int budget=recording?snap.recorder.frameBudget(snap.maxMiB*1048576,snap.fps,at):-1;
         int epoch = svc.videoEpoch();
         boolean hd=svc.hd;
         boolean smooth=!app&&hd&&svc.settings.smoothCalls;
@@ -58,7 +59,7 @@ final class GameVideo {
             }
             int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,recording) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,budget) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
@@ -84,7 +85,7 @@ final class GameVideo {
         }
     }
 
-    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,boolean recording) {
+    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,int budget) {
         try(img){
             int xUnits=wide?16:9, yUnits=wide?9:16;
             int srcH=Math.max(1, Math.min(img.getHeight(),img.getWidth()*yUnits/xUnits));
@@ -93,7 +94,7 @@ final class GameVideo {
             int[] px=new int[w*h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
-            byte[] data=recording?Photo.encode(px,w,h,w,h,.86f):Photo.still(px,w,h,w,h);
+            byte[] data=budget>=0?de.testo.packmixer.phone.snap.SnapMedia.videoFrame(px,w,h,budget):Photo.still(px,w,h,w,h);
             if(data==null)return null;
             // Keep the uncompressed camera preview instead of decoding our own JPEG.
             int step=h>=1000?2:1, pw=w/step,ph=h/step;
