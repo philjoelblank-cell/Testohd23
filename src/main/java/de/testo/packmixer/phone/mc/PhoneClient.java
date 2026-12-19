@@ -87,6 +87,7 @@ public final class PhoneClient {
         phone = new PhoneUI(service);
         camera = new CameraCapture(() -> Minecraft.getInstance().setScreen(new PhoneScreen(phone, holder, renderer)));
         phone.setCamera(camera);
+        phone.copyText = value -> Minecraft.getInstance().keyboardHandler.setClipboard(value);
         notifications = new Notifications(service, PhoneKeys.INSTANCE::openKeyName);
 
         service.addListener(new FaceTimeService.Listener() {
