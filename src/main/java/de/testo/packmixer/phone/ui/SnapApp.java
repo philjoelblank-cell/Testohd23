@@ -11,7 +11,7 @@ import static de.testo.packmixer.phone.net.Json.*;
 public final class SnapApp extends Apps.App {
     public enum Page { HOME,CAMERA,EDIT,VIEW,FRIENDS,PERSON,CHAT,GALLERY,SETTINGS,REPORT }
     public Page page=Page.HOME;
-    private static final int MINT=0xff62f4cb,INK=0xff102424,RED=0xffff626c;
+    private static final int MINT=0xffa6f6dc,INK=0xff15192f,RED=0xffff879f;
     private final SnapSession s;
     private Ui u;
     private int w,h,bg,card,fg,sub;
@@ -86,8 +86,8 @@ public final class SnapApp extends Apps.App {
     }
     @Override void render(Ui ui,int width,int height){
         u=ui;w=width;h=height;
-        bg=dark()?0xff101320:0xfff1f5f8;card=dark()?0xff272d41:0xffdae5ed;
-        fg=dark()?0xfff5f7ff:0xff131c33;sub=dark()?0xffa4b2cb:0xff4b6071;
+        bg=dark()?0xff101024:0xfff6f4ff;card=dark()?0xff252541:0xffe6e2fc;
+        fg=dark()?0xfff5f7ff:0xff131c33;sub=dark()?0xffbbbada:0xff51496e;
         u.fill(0,0,w,h,bg);
         labels.clear();
         if(s.link!=null)for(var c:list(s.link.state,"contacts"))labels.put(str(c,"id"),display(c));
@@ -113,25 +113,54 @@ public final class SnapApp extends Apps.App {
         float fade=1f-Math.clamp((u.now-opened)/155f,0f,1f);
         if(fade>0)u.fill(0,17,w,h-12,Draw.alpha(bg,fade*.66f));
     }
+    private void mochi(int x,int y,int r,int tint,boolean wink){
+        var g=u.offset();
+        Draw.roundRect(g,x-r,y-r+2,2*r,2*r-2,r-2,tint);
+        int d=r/3;
+        Draw.circle(g,x-d,y,2,INK);
+        if(wink)u.fill(x+d-2,y,x+d+3,y+1,INK);
+        else Draw.circle(g,x+d,y,2,INK);
+        u.fill(x-2,y+4,x+2,y+5,INK);
+        for(int a:new int[]{-1,1})box(x+a*(d+3)-2,y+3,5,2,0xffff8caa);
+    }
+    private void tile(int x,int y,int width,int height,int kind,String title,int count,Runnable action){
+        boolean over=u.button(x,y,width,height,action);
+        int color=kind==0?0xffb7acff:kind==1?0xffffa7c7:0xff92dafa;
+        int tile=over?Draw.lerp(card,color,.25f):card;
+        box(x,y,width,height,tile);
+        int cx=x+width/2,cy=y+height/2-6;
+        if(kind==0)Draw.iconBubble(u.offset(),cx,cy,17,color);
+        else if(kind==1)Draw.iconPerson(u.offset(),cx,cy,17,color);
+        else Draw.iconGallery(u.offset(),cx,cy,17,color,tile);
+        center(fit(title,width-4),cx,cy+12,fg);
+        if(count>0){box(x+width-21,y+3,18,12,RED);center(count>9?"9+":""+count,x+width-12,y+5,INK);}
+    }
     private void home(){
         heading("Snap");
-        int bh=Math.max(65,(h-198)/2);
-        boolean over=u.button(8,48,w-16,bh,()->go(Page.CAMERA));
-        box(8,48,w-16,bh,over?0xff86ffda:MINT);
-        int cy=48+bh/2;
-        Draw.iconPhotoCam(u.offset(),w/2,cy-9,28,INK,MINT);
-        center("Kamera",w/2,cy+13,INK);
-        int y=55+bh;
-        int n=0,r=0;
+        int unread=0,requests=0;
         if(s.link!=null){
-            for(var c:list(s.link.state,"contacts"))if("request".equals(c.get("relation")))r++;
-            for(var m:list(s.link.state,"messages"))if(s.link.self.equals(m.get("to"))&&!bool(m,"read"))n++;
+            for(var c:list(s.link.state,"contacts"))if("request".equals(c.get("relation")))requests++;
+            for(var m:list(s.link.state,"messages"))if(s.link.self.equals(m.get("to"))&&!bool(m,"read"))unread++;
         }
-        single("Freunde"+(r==0?"":"  ·  "+r),y,()->{choosing=false;go(Page.FRIENDS);});
-        single("Chats"+(n==0?"":"  ·  "+n),y+27,()->{choosing=false;chatsOnly=true;go(Page.FRIENDS);});
-        single("Galerie",y+54,()->go(Page.GALLERY));
-        single("Einstellungen",y+81,()->go(Page.SETTINGS));
-        center(s.link instanceof SnapDirect?(svc().ready()?"Handy verbunden":"Handy offline"):s.link==null?"Lokal":s.link.state.isEmpty()?"Verbinde …":"Verbunden",w/2,h-32,sub);
+        int third=(w-24)/3, bottom=h-40;
+        int th=Math.clamp((h-112)/3,44,65);
+        int y=bottom-th,hero=y-52;
+        boolean over=u.button(7,45,w-14,hero,()->go(Page.CAMERA));
+        int shade=over?0xffd5cdff:0xffb9adff;
+        box(7,45,w-14,hero,shade);
+        int cy=45+hero/2;
+        mochi(w/2-18,cy-7,17,0xffffe7f1,false);
+        mochi(w/2+15,cy-11,19,MINT,true);
+        center("✦",w/2-46,cy-24,INK);center("★",w/2+45,cy-5,INK);
+        box(17,45+hero-28,w-34,22,INK);
+        Draw.iconPhotoCam(u.offset(),w/2-29,45+hero-17,14,MINT,INK);
+        center("Kamera",w/2+10,45+hero-21,0xffffffff);
+        tile(7,y,third,th,0,"Chats",unread,()->{choosing=false;chatsOnly=true;go(Page.FRIENDS);});
+        tile(12+third,y,third,th,1,"Freunde",requests,()->{choosing=false;chatsOnly=false;go(Page.FRIENDS);});
+        tile(17+2*third,y,w-24-2*third,th,2,"Galerie",0,()->go(Page.GALLERY));
+        String status=s.link instanceof SnapDirect?(svc().ready()?"Verbunden":"Warte auf Netz"):s.link==null?"Lokal":s.link.state.isEmpty()?"Verbinde …":"Verbunden";
+        Draw.circle(u.offset(),w/2-u.width(status)/2-8,h-25,3,svc().ready()?0xff39c997:0xffffb947);
+        center(status,w/2,h-29,sub);
     }
     private void image(Photo photo,int x,int y,int width,int height){
         if(photo==null)return;
@@ -183,7 +212,7 @@ public final class SnapApp extends Apps.App {
         else if(countdown>0&&System.currentTimeMillis()>=countdown){countdown=0;capture();}
     }
     public String walkHint(){
-        String what=s.recorder.recording()?(s.recorder.mic()?"● MIKRO ":"● STUMM ")+s.recorder.elapsed()/1000+"s · Stop":
+        String what=s.recorder.recording()?(s.recorder.mic()?"● MIKRO ":"● STUMM ")+s.recorder.elapsed()/1000+"/"+s.recorder.seconds()+"s · Stop":
             countdown>0?"Timer "+Math.max(0,(countdown-System.currentTimeMillis()+999)/1000):mode==0?"Foto":microphone?"Video + Mikro":"Video stumm";
         return "Snap · Linksklick: "+what+" · Rechts/Esc: Zurück";
     }
@@ -200,7 +229,7 @@ public final class SnapApp extends Apps.App {
         }
         if(rec){
             box(9,46,w-18,18,RED);
-            center((s.recorder.mic()?"● MIKRO ":"● STUMM ")+String.format(Locale.ROOT,"%.1f s",s.recorder.elapsed()/1000.0),w/2,51,INK);
+            center((s.recorder.mic()?"● MIKRO ":"● STUMM ")+String.format(Locale.ROOT,"%.1f/%ds",s.recorder.elapsed()/1000.0,s.recorder.seconds()),w/2,51,INK);
             single("Abbrechen",h-89,()->{s.recorder.cancel();s.epoch++;s.camera=true;microphone=false;mode=0;});
         }else{
             int n=(w-18)/3;
@@ -212,6 +241,7 @@ public final class SnapApp extends Apps.App {
             }
             btn(delay+" s",8,h-53,37,23,card,()->delay=(delay+3)%9);
             if(mode!=2)btn("Bewegen",8,45,52,18,card,this::walk);
+            if(mode==1)btn(s.seconds+" s",w-54,89,46,16,card,this::cycleDuration);
             if(mode!=2)btn("Flip",w-45,h-53,37,23,card,this::flip);
             if(countdown>0)Draw.textCentered(u.offset(),""+((countdown-u.now+999)/1000),w/2,h/2-15,MINT,3f);
         }
@@ -269,7 +299,7 @@ public final class SnapApp extends Apps.App {
             btn("Farbe",9+k,foot+21,k,18,card,()->edit.color=(edit.color+1)%SnapEdit.INK.length);
             box(10+k,foot+35,k-2,3,SnapEdit.INK[edit.color]);
             btn(new String[]{"Sans","Serif","Mono"}[edit.font],11+2*k,foot+21,k,18,card,()->edit.font=(edit.font+1)%3);
-            btn(sticker.isEmpty()?"Sticker":sticker,7,foot+42,k,18,card,()->{pen=false;sticker=switch(sticker){case ""->"♥";case "♥"->"★";case "★"->"☺";case "☺"->"⚡";default->"";};});
+            btn(sticker.isEmpty()?"Sticker":sticker,7,foot+42,k,18,card,()->{pen=false;sticker=switch(sticker){case ""->"♥";case "♥"->"★";case "★"->"☺";case "☺"->"⚡";case "⚡"->"☀";case "☀"->"♫";case "♫"->"✿";case "✿"->"☁";default->"";};});
             btn(new String[]{"Filter","S/W","Warm","Kühl"}[edit.filter],9+k,foot+42,k,18,card,()->{edit.before();edit.filter=(edit.filter+1)%4;});
             btn("Undo",11+2*k,foot+42,k,18,card,()->edit.undo());
             pair("Licht "+edit.light,"Kontr. "+edit.contrast,foot+63,()->{edit.before();edit.light=edit.light>=60?-60:edit.light+20;},
@@ -317,7 +347,7 @@ public final class SnapApp extends Apps.App {
             if(choosing){
                 String quote=peer.equals(id)?reply:"";
                 export(m->s.send(id,"",quote,m,()->{
-                    choosing=false;flag=reply="";input.clear();peer=id;go(Page.CHAT);s.notice="Gesendet";
+                    choosing=false;flag=reply="";input.clear();peer=id;go(Page.CHAT);s.notice=s.link instanceof SnapDirect?"Im Postausgang":"Gesendet";
                 }));
             }else if("friends".equals(rel)){peer=id;flag=reply="";input.clear();go(Page.CHAT);}
             else openPerson(id);
@@ -328,15 +358,29 @@ public final class SnapApp extends Apps.App {
         text(fit(display(c),w-64),41,y+6,fg);
         String info=switch(rel){case "sent"->"Angefragt";case "request"->"Neue Anfrage";case "blocked"->"Blockiert";
             case "friends"->choosing?"Senden":bool(c,"online")?"Online":"Chat";default->"Hinzufügen";};
-        text(info,41,y+18,sub);text("›",w-20,y+12,fg);return y+36;
+        int badge=0;
+        if("friends".equals(rel)&&!choosing){
+            for(var m:list(s.link.state,"messages")){
+                if(id.equals(m.get("from"))&&!bool(m,"read"))badge++;
+                if(chatsOnly&&(id.equals(m.get("from"))||id.equals(m.get("to")))){
+                    info=switch(str(m,"type")){case "photo"->"Foto";case "voice"->"Sprache";case "video"->"Video";default->str(m,"text");};
+                }
+            }
+        }
+        text(fit(info,w-68),41,y+18,sub);
+        if(badge>0){box(w-29,y+9,18,14,RED);center(badge>9?"9+":""+badge,w-20,y+12,INK);}
+        else text("›",w-20,y+12,fg);
+        return y+36;
     }
     private void friends(){
         heading(choosing?"Senden an":chatsOnly?"Chats":"Freunde");
         if(s.link==null){u.paragraph("Gespeicherten Serverzugang prüfen.",61,sub,12);return;}
         if(!choosing&&!chatsOnly){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
-        int top=choosing||chatsOnly?46:75;
+        if(choosing)center("Auch offline senden",w/2,47,sub);
+        int top=choosing?62:chatsOnly?46:75;
         int y=u.beginScroll(scroll,0,top,w,h-top-17),start=y;
         var entries=list(s.link.state,"contacts");
+        if(!chatsOnly&&!choosing){entries=new ArrayList<>(entries);entries.sort(Comparator.comparingInt(c->"request".equals(c.get("relation"))?0:"friends".equals(c.get("relation"))?1:2));}
         if(chatsOnly&&!choosing){
             Map<String,Long> recent=new HashMap<>();
             for(var m:list(s.link.state,"messages")){
@@ -426,7 +470,7 @@ public final class SnapApp extends Apps.App {
                 int ty=y+6;
                 if(response!=null){text(fit("› "+response,bw-14),x+6,ty,mine?0xff416066:sub);ty+=12;}
                 for(String l:lines){text(l,x+7,ty,mine?INK:fg);ty+=11;}
-                String meta=Apps.timeLabel(num(m,"ts"))+(mine?bool(m,"read")?" · Gelesen":bool(m,"delivered")?" · Da":" · Gesendet":"");
+                String meta=Apps.timeLabel(num(m,"ts"))+(mine?bool(m,"read")?" · Gelesen":bool(m,"delivered")?" · Zugestellt":s.link instanceof SnapDirect && u.now-num(m,"ts")>86400000L?" · Unbestätigt":bool(m,"queued")?" · Wartet":" · Gesendet":"");
                 u.text(fit(meta,bw-8),x+7,ty+1,mine?0xff34584e:sub,.8f);
                 btn("↩",mine?5:w-24,y+3,18,17,card,()->{reply=mid;flag=mid;});
             }
@@ -440,8 +484,15 @@ public final class SnapApp extends Apps.App {
         int yy=h-72;
         if(!reply.isEmpty())btn("× "+fit(quotes.getOrDefault(reply,"Antwort"),w-34),7,yy,w-14,16,card,()->reply="");
         else{
-            for(int i=0;i<4;i++){String emoji=new String[]{"♥","☺","★","☀"}[i];btn(emoji,7+i*21,yy,19,17,card,()->input.insert(emoji));}
-            btn("Galerie",92,yy,w-99,17,card,()->go(Page.GALLERY));
+            String[] icons={"♥","☺","★","☀","♫","✿","⚡"};
+            int slot=(w-14)/8;
+            for(int i=0;i<icons.length;i++){
+                String emoji=icons[i];
+                btn(emoji,7+i*slot,yy,slot-1,17,card,()->input.insert(emoji));
+            }
+            int gx=7+7*slot;
+            btn("",gx,yy,slot,17,card,()->go(Page.GALLERY));
+            Draw.iconGallery(u.offset(),gx+slot/2,yy+8,12,fg,card);
         }
         u.field(input,7,h-49,w-48,23);btn("➤",w-38,h-49,31,23,MINT,this::sendText);
     }
@@ -476,11 +527,13 @@ public final class SnapApp extends Apps.App {
         if(y==start)center("Keine Aufnahmen",w/2,y+19,sub);
         u.endScroll(scroll,y-start+2);
     }
+    private void cycleDuration(){countdown=0;s.seconds=s.seconds==15?30:s.seconds==30?60:15;s.save();}
     private void settings(){
         heading("Einstellungen");
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
         pair("Video "+s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
             ()->{s.fps=s.fps==15?30:s.fps==30?60:15;s.save();});y+=26;
+        single("Videolänge · "+s.seconds+" s",y,this::cycleDuration);y+=26;
         single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;

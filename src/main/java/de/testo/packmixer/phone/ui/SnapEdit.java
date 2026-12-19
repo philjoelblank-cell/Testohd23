@@ -68,7 +68,7 @@ final class SnapEdit {
     static SnapMedia export(SnapMedia src,State edits,int cap)throws IOException{
         var clip=src.cut(edits.start,edits.end,edits.muted);
         if(clean(edits)||src.voice())return clip;
-        int used=clip.sound().length+(src.still()?0:16);
+        int used=(clip.duration()>15000&&clip.sound().length>=6?clip.sound().length/6*2:clip.sound().length)+(src.still()?0:16);
         var out=new ArrayList<SnapMedia.Frame>();
         for(var f:clip.frames()){
             if(Thread.currentThread().isInterrupted())throw new IOException();
