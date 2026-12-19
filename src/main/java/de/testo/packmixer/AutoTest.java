@@ -1338,7 +1338,18 @@ final class AutoTest {
 		shot("snap_02_rear");
 		step("snap front", 34, () -> test.app.flip());
 		shot("snap_03_front");
-		step("snap photo", 10, () -> test.app.shutter());
+		double[] snapPos = new double[2];
+        step("snap photo movement key", 13, () -> {
+            snapPos[0]=mc.player.getX();snapPos[1]=mc.player.getZ();
+            mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_W, 0, 0));
+        });
+        step("snap photo", 10, () -> {
+            mc.options.keyUp.setDown(false);
+            double distance=Math.hypot(mc.player.getX()-snapPos[0],mc.player.getZ()-snapPos[1]);
+            if(mc.gui.screen()!=null||distance<.1||!test.session.free)throw new AssertionError("Snap photo movement "+distance);
+            PackMixerClient.LOGGER.info("autotest: SNAP PHOTO MOVE PASS {}", distance);
+            de.testo.packmixer.phone.mc.PhoneClient.cameraInput(0);
+        });
 		step("snap editor", 12, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.EDIT));
 		shot("snap_04_editor");
 		step("snap send photo", 40, () -> test.saveSend("Hier bin ich!"));
@@ -1358,15 +1369,21 @@ final class AutoTest {
             test.session.wide=false;test.session.resolution=720;
             test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA);
         });
-        step("snap record", 22, () -> test.app.video(false));
+        step("snap record", 22, () -> {test.app.selectVideo();test.app.cameraButton();});
 		shot("snap_05_record");
-		step("snap walk", 5, () -> test.app.walk());
+		step("snap walk", 5, () -> {snapPos[0]=mc.player.getX();snapPos[1]=mc.player.getZ();});
         step("snap look", 12, () -> {
             if(mc.gui.screen()!=null||!test.session.recorder.recording())throw new IllegalStateException("Snap walk blocked");
             mc.player.setYRot(120);mc.options.keyUp.setDown(true);
         });
         shot("snap_05_walk");
-		step("snap finish", 12, () -> {mc.options.keyUp.setDown(false);de.testo.packmixer.phone.mc.PhoneClient.cameraInput(0);});
+		step("snap finish", 12, () -> {
+            mc.options.keyUp.setDown(false);
+            double distance=Math.hypot(mc.player.getX()-snapPos[0],mc.player.getZ()-snapPos[1]);
+            if(distance<.1||!test.session.recorder.recording())throw new AssertionError("Snap video movement "+distance);
+            PackMixerClient.LOGGER.info("autotest: SNAP VIDEO MOVE PASS {}", distance);
+            de.testo.packmixer.phone.mc.PhoneClient.cameraInput(0);
+        });
 		step("snap play", 12, () -> test.app.play());
 		shot("snap_06_play");
 		step("snap send video", 40, () -> test.saveSend("Blick in die Welt"));
