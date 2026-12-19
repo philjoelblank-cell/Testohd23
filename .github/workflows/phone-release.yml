@@ -1,0 +1,63 @@
+name: Publish verified phone clients
+on:
+  push:
+    branches: ['release/phone-1.1.3']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check tested files and publish together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.2
+          test "$(gh run view 50527885334 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "5f28227d8f2c40f98fc50eb429202e52674ddaca success"
+          test "$(gh run view 50527714114 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "4bb856fc75e3fe1033b780e4b87b466d5a6807f1 success"
+          gh run download 50527714114 -n testohd-styles -D jars
+          test "$(gh run view 50527748488 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "62350f4e4b0b6bf2c63e0e2135009a400d7db5e9 success"
+          gh run download 50527748488 -n testohd-styles -D jars
+          test "$(gh run view 50527746340 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "2d468a9d761b24bf5b6a9511394b0bbebd31d112 success"
+          gh run download 50527746340 -n testohd-styles -D jars
+          sha256sum --check <<'HASHES'
+          fd9c4c1dc1838dfb42c5082dac04ae1c624c5704839b59d3341a9696c5469361  jars/testohd-styles-1.1.3+mc26.2.jar
+          f7b0c7fdffa9281d2dbdaef466ceaa43560d0138047a03f1f5fd948ab262c1b0  jars/testohd-styles-1.1.3+mc26.3.jar
+          2a18c3ab78651080eccbfc65664692a23770d066bc4a46b1f5753b8beb9ee0de  jars/testohd-styles-1.1.3.jar
+          HASHES
+          cat > notes.md <<'END'
+          ## Testo Styles 1.1.3 für Fabric
+
+          - Snap bleibt eine eigene App mit eigenen Chats und Freundschaftsanfragen. Sie nutzt standardmäßig das SMS-Postfach. Eine separate Anmeldung entfällt.
+          - Ihr könnt Text, Fotos, Sprachnachrichten und Videos austauschen. Beide Spieler brauchen das Update.
+          - Bei Videoanrufen bleibt das Gameplay sichtbar und das Videofenster aktualisiert sich während des Spielens.
+
+          Die drei Varianten wurden mit Testprofilen und lokalen Videoanrufen geprüft. Ein Anruf über zwei verschiedene Internetanschlüsse steht noch aus.
+
+          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für die manuelle Installation die alte JAR durch die passende Variante ersetzen.
+
+          - Minecraft 1.21.11 · 4bb856fc75e3fe1033b780e4b87b466d5a6807f1
+          - Minecraft 26.2 · 62350f4e4b0b6bf2c63e0e2135009a400d7db5e9
+          - Minecraft 26.3 · 2d468a9d761b24bf5b6a9511394b0bbebd31d112
+          END
+          gh release create v1.1.3 --target 4bb856fc75e3fe1033b780e4b87b466d5a6807f1 --draft --title "Testo Styles 1.1.3 · Snap & Videoanrufe" --notes-file notes.md jars/testohd-styles-1.1.3{,+mc26.2,+mc26.3}.jar
+          printf '%s\n' testohd-styles-1.1.3{,+mc26.2,+mc26.3}.jar | sort > expected
+          gh release view v1.1.3 --json assets --jq '.assets[].name' | sort > actual
+          diff -u expected actual
+          gh release download v1.1.3 -D staged
+          for file in staged/*.jar; do cmp "$file" "jars/$(basename "$file")"; done
+          gh release edit v1.1.3 --draft=false --latest
+          for i in {1..10}; do
+            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.1.3" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
+            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.3; then
+              cat live
+              gh release view v1.1.3 --json url --jq .url
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
