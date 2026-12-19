@@ -1107,6 +1107,13 @@ final class AutoTest {
 				mc.player.setXRot(-22);
 			});
 			shot("doomsky_night_" + yaw);
+            // Stay on the eclipse and stars through a complete lightning pulse cycle.
+            if (yaw == 0) {
+                for (int k = 1; k <= 6; k++) {
+                    step("night fixed camera " + k, 20, () -> {});
+                    shot("doomsky_night_hold_" + k);
+                }
+            }
 		}
 		step("doom sky night up", 10, () -> mc.player.setXRot(-88));
 		shot("doomsky_night_up");
