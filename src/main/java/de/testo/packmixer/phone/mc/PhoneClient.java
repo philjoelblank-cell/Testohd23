@@ -127,10 +127,45 @@ public final class PhoneClient {
                 return;
             }
             renderer.render(graphics, phone, holder, graphics.guiWidth(), graphics.guiHeight(), -1, -1, false);
-            if (service.videoReady() && service.shareVideo && !holder.isOut())
-                graphics.drawString(mc.font, "● FaceTime · " + PhoneKeys.INSTANCE.openKeyName(), 8, 8, 0xFF61EDAA, true);
+            if (service.videoReady() && !holder.isOut() && mc.screen == null && mc.getOverlay()==null
+                    && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")))
+                callHud(new McGfx(graphics,mc.font),graphics.guiWidth(),graphics.guiHeight());
             notifications.render(new McGfx(graphics, mc.font), graphics.guiWidth(), System.currentTimeMillis());
         });
+    }
+
+    // Render after the world pass, so neither preview is recorded into outgoing video.
+    private void callHud(McGfx g,int width,int height) {
+        var remote=service.remoteFrame();
+        var local=service.localFrame();
+        int maxW=Math.min(168,width/4), maxH=Math.min(154,height/3);
+        int right=8;
+        if(remote!=null) right=callTile(g,remote,8,8,maxW,maxH,"FaceTime",0xff6cedbc);
+        else {
+            String label="Kein Spielbild";
+            int w=Math.max(maxW,g.textWidth(label)+8);
+            g.fill(8,8,8+w,24,0xdc101820);
+            g.text(label,12,12,0xffc7d4e0,1);
+            right=8+w;
+        }
+        int x=right+4;
+        if(local!=null){
+            callTile(g,local,x,8,Math.max(38,maxW*3/5),maxH*2/3,"Du",0xff6cedbc);
+        } else {
+            String status=service.shareVideo?"Du: …":"Du: aus";
+            g.fill(x,8,x+g.textWidth(status)+8,24,0xdc101820);
+            g.text(status,x+4,12,0xffffc979,1);
+        }
+    }
+    private static int callTile(McGfx g,de.testo.packmixer.phone.ui.Photo frame,int x,int y,
+                                int maxW,int maxH,String label,int color){
+        int w=Math.max(1,Math.min(maxW,maxH*frame.width/frame.height));
+        int h=Math.max(1,w*frame.height/frame.width);
+        int box=Math.max(w,g.textWidth(label)+6);
+        g.fill(x,y,x+box+2,y+h+15,0xe5101820);
+        g.image(frame,x+1+(box-w)/2,y+1,w,h);
+        g.text(label,x+4,y+h+4,color,1);
+        return x+box+2;
     }
 
     private void start(Minecraft mc) {
