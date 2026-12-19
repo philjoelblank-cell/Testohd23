@@ -1091,7 +1091,6 @@ final class AutoTest {
 			mc.player.setXRot(-12);
 		});
 		step("storm capture", 35, () -> {
-            mc.options.hideGui=true;
             startVideo(mc,"Doom-Storm");
         });
         shot("doomsky_day");
@@ -1113,7 +1112,7 @@ final class AutoTest {
 		shot("doomsky_night_up");
         step("night rotation", 50, () -> {});
         shot("doomsky_night_motion");
-        step("end storm capture", 3, () -> {stopVideo();mc.options.hideGui=false;});
+        step("end storm capture", 3, () -> {stopVideo();});
 		command("time set 6000");
 		step("doom sky back", 2, () -> {
 			PackMixerConfig.saveSelection(before);
