@@ -1247,13 +1247,29 @@ final class AutoTest {
 		});
 		shot("01_handy");
 		snapRegression(mc);
-		step("monitor", 52, () -> phone.service().testMonitor(true));
+		step("monitor", 52, () -> {phone.service().testMonitor(true);phone.service().hd=true;});
 		shot("02_frontkamera");
 		step("monitor controls", 22, phone::open);
 		shot("03_videomenue");
-		step("switch", 28, () -> { mc.gui.setScreen(null); phone.service().changeCamera(true, false); });
+		step("switch", 28, () -> { mc.gui.setScreen(null); phone.putAway(); phone.service().changeCamera(true, false); });
 		shot("04_spielansicht");
-		step("close monitor", 15, () -> { phone.service().testMonitor(false); phone.putAway(); });
+        var priorCallFrame=new de.testo.packmixer.phone.ui.Photo[1];
+        step("check gameplay preview",18,()->{
+            var svc=phone.service();
+            var remote=svc.remoteFrame();
+            if(mc.gui.screen()!=null||remote==null||svc.localFrame()==null||remote.width<=remote.height)
+                throw new AssertionError("Missing landscape gameplay");
+            priorCallFrame[0]=remote;
+            mc.player.setYRot(mc.player.getYRot()+65);
+        });
+        step("check fresh gameplay",4,()->{
+            var frame=phone.service().remoteFrame();
+            if(frame==null||priorCallFrame[0]==frame||java.util.Arrays.equals(frame.argb,priorCallFrame[0].argb))
+                throw new AssertionError("Frozen gameplay");
+            PackMixerClient.LOGGER.info("autotest: CALL HUD PASS {}x{}",frame.width,frame.height);
+        });
+        shot("04_live_gameplay");
+		step("close monitor", 15, () -> { phone.service().testMonitor(false); phone.service().hd=false; phone.putAway(); });
 		step("camera app", 18, () -> {
 			phone.open();
 			phone.ui().home();
