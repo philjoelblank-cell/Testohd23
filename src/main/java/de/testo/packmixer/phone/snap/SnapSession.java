@@ -45,6 +45,19 @@ public final class SnapSession {
         }catch(Exception e){notice="Zugang prüfen";}
         work.execute(this::scan);
     }
+    public void copyProfilePath(Consumer<String> copy){
+        if(work.isShutdown())return;
+        work.execute(()->{
+            try{
+                Path dir=Files.createDirectories(disk.dir()).toAbsolutePath();
+                main.execute(()->{
+                    if(work.isShutdown())return;
+                    copy.accept(dir.toString());
+                    notice="Pfad kopiert";
+                });
+            }catch(IOException|SecurityException e){notice="Ordner prüfen";}
+        });
+    }
     public void connect(SnapLink api){
         if(link!=null)link.close();
         link=api;link.onUpdate=this::update;
