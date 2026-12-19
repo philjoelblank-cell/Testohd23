@@ -56,7 +56,7 @@ public final class Photo {
 
     /** Keep fine coloured edges on stills without exceeding the existing transfer cap. */
     public static byte[] still(int[] argb,int w,int h,int maxW,int maxH){
-        byte[] data=encode(argb,w,h,maxW,maxH,.97f);
+        byte[] data=encode(argb,w,h,maxW,maxH,.99f);
         if(data!=null && data.length<=2_500_000)return data;
         data=encode(argb,w,h,maxW,maxH,.92f);
         return data!=null&&data.length<=2_500_000?data:encode(argb,w,h,maxW,maxH,.85f);
@@ -95,8 +95,8 @@ public final class Photo {
         public void reset(){height=1080;slow=fast=0;}
         public void sample(long elapsed,int bytes){
             long cost=Math.max(elapsed,bytes*250L);
-            slow=cost>36_000_000L?slow+1:0;
-            fast=cost<21_000_000L?fast+1:0;
+            slow=cost>44_000_000L?slow+1:0;
+            fast=cost<25_000_000L?fast+1:0;
             if(slow>=5){height=height==1080?900:height==900?720:540;slow=0;}
             if(fast>=45){height=height==540?720:height==720?900:1080;fast=0;}
         }
@@ -104,8 +104,12 @@ public final class Photo {
 
     public static byte[] encodeHD(int[] pixels,int w,int h){
         int limit=de.testo.packmixer.phone.net.VideoPackets.LIMIT;
-        byte[] data=encode(pixels,w,h,w,h,.86f);
+        byte[] data=encode(pixels,w,h,w,h,.88f);
         if(data==null||data.length<=limit)return data;
+        if(data.length<=limit*1.18){
+            data=encode(pixels,w,h,w,h,.86f);
+            if(data!=null&&data.length<=limit)return data;
+        }
         // Reduce compression quality first for modest overshoots, then the frame size.
         int target=data.length<limit*1.35?h:Math.min(h,(int)(h*Math.sqrt((double)limit/data.length)));
         data=encode(pixels,w,h,w,Math.max(1,target),.76f);

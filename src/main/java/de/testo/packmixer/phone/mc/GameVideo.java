@@ -36,12 +36,12 @@ final class GameVideo {
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
-        next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.fps:12):svc.hd?16_666_667L:83_333_333L);
+        next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.recordingFps():12):svc.hd?16_666_667L:83_333_333L);
         long session=app?snap.epoch:0;
         int at=app?snap.recorder.elapsed():0;
         int quality=app?(snap.recorder.recording()?snap.resolution:1080):0;
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
-        int budget=recording?snap.recorder.frameBudget(snap.maxMiB*1048576,snap.fps,at):-1;
+        int budget=recording?snap.recorder.frameBudget(snap.maxMiB*1048576,snap.recordingFps(),at):-1;
         int epoch = svc.videoEpoch();
         boolean hd=svc.hd;
         boolean smooth=!app&&hd&&svc.settings.smoothCalls;

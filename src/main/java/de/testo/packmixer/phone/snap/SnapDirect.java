@@ -19,6 +19,68 @@ public final class SnapDirect extends SnapLink {
     private final List<Map<String,Object>> messages=new ArrayList<>();
     private final Map<String,Transfer> pending=new HashMap<>();
     private long next;
+    private boolean retrying;
+    private final Map<String,Long> retryAfter=new HashMap<>();
+    private static final long DAY=86_400_000L;
+    // The local copy stays bound to the exact friendship and its pinned key.
+    private void retry(long now){
+        if(retrying||busy||!phone.ready())return;
+        for(var m:messages){
+            if(!self.equals(m.get("from"))||bool(m,"read")||bool(m,"delivered"))continue;
+            String id=str(m,"to"),mid=str(m,"id"),token=str(m,"session");
+            if(!valid(mid)||!valid(id)||!valid(token)||!"friends".equals(rel(id))||!token.equals(nonce(id)))continue;
+            if(now-num(m,"ts")>DAY||now<retryAfter.getOrDefault(mid,num(m,"retryAt")))continue;
+            User u=phone.snapUser(id);
+            if(u==null||!pinned(u)||!u.reachable())continue;
+            String key=phone.snapKey(u);
+            long ticket=generation;
+            retrying=true;
+            retryAfter.put(mid,now+300000L);
+            queue.execute(()->{
+                boolean ok=false;
+                try{
+                    byte[] data=num(m,"size")==0?new byte[0]:disk.readBytes("direct/"+mid);
+                    if(data==null||!SnapHub.hash(data).equals(m.get("hash")))return;
+                    var meta=Map.<String,Object>of("op","send","to",id,"type",str(m,"type"),
+                            "text",str(m,"text"),"reply",str(m,"reply"));
+                    transmit(u,key,meta,data,mid,token,ticket,false);
+                    ok=true;
+                }catch(Exception ignored){}finally{
+                    boolean sent=ok;
+                    session.main.execute(()->{
+                        retrying=false;
+                        if(closed||!token.equals(nonce(id)))return;
+                        if(sent)markSent(mid);
+                        else {retryAfter.put(mid,System.currentTimeMillis()+60000L);session.notice="Gespeichert · sende später";}
+                        retry(System.currentTimeMillis());
+                    });
+                }
+            });
+            break;
+        }
+    }
+    private void markSent(String mid){
+        long nextTry=System.currentTimeMillis()+10800000L;
+        retryAfter.remove(mid);
+        for(int i=messages.size()-1;i>=0;i--){
+            if(!mid.equals(messages.get(i).get("id")))continue;
+            var copy=new LinkedHashMap<>(messages.get(i));
+            copy.put("retryAt",nextTry);copy.put("queued",false);
+            messages.set(i,copy);refresh(true);break;
+        }
+    }
+    private void transmit(User u,String key,Map<String,Object> meta,byte[] bytes,String mid,String token,long ticket,boolean show)throws Exception{
+        int count=Math.max(1,(bytes.length+PART-1)/PART);
+        String hash=SnapHub.hash(bytes);
+        for(int p=0;p<count;p++){
+            if(closed||ticket!=generation)throw new CancellationException();
+            var m=new LinkedHashMap<String,Object>(meta);
+            m.put("id",mid);m.put("nonce",token);m.put("part",p);m.put("count",count);m.put("hash",hash);
+            m.put("data",Base64.getEncoder().encodeToString(Arrays.copyOfRange(bytes,p*PART,Math.min(bytes.length,(p+1)*PART))));
+            if(!phone.snapSendPinned(u,key,m).get(40,TimeUnit.SECONDS))throw new IllegalStateException();
+            if(show)progress=(p+1)*100/count;
+        }
+    }
     private volatile long generation;
     private static final class Transfer {
         final long created=System.currentTimeMillis();
@@ -46,7 +108,7 @@ public final class SnapDirect extends SnapLink {
     @Override public void tick(){
         long now=System.currentTimeMillis();
         if(closed||now<next)return;
-        next=now+1200;
+        next=now+1200;retry(now);
         pending.values().removeIf(t->now-t.created>180000);
         refresh(false);
     }
@@ -94,7 +156,7 @@ public final class SnapDirect extends SnapLink {
             pending.keySet().removeIf(k->k.startsWith(id));
             refresh(true);if(ok!=null)ok.run();return;
         }
-        if(!u.reachable()||!phone.ready()){error="Handy noch offline";return;}
+        if(!u.reachable()||(!phone.ready()&&!"send".equals(op))){error="Handy noch offline";return;}
         if(!pinned(u)){error="Kontakt neu prüfen";return;}
         if(("request".equals(op)&&current==null)||("accept".equals(op)&&"request".equals(current))){
             String token="request".equals(op)?fresh():nonce(id);
@@ -121,26 +183,16 @@ public final class SnapDirect extends SnapLink {
         long ticket=generation;
         busy=true;progress=0;
         queue.execute(()->{
-            boolean success=false;
-            try{
-                int count=Math.max(1,(bytes.length+PART-1)/PART);
-                String hash=SnapHub.hash(bytes);
-                for(int p=0;p<count;p++){
-                    if(closed||ticket!=generation)throw new CancellationException();
-                    var m=new LinkedHashMap<String,Object>(meta);
-                    m.put("id",mid);m.put("nonce",token);m.put("part",p);m.put("count",count);m.put("hash",hash);
-                    m.put("data",Base64.getEncoder().encodeToString(Arrays.copyOfRange(bytes,p*PART,Math.min(bytes.length,(p+1)*PART))));
-                    if(!phone.snapSendPinned(u,key,m).get(40,TimeUnit.SECONDS))throw new IllegalStateException();
-                    progress=(p+1)*100/count;
-                }
-                cache(mid,bytes);success=true;
-            }catch(Exception ignored){}
-            boolean sent=success;
+            boolean cached=false;
+            try{cache(mid,bytes);cached=true;}catch(Exception ignored){}
+            boolean stored=cached;
             session.main.execute(()->{
                 busy=false;progress=-1;if(closed)return;
-                if(!sent){error="Senden fehlgeschlagen";return;}
-                if(!token.equals(nonce(id))||!"friends".equals(rel(id)))return;
-                add(self,id,mid,meta,bytes);if(ok!=null)ok.run();
+                if(!stored){error="Speichern fehlgeschlagen";return;}
+                if(!token.equals(nonce(id))||!"friends".equals(rel(id))||!pinned(u))return;
+                add(self,id,mid,meta,bytes);
+                if(ok!=null)ok.run();
+                retry(System.currentTimeMillis());
             });
         });
     }
@@ -156,10 +208,11 @@ public final class SnapDirect extends SnapLink {
         m.put("id",mid);m.put("from",from);m.put("to",to);m.put("type",str(meta,"type"));
         m.put("text",str(meta,"text"));m.put("reply",str(meta,"reply"));m.put("ts",System.currentTimeMillis());
         m.put("size",bytes.length);m.put("hash",SnapHub.hash(bytes));
+        if(self.equals(from)){m.put("session",nonce(to));m.put("queued",true);m.put("retryAt",0L);}
         messages.add(m);
         long total=messages.stream().mapToLong(x->num(x,"size")).sum();
         while(messages.size()>400||total>session.quota*1048576L){
-            var old=messages.removeFirst();total-=num(old,"size");
+            var old=messages.removeFirst();retryAfter.remove(str(old,"id"));total-=num(old,"size");
             String id=str(old,"id");if(valid(id))queue.execute(()->disk.delete("direct/"+id));
         }
         refresh(true);
@@ -195,13 +248,18 @@ public final class SnapDirect extends SnapLink {
             return;
         }
         if(!token.equals(nonce(id)))return;
-        if("remove".equals(op)){people.remove(id);refresh(true);return;}
+        if("remove".equals(op)){generation++;people.remove(id);refresh(true);return;}
         if("accept".equals(op)&&"sent".equals(rel(id))){
             people.put(id,card(u,"friends",token));refresh(true);session.notify.accept("Anfrage angenommen");return;
         }
         if(!"friends".equals(rel(id))||!valid(mid))return;
         if("read".equals(op)||"delivered".equals(op)){receipt(id,mid,op,true);return;}
-        if(!"send".equals(op)||!self.equals(m.get("to"))||messages.stream().anyMatch(x->mid.equals(x.get("id"))))return;
+        if(!"send".equals(op)||!self.equals(m.get("to")))return;
+        for(var prior:messages)if(mid.equals(prior.get("id"))){
+            if(id.equals(prior.get("from"))&&num(m,"part")==0)
+                phone.snapPacket(u,Map.of("op","delivered","id",mid,"nonce",token));
+            return;
+        }
         String type=str(m,"type"),body=str(m,"data"),text=str(m,"text"),reply=str(m,"reply"),hash=str(m,"hash");
         long count=num(m,"count"),part=num(m,"part");
         if(type==null||!Set.of("text","photo","video","voice").contains(type)||body==null||body.length()>1200000||
