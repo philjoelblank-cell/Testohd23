@@ -45,19 +45,22 @@ final class GameVideo {
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
-        next=now+(app?1_000_000_000L/(snap.recorder.recording()?snap.recordingFps():12):svc.hd?16_666_667L:83_333_333L);
+        int hz=app?(snap.recorder.recording()?snap.recordingFps():24):svc.hd?120:12;
+        long interval=1_000_000_000L/hz;
+        // Correct small render-tick overruns without queuing a backlog.
+        next=Math.max(next,now-interval/2)+interval;
         long session=app?snap.epoch:0;
         int at=app?snap.recorder.elapsed():0;
         int quality=app?(snap.recorder.recording()?snap.resolution:1080):0;
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
-        int budget=recording?snap.recorder.frameBudget(snap.maxMiB*1048576,snap.recordingFps(),at):-1;
+        int budget=recording?snap.captureBudget():-1;
         int epoch = svc.videoEpoch();
         boolean hd=svc.hd;
         boolean smooth=!app&&hd&&svc.settings.smoothCalls;
         if(!smooth||lastEpoch!=epoch){rate.reset();lastEpoch=epoch;}
         int zoom=app?snap.zoom:1;
         int cap=Math.min(smooth?rate.height():1080,svc.networkHeight());
-        if(!app&&hd&&cap<1080)next=Math.max(next,now+(cap<=480?66666667L:33333333L));
+        if(!app&&hd&&svc.networkHeight()<1080)next=Math.max(next,now+(svc.networkHeight()<=480?33333333L:16666667L));
         boolean portrait = mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
         try {
             int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
@@ -87,14 +90,16 @@ final class GameVideo {
             int xUnits=wide?16:9, yUnits=wide?9:16;
             int srcH=Math.max(1, Math.min(img.getHeight(),img.getWidth()*yUnits/xUnits)/zoom);
             int srcW=Math.max(1,srcH*xUnits/yUnits);
-            int h=Math.min(srcH,height), w=Math.max(1,h*xUnits/yUnits);
+            // Avoid repeated full-size JPEG passes when the byte cap is small.
+            int target=budget<0?height:Math.min(height,(int)Math.sqrt(budget*6.5*yUnits/xUnits));
+            int h=Math.min(srcH,target), w=Math.max(1,h*xUnits/yUnits);
             int[] px=new int[w*h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
             byte[] data=budget>=0?de.testo.packmixer.phone.snap.SnapMedia.videoFrame(px,w,h,budget):Photo.still(px,w,h,w,h);
             if(data==null)return null;
             // Keep the uncompressed camera preview instead of decoding our own JPEG.
-            int step=h>=1000?2:1, pw=w/step,ph=h/step;
+            int step=h>=1000?2:1, pw=Math.max(1,w/step),ph=Math.max(1,h/step);
             int[] preview=step==1?px:new int[pw*ph];
             for(int y=0;y<ph;y++)for(int x=0;x<pw;x++)
                 preview[y*pw+x]=px[y*step*w+x*step]|0xff000000;
