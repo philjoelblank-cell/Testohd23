@@ -10,6 +10,24 @@ public class LongClipCheck {
     public static void main(String[] args)throws Exception{
         var src=ImageIO.read(new File(args[0]));
         int[] pixels=src.getRGB(0,0,1920,1080,null,0,1920);
+        if(SnapAvc.available())for(boolean wide:new boolean[]{false,true}){
+            int w=wide?1280:720,h=wide?720:1280;
+            int[] p=new int[w*h];
+            try(var writer=new SnapAvc.Writer(wide,48<<20,60);var reader=new SnapAvc.Reader()){
+                for(int i=0;i<60;i++){
+                    for(int y=0;y<h;y++)System.arraycopy(pixels,y*720/h*1920+i*4,p,y*w,w);
+                    writer.write(i*1000/60,p);
+                }
+                byte[] audio=new byte[96000];Arrays.fill(audio,(byte)10);
+                var m=SnapMedia.parse("video",writer.finish(1000,audio).encode());
+                require(m.h264()&&m.frames().size()==60&&m.sound().length==audio.length);
+                for(int i=0;i<60;i++){
+                    var frame=reader.get(m,i,1);
+                    require(frame.width==w&&frame.height==h);
+                }
+                System.out.println("AVC PASS "+w+"x"+h+" 60 frames");
+            }
+        }
         int[] limits={4<<20,12<<20,16<<20}, fps={4,8,11};
         var r=new SnapMedia.Recorder[3];
         byte[][][] clips=new byte[3][2][];

@@ -45,7 +45,7 @@ public final class SnapApp extends Apps.App {
         opened=System.currentTimeMillis();
     }
     @Override boolean dark(){return !s.light||page==Page.CAMERA;}
-    public void close(){choosing=false;recipients.clear();s.leave();media=null;preview=null;thumbs.clear();countdown=0;playing=false;microphone=false;}
+    public void close(){stop();choosing=false;recipients.clear();s.leave();media=null;preview=null;thumbs.clear();countdown=0;playing=false;microphone=false;}
     public void go(Page target){
         if(page==Page.CAMERA||s.recorder.recording())s.leave();
         else s.epoch++;
@@ -176,6 +176,7 @@ public final class SnapApp extends Apps.App {
         u.offset().image(photo,penX,penY,penW,penH);
     }
     public void shutter(){
+        if(s.busy)return;
         if(s.recorder.recording()){finish();return;}
         if(countdown!=0){countdown=0;return;}
         if(mode==0&&delay>0){countdown=System.currentTimeMillis()+delay*1000L;return;}
@@ -190,6 +191,16 @@ public final class SnapApp extends Apps.App {
     }
     public void finish(){
         s.free=false;
+        if(s.recorder.encoder!=null){
+            s.camera=false;
+            var job=s.recorder.detach();
+            s.process(()->{
+                try{return job.call();}catch(Exception bad){return null;}
+            },m->{
+                if(m==null){s.notice="H.264 prüfen · FFmpeg";s.camera=true;mode=0;microphone=false;}
+                else show(m);
+            });return;
+        }
         try{show(s.recorder.finish());}catch(IllegalStateException ex){s.notice="Keine Aufnahme";s.camera=true;mode=0;microphone=false;}
     }
     private void toggleAudio(){
@@ -267,21 +278,32 @@ public final class SnapApp extends Apps.App {
         go(Page.VIEW);media=m;edit=new SnapEdit(m.duration());frame=revision=-1;preview=null;
         caption.clear();sticker="";selected=null;
     }
-    private void stop(){playing=false;s.player.stop();}
+    private SnapAvc.Reader reader=new SnapAvc.Reader();
+    private void stop(){
+        playing=false;s.player.stop();
+        var old=reader;reader=new SnapAvc.Reader();
+        Thread.startVirtualThread(old::close);
+    }
     public void play(){
+        if(media.h264()&&!SnapAvc.available()){s.notice="FFmpeg fehlt";return;}
         if(playing){stop();return;}
         playing=true;started=System.currentTimeMillis();
-        var c=media.cut(edit.start,edit.end,edit.muted);
-        s.player.play(c.sound(),()->s.notice="Keine Audioausgabe");
+        s.player.play(media.audioSlice(edit.start,edit.end,edit.muted),()->s.notice="Keine Audioausgabe");
     }
     private void decode(int index){
+        if(media.h264()&&!SnapAvc.available()){if(playing)stop();center("FFmpeg fehlt",w/2,80,sub);return;}
         if(decoding||media.voice()||frame==index&&revision==edit.version)return;
         int v=edit.version;var original=media;var style=edit.state();
         decoding=true;
-        CompletableFuture.supplyAsync(()->SnapEdit.draw(Photo.decode("live-p-"+System.nanoTime(),original.frames().get(index).jpeg(),1920,1920,1),style))
+        var current=reader;
+        CompletableFuture.supplyAsync(()->{
+            try{return SnapEdit.draw(original.h264()?current.get(original,index,2):
+                Photo.decode("live-p-"+System.nanoTime(),original.frames().get(index).jpeg(),1920,1920,1),style);}
+            catch(java.io.IOException e){return null;}
+        })
             .whenCompleteAsync((p,err)->{
-                decoding=false;if(media!=original||edit.version!=v)return;
-                frame=index;revision=v;preview=p;if(p==null)s.notice="Defektes Bild";
+                decoding=false;if(media!=original||edit.version!=v||current!=reader){if(current!=reader)Thread.startVirtualThread(current::close);return;}
+                frame=index;revision=v;preview=p;if(p==null){s.notice=original.h264()?"FFmpeg prüfen":"Defektes Bild";if(playing)stop();}
             },s.main);
     }
     private void export(java.util.function.Consumer<SnapMedia> result){
@@ -603,8 +625,12 @@ public final class SnapApp extends Apps.App {
     private void settings(){
         heading("Einstellungen");
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
-        pair("Video "+s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
-            ()->{s.fps=s.fps==15?30:s.fps==30?60:s.fps==60?120:15;s.save();});y+=26;
+        boolean avc=SnapAvc.available()&&!bool(s.settings,"jpegOnly")&&s.maxMiB>=12;
+        single(!SnapAvc.available()?"FFmpeg fehlt":s.maxMiB<12?"H.264 ab 12 MB":avc?"H.264 · 720p":"Standardvideo",y,()->{
+            if(SnapAvc.available()&&s.maxMiB>=12){s.settings.put("jpegOnly",avc);s.save();}
+        });y+=26;
+        pair(avc?"720p":"Video "+s.resolution+"p",(avc?Math.min(60,s.fps):s.fps)+" FPS",y,()->{if(avc)return;s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
+            ()->{s.fps=s.fps==15?30:s.fps==30?60:s.fps==60&&!avc?120:15;s.save();});y+=26;
         single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;

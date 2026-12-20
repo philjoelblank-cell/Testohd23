@@ -66,6 +66,22 @@ final class SnapEdit {
         return new Photo(src.key,w,h,pixels);
     }
     static SnapMedia export(SnapMedia src,State edits,int cap)throws IOException{
+        if(src.h264()){
+            byte[] audio=src.audioSlice(edits.start,edits.end,edits.muted);
+            if(clean(edits)&&edits.start==0&&edits.end==src.duration())
+                return edits.muted?new SnapMedia("video",src.duration(),src.frames(),audio,src.avc(),src.wide()):src;
+            try(var read=new de.testo.packmixer.phone.snap.SnapAvc.Reader();
+                var write=new de.testo.packmixer.phone.snap.SnapAvc.Writer(src.wide(),cap,60)){
+                int first=src.index(edits.start);
+                for(int i=first;i<src.frames().size();i++){
+                    int t=src.frames().get(i).ms();
+                    if(t>=edits.end&&i>first)break;
+                    if(Thread.currentThread().isInterrupted())throw new IOException();
+                    write.write(Math.max(0,t-edits.start),draw(read.get(src,i,1),edits).argb);
+                }
+                return write.finish(edits.end-edits.start,audio);
+            }
+        }
         var clip=src.cut(edits.start,edits.end,edits.muted);
         if(clean(edits)||src.voice())return clip;
         int used=(clip.duration()>15000&&clip.sound().length>=6?clip.sound().length/6*(clip.duration()>60000?1:2):clip.sound().length)+(src.still()?0:16);
@@ -81,3 +97,4 @@ final class SnapEdit {
         return new SnapMedia(src.type(),clip.duration(),out,clip.sound());
     }
 }
+
