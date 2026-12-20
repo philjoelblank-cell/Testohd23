@@ -10,7 +10,7 @@ import static de.testo.packmixer.phone.net.Json.*;
 
 /** Uses the existing encrypted phone inbox. No public media links or shared login. */
 public final class SnapDirect extends SnapLink {
-    private static final int PART=900000,MAX=16*1048576;
+    private static final int PART=900000,MAX=SnapMedia.MAX;
     private final SnapSession session;
     private final FaceTimeService phone;
     private final Store disk;
@@ -23,7 +23,7 @@ public final class SnapDirect extends SnapLink {
     public volatile int upload=-1;
     public volatile String uploading="";
 
-    private static final long BUFFER=48L*1024*1024;
+    private static final long BUFFER=64L*1024*1024;
     private void defer(String mid,long delay,boolean tooLarge){
         for(int i=messages.size()-1;i>=0;i--){
             var old=messages.get(i);

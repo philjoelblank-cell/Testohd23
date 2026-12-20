@@ -221,7 +221,7 @@ public final class SnapApp extends Apps.App {
     public String walkHint(){
         if(s.recorder.recording()){
             int t=s.recorder.elapsed()/1000;
-            return String.format(Locale.ROOT,"● %02d:%02d / 02:00 · %s · Linksklick zum Beenden",t/60,t%60,s.recorder.mic()?"Mikro "+s.recorder.level()+"%":"Stumm");
+            return String.format(Locale.ROOT,"● %02d:%02d / 02:00 · %d FPS · %s · Linksklick zum Beenden",t/60,t%60,s.recorder.actualFps(),s.recorder.mic()?"Mikro "+s.recorder.level()+"%":"Stumm");
         }
         String what=countdown>0?"Timer "+Math.max(0,(countdown-System.currentTimeMillis()+999)/1000):mode==0?"Foto":microphone?"Video + Mikro":"Video stumm";
         return "Snap · "+s.zoom+"x · Linksklick: "+what+" · Rechts/Esc: Zurück";
@@ -278,7 +278,7 @@ public final class SnapApp extends Apps.App {
         if(decoding||media.voice()||frame==index&&revision==edit.version)return;
         int v=edit.version;var original=media;var style=edit.state();
         decoding=true;
-        CompletableFuture.supplyAsync(()->SnapEdit.draw(Photo.decode("live-p-"+System.nanoTime(),original.frames().get(index).jpeg(),1920,1920,original.still()?1:2),style))
+        CompletableFuture.supplyAsync(()->SnapEdit.draw(Photo.decode("live-p-"+System.nanoTime(),original.frames().get(index).jpeg(),1920,1920,1),style))
             .whenCompleteAsync((p,err)->{
                 decoding=false;if(media!=original||edit.version!=v)return;
                 frame=index;revision=v;preview=p;if(p==null)s.notice="Defektes Bild";
@@ -290,7 +290,8 @@ public final class SnapApp extends Apps.App {
     }
     private void viewer(){
         boolean editor=page==Page.EDIT;
-        heading(editor?"Bearbeiten":media.still()?"Foto":media.voice()?"Sprachnachricht":"Video");
+        heading(editor?"Bearbeiten":media.still()?"Foto":media.voice()?"Sprachnachricht":
+            "Video · "+Math.round(media.frames().size()*1000f/Math.max(1,media.duration()))+" FPS");
         int foot=h-(editor?146:96);
         int ms=playing?(int)(u.now-started)+edit.start:edit.start;
         if(playing&&ms>=edit.end){stop();ms=edit.start;}
@@ -603,12 +604,13 @@ public final class SnapApp extends Apps.App {
         heading("Einstellungen");
         int top=48,y=u.beginScroll(scroll,0,top,w,h-top-16),start=y;
         pair("Video "+s.resolution+"p",s.fps+" FPS",y,()->{s.resolution=s.resolution==480?720:s.resolution==720?1080:480;s.save();},
-            ()->{s.fps=s.fps==15?30:s.fps==30?60:15;s.save();});y+=26;
+            ()->{s.fps=s.fps==15?30:s.fps==30?60:s.fps==60?120:15;s.save();});y+=26;
         single(s.wide?"Querformat · 16:9":"Hochformat · 9:16",y,()->{s.wide=!s.wide;s.save();});y+=26;
         single(s.light?"Helles Design":"Dunkles Design",y,()->{s.light=!s.light;s.save();});y+=26;
         single("Empfang speichern "+(s.autoSave?"An":"Aus"),y,()->{s.autoSave=!s.autoSave;s.save();});y+=26;
-        single("Datei · "+s.maxMiB+" MB",y,()->{s.maxMiB=s.maxMiB>=16?4:s.maxMiB+4;s.save();});y+=26;
-        single("Speicher · "+s.quota+" MB",y,()->{s.quota=s.quota>=512?64:s.quota*2;s.save();});y+=29;
+        single("Datei · "+s.maxMiB+" MB",y,()->{int max=s.link instanceof SnapDirect?Math.min(48,s.quota):16;
+            s.maxMiB=s.maxMiB>=max?4:s.maxMiB>=16?Math.min(max,s.maxMiB+16):s.maxMiB+4;s.save();});y+=26;
+        single("Speicher · "+s.quota+" MB",y,()->{s.quota=s.quota>=512?64:s.quota*2;s.maxMiB=Math.min(s.quota,s.maxMiB);s.save();});y+=29;
         if(s.link instanceof SnapDirect){y=u.paragraph("Direkt über dein Handy. Online-Status bleibt privat.",y,sub,10)+6;}else if(s.link!=null){
             boolean show=bool(obj(s.link.state,"profile"),"show");
             single("Online zeigen "+(show?"An":"Aus"),y,()->profile(!show));y+=27;

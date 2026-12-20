@@ -38,8 +38,10 @@ public final class SnapSession {
         phone=svc;this.main=main;disk=new Store(root);
         settings=disk.read("options.json");
         wide=bool(settings,"wide");light=bool(settings,"light");autoSave=bool(settings,"autosave");
-        resolution=option("height",720,480,1080);fps=option("fps",15,10,60);
-        maxMiB=option("limit",12,4,16);quota=option("quota",128,32,1024);
+        resolution=option("height",720,480,1080);fps=option("captureFps",120,15,120);
+        quota=option("quota",128,32,1024);
+        maxMiB=option("limit",48,4,Math.min(48,quota));
+        if(!settings.containsKey("captureFps")&&maxMiB==12)maxMiB=Math.min(48,quota);
         var auth=disk.read("connection.json");
         if(!auth.isEmpty())try{
             connect(new SnapLink(phone.me().uuid,str(auth,"url"),str(auth,"token"),main));
@@ -52,11 +54,12 @@ public final class SnapSession {
     }
     public void connect(SnapLink api){
         if(link!=null)link.close();
+        if(!(api instanceof SnapDirect))maxMiB=Math.min(maxMiB,16);
         link=api;link.onUpdate=this::update;
     }
     private int option(String key,int fallback,int min,int max){return settings.containsKey(key)?Math.clamp(num(settings,key),min,max):fallback;}
     public void save(){
-        settings.remove("seconds");settings.putAll(Map.of("wide",wide,"light",light,"autosave",autoSave,"height",resolution,"fps",fps,"limit",maxMiB,"quota",quota));
+        settings.remove("seconds");settings.putAll(Map.of("wide",wide,"light",light,"autosave",autoSave,"height",resolution,"captureFps",fps,"limit",maxMiB,"quota",quota));
         var copy=Map.copyOf(settings);work.execute(()->disk.write("options.json",copy,true));
     }
     public void tick(){
@@ -85,9 +88,10 @@ public final class SnapSession {
         return phone.snapMicAvailable();
     }
     public int recordingFps(){
-        int track=recorder.mic()?Math.max(1440000,Math.min(60,recorder.seconds())*32000):0;
-        int available=maxMiB*1048576-track;
-        return Math.min(fps,Math.max(4,available/recorder.seconds()/(recorder.seconds()>60?10500:14000)));
+        return recorder.target(fps);
+    }
+    public int captureBudget(){
+        return Math.clamp(maxMiB*1024,12000,49152);
     }
     public boolean start(boolean voice, boolean withMic){
         boolean ready=canMic();
