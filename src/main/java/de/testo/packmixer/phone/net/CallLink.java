@@ -39,9 +39,27 @@ public final class CallLink {
         void onClosed(String reason);
     }
 
-    private static final byte PROBE = 1, PROBE_ACK = 2, AUDIO = 3, KEEPALIVE = 4, BYE = 5, VIDEO = 6;
+    private static final byte PROBE = 1, PROBE_ACK = 2, AUDIO = 3, KEEPALIVE = 4, BYE = 5, VIDEO = 6, FRAME_OK = 7;
     private final VideoPackets video = new VideoPackets();
-    private int frameId;
+    private volatile int frameId;
+    private volatile int height=1080;
+    private int lastAck,received,stable;
+    private volatile long ackAt;
+    public int networkHeight(){
+        if(ackAt!=0&&System.nanoTime()-ackAt>2500000000L)return 480;
+        return height;
+    }
+    private void feedback(int id){
+        if(id<=lastAck||id>frameId)return;
+        ackAt=System.nanoTime();
+        received++;
+        if(id-lastAck<24)return;
+        double ratio=received/(double)(id-lastAck);
+        if(ratio<.78){height=height==1080?720:480;stable=0;}
+        else if(ratio>.94&&++stable>=3){height=height==480?720:1080;stable=0;}
+        else if(ratio<=.94)stable=0;
+        lastAck=id;received=0;
+    }
     private static final int MAGIC = 0x2112A442;
     private static final String[] STUN = {"stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"};
     private static final long CONNECT_TIMEOUT_MS = 15_000, LOST_MS = 10_000;
@@ -250,11 +268,15 @@ public final class CallLink {
                 Listener l = listener;
                 if (connected && l != null) l.onAudio(plain);
             }
+            case FRAME_OK -> {if(connected&&plain.length==4)feedback(java.nio.ByteBuffer.wrap(plain).getInt());}
             case VIDEO -> {
                 Listener l = listener;
                 if (connected && l != null) {
                     byte[] frame = video.receive(plain);
-                    if (frame != null) l.onVideo(frame);
+                    if (frame != null){
+                        packet(FRAME_OK,Arrays.copyOf(plain,4),from);
+                        l.onVideo(frame);
+                    }
                 }
             }
             case BYE -> {
