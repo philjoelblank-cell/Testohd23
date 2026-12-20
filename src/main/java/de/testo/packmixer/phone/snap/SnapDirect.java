@@ -39,7 +39,7 @@ public final class SnapDirect extends SnapLink {
             queue.execute(()->{
                 boolean ok=false;
                 try{
-                    byte[] data=num(m,"size")==0?new byte[0]:disk.readBytes("direct/"+mid);
+                    byte[] data=num(m,"size")==0?new byte[0]:disk.readBytes("direct/"+asset(m));
                     if(data==null||!SnapHub.hash(data).equals(m.get("hash")))return;
                     var meta=Map.<String,Object>of("op","send","to",id,"type",str(m,"type"),
                             "text",str(m,"text"),"reply",str(m,"reply"));
@@ -66,7 +66,7 @@ public final class SnapDirect extends SnapLink {
             if(!mid.equals(messages.get(i).get("id")))continue;
             var copy=new LinkedHashMap<>(messages.get(i));
             copy.put("retryAt",nextTry);copy.put("queued",false);
-            messages.set(i,copy);refresh(true);break;
+            messages.set(i,copy);if(messages.size()>400)trimHistory();refresh(true);break;
         }
     }
     private void transmit(User u,String key,Map<String,Object> meta,byte[] bytes,String mid,String token,long ticket,boolean show)throws Exception{
@@ -196,6 +196,40 @@ public final class SnapDirect extends SnapLink {
             });
         });
     }
+    @Override public void sendMany(List<String> ids,String type,String peer,String reply,byte[] data,Consumer<Set<String>> complete){
+        if(closed||busy){error="Bitte warten";return;}
+        if(data.length>MAX){error="Datei zu groß";return;}
+        var tokens=new LinkedHashMap<String,String>();
+        for(String id:ids)if(valid(id)&&!self.equals(id)&&"friends".equals(rel(id)))tokens.put(id,nonce(id));
+        if(tokens.isEmpty()){complete.accept(Set.of());return;}
+        String file=fresh();
+        busy=true;progress=0;error="";
+        queue.execute(()->{
+            String hash;
+            try{cache(file,data);hash=SnapHub.hash(data);}
+            catch(Exception failed){
+                session.main.execute(()->{busy=false;progress=-1;error="Speichern fehlgeschlagen";});return;
+            }
+            session.main.execute(()->{
+                busy=false;progress=-1;if(closed)return;
+                Set<String> sent=new LinkedHashSet<>();
+                for(String id:tokens.keySet()){
+                    User user=phone.snapUser(id);
+                    if(user==null||!user.reachable()||!pinned(user)||!"friends".equals(rel(id))||!tokens.get(id).equals(nonce(id)))continue;
+                    var meta=Map.<String,Object>of("type",type,"text","","reply",id.equals(peer)?reply:"");
+                    append(self,id,fresh(),meta,data.length,hash,file);
+                    sent.add(id);
+                }
+                if(sent.isEmpty())queue.execute(()->disk.delete("direct/"+file));
+                else {trimHistory();refresh(true);retry(System.currentTimeMillis());}
+                complete.accept(sent);
+            });
+        });
+    }
+    private String asset(Map<String,Object> m){
+        String shared=str(m,"asset");
+        return self.equals(m.get("from"))&&valid(shared)?shared:str(m,"id");
+    }
     private void cache(String id,byte[] data){
         if(data.length>0){
             String path="direct/"+id;
@@ -204,24 +238,39 @@ public final class SnapDirect extends SnapLink {
         }
     }
     private void add(String from,String to,String mid,Map<String,Object> meta,byte[] bytes){
+        append(from,to,mid,meta,bytes.length,SnapHub.hash(bytes),null);
+        trimHistory();refresh(true);
+    }
+    private void append(String from,String to,String mid,Map<String,Object> meta,int size,String hash,String file){
         var m=new LinkedHashMap<String,Object>();
         m.put("id",mid);m.put("from",from);m.put("to",to);m.put("type",str(meta,"type"));
         m.put("text",str(meta,"text"));m.put("reply",str(meta,"reply"));m.put("ts",System.currentTimeMillis());
-        m.put("size",bytes.length);m.put("hash",SnapHub.hash(bytes));
+        m.put("size",size);m.put("hash",hash);
+        if(file!=null)m.put("asset",file);
         if(self.equals(from)){m.put("session",nonce(to));m.put("queued",true);m.put("retryAt",0L);}
         messages.add(m);
-        long total=messages.stream().mapToLong(x->num(x,"size")).sum();
-        while(messages.size()>400||total>session.quota*1048576L){
-            var old=messages.removeFirst();retryAfter.remove(str(old,"id"));total-=num(old,"size");
-            String id=str(old,"id");if(valid(id))queue.execute(()->disk.delete("direct/"+id));
+    }
+    private void trimHistory(){
+        Map<String,Integer> refs=new HashMap<>();
+        long total=0;
+        for(var m:messages)if(refs.merge(asset(m),1,Integer::sum)==1)total+=num(m,"size");
+        var it=messages.iterator();
+        while((messages.size()>400||total>session.quota*1048576L)&&it.hasNext()){
+            var old=it.next();
+            if(bool(old,"queued")&&System.currentTimeMillis()-num(old,"ts")<DAY&&Objects.equals(old.get("session"),nonce(str(old,"to"))))continue;
+            it.remove();retryAfter.remove(str(old,"id"));
+            String id=asset(old);
+            if(refs.merge(id,-1,Integer::sum)==0){
+                total-=num(old,"size");
+                if(valid(id))queue.execute(()->disk.delete("direct/"+id));
+            }
         }
-        refresh(true);
     }
     @Override public void fetch(Map<String,Object> m,Consumer<byte[]> result){
         String mid=str(m,"id"),id=self.equals(m.get("to"))?str(m,"from"):str(m,"to");
         if(closed||!valid(mid)||!"friends".equals(rel(id)))return;
         queue.execute(()->{
-            byte[] data=disk.readBytes("direct/"+mid);
+            byte[] data=disk.readBytes("direct/"+asset(m));
             boolean valid=data!=null&&SnapHub.hash(data).equals(m.get("hash"));
             session.main.execute(()->{
                 if(closed||!"friends".equals(rel(id)))return;

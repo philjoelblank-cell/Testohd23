@@ -88,6 +88,49 @@ public class InboxCheck {
             waitUntil(later::isDone,"offline video at main menu without joining a world");
             require(Arrays.equals(clip,later.join()),"changed offline video");
             waitUntil(()->bool(messages(a).getLast(),"delivered"),"delivery confirmed");
+            var c=phone("InboxC");
+            try {
+                waitUntil(()->a.user(c.me().id)!=null&&c.user(a.me().id)!=null,"third profile");
+                a.addContact("InboxC",PhoneCheck::done);
+                c.addContact("InboxA",PhoneCheck::done);
+                a.snap.link.request(Map.of("op","request","to",id(c)),null,null);
+                waitUntil(()->relation(c,first,"request")&&relation(a,id(c),"sent"),"third request");
+                c.snap.link.request(Map.of("op","accept","to",first),null,null);
+                waitUntil(()->relation(a,id(c),"friends")&&relation(c,first,"friends"),"third confirmation");
+                var ui=new de.testo.packmixer.phone.ui.PhoneUI(a);
+                var app=ui.openSnap();
+                var g=new GalleryProof();g.g.setClip(0,0,500,500);
+                app.show(SnapMedia.photo(jpg));
+                java.util.function.BiConsumer<Integer,Integer> tap=(x,y)->{
+                    ui.render(g,170,310,-1,-1,System.currentTimeMillis()+500);
+                    ui.click(x+5,y+5,170,310);
+                };
+                tap.accept(120,262);
+                tap.accept(80,55);
+                tap.accept(80,55);
+                tap.accept(80,270);
+                tap.accept(80,86);
+                tap.accept(80,86);
+                require(!a.snap.busy&&!a.snap.link.busy&&messages(a).size()==6,"selection sent prematurely");
+                tap.accept(80,55);
+                tap.accept(80,270);
+                waitUntil(()->messages(c).size()==1&&messages(resumed).size()==7&&messages(a).size()==8,"multi delivery");
+                var one=messages(a).get(6);var two=messages(a).get(7);
+                require(!one.get("id").equals(two.get("id"))&&one.get("asset").equals(two.get("asset")),"shared local file, independent ids");
+                require(messages(c).getFirst().get("hash").equals(messages(resumed).getLast().get("hash")),"different media");
+                var local=new CompletableFuture<byte[]>();
+                a.snap.link.fetch(two,local::complete);
+                waitUntil(local::isDone,"shared outgoing media");
+                require(Arrays.equals(local.join(),jpg),"changed shared file");
+                app.show(SnapMedia.photo(jpg));
+                tap.accept(120,262);
+                tap.accept(80,55);
+                tap.accept(80,86);
+                tap.accept(80,270);
+                waitUntil(()->messages(c).size()+messages(resumed).size()==9,"one remaining recipient");
+                require(messages(a).size()==9,"deselected friend still included");
+                System.out.println("MULTI PASS");
+            } finally {c.stop();}
             System.out.println("INBOX PASS");
         } finally {
             a.stop();
