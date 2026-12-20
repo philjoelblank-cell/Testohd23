@@ -146,7 +146,7 @@ final class Pets {
 			pet.name = info[1].isEmpty() ? Component.translatable("packmixer.hat." + info[0]).getString() : info[1];
 			try {
 				step(pet, p, level);
-				show(pet, level);
+				if (pet.placed) show(pet, level);
 			} catch (Throwable e) {
 				PackMixerClient.LOGGER.warn("pet failed", e);
 				seen.remove(p.getUUID());
@@ -170,6 +170,20 @@ final class Pets {
 		double mdx = owner.getX() - pet.prevX, mdz = owner.getZ() - pet.prevZ;
 		pet.prevX = owner.getX();
 		pet.prevZ = owner.getZ();
+		boolean waiting = !pet.flies() && (!owner.onGround() || owner.getAbilities().flying);
+		if (waiting && pet.placed && pet.level == level) {
+			// Keep the last foothold even if the owner flies beyond the normal teleport range.
+			double floor = ground(level, pet.x, pet.z, pet.y, 0.05, 6);
+			if (!Double.isFinite(floor)) {
+				pet.placed = false;
+				remove(pet);
+				return;
+			}
+			pet.y = floor;
+			pet.vx = pet.vy = pet.vz = 0;
+			animate(pet, 0, true);
+			return;
+		}
 		double ownerSpeed = Math.hypot(mdx, mdz);
 		if (!pet.placed || pet.level != level || ownerSpeed > 8 || Double.isNaN(pet.heading))
 			pet.heading = Math.toRadians(owner.getYRot());
@@ -183,9 +197,21 @@ final class Pets {
 		double tz = owner.getZ() - fx * 1.05 - fz * 1.42;
 		double ty = pet.flies() ? owner.getY() + 1.05 : owner.getY();
 		if (!pet.placed || pet.level != level || dist2(pet.x, pet.z, tx, tz) > 12 * 12 || Math.abs(pet.y - ty) > 10) {
+			double floor = pet.flies() ? ty : ground(level, tx, tz, ty, waiting ? 0.05 : 1.05, waiting ? 64 : 6);
+			if (!Double.isFinite(floor)) {
+				tx = owner.getX();
+				tz = owner.getZ();
+				floor = waiting ? ground(level, tx, tz, ty, 0.05, 64) : ty;
+			}
+			if (!Double.isFinite(floor)) {
+				remove(pet);
+				pet.placed = false;
+				return;
+			}
 			pet.x = tx;
 			pet.z = tz;
-			pet.y = pet.flies() ? ty : ground(level, tx, tz, owner.getY());
+			pet.y = floor;
+			pet.walk = pet.walkO = pet.speed = pet.speedO = pet.sit = pet.sitO = 0;
 			pet.vx = pet.vy = pet.vz = 0;
 			pet.yaw = pet.yawO = owner.getYRot();
 			pet.placed = true;
@@ -211,8 +237,15 @@ final class Pets {
 			pet.vy = pet.vy * 0.6 + (ty - pet.y) * 0.12;
 			pet.y += pet.vy;
 		} else {
-			double g = ground(level, pet.x, pet.z, Math.max(pet.y, owner.getY()));
-			pet.y = g > pet.y ? pet.y + (g - pet.y) * 0.6 : pet.y + Math.max(g - pet.y, -0.45);
+			double g = ground(level, pet.x, pet.z, pet.y, 1.05, 6);
+			if (!Double.isFinite(g)) {
+				// Don't run out over a cliff when the follow offset is over empty space.
+				pet.x -= pet.vx;
+				pet.z -= pet.vz;
+				pet.vx = pet.vz = 0;
+			} else {
+				pet.y = g;
+			}
 		}
 		double hs = Math.hypot(pet.vx, pet.vz);
 		float targetYaw;
@@ -220,26 +253,38 @@ final class Pets {
 		else targetYaw = (float) Math.toDegrees(Math.atan2(-(owner.getX() - pet.x), owner.getZ() - pet.z)); // standing: looks at you
 		float diff = wrap(targetYaw - pet.yaw);
 		pet.yaw += Math.max(-18F, Math.min(18F, diff * 0.5F));
-		pet.walk += (float) (hs * 15.0);
-		pet.speed = (float) Math.min(1.0, hs / 0.22);
-		pet.still = hs < 0.01 ? pet.still + 1 : 0;
-		float sitTarget = !pet.flies() && pet.still > 50 ? 1F : 0F;
-		pet.sit += (sitTarget - pet.sit) * 0.14F;
+		animate(pet, hs, false);
 	}
 
-	/** Top of the ground under (x, z), looking down from a little above y; y itself if there is none (flying). */
-	private static double ground(ClientLevel level, double x, double z, double y) {
-		int bx = (int) Math.floor(x), bz = (int) Math.floor(z), top = (int) Math.floor(y + 1.0);
-		for (int by = top; by >= top - 6; by--) {
+	private static void animate(Pet pet, double distance, boolean waiting) {
+		boolean moving = distance > 0.012;
+		pet.still = moving ? 0 : pet.still + 1;
+		float sitTarget = !pet.flies() && pet.still > (waiting ? 6 : 50) ? 1F : 0F;
+		pet.sit += (sitTarget - pet.sit) * (moving ? 0.5F : 0.16F);
+		float intensity = moving ? (float) Math.min(1, distance / 0.24) : 0;
+		pet.speed += (intensity * (1 - pet.sit) - pet.speed) * (moving ? 0.38F : 0.55F);
+		if (!moving && pet.speed < 0.005F) pet.speed = 0;
+		// Distance-driven trot, capped at about 3 cycles/s even while catching up.
+		if (moving) pet.walk += (float) Math.min(0.94, distance * 3.65);
+		if (pet.walkO >= 2 * Math.PI) {
+			pet.walkO -= (float) (2 * Math.PI);
+			pet.walk -= (float) (2 * Math.PI);
+		}
+	}
+
+	/** Return only a real collision surface. Missing ground is not the owner's altitude. */
+	private static double ground(ClientLevel level, double x, double z, double y, double rise, int depth) {
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z), top = (int) Math.floor(y + rise);
+		for (int by = top; by >= top - depth; by--) {
 			BlockPos pos = new BlockPos(bx, by, bz);
 			BlockState st = level.getBlockState(pos);
 			VoxelShape sh = st.getCollisionShape(level, pos);
 			if (!sh.isEmpty()) {
 				double t = by + sh.max(Direction.Axis.Y);
-				if (t <= y + 1.05) return t;
+				if (t <= y + rise) return t;
 			}
 		}
-		return y;
+		return Double.NaN;
 	}
 
 	/** Moves the pet's invisible stand (with the name) to the pet; makes it if needed. */
@@ -380,7 +425,7 @@ final class Pets {
 	static double[] ownPos() {
 		Minecraft mc = Minecraft.getInstance();
 		Pet p = mc.player == null ? null : PETS.get(mc.player.getUUID());
-		return p == null ? null : new double[]{p.x, p.y, p.z};
+		return p == null || !p.placed ? null : new double[]{p.x, p.y, p.z};
 	}
 
 	/** Autotest: where the pets and their stands are. */
