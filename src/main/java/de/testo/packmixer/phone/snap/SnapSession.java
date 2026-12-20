@@ -88,7 +88,7 @@ public final class SnapSession {
         return phone.snapMicAvailable();
     }
     public int recordingFps(){
-        return recorder.target(fps);
+        return recorder.encoder==null?recorder.target(fps):Math.min(60,fps);
     }
     public int captureBudget(){
         return Math.clamp(maxMiB*1024,12000,49152);
@@ -104,7 +104,12 @@ public final class SnapSession {
         }else{
             recorder.begin(voice,withMic,ready,false);
         }
-        notice="";return true;
+        notice="";
+        if(!voice&&maxMiB>=12&&!bool(settings,"jpegOnly")&&SnapAvc.available()){
+            try{recorder.enableAvc(wide,maxMiB*1048576,Math.min(fps,60));}
+            catch(IOException e){notice="H.264 fehlt · Standardvideo";}
+        }
+        return true;
     }
     public void leave(){
         free=false;camera=false;zoom=1;epoch++;recorder.cancel();player.stop();live=null;jpeg=null;captured=0;
@@ -156,7 +161,9 @@ public final class SnapSession {
             try{
                 if(m.size<=SnapMedia.MAX){
                     SnapMedia snap=SnapMedia.parse(m.type,disk.readBytes(file(m)));
-                    out=Photo.decode("snap-thumb-"+m.sha,snap.frames().getFirst().jpeg(),1920,1920,8);
+                    if(snap.h264()){
+                        if(SnapAvc.available())try(var reader=new SnapAvc.Reader()){out=reader.get(snap,0,8);}
+                    }else out=Photo.decode("snap-thumb-"+m.sha,snap.frames().getFirst().jpeg(),1920,1920,8);
                 }
             }catch(Exception ignored){}
             Photo image=out;main.execute(()->result.accept(image));

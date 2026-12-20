@@ -7,7 +7,54 @@ import java.util.*;
 import javax.sound.sampled.*;
 
 /** JPEG keyframes with capture timestamps, optional little endian 48 kHz mono PCM. */
-public record SnapMedia(String type, int duration, List<Frame> frames, byte[] sound) {
+public record SnapMedia(String type, int duration, List<Frame> frames, byte[] sound,byte[] avc,boolean wide) {
+    public SnapMedia(String type,int duration,List<Frame> frames,byte[] sound){
+        this(type,duration,frames,sound,null,false);
+    }
+    public boolean h264(){return avc!=null;}
+    public byte[] audioSlice(int start,int end,boolean mute){
+        return mute?new byte[0]:Arrays.copyOfRange(sound,Math.min(sound.length,start*96),Math.min(sound.length,end*96));
+    }
+    private byte[] encodeAvc()throws IOException{
+        var buf=new ByteArrayOutputStream();
+        try(var out=new DataOutputStream(buf)){
+            out.writeInt(0x534E5004);out.writeInt(duration);out.writeInt(frames.size());
+            out.writeInt(wide?1280:720);
+            for(var f:frames)out.writeInt(f.ms);
+            out.writeInt(avc.length);out.write(avc);
+            out.writeInt(sound.length/6);
+            for(int i=0;i+5<sound.length;i+=6){
+                int sum=0;
+                for(int j=i;j<i+6;j+=2)sum+=(sound[j]&255)|(sound[j+1]<<8);
+                out.writeByte(packSpeech(sum/3));
+            }
+        }
+        if(buf.size()>MAX)throw new IOException();
+        return buf.toByteArray();
+    }
+    private static SnapMedia readAvc(DataInputStream in)throws IOException{
+        int ms=in.readInt(),count=in.readInt(),width=in.readInt();
+        if(ms<1||ms>120000||count<1||count>7200||width!=1280&&width!=720)throw new IOException();
+        var times=new ArrayList<Frame>();
+        int last=-1;
+        for(int i=0;i<count;i++){
+            int t=in.readInt();
+            if(t<last||t>ms||t<0)throw new IOException();
+            times.add(new Frame(t,SnapAvc.EMPTY));last=t;
+        }
+        int size=in.readInt();
+        if(size<5||size>in.available()-4)throw new IOException();
+        byte[] stream=in.readNBytes(size);
+        if(stream[0]!=0||stream[1]!=0||stream[2]!=0||stream[3]!=1)throw new IOException();
+        int n=in.readInt();
+        if(n!=in.available()||n>ms*16)throw new IOException();
+        var audio=new byte[n*6];
+        for(int i=0;i<audio.length;i+=6){
+            int v=unpackSpeech(in.readUnsignedByte());
+            for(int j=i;j<i+6;j+=2){audio[j]=(byte)v;audio[j+1]=(byte)(v>>8);}
+        }
+        return new SnapMedia("video",ms,List.copyOf(times),audio,stream,width==1280);
+    }
     public static final int MAX=48*1024*1024, SECONDS=120;
     // Encode off the game thread. Keep full resolution when possible and
     // progressively reduce detail on noisy frames instead of ending the clip.
@@ -48,6 +95,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         return (code&128)==0?mag:-mag;
     }
     public byte[] encode()throws IOException {
+        if(h264())return encodeAvc();
         if(still())return frames.getFirst().jpeg;
         var stream=new ByteArrayOutputStream();
         try(var out=new DataOutputStream(stream)){
@@ -78,6 +126,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         }
         try(var in=new DataInputStream(new ByteArrayInputStream(data))){
             int format=in.readInt();
+            if(format==0x534E5004&&"video".equals(type))return readAvc(in);
             if(format!=0x534E5001&&format!=0x534E5002&&format!=0x534E5003)throw new IOException();
             int ms=in.readInt(),n=in.readInt();
             if(ms<1||ms>SECONDS*1000||n<0||n>SECONDS*60||(!"voice".equals(type)&&!"video".equals(type))||n==0!=type.equals("voice"))throw new IOException();
@@ -113,6 +162,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
     }
     public SnapMedia cut(int start,int end,boolean mute) {
         if(still())return this;
+        if(h264())throw new IllegalStateException("Use AVC export");
         if(start<0||start>=end||end>duration)throw new IllegalArgumentException();
         var out=new ArrayList<Frame>();
         if(!voice())for(int i=index(start);i<frames.size() && (out.isEmpty()||frames.get(i).ms<end);i++){
@@ -127,8 +177,22 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         private byte[] audio;
         private int write,bytes;
         private int rateCap=120;
+        public volatile SnapAvc.Writer encoder;
+        private int videoCount;
+        public synchronized void enableAvc(boolean wide,int limit,int fps)throws IOException{
+            encoder=new SnapAvc.Writer(wide,limit,fps);videoCount=0;
+        }
+        public synchronized void encoded(SnapAvc.Writer writer){if(encoder==writer)videoCount++;}
+        public synchronized java.util.concurrent.Callable<SnapMedia> detach(){
+            var writer=encoder;encoder=null;
+            int ms=Math.clamp(Math.max(elapsed(),(write+95)/96),1,seconds*1000);
+            var pcm=audio==null?new byte[0]:Arrays.copyOf(audio,write);
+            cancel();
+            return ()->writer.finish(ms,pcm);
+        }
         public synchronized int target(int requested){return Math.min(requested,rateCap);}
         public synchronized int actualFps(){
+            if(encoder!=null)return Math.round(videoCount*1000f/Math.max(1,elapsed()));
             if(frames.size()<2)return 0;
             return Math.round((frames.size()-1)*1000f/Math.max(1,frames.getLast().ms-frames.getFirst().ms));
         }
@@ -243,7 +307,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
                 for(short v:local){if(offset+1>=audio.length)break;audio[offset++]=(byte)v;audio[offset++]=(byte)(v>>8);}
                 write=Math.min(offset,audio.length);
         }
-        public synchronized void cancel(){peak=0;sampleAt=0;stopInput();since=0;audio=null;frames.clear();failed=false;}
+        public synchronized void cancel(){if(encoder!=null){encoder.close();encoder=null;}peak=0;sampleAt=0;stopInput();since=0;audio=null;frames.clear();failed=false;}
         public synchronized SnapMedia finish(){
             try{
                 if(!recording()||failed||(!voice&&frames.isEmpty())||(mic()&&write==0))throw new IllegalStateException();
