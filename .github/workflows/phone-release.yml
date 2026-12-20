@@ -1,0 +1,63 @@
+name: Publish verified phone clients
+on:
+  push:
+    branches: ['release/phone-1.1.8']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check tested files and publish together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.6
+          test "$(gh run view 50626336275 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "d22e7fd49cc4990657058b6f35bcedd2f5986e32 success"
+          gh run download 50626336275 -n testohd-styles -D jars
+          test "$(gh run view 50626344267 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "5ea0fc376402cfb8cbf02e3e35a221183fa98d55 success"
+          gh run download 50626344267 -n testohd-styles -D jars
+          test "$(gh run view 50626349953 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "0d7bd98067dca7e4535d273081f1defcb29f71ce success"
+          gh run download 50626349953 -n testohd-styles -D jars
+          sha256sum --check <<'HASHES'
+          f333cb0589e10b961b385565484c520be35ede3bf5849bec816e136b850b1dbd  jars/testohd-styles-1.1.8.jar
+          ac8759886802a0c4737895c3d58b23a1d613ce513e49b8ceefd32c07fd6b70d8  jars/testohd-styles-1.1.8+mc26.2.jar
+          03a383ada66ee2d5a1e6f751387bf4ba3d26df246633316f34c9f27ec3a43957  jars/testohd-styles-1.1.8+mc26.3.jar
+          HASHES
+          cat > notes.md <<'END'
+          ## Testo Styles 1.1.8 für Fabric
+
+          - Snap-Videos unterstützen H.264 in 720p mit bis zu 60 FPS und zwei Minuten Laufzeit. Die tatsächliche Bildrate hängt vom PC und der Spielleistung ab.
+          - Für H.264 brauchen beide Spieler 1.1.8 und eine lokale FFmpeg-Installation. Zum Aufnehmen muss FFmpeg libx264 enthalten. Unter Windows erkennt die Mod zum Beispiel C:\ffmpeg\bin\ffmpeg.exe. Das Auto-Update installiert FFmpeg nicht.
+          - Ohne FFmpeg nimmt Snap im bisherigen Format auf. Wenn dein Kontakt kein FFmpeg hat, wähle vor der Aufnahme in den Snap-Einstellungen „Standardvideo“. Für H.264 muss das Dateilimit mindestens 12 MB betragen.
+          - Das Handy unterstützt jetzt bis zu 48 MB pro Snap. Simple Voice Chat bleibt für Snap-Audio und Anrufe optional.
+
+          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation die alte JAR durch die passende Variante ersetzen.
+
+          Die Video- und Versandtests liefen außerhalb von Minecraft mit Testton und einem lokalen Nachrichtendienst.
+
+          - Minecraft 1.21.11 · d22e7fd49cc4990657058b6f35bcedd2f5986e32
+          - Minecraft 26.2 · 5ea0fc376402cfb8cbf02e3e35a221183fa98d55
+          - Minecraft 26.3 · 0d7bd98067dca7e4535d273081f1defcb29f71ce
+          END
+          gh release create v1.1.8 --target d22e7fd49cc4990657058b6f35bcedd2f5986e32 --draft --title "Testo Styles 1.1.8 · Snap & FaceTime" --notes-file notes.md jars/testohd-styles-1.1.8{,+mc26.2,+mc26.3}.jar
+          printf '%s\n' testohd-styles-1.1.8{,+mc26.2,+mc26.3}.jar | sort > expected
+          gh release view v1.1.8 --json assets --jq '.assets[].name' | sort > actual
+          diff -u expected actual
+          gh release download v1.1.8 -D staged
+          for file in staged/*.jar; do cmp "$file" "jars/$(basename "$file")"; done
+          gh release edit v1.1.8 --draft=false --latest
+          for i in {1..10}; do
+            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.1.8" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
+            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.8; then
+              cat live
+              gh release view v1.1.8 --json url --jq .url
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
