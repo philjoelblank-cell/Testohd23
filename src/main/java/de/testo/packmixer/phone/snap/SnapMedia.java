@@ -8,14 +8,14 @@ import javax.sound.sampled.*;
 
 /** JPEG keyframes with capture timestamps, optional little endian 48 kHz mono PCM. */
 public record SnapMedia(String type, int duration, List<Frame> frames, byte[] sound) {
-    public static final int MAX=16*1024*1024, SECONDS=120;
+    public static final int MAX=48*1024*1024, SECONDS=120;
     // Encode off the game thread. Keep full resolution when possible and
     // progressively reduce detail on noisy frames instead of ending the clip.
     public static byte[] videoFrame(int[] px,int w,int h,int budget){
         if(budget<1024)return null;
         int target=h;
         for(int pass=0;pass<6;pass++){
-            float q=pass==0?.86f:pass==1?.74f:pass==2?.67f:.58f;
+            float q=pass==0?(budget>=32000?.77f:.86f):pass==1?.74f:pass==2?.67f:.58f;
             byte[] data=Photo.encode(px,w,h,w,target,q);
             if(data==null||data.length<=budget)return data;
             if(pass==0&&data.length<=budget*1.35)continue;
@@ -30,7 +30,12 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
     public boolean still(){return type.equals("photo");}
     public boolean voice(){return type.equals("voice");}
     public int index(int ms){
-        int i=0;while(i+1<frames.size() && frames.get(i+1).ms<=ms)i++;return i;
+        int lo=0,hi=frames.size();
+        while(lo+1<hi){
+            int mid=(lo+hi)>>>1;
+            if(frames.get(mid).ms<=ms)lo=mid;else hi=mid;
+        }
+        return lo;
     }
     // Logarithmic 8-bit speech samples for clips over a minute.
     private static int packSpeech(int value){
@@ -121,6 +126,24 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         private final List<Frame> frames=new ArrayList<>();
         private byte[] audio;
         private int write,bytes;
+        private int rateCap=120;
+        public synchronized int target(int requested){return Math.min(requested,rateCap);}
+        public synchronized int actualFps(){
+            if(frames.size()<2)return 0;
+            return Math.round((frames.size()-1)*1000f/Math.max(1,frames.getLast().ms-frames.getFirst().ms));
+        }
+        // Keep the original timestamps and audio timeline. Thin only when full.
+        private void thin(){
+            int size=frames.size(), keep=Math.max(2,size*3/4);
+            rateCap=Math.max(1,Math.min(rateCap,Math.round(actualFps()*.75f)));
+            bytes=0;
+            for(int i=0;i<keep;i++){
+                Frame f=frames.get(Math.round(i*(size-1f)/(keep-1)));
+                frames.set(i,f);
+                bytes+=f.jpeg.length+8;
+            }
+            frames.subList(keep,size).clear();
+        }
         private int seconds=15;
         public synchronized void durationLimit(int value){
             if(recording())throw new IllegalStateException();
@@ -164,7 +187,7 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         }
         public synchronized void begin(boolean voice, boolean withMic, boolean connected, boolean inCall){
             if(since!=0||inCall||voice&&!withMic||withMic&&!connected)throw new IllegalStateException();
-            this.voice=voice;audio=withMic?new byte[seconds*96000]:null;write=bytes=0;failed=false;frames.clear();
+            this.voice=voice;audio=withMic?new byte[seconds*96000]:null;rateCap=120;write=bytes=0;failed=false;frames.clear();
             since=System.nanoTime();
         }
         public synchronized int elapsed(){return since==0?0:(int)Math.min(seconds*1000,(System.nanoTime()-since)/1000000);}
@@ -182,7 +205,11 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
         }
         public synchronized void frame(int at,byte[] jpeg,int limit){
             if(!recording()||voice||failed)return;
-            if(jpeg==null||frames.size()>=seconds*60||bytes+jpeg.length+24+reserve()>Math.min(limit,MAX))return;
+            if(jpeg==null)return;
+            int room=Math.min(limit,MAX)-reserve()-24-jpeg.length;
+            if(room<0)return;
+            while(frames.size()>=4&&(frames.size()>=seconds*60||bytes>room))thin();
+            if(bytes>room)return;
             frames.add(new Frame(Math.clamp(at,0,elapsed()),jpeg));bytes+=jpeg.length+8;
         }
         /** Silence the outgoing packet before keeping any samples. No mute settings are changed. */

@@ -30,6 +30,17 @@ public class LongClipCheck {
         }
         int[] next=new int[3];
         for(int i=0;i<3;i++)r[i].begin(false,i!=2,true,false);
+        var fast=new SnapMedia.Recorder();
+        fast.durationLimit(120);
+        var high=new byte[2][];
+        for(int i=0;i<2;i++){
+            int[] p=new int[405*720];
+            for(int y=0;y<720;y++)System.arraycopy(pixels,y*1920+400+i*100,p,y*405,405);
+            high[i]=SnapMedia.videoFrame(p,405,720,49152);
+            require(Photo.decode("high",high[i]).height>=480);
+        }
+        fast.begin(false,false,false,false);
+        int due=0,count=0;
         int audioAt=0;
         while(r[2].elapsed()<120000){
             for(int i=0;i<3;i++){
@@ -43,6 +54,11 @@ public class LongClipCheck {
                     next[i]++;
                 }
             }
+            while(due<=fast.elapsed()&&due<120000){
+                fast.frame(due,high[count++%2],48<<20);
+                due+=Math.round(1000f/fast.target(120));
+                if(count==500)require(fast.target(120)==120);
+            }
             if(r[0].elapsed()>=audioAt){
                 for(int i=0;i<2;i++){
                     short[] sound=new short[960];Arrays.fill(sound,(short)442);
@@ -52,6 +68,12 @@ public class LongClipCheck {
             }
             Thread.sleep(2);
         }
+        while(!fast.done())Thread.sleep(2);
+        byte[] packed=fast.finish().encode();
+        var decoded=SnapMedia.parse("video",packed);
+        require(decoded.frames().getFirst().ms()==0&&decoded.frames().getLast().ms()>119500);
+        require(decoded.frames().size()<count&&packed.length<=48<<20);
+        System.out.println("FAST CLIP PASS "+count+" captured, "+decoded.frames().size()+" retained");
         for(int i=0;i<3;i++){
             require(r[i].done());
             byte[] data=r[i].finish().encode();
