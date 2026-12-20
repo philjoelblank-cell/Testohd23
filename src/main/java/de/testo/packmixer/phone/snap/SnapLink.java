@@ -57,6 +57,34 @@ public class SnapLink implements AutoCloseable {
             if(ok!=null)ok.run();
         });
     }
+    public void sendMany(List<String> ids,String type,String peer,String reply,byte[] data,Consumer<Set<String>> complete){
+        if(closed||busy){error="Bitte warten";return;}
+        busy=true;error="";
+        var sent=new LinkedHashSet<String>();
+        io.execute(()->{
+            Map<String,Object> latest=null;
+            for(String id:new LinkedHashSet<>(ids)){
+                if(closed)return;
+                if(self.equals(id))continue;
+                try{
+                    var meta=Map.<String,Object>of("op","send","to",id,"type",type,"text","","reply",id.equals(peer)?reply:"");
+                    var response=Json.parseObject(new String(exchange(meta,data,null),StandardCharsets.UTF_8));
+                    if(!self.equals(response.get("id")))continue;
+                    latest=response;sent.add(id);
+                }catch(Exception failed){if(closed)return;}
+            }
+            var update=latest;
+            main.execute(()->{
+                busy=false;progress=-1;if(closed)return;
+                if(update!=null){
+                    state=update;
+                    for(var m:list(state,"messages"))ack=Math.max(ack,num(m,"ts"));
+                    onUpdate.accept(state);
+                }
+                complete.accept(sent);
+            });
+        });
+    }
     public void fetch(Map<String,Object> m,Consumer<byte[]> result){
         run(Map.of("op","fetch","message",str(m,"id")),null,b->{
             if(b.length==num(m,"size"))result.accept(b);

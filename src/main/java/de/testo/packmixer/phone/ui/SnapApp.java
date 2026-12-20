@@ -45,7 +45,7 @@ public final class SnapApp extends Apps.App {
         opened=System.currentTimeMillis();
     }
     @Override boolean dark(){return !s.light||page==Page.CAMERA;}
-    public void close(){s.leave();media=null;preview=null;thumbs.clear();countdown=0;playing=false;microphone=false;}
+    public void close(){choosing=false;recipients.clear();s.leave();media=null;preview=null;thumbs.clear();countdown=0;playing=false;microphone=false;}
     public void go(Page target){
         if(page==Page.CAMERA||s.recorder.recording())s.leave();
         else s.epoch++;
@@ -321,7 +321,7 @@ public final class SnapApp extends Apps.App {
             if(!media.still())pair(playing?"Pause":"Play",String.format(Locale.ROOT,"%.1f s",(edit.end-edit.start)/1000f),foot,this::play,this::play);
             pair(media.voice()?"Zurück":"Editor","Speichern",foot+24,()->{if(media.voice())back();else go(Page.EDIT);},
                 ()->export(m->s.process(m::encode,data->s.importMedia(m.type(),data))));
-            pair("Neu","Senden",foot+49,()->go(Page.CAMERA),()->{stop();choosing=true;go(Page.FRIENDS);});
+            pair("Neu","Senden",foot+49,()->go(Page.CAMERA),()->{stop();recipients.clear();choosing=true;go(Page.FRIENDS);});
         }
     }
     void mark(int x,int y,boolean drag){
@@ -347,24 +347,44 @@ public final class SnapApp extends Apps.App {
         if(s.link==null){s.notice="Kein Snap-Server";return;}
         s.link.action("find","",search.text());
     }
+    private final Set<String> recipients=new LinkedHashSet<>();
+    private void sendChosen(){
+        if(recipients.isEmpty()||s.busy||s.link.busy)return;
+        var ids=List.copyOf(recipients);
+        var link=s.link;long ticket=s.epoch;
+        String source=peer,quote=reply;
+        var original=media;var state=edit.state();int limit=s.maxMiB*1048576;
+        s.process(()->SnapEdit.export(original,state,limit).encode(),data->{
+            if(data.length>limit){s.notice="Datei zu groß";return;}
+            if(link!=s.link)return;
+            link.sendMany(ids,original.type(),source,quote,data,sent->{
+                if(ticket!=s.epoch||link!=s.link)return;
+                recipients.removeAll(sent);
+                if(sent.size()!=ids.size()){s.notice=sent.size()+" von "+ids.size()+" gesendet";return;}
+                choosing=false;flag=reply="";input.clear();
+                if(ids.size()==1){peer=ids.getFirst();go(Page.CHAT);}
+                else {chatsOnly=true;go(Page.FRIENDS);}
+                s.notice=(link instanceof SnapDirect?"Im Postausgang · ":"Gesendet · ")+ids.size();
+            });
+        });
+    }
     private int contactRow(Map<String,Object> c,int y){
         String id=str(c,"id"),rel=str(c,"relation");
+        if(choosing&&s.link.self.equals(id))return y;
         if((choosing||chatsOnly)&&!"friends".equals(rel))return y;
         Runnable action=()->{
             if(choosing){
-                String quote=peer.equals(id)?reply:"";
-                export(m->s.send(id,"",quote,m,()->{
-                    choosing=false;flag=reply="";input.clear();peer=id;go(Page.CHAT);s.notice=s.link instanceof SnapDirect?"Im Postausgang":"Gesendet";
-                }));
+                if(!s.busy&&!s.link.busy&&!recipients.add(id))recipients.remove(id);
             }else if("friends".equals(rel)){peer=id;flag=reply="";input.clear();go(Page.CHAT);}
             else openPerson(id);
         };
+        boolean selectedRow=choosing&&recipients.contains(id);
         boolean over=u.button(7,y,w-14,32,action);
-        box(7,y,w-14,32,over?Draw.lerp(card,fg,.12f):card);
+        box(7,y,w-14,32,selectedRow?Draw.lerp(card,MINT,.25f):over?Draw.lerp(card,fg,.12f):card);
         u.offset().head(UUID.fromString(id),str(c,"name"),24,y+16,11);
         text(fit(display(c),w-64),41,y+6,fg);
         String info=switch(rel){case "sent"->"Angefragt";case "request"->"Neue Anfrage";case "blocked"->"Blockiert";
-            case "friends"->choosing?"Senden":bool(c,"online")?"Online":"Chat";default->"Hinzufügen";};
+            case "friends"->choosing?(selectedRow?"Ausgewählt":"Auswählen"):bool(c,"online")?"Online":"Chat";default->"Hinzufügen";};
         int badge=0;
         if("friends".equals(rel)&&!choosing){
             for(var m:list(s.link.state,"messages")){
@@ -376,6 +396,7 @@ public final class SnapApp extends Apps.App {
         }
         text(fit(info,w-68),41,y+18,sub);
         if(badge>0){box(w-29,y+9,18,14,RED);center(badge>9?"9+":""+badge,w-20,y+12,INK);}
+        else if(choosing){box(w-24,y+10,12,12,selectedRow?MINT:sub);box(w-22,y+12,8,8,card);if(selectedRow)box(w-20,y+14,4,4,MINT);}
         else text("›",w-20,y+12,fg);
         return y+36;
     }
@@ -383,10 +404,22 @@ public final class SnapApp extends Apps.App {
         heading(choosing?"Senden an":chatsOnly?"Chats":"Freunde");
         if(s.link==null){u.paragraph("Gespeicherten Serverzugang prüfen.",61,sub,12);return;}
         if(!choosing&&!chatsOnly){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
-        if(choosing)center("Auch offline senden",w/2,47,sub);
-        int top=choosing?62:chatsOnly?46:75;
-        int y=u.beginScroll(scroll,0,top,w,h-top-17),start=y;
         var entries=list(s.link.state,"contacts");
+        if(choosing){
+            Set<String> available=new LinkedHashSet<>();
+            for(var c:entries)if("friends".equals(c.get("relation"))&&!s.link.self.equals(c.get("id")))available.add(str(c,"id"));
+            recipients.retainAll(available);
+            boolean all=!available.isEmpty()&&recipients.containsAll(available);
+            btn(all?"Alle abwählen":"Alle auswählen",7,46,w-14,21,card,()->{
+                if(s.busy||s.link.busy)return;
+                recipients.clear();if(!all)recipients.addAll(available);
+            });
+            if(available.isEmpty())center("Keine Freunde",w/2,85,sub);
+            boolean enabled=!recipients.isEmpty()&&!s.busy&&!s.link.busy;
+            btn("Senden · "+recipients.size(),7,h-40,w-14,23,enabled?MINT:card,this::sendChosen);
+        }
+        int top=choosing?73:chatsOnly?46:75;
+        int y=u.beginScroll(scroll,0,top,w,h-top-(choosing?45:17)),start=y;
         if(!chatsOnly&&!choosing){entries=new ArrayList<>(entries);entries.sort(Comparator.comparingInt(c->"request".equals(c.get("relation"))?0:"friends".equals(c.get("relation"))?1:2));}
         if(chatsOnly&&!choosing){
             Map<String,Long> recent=new HashMap<>();
