@@ -202,13 +202,21 @@ public record SnapMedia(String type, int duration, List<Frame> frames, byte[] so
             }catch(RuntimeException invalid){failed=true;}
             return true;
         }
+        private int peak;
+        private long sampleAt;
+        public synchronized int level(){
+            return mic()&&System.nanoTime()-sampleAt<250_000_000L?peak:0;
+        }
         private void append(short[] local){
                 if(local.length==0 || failed || elapsed()>=seconds*1000)return;
+                int high=0;
+                for(short v:local)high=Math.max(high,Math.abs((int)v));
+                peak=Math.max(peak*3/4,Math.min(100,high*100/12000));sampleAt=System.nanoTime();
                 int offset=Math.max(write,elapsed()*96-local.length*2);
                 for(short v:local){if(offset+1>=audio.length)break;audio[offset++]=(byte)v;audio[offset++]=(byte)(v>>8);}
                 write=Math.min(offset,audio.length);
         }
-        public synchronized void cancel(){stopInput();since=0;audio=null;frames.clear();failed=false;}
+        public synchronized void cancel(){peak=0;sampleAt=0;stopInput();since=0;audio=null;frames.clear();failed=false;}
         public synchronized SnapMedia finish(){
             try{
                 if(!recording()||failed||(!voice&&frames.isEmpty())||(mic()&&write==0))throw new IllegalStateException();
