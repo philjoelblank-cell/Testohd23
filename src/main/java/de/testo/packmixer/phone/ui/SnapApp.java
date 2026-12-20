@@ -111,7 +111,9 @@ public final class SnapApp extends Apps.App {
             int n=s.link.progress;
             box(8,h-31,w-16,16,card);box(8,h-31,(w-16)*n/100,16,0xff376572);center(n+" %",w/2,h-27,0xffffffff);
         }else if((flash>u.now||s.busy)&&!s.recorder.recording()){
-            box(8,42,w-16,18,0xff35415d);center(fit(s.busy?"Verarbeite …":toast,w-22),w/2,47,0xffffffff);
+            boolean picker=page==Page.FRIENDS&&choosing;
+            int y=picker?21:42,bannerWidth=picker?w-62:w-16;
+            box((w-bannerWidth)/2,y,bannerWidth,18,0xff35415d);center(fit(s.busy?"Verarbeite …":toast,bannerWidth-6),w/2,y+5,0xffffffff);
         }
         float fade=1f-Math.clamp((u.now-opened)/155f,0f,1f);
         if(fade>0)u.fill(0,17,w,h-12,Draw.alpha(bg,fade*.66f));
