@@ -44,6 +44,7 @@ final class GameVideo {
         int at=app?snap.recorder.elapsed():0;
         int quality=app?(snap.recorder.recording()?snap.resolution:1080):0;
         boolean wide=app&&snap.wide, recording=app&&snap.recorder.recording();
+        var encoder=recording?snap.recorder.encoder:null;
         int budget=recording?snap.captureBudget():-1;
         int epoch = svc.videoEpoch();
         boolean hd=svc.hd;
@@ -62,14 +63,21 @@ final class GameVideo {
                 mc.gameRenderer.updateCamera(delta);
                 mc.gameRenderer.renderLevel(delta);
             }
-            int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
+            int factor = encoder!=null?1:Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,budget,zoom) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,budget,zoom,encoder,at) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
+                        if(frame==null&&encoder!=null&&snap.recorder.encoder==encoder){
+                            snap.recorder.cancel();snap.free=false;
+                            snap.notice="H.264 fehlgeschlagen";
+                            snap.settings.put("jpegOnly",true);
+                            return;
+                        }
                         if (frame != null && allowed(mc, svc)) {
-                            if(app)snap.capture(session,frame.data,frame.preview,at);
+                            if(encoder!=null)snap.recorder.encoded(encoder);
+                            else if(app)snap.capture(session,frame.data,frame.preview,at);
                             else {
                                 // 32 Mbit/s JPEG budget, never queue stale frames.
                                 if(smooth)rate.sample(System.nanoTime()-now,frame.data.length);
@@ -90,7 +98,7 @@ final class GameVideo {
         }
     }
 
-    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,int budget,int zoom) {
+    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,int budget,int zoom,de.testo.packmixer.phone.snap.SnapAvc.Writer encoder,int at) {
         try(img){
             int xUnits=wide?16:9, yUnits=wide?9:16;
             int srcH=Math.max(1, Math.min(img.getHeight(),img.getWidth()*yUnits/xUnits)/zoom);
@@ -98,9 +106,14 @@ final class GameVideo {
             // Avoid repeated full-size JPEG passes when the byte cap is small.
             int target=budget<0?height:Math.min(height,(int)Math.sqrt(budget*6.5*yUnits/xUnits));
             int h=Math.min(srcH,target), w=Math.max(1,h*xUnits/yUnits);
+            if(encoder!=null){w=wide?1280:720;h=wide?720:1280;}
             int[] px=new int[w*h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)
                 px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
+            if(encoder!=null){
+                try{encoder.write(at,px);return new Frame(null,null);}
+                catch(java.io.IOException e){return null;}
+            }
             byte[] data=budget>=0?de.testo.packmixer.phone.snap.SnapMedia.videoFrame(px,w,h,budget):Photo.still(px,w,h,w,h);
             if(data==null)return null;
             // Keep the uncompressed camera preview instead of decoding our own JPEG.
