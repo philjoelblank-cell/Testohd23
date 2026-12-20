@@ -175,6 +175,7 @@ public final class FaceTimeService {
     private final java.util.concurrent.atomic.AtomicBoolean sendingFrame=new java.util.concurrent.atomic.AtomicBoolean();
     private volatile int videoEpoch;
     public int videoEpoch() { return videoEpoch; }
+    public int networkHeight(){var current=link;return current==null?1080:current.networkHeight();}
     public boolean videoReady() { return callState == CallState.ACTIVE && peerVideo; }
     public Photo remoteFrame() { return System.nanoTime() - remoteAt < 1_500_000_000L ? remoteFrame : null; }
     public Photo localFrame() { return shareVideo && System.nanoTime() - localAt < 1_500_000_000L ? localFrame : null; }

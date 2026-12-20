@@ -221,10 +221,10 @@ public final class SnapApp extends Apps.App {
     public String walkHint(){
         if(s.recorder.recording()){
             int t=s.recorder.elapsed()/1000;
-            return String.format(Locale.ROOT,"● %02d:%02d / 02:00 · %s · Linksklick zum Beenden",t/60,t%60,s.recorder.mic()?"Mikro":"Stumm");
+            return String.format(Locale.ROOT,"● %02d:%02d / 02:00 · %s · Linksklick zum Beenden",t/60,t%60,s.recorder.mic()?"Mikro "+s.recorder.level()+"%":"Stumm");
         }
         String what=countdown>0?"Timer "+Math.max(0,(countdown-System.currentTimeMillis()+999)/1000):mode==0?"Foto":microphone?"Video + Mikro":"Video stumm";
-        return "Snap · Linksklick: "+what+" · Rechts/Esc: Zurück";
+        return "Snap · "+s.zoom+"x · Linksklick: "+what+" · Rechts/Esc: Zurück";
     }
     private void camera(){
         if(s.recorder.done()&&s.recorder.recording()){finish();return;}
@@ -233,11 +233,13 @@ public final class SnapApp extends Apps.App {
         heading(rec?"Aufnahme":mode==2?"Sprache":s.front?"Frontkamera":"Rückkamera");
         if(mode!=2)image(s.live,0,43,w,h-133);
         else {
-            for(int i=-7;i<=7;i++){int v=(int)(7+Math.sin(i+u.now/120.0)*5)*(rec?3:1);
+            for(int i=-7;i<=7;i++){int v=rec?2+s.recorder.level()*(8-Math.abs(i))/22:3;
                 box(w/2+i*7-2,h/2-v-13,4,2*v,MINT);}
             center("Standardmikro · privat",w/2,h/2+28,fg);
         }
+        if(mode!=2){box(w/2-13,h-111,26,15,card);center(s.zoom+"x",w/2,h-107,fg);}
         if(rec){
+            if(s.recorder.mic()){box(9,66,w-18,4,card);box(9,66,(w-18)*s.recorder.level()/100,4,MINT);}
             box(9,46,w-18,18,RED);
             center((s.recorder.mic()?"● MIKRO ":"● STUMM ")+String.format(Locale.ROOT,"%.1f/%ds",s.recorder.elapsed()/1000.0,s.recorder.seconds()),w/2,51,INK);
             single("Abbrechen",h-89,()->{s.recorder.cancel();s.epoch++;s.camera=true;microphone=false;mode=0;});
@@ -350,6 +352,13 @@ public final class SnapApp extends Apps.App {
         s.link.action("find","",search.text());
     }
     private final Set<String> recipients=new LinkedHashSet<>();
+    public boolean zoom(double amount){
+        if(page!=Page.CAMERA||mode==2||amount==0)return false;
+        int next=Math.clamp(s.zoom+(amount>0?1:-1),1,4);
+        if(next!=s.zoom){s.zoom=next;s.epoch++;s.jpeg=null;s.captured=0;}
+        return true;
+    }
+    private boolean favorite(String id){return bool(s.settings,"friend-"+id);}
     private void sendChosen(){
         if(recipients.isEmpty()||s.busy||s.link.busy)return;
         var ids=List.copyOf(recipients);
@@ -384,7 +393,11 @@ public final class SnapApp extends Apps.App {
         boolean over=u.button(7,y,w-14,32,action);
         box(7,y,w-14,32,selectedRow?Draw.lerp(card,MINT,.25f):over?Draw.lerp(card,fg,.12f):card);
         u.offset().head(UUID.fromString(id),str(c,"name"),24,y+16,11);
-        text(fit(display(c),w-64),41,y+6,fg);
+        long days=num(c,"day")>=java.time.LocalDate.now().toEpochDay()-1?num(c,"streak"):0;
+        String fire=days>0?"🔥"+days:"";
+        int fw=days>0?14+6*Long.toString(days).length():0;
+        text(fit((favorite(id)?"★ ":"")+display(c),w-69-fw),41,y+6,fg);
+        if(days>0)text(fire,w-27-fw,y+6,0xffff983a);
         String info=switch(rel){case "sent"->"Angefragt";case "request"->"Neue Anfrage";case "blocked"->"Blockiert";
             case "friends"->choosing?(selectedRow?"Ausgewählt":"Auswählen"):bool(c,"online")?"Online":"Chat";default->"Hinzufügen";};
         int badge=0;
@@ -434,8 +447,16 @@ public final class SnapApp extends Apps.App {
         }
         if(!chatsOnly&&!choosing&&!s.link.found.isEmpty()&&entries.stream().noneMatch(c->c.get("id").equals(s.link.found.get("id"))))
             y=contactRow(s.link.found,y);
+        if(chatsOnly&&!choosing&&s.link instanceof SnapDirect d&&d.upload>=0){
+            box(8,y,w-16,16,card);box(8,y,(w-16)*d.upload/100,16,0xff376572);
+            center("Upload "+d.upload+" %",w/2,y+4,fg);y+=20;
+        }
+        if(choosing||chatsOnly){
+            entries=new ArrayList<>(entries);
+            entries.sort(Comparator.comparingInt(c->favorite(str(c,"id"))?0:1));
+        }
         for(var c:entries)y=contactRow(c,y);
-        if(y==start){y=u.paragraph(s.link instanceof SnapDirect?"Gib einen Namen oder eine Handynummer unter Freunde ein. Beide brauchen die neue Mod.":"Noch keine Freunde",y+8,sub,10)+12;}
+        if(y==start&&!choosing){y=u.paragraph(s.link instanceof SnapDirect?"Gib einen Namen oder eine Handynummer unter Freunde ein. Beide brauchen die neue Mod.":"Noch keine Freunde",y+8,sub,10)+12;}
         if(!choosing&&!chatsOnly&&svc().contacts().stream().anyMatch(c->!labels.containsKey(c.uuid.toString()))){
             text("Handykontakte",10,y+5,sub);y+=18;
             for(var user:svc().contacts()){
@@ -464,6 +485,9 @@ public final class SnapApp extends Apps.App {
             case "blocked" -> single("Freigeben",143,()->relation("unblock"));
             default -> single("Anfrage senden",143,()->relation("request"));
         }
+        if("friends".equals(rel))single(favorite(peer)?"★ Favorit entfernen":"☆ Als Favorit",s.link instanceof SnapDirect?228:254,()->{
+            s.settings.put("friend-"+peer,!favorite(peer));s.save();
+        });
         if(!"blocked".equals(rel))single("Blockieren",201,()->relation("block"));
         if(!(s.link instanceof SnapDirect))single("Melden",228,()->{reason.clear();go(Page.REPORT);});
     }
@@ -506,13 +530,19 @@ public final class SnapApp extends Apps.App {
                     flag=mid;
                     if(!file){reply=mid;return;}
                     if(num(m,"size")>s.maxMiB*1048576L){s.notice="Dateilimit erhöhen";return;}
-                    s.link.fetch(m,bytes->{if(page==Page.CHAT)s.process(()->SnapMedia.parse(type,bytes),this::show);});
+                    long ticket=s.epoch;String owner=peer;
+                    s.link.fetch(m,bytes->{if(page==Page.CHAT&&ticket==s.epoch&&owner.equals(peer))s.process(()->SnapMedia.parse(type,bytes),this::show);});
                 });
                 box(x,y,bw,bh,over?Draw.lerp(card,fg,.15f):mine?MINT:card);
                 int ty=y+6;
                 if(response!=null){text(fit("› "+response,bw-14),x+6,ty,mine?0xff416066:sub);ty+=12;}
                 for(String l:lines){text(l,x+7,ty,mine?INK:fg);ty+=11;}
                 String meta=Apps.timeLabel(num(m,"ts"))+(mine?bool(m,"read")?" · Gelesen":bool(m,"delivered")?" · Zugestellt":s.link instanceof SnapDirect && u.now-num(m,"ts")>86400000L?" · Unbestätigt":bool(m,"queued")?" · Wartet":" · Gesendet":"");
+                if(mine&&s.link instanceof SnapDirect direct&&!bool(m,"delivered")&&!bool(m,"read")){
+                    if(bool(m,"oversize"))meta="Zu groß für Empfänger";
+                    else if(mid.equals(direct.uploading)&&direct.upload>=0)meta="Upload "+direct.upload+" %";
+                    else if(bool(m,"queued")&&num(m,"retryAt")>u.now)meta="Neuer Versuch in "+((num(m,"retryAt")-u.now)/1000+1)+" s";
+                }
                 u.text(fit(meta,bw-8),x+7,ty+1,mine?0xff34584e:sub,.8f);
                 btn("↩",mine?5:w-24,y+3,18,17,card,()->{reply=mid;flag=mid;});
             }

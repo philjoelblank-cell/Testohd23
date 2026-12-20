@@ -23,6 +23,7 @@ public final class SnapSession {
     public volatile String notice="";
     public Consumer<String> notify=s->{};
     public boolean free, wide, light, autoSave, front, camera, busy;
+    public int zoom=1;
     public int resolution,fps,maxMiB,quota;
     public long epoch;
     public Photo live;
@@ -102,7 +103,7 @@ public final class SnapSession {
         notice="";return true;
     }
     public void leave(){
-        free=false;camera=false;epoch++;recorder.cancel();player.stop();live=null;jpeg=null;captured=0;
+        free=false;camera=false;zoom=1;epoch++;recorder.cancel();player.stop();live=null;jpeg=null;captured=0;
     }
     public void close(){leave();if(link!=null)link.close();work.shutdown();}
     public void capture(long ticket,byte[] jpg,Photo preview,int at){

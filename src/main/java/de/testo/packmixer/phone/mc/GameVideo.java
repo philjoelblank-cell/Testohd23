@@ -55,12 +55,14 @@ final class GameVideo {
         boolean hd=svc.hd;
         boolean smooth=!app&&hd&&svc.settings.smoothCalls;
         if(!smooth||lastEpoch!=epoch){rate.reset();lastEpoch=epoch;}
-        int cap=smooth?rate.height():1080;
+        int zoom=app?snap.zoom:1;
+        int cap=Math.min(smooth?rate.height():1080,svc.networkHeight());
+        if(!app&&hd&&cap<1080)next=Math.max(next,now+(cap<=480?66666667L:33333333L));
         boolean portrait = mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
         try {
             int factor = Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
             Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), factor, image ->
-                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,budget) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
+                CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,budget,zoom) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
                         busy = false;
@@ -80,10 +82,10 @@ final class GameVideo {
         }
     }
 
-    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,int budget) {
+    private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,int budget,int zoom) {
         try(img){
             int xUnits=wide?16:9, yUnits=wide?9:16;
-            int srcH=Math.max(1, Math.min(img.getHeight(),img.getWidth()*yUnits/xUnits));
+            int srcH=Math.max(1, Math.min(img.getHeight(),img.getWidth()*yUnits/xUnits)/zoom);
             int srcW=Math.max(1,srcH*xUnits/yUnits);
             int h=Math.min(srcH,height), w=Math.max(1,h*xUnits/yUnits);
             int[] px=new int[w*h];

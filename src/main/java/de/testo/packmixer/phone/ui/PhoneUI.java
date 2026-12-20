@@ -205,6 +205,7 @@ public final class PhoneUI {
     }
 
     public void scroll(int mx, int my, double amount) {
+        if(stack.peek() instanceof SnapApp app&&app.zoom(amount))return;
         int x = mx - BEZEL, y = my - BEZEL;
         for (ScrollArea a : areas) {
             if (x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h) {
