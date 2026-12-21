@@ -103,6 +103,11 @@ public class PackMixerSettingsScreen extends Screen {
 		settingsEntries.add(new Entry("zoom", "screen", Ui.icon(Items.SPYGLASS), () -> s.zoomEnabled, v -> s.zoomEnabled = v, null));
 		settingsEntries.add(new Entry("fullbright", "screen", Ui.icon(Items.TORCH), () -> s.fullbright, v -> s.fullbright = v, null));
 		settingsEntries.add(new Entry("weather", "screen", Ui.icon(Items.CLOCK), () -> s.clearWeather, v -> s.clearWeather = v, null));
+		settingsEntries.add(new Entry("live_sky", "screen", Ui.icon(Items.ENDER_EYE), () -> s.liveSky, v -> {
+			s.liveSky = v;
+			PackMixerConfig.saveSettings();
+			SkyboxRenderer.markDirty();
+		}, null));
 		settingsEntries.add(new Entry("particles", "screen", Ui.icon(Items.BLAZE_POWDER), null, null,
 				() -> o.particles().get().caption().getString() + (s.particleSize < 0.999 ? " · " + Math.round(s.particleSize * 100) + "%" : "")));
 		settingsEntries.add(new Entry("low_fire", "screen", Ui.icon(Items.FIRE_CHARGE), () -> s.lowFire, v -> s.lowFire = v, null));
@@ -777,6 +782,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "glint" -> { o.glintStrength().set(0.75); o.glintSpeed().set(0.5); s.glintOnlyGear = true; }
 			case "zoom" -> { s.zoomEnabled = true; s.zoomFactor = 4; }
 			case "fullbright" -> s.fullbright = false;
+			case "live_sky" -> { s.liveSky = true; s.liveSkyQuality = 60; SkyboxRenderer.markDirty(); }
 			case "weather" -> s.clearWeather = false;
 			case "particles" -> {
 				o.particles().set(net.minecraft.server.level.ParticleStatus.ALL);

@@ -214,6 +214,8 @@ public final class PackMixerConfig {
 		public boolean dropLockIcon = true;
 		public boolean dropInventory = true;
 		public boolean noHotbarDrop = false;
+		public boolean liveSky = true;                 // Testo skies drawn live (moving) instead of a turning picture
+		public int liveSkyQuality = 60;                // 25..100 % of the screen size (smaller = more FPS)
 		public boolean crystalGlow = false;            // Crystal Glow: glowing core, soft glow, see-through glass, shine
 		public int crystalGlowColor = 0xFF5AE0;
 		public int crystalGlowStrength = 70;           // 0..100 %

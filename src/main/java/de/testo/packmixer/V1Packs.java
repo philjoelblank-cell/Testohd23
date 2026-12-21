@@ -44,6 +44,13 @@ final class V1Packs {
 			new V1("Testo V3 Warp", Element.ENERGY, "c3_warp", 0xB9D8FF, new V2Style.Palette(V2Style.Anim.WARP, 0x0C1A3A, 0x5B9DF5, 0xFFFFFF, 0xB9D8FF)),
 			// Doom: dark green cloak, steel armour, green magic shine
 			new V1("Testo Doom", Element.TOXIC, "c_doom", 0x6CFF5A, new V2Style.Palette(V2Style.Anim.SHEEN, 0x173A20, 0xA4ACB2, 0x6CFF5A, 0x2E7A3A)),
+			// V5: normal items, moving sky, animated crystal, totem with matching eyes (see BuiltinPacks.generateV5)
+			new V1("Testo V5 Singularität", Element.VOID, "c5_void", 0xCA8CE9),
+			new V1("Testo V5 Nebula", Element.GALAXY, "c5_galaxy", 0xA790EF),
+			new V1("Testo V5 Polar", Element.ICE, "c5_aurora", 0x7BA7D1),
+			new V1("Testo V5 Magma", Element.FIRE, "c5_ember", 0xE9904A),
+			new V1("Testo V5 Hanami", Element.SAKURA, "c5_sakura", 0xF5B9CE),
+			new V1("Testo V5 Abyss", Element.ICE, "c5_ocean", 0x6FC8D4),
 			// V4 and Christmas V4: calm colours, slow soft animations
 			new V1("Testo V4 Lavendel", Element.ICE, "c4_lavendel", 0xC8B8F2, new V2Style.Palette(V2Style.Anim.AURORA, 0x1A1530, 0x9B8BD6, 0xF5F1FF, 0xC8B8F2)),
 			new V1("Testo V4 Meer", Element.ICE, "c4_meer", 0x9ED8E4, new V2Style.Palette(V2Style.Anim.TIDE, 0x0C2230, 0x4F9DB4, 0xEFFBFF, 0x9ED8E4)),

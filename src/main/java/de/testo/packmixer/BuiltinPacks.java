@@ -307,6 +307,13 @@ public final class BuiltinPacks {
 			v1("Testo V3 Rose", "v3_rose", "circle", Style.DUO, 0xEE7BAE, 0xFFC9DE),
 			v1("Testo V3 Warp", "v3_warp", "circle", Style.DUO, 0x5B9DF5, 0xB9D8FF),
 			v1("Testo Doom", "doom", "circle", Style.DUO, 0x2E7A3A, 0x6CFF5A),
+			// ---- V5: normal items, only the sky, the crystal and the eyes of the totem are special
+			v1("Testo V5 Singularität", "v5_singularity", "circle", Style.DUO, 0x7A35D8, 0xFFC6F5),
+			v1("Testo V5 Nebula", "v5_nebula", "circle", Style.DUO, 0x5B46D6, 0xD9C2FF),
+			v1("Testo V5 Polar", "v5_polar", "circle", Style.DUO, 0x1FAE8C, 0xB9A2FF),
+			v1("Testo V5 Magma", "v5_magma", "circle", Style.DUO, 0xC8431A, 0xFFC46A),
+			v1("Testo V5 Hanami", "v5_hanami", "circle", Style.DUO, 0xE57BA4, 0xFFE3EA),
+			v1("Testo V5 Abyss", "v5_abyss", "circle", Style.DUO, 0x1787A6, 0xA9F3F2),
 			// ---- V4 and Christmas V4: calm colours, slow soft animations
 			v1("Testo V4 Lavendel", "v4_lavendel", "circle", Style.DUO, 0x9B8BD6, 0xC8B8F2),
 			v1("Testo V4 Meer", "v4_meer", "circle", Style.DUO, 0x4F9DB4, 0x9ED8E4),
@@ -606,6 +613,10 @@ public final class BuiltinPacks {
 		ctx().palette = v1 == null ? null : v1.v2();
 		Path a = root.resolve("assets/minecraft/textures");
 		Files.createDirectories(a);
+		if (isV5(th.name)) {
+			generateV5(th, root, a, v1);
+			return;
+		}
 
 		// ---- tools
 		for (String mat : MATERIALS) {
@@ -773,6 +784,49 @@ public final class BuiltinPacks {
 				  }
 				}
 				""", StandardCharsets.UTF_8);
+	}
+
+	/** V5 packs: everything stays like in Minecraft except the sky, the end crystal and the eyes of the totem. */
+	static boolean isV5(String name) {
+		return name != null && name.startsWith("Testo V5 ");
+	}
+
+	private static void generateV5(Theme th, Path root, Path a, V1Packs.V1 v1) throws Exception {
+		ctx().current = null; // no colouring of anything
+		ctx().element = null;
+		ctx().palette = null;
+		// ---- the normal totem, its eyes glow softly in the colours of the pack
+		NativeImage totem = vanilla("item/totem_of_undying.png");
+		if (totem != null) {
+			int w = totem.getWidth(), h = totem.getHeight(), n = 8;
+			int[] colors = GRADIENTS.get(th.name);
+			NativeImage strip = new NativeImage(w, h * n, true);
+			for (int f = 0; f < n; f++) {
+				NativeImage img = new NativeImage(w, h, true);
+				img.copyFrom(totem);
+				totemEyes(img, gradientAt(new int[]{colors[0], v1.eye()}, 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(f * Math.PI * 2 / n))));
+				for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) strip.setPixel(x, f * h + y, img.getPixel(x, y));
+				img.close();
+			}
+			totem.close();
+			Path file = a.resolve("item/totem_of_undying.png");
+			save(strip, file);
+			Files.writeString(file.resolveSibling("totem_of_undying.png.mcmeta"), "{\"animation\": {\"frametime\": 5, \"interpolate\": true}}\n", StandardCharsets.UTF_8);
+		}
+		// ---- sky (the moving one is drawn by LiveSky, these pictures are the fallback) and crystal
+		safe(() -> PackExtras.sky(th, root));
+		CrystalPacks.Design design = CrystalPacks.design(th.name);
+		if (design != null) safe(() -> CrystalPacks.writeInto(design, a));
+		Files.writeString(root.resolve("pack.mcmeta"), """
+				{
+				  "pack": {
+				    "description": "Made by Testo",
+				    "min_format": 75,
+				    "max_format": 75
+				  }
+				}
+				""", StandardCharsets.UTF_8);
+		save(icon(th, a), root.resolve("pack.png"));
 	}
 
 	/** V4 packs move slower and blend softly from frame to frame (calmer); the others as before. */

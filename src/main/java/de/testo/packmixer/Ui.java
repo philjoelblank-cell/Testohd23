@@ -552,6 +552,16 @@ public final class Ui {
 				return;
 			}
 		}
+		if (cat.id.equals("sky") && pack != null) { // Testo skies: their moving sky, night and day in turns
+			net.minecraft.resources.Identifier sky = LiveSky.picture(pack.name);
+			if (sky != null) {
+				g.blit(RenderPipelines.GUI_TEXTURED, sky, x, y, 0f, 0f, size, size, 128, 128, 256, 128, 0xFFFFFFFF);
+				double turn = animate ? Math.sin(time() * 0.7 + phase) * 2.2 + 0.5 : 0;
+				int a = (int) (Math.max(0, Math.min(1, turn)) * 255);
+				if (a > 4) g.blit(RenderPipelines.GUI_TEXTURED, sky, x, y, 128f, 0f, size, size, 128, 128, 256, 128, a << 24 | 0xFFFFFF);
+				return;
+			}
+		}
 		PreviewCache.Preview p = cache.icon(cat, pack);
 		if (p == null) { // still loading: soft placeholder; nothing to show: leave the card empty instead of a "?"
 			if (cache.pending) loading(g, x, y, size);

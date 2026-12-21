@@ -1454,6 +1454,216 @@ final class AutoTest {
 		step("quit", 12, mc::stop);
 	}
 
+	/** The new look: every new cosmetic, the live skies and the V5 packs (commit message with [look]). */
+	private static void lookTest(Minecraft mc) {
+		step("look language", 10, () -> {
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+			mc.getLanguageManager().setSelected("de_de");
+			mc.options.languageCode = "de_de";
+			mc.reloadResourcePacks();
+		});
+		when("look ready", () -> mc.getOverlay() == null, () -> { });
+		step("look world", 30, () -> CreateWorldScreen.openFresh(mc, () -> { }));
+		when("look create", () -> mc.screen instanceof CreateWorldScreen, () -> {
+			try {
+				var method = CreateWorldScreen.class.getDeclaredMethod("onCreate");
+				method.setAccessible(true);
+				method.invoke(mc.screen);
+			} catch (Exception e) { throw new IllegalStateException(e); }
+		});
+		when("look in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> mc.options.renderDistance().set(6));
+		step("look settle", 60, () -> { });
+		command("gamemode creative");
+		command("gamerule advance_time false");
+		command("gamerule advance_weather false");
+		command("gamerule spawn_mobs false");
+		command("time set 6000");
+		command("weather clear");
+		command("tp @p 0.5 220 0.5 0 0");
+		step("look load", 60, () -> { });
+		command("fill -12 199 -6 12 199 18 smooth_quartz");
+		command("tp @p 0.5 200 0.5 0 0");
+		step("look clean", 10, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+		});
+		// old names from a saved config must turn into the new pieces
+		step("look old names", 2, () -> {
+			Cosmetics.Slot.HEAD.set("straw_hat");
+			Cosmetics.Slot.FACE.set("face_onimask");
+			PackMixerClient.LOGGER.info("autotest: LOOK renamed {} {} (want hc_straw face_dragonjaw)", Cosmetics.Slot.HEAD.get(), Cosmetics.Slot.FACE.get());
+			Cosmetics.Slot.HEAD.set("");
+			Cosmetics.Slot.FACE.set("");
+		});
+		for (Cosmetics.Slot slot : new Cosmetics.Slot[]{Cosmetics.Slot.HEAD, Cosmetics.Slot.FACE, Cosmetics.Slot.BACK, Cosmetics.Slot.CAPE, Cosmetics.Slot.MANTLE, Cosmetics.Slot.LEG, Cosmetics.Slot.EFFECT}) {
+			for (String id : slot.items) {
+				step("look " + id, 7, () -> {
+					if (slot != Cosmetics.Slot.CAPE && CosModels.get(id) == null) PackMixerClient.LOGGER.warn("autotest: LOOK no model for {}", id);
+					slot.set(id);
+					mc.setScreen(switch (slot) {
+						case HEAD, FACE -> new TestViewScreen(true, 0, 40, 180);
+						case LEG -> new TestViewScreen(20, 80, 300);
+						case EFFECT -> new TestViewScreen(20, 200);
+						default -> new TestViewScreen(180, 140, 20);
+					});
+				});
+				shot("a_" + slot.name().toLowerCase() + "_" + id);
+			}
+			step("look off " + slot, 2, () -> slot.set(""));
+		}
+		for (Cosmetics.Slot slot : Cosmetics.Slot.values()) {
+			step("look menu " + slot, 25, () -> {
+				CosmeticsScreen.lastSlot = slot;
+				mc.setScreen(new CosmeticsScreen(null));
+			});
+			shot("b_menu_" + slot.name().toLowerCase());
+		}
+		step("look sky menu", 40, () -> {
+			PackMixerScreen m = new PackMixerScreen(null);
+			mc.setScreen(m);
+			List<Category> cats = PackMixerConfig.loadCategories();
+			for (int i = 0; i < cats.size(); i++) if (cats.get(i).id.equals("sky")) m.testSelect(i);
+		});
+		shot("b_menu_himmel");
+		step("look setting", 20, () -> {
+			PackMixerSettingsScreen.openDetail = true;
+			PackMixerSettingsScreen.lastSelected = "live_sky";
+			mc.setScreen(new PackMixerSettingsScreen(null));
+		});
+		shot("b_live_himmel");
+		step("look menu close", 5, () -> mc.setScreen(null));
+		// ---- in the world: standing and running with the new pieces
+		String[][] outfits = {{"hd_obsidiancrown", "face_obsidian", "blade_wings", "", ""}, {"hc_straw", "", "", "cape_ocean", "leg_katana"},
+				{"hd_legion", "", "", "cape_inferno", ""}, {"", "face_kitsune", "fox_tails", "", ""}, {"hd_sunhalo", "", "angel_wings", "", ""}};
+		for (int i = 0; i < outfits.length; i++) {
+			String[] o = outfits[i];
+			int n = i;
+			command("tp @p 0.5 200 0.5 0 8");
+			step("look outfit " + i, 20, () -> {
+				Cosmetics.Slot.HEAD.set(o[0]);
+				Cosmetics.Slot.FACE.set(o[1]);
+				Cosmetics.Slot.BACK.set(o[2]);
+				Cosmetics.Slot.CAPE.set(o[3]);
+				Cosmetics.Slot.LEG.set(o[4]);
+				mc.options.hideGui = true;
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("c_welt_" + n + "_vorne");
+			step("look run " + i, 9, () -> {
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+				mc.options.keyUp.setDown(true);
+				mc.options.keySprint.setDown(true);
+			});
+			shot("c_welt_" + n + "_rennen");
+			step("look stop " + i, 5, () -> {
+				mc.options.keyUp.setDown(false);
+				mc.options.keySprint.setDown(false);
+			});
+		}
+		step("look outfits off", 5, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.options.hideGui = false;
+		});
+		// ---- the V5 packs: everything from the pack, night and day
+		for (V1Packs.V1 v : V1Packs.PACKS) {
+			if (!BuiltinPacks.isV5(v.name())) continue;
+			String tag = v.crystal().substring(3);
+			step("look v5 " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, v.name());
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("look v5 reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			command("kill @e[type=end_crystal]");
+			command("fill -12 200 -6 12 214 18 air");
+			command("tp @p 0.5 200 0.5 0 -4");
+			command("clear @p");
+			String[] bar = {"diamond_sword", "totem_of_undying", "ender_pearl", "golden_apple", "end_crystal", "obsidian", "respawn_anchor", "diamond_pickaxe", "experience_bottle"};
+			for (int k = 0; k < bar.length; k++) command("item replace entity @p hotbar." + k + " with " + bar[k]);
+			command("item replace entity @p weapon.offhand with totem_of_undying");
+			command("setblock 0 199 5 obsidian");
+			command("summon end_crystal 0.5 200 5.5 {ShowBottom:0b}");
+			command("time set 18000");
+			step("look v5 night " + tag, 30, () -> {
+				mc.setScreen(null);
+				LiveSky.testSeconds = 17.2;
+				PackMixerClient.LOGGER.info("autotest: LOOK live sky {} active={}", v.name(), LiveSky.active());
+			});
+			shot("d_v5_" + tag + "_nacht");
+			step("look v5 moves " + tag, 10, () -> LiveSky.testSeconds = 19.0);
+			shot("d_v5_" + tag + "_nacht2");
+			command("time set 6000");
+			step("look v5 day " + tag, 15, () -> LiveSky.testSeconds = 17.2);
+			shot("d_v5_" + tag + "_tag");
+		}
+		// ---- live skies of the other packs: night, day, dusk
+		command("kill @e[type=end_crystal]");
+		command("setblock 0 199 5 smooth_quartz");
+		for (String name : new String[]{"Neon Lila", "Weihnachten Tannenbaum", "Schneeweiss", "Duo Schwarz Gold", "Testo V2 Mono", "Testo V3 Tide", "Pink", "Lava", "Testo Doom"}) {
+			String tag = name.toLowerCase().replace("testo ", "").replace(' ', '_');
+			step("look sky " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				sel.put("sky", name);
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("look sky reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			command("time set 18000");
+			step("look sky night " + tag, 25, () -> {
+				mc.options.hideGui = true;
+				mc.player.setYRot(0);
+				mc.player.setXRot(-24);
+				PackMixerClient.LOGGER.info("autotest: LOOK live sky {} active={}", name, LiveSky.active());
+			});
+			shot("e_himmel_" + tag + "_nacht");
+			command("time set 6000");
+			step("look sky day " + tag, 15, () -> { });
+			shot("e_himmel_" + tag + "_tag");
+		}
+		step("look dusk pack", 2, () -> {
+			Map<String, String> sel = new LinkedHashMap<>();
+			sel.put("sky", "Testo V5 Singularität");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		when("look dusk reload", () -> mc.getOverlay() == null, () -> { });
+		command("time set 12700");
+		step("look dusk", 25, () -> { });
+		shot("f_daemmerung");
+		command("time set 18000");
+		step("look up", 15, () -> mc.player.setXRot(-88));
+		shot("f_oben");
+		step("look back side", 15, () -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(-10);
+		});
+		shot("f_hinten");
+		command("weather rain");
+		step("look rain", 60, () -> {
+			mc.player.setYRot(0);
+			mc.player.setXRot(-20);
+		});
+		shot("f_regen");
+		command("weather clear");
+		// ---- frames with the live sky, with the pictures and after switching (software drawing here: only the difference counts)
+		step("look fps live", 200, () -> LiveSky.testSeconds = -1);
+		step("look fps live log", 1, () -> PackMixerClient.LOGGER.info("autotest: LOOK FPS live={}", mc.getFps()));
+		step("look fps off", 200, () -> {
+			PackMixerConfig.settings().liveSky = false;
+			SkyboxRenderer.markDirty();
+		});
+		step("look fps off log", 1, () -> PackMixerClient.LOGGER.info("autotest: LOOK FPS pictures={}", mc.getFps()));
+		shot("f_ohne_live");
+		step("look live again", 20, () -> {
+			PackMixerConfig.settings().liveSky = true;
+			SkyboxRenderer.markDirty();
+		});
+		step("look end", 1, () -> PackMixerClient.LOGGER.info("autotest: LOOK finished, live={}", LiveSky.active()));
+		step("look quit", 20, mc::stop);
+	}
+
 	private static void snapRegression(Minecraft mc) {
 		var phone = de.testo.packmixer.phone.mc.PhoneClient.get();
 		var test = new de.testo.packmixer.phone.snap.SnapRun();
@@ -1992,6 +2202,10 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
+		if (Boolean.getBoolean("testohd.look")) {
+			lookTest(mc);
+			return;
+		}
 		if (QUICK && (Boolean.getBoolean("testohd.phoneTest") || String.valueOf(System.getenv("GITHUB_REF_NAME")).startsWith("test/handy"))) {
 			phoneRegression(mc);
 			return;

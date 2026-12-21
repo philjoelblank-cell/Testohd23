@@ -182,16 +182,6 @@ public final class CosmeticEffects {
 		double h = H;
 		int t = T;
 		switch (fx) {
-			case "orb_ghosts" -> { // glowing trails behind the flying models (Auras3D)
-				int n = Auras3D.count(fx);
-				int c = 0xD8F4FF;
-				for (int i = 0; i < n; i++) {
-					for (int k = 0; k < 2; k++) {
-						double[] q = Auras3D.orbit(fx, i, t - k * 0.5);
-						glow(q[0], q[1], q[2], c, 0.09f, 0.01f, 0.6f, 14);
-					}
-				}
-			}
 			case "fx_thunder" -> { // golden sparks around you, now and then a lightning strike next to you
 				if (t % 2 == 0) {
 					double a = ra(), y = rnd() * h, r = out(0.85, y, 0.05);
@@ -202,14 +192,6 @@ public final class CosmeticEffects {
 					fx("bolt", FxParticle.Face.UPRIGHT, cx(a, r), 1.6, cz(a, r), 0xFFF2A0, 1.6f, 1.5f, 1f, 7, 0).flickering();
 					glow(cx(a, r), 0.3, cz(a, r), 0xFFD24A, 0.7f, 1.0f, 0.7f, 8);
 					fx("ring_glow", FxParticle.Face.FLAT, cx(a, r), 0.04, cz(a, r), 0xFFD24A, 0.2f, 0.9f, 0.9f, 10, 0);
-				}
-			}
-			case "fx_matrix" -> { // green code falling around you
-				for (int i = 0; i < 3; i++) {
-					int col = RND.nextInt(12);
-					double a = col * Math.PI * 2 / 12, r = 0.95;
-					fx("code" + RND.nextInt(4), FxParticle.Face.UPRIGHT, cx(a, r), h + 0.35, cz(a, r), i == 0 ? 0x22FF77 : 0xC8FFD8,
-							0.09f, 0.09f, 1f, 16, 0).velocity(0, -0.13, 0, 1f);
 				}
 			}
 			case "fx_cursed_aura", "fx_fire_aura", "fx_shadow", "fx_demon" -> { // flames climbing around you, embers, smoke
@@ -470,19 +452,19 @@ public final class CosmeticEffects {
 					fx("twinkle", FxParticle.Face.CAMERA, o[0], o[1], o[2], 0x8FE8FF, 0.05f, 0.0f, 1f, 6, 0);
 				}
 			}
-			case "halo", "divine_halo" -> {
+			case "hd_sunhalo" -> {
 				if (t % 4 == 0) {
 					double a = ra();
 					fx("twinkle", FxParticle.Face.CAMERA, cx(a, 0.3), H + 0.5, cz(a, 0.3), 0xFFF2B0, 0.07f, 0.0f, 1f, 8, 0);
 				}
 			}
-			case "crown" -> {
+			case "hd_ironcrown", "hd_laurel" -> {
 				if (t % 9 == 0) {
 					double a = ra();
 					fx("twinkle", FxParticle.Face.CAMERA, cx(a, 0.27), y + 0.12, cz(a, 0.27), 0xFFFFFF, 0.09f, 0.0f, 1f, 7, 0).turning(0.1f);
 				}
 			}
-			case "santa_hat" -> {
+			case "hc_santa" -> {
 				if (t % 7 == 0) {
 					double a = ra(), r = 0.92 + rnd() * 0.15;
 					fx("snowflake", FxParticle.Face.CAMERA, cx(a, r), H + 0.45, cz(a, r), 0xFFFFFF, 0.05f, 0.04f, 1f, 30, 3)
@@ -495,7 +477,7 @@ public final class CosmeticEffects {
 					fx("ember", FxParticle.Face.CAMERA, cx(a, 0.25), y + 0.2, cz(a, 0.25), 0xFF6A20, 0.04f, 0.01f, 1f, 16, 0).velocity(0, 0.03, 0, 1f);
 				}
 			}
-			case "wizard_hat" -> {
+			case "hc_wizard" -> {
 				if (t % 3 == 0) {
 					double a = ra();
 					fx("twinkle", FxParticle.Face.CAMERA, cx(a, 0.15), H + 0.85, cz(a, 0.15), RND.nextBoolean() ? 0xC59BFF : 0x7FD8FF, 0.07f, 0.0f, 1f, 14, 0)
