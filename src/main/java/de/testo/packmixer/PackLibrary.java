@@ -125,7 +125,7 @@ public final class PackLibrary {
 		List<SourcePack> list = new ArrayList<>();
 		boolean full = category.id.equals(DefaultCategories.FULL_PACK);
 		for (SourcePack p : packs.values()) {
-			if (full ? V1Packs.isV1(p.name) : p.contains(category)) list.add(p);
+			if (full ? BuiltinPacks.isComplete(p.name) : p.contains(category)) list.add(p);
 		}
 		// the Testohd V1 packs always come first (in their own order), everything else stays alphabetical
 		list.sort(java.util.Comparator.comparingInt(p -> {

@@ -50,7 +50,7 @@ public class PackMixerClient implements ClientModInitializer {
 			// new pack versions were written: re-apply your saved choices so nothing you picked gets lost
 			java.util.Map<String, String> sel = PackMixerConfig.loadSelection();
 			String full = sel.get(DefaultCategories.FULL_PACK);
-			if (V1Packs.isV1(full)) { // a whole Testohd pack was chosen: categories it didn't have yet (new crystal, anchor ...) get it too
+			if (BuiltinPacks.isComplete(full)) { // a whole Testohd pack was chosen: categories it didn't have yet (new crystal, anchor ...) get it too
 				boolean changed = false;
 				for (Category c : PackMixerConfig.loadCategories()) if (!sel.containsKey(c.id)) {
 					sel.put(c.id, full);

@@ -86,7 +86,8 @@ final class V1Packs {
 	/** Position in the V1 list, -1 if it isn't a V1 pack. */
 	static int index(String name) {
 		for (int i = 0; i < PACKS.size(); i++) if (PACKS.get(i).name().equals(name)) return i;
-		return -1;
+		int c = ColorPacks.index(name); // the colour packs follow in their own order
+		return c < 0 ? -1 : PACKS.size() + c;
 	}
 
 	static boolean isV1(String name) {

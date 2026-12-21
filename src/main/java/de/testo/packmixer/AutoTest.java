@@ -1454,6 +1454,107 @@ final class AutoTest {
 		step("quit", 12, mc::stop);
 	}
 
+	/** The 30 colour packs in the game: completeness, saved choices of older versions, a picture of everything (commit message with [packs]). */
+	private static void packTest(Minecraft mc) {
+		step("packs check", 5, () -> {
+			for (String p : PackCheck.run()) PackMixerClient.LOGGER.error("autotest: PACKS problem {}", p);
+			try { // an imported pack that has the name of an old built-in one must stay exactly as it is
+				java.nio.file.Path own = PackMixerConfig.packsDir().resolve("Lava");
+				java.nio.file.Files.createDirectories(own);
+				java.nio.file.Files.writeString(own.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"mine\",\"min_format\":75,\"max_format\":75}}");
+				PackMixerClient.LOGGER.info("autotest: PACKS names {} {} {} {} (want Testo Amethyst, Testo Golden Party, Lava, Testo V1 Purple)", PackMixerConfig.newName("Neon Lila"),
+						PackMixerConfig.newName("Duo Schwarz Gold"), PackMixerConfig.newName("Lava"), PackMixerConfig.newName("Testohd23 V1 Purple"));
+				// a complete update from an older version
+				java.nio.file.Path old = PackMixerConfig.packsDir().resolve("Neon Lila");
+				java.nio.file.Files.createDirectories(old);
+				java.nio.file.Files.writeString(old.resolve("pack.mcmeta"), "{\"pack\":{\"description\":{\"translate\":\"packmixer.pack.desc.neon\"}}}");
+				Map<String, String> sel = new LinkedHashMap<>();
+				sel.put("swords", "Neon Lila");
+				sel.put("totem", "Lava");
+				sel.put("sky", "Testo V3 Tide");
+				PackMixerConfig.saveSelection(sel);
+				PackMixerConfig.settings().favorites.add("Verlauf Eis");
+				PackMixerConfig.settings().builtinPacksVersion = 25;
+			} catch (Exception e) {
+				throw new IllegalStateException(e);
+			}
+			BuiltinPacks.generateIfNeeded(w -> { });
+		});
+		step("packs migrated", 40, () -> { });
+		when("packs migrated done", () -> !BuiltinPacks.generating, () -> {
+			PackMixerClient.LOGGER.info("autotest: PACKS migrated {} favs={} own Lava={} old Neon Lila={} (want Testo Amethyst / Lava / Testo V3 Tide, Testo Frostbite, true, false)", PackMixerConfig.loadSelection(),
+					PackMixerConfig.settings().favorites, java.nio.file.Files.isDirectory(PackMixerConfig.packsDir().resolve("Lava")), java.nio.file.Files.isDirectory(PackMixerConfig.packsDir().resolve("Neon Lila")));
+			PackMixerConfig.settings().favorites.clear();
+		});
+		step("packs language", 10, () -> {
+			mc.options.guiScale().set(3);
+			mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
+			mc.resizeDisplay();
+			mc.getLanguageManager().setSelected("de_de");
+			mc.options.languageCode = "de_de";
+			mc.reloadResourcePacks();
+		});
+		when("packs ready", () -> mc.getOverlay() == null, () -> { });
+		step("packs world", 30, () -> CreateWorldScreen.openFresh(mc, () -> { }));
+		when("packs create", () -> mc.screen instanceof CreateWorldScreen, () -> {
+			try {
+				var method = CreateWorldScreen.class.getDeclaredMethod("onCreate");
+				method.setAccessible(true);
+				method.invoke(mc.screen);
+			} catch (Exception e) { throw new IllegalStateException(e); }
+		});
+		when("packs in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> mc.options.renderDistance().set(6));
+		step("packs settle", 60, () -> { });
+		for (String c : new String[]{"gamemode creative", "gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "time set 6000", "weather clear",
+				"tp @p 0.5 220 0.5 0 0"}) command(c);
+		step("packs load", 60, () -> { });
+		for (String c : new String[]{"fill -12 199 -6 12 199 18 smooth_quartz", "tp @p 0.5 200 0.5 0 8", "clear @p",
+				"setblock -4 200 6 obsidian", "setblock -3 200 6 grass_block", "setblock -2 200 6 respawn_anchor[charges=4]", "setblock -1 200 6 glowstone", "setblock 0 200 6 respawn_anchor[charges=1]",
+				"setblock 1 200 6 cobweb", "setblock 2 200 6 chest[facing=north]", "setblock 3 200 6 ender_chest[facing=north]", "setblock 4 200 6 dirt", "setblock -4 201 6 glowstone",
+				"summon end_crystal -2.5 201 6.5 {ShowBottom:0b}", "summon end_crystal 1.5 201 7.5 {ShowBottom:1b}",
+				"summon armor_stand -3.2 200 4.2 {ShowArms:1b,NoBasePlate:1b,Rotation:[180f,0f],equipment:{head:{id:diamond_helmet},chest:{id:diamond_chestplate},legs:{id:diamond_leggings},feet:{id:diamond_boots},mainhand:{id:trident},offhand:{id:shield}}}",
+				"summon armor_stand 3.8 200 4.2 {ShowArms:1b,NoBasePlate:1b,Rotation:[180f,0f],equipment:{head:{id:netherite_helmet},chest:{id:netherite_chestplate},legs:{id:netherite_leggings},feet:{id:netherite_boots},mainhand:{id:netherite_axe},offhand:{id:shield}}}",
+				"summon armor_stand 2.3 200 4.4 {NoBasePlate:1b,Rotation:[0f,0f],equipment:{chest:{id:elytra},legs:{id:iron_leggings}}}",
+				"item replace entity @p hotbar.0 with diamond_sword", "item replace entity @p hotbar.1 with netherite_axe", "item replace entity @p hotbar.2 with ender_pearl", "item replace entity @p hotbar.3 with golden_apple",
+				"item replace entity @p hotbar.4 with enchanted_golden_apple", "item replace entity @p hotbar.5 with end_crystal", "item replace entity @p hotbar.6 with experience_bottle", "item replace entity @p hotbar.7 with mace",
+				"item replace entity @p hotbar.8 with bow", "item replace entity @p weapon.offhand with totem_of_undying"}) command(c);
+		String[] inv = {"netherite_sword", "iron_sword", "golden_sword", "stone_sword", "wooden_sword", "copper_sword", "diamond_axe", "diamond_pickaxe", "diamond_shovel",
+				"diamond_spear", "netherite_spear", "trident", "crossbow", "wind_charge", "snowball", "cobweb", "obsidian", "respawn_anchor",
+				"splash_potion[potion_contents={potion:strength}]", "potion[potion_contents={potion:swiftness}]", "lingering_potion", "shield", "elytra", "glowstone", "netherite_chestplate", "chest", "netherite_pickaxe"};
+		for (int k = 0; k < inv.length; k++) command("item replace entity @p inventory." + k + " with " + inv[k]);
+		command("item replace entity @p armor.chest with diamond_chestplate");
+		command("item replace entity @p armor.head with diamond_helmet");
+		command("item replace entity @p armor.legs with diamond_leggings");
+		command("item replace entity @p armor.feet with diamond_boots");
+		List<String> names = new java.util.ArrayList<>(ColorPacks.ALL.keySet());
+		for (String name : names) {
+			String tag = name.toLowerCase().replace("testo ", "").replace(' ', '_');
+			step("packs use " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, name);
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("packs reload " + tag, () -> mc.getOverlay() == null, () -> { });
+			step("packs look " + tag, 20, () -> {
+				LiveSky.testSeconds = 17.2;
+				mc.gui.getChat().clearMessages(true);
+				mc.setScreen(null);
+				mc.player.getInventory().setSelectedSlot(0);
+			});
+			shot("p_" + tag + "_welt");
+			command("gamemode survival");
+			step("packs inventory " + tag, 8, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			shot("p_" + tag + "_inventar");
+			step("packs close " + tag, 2, () -> mc.setScreen(null));
+			command("gamemode creative");
+		}
+		step("packs menu", 40, () -> mc.setScreen(new PackMixerScreen(null)));
+		shot("p__menue");
+		step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
+		step("packs quit", 20, mc::stop);
+	}
+
 	/** The new look: every new cosmetic, the live skies and the V5 packs (commit message with [look]). */
 	private static void lookTest(Minecraft mc) {
 		step("look language", 10, () -> {
@@ -1601,7 +1702,7 @@ final class AutoTest {
 		// ---- live skies of the other packs: night, day, dusk
 		command("kill @e[type=end_crystal]");
 		command("setblock 0 199 5 smooth_quartz");
-		for (String name : new String[]{"Neon Lila", "Weihnachten Tannenbaum", "Schneeweiss", "Duo Schwarz Gold", "Testo V2 Mono", "Testo V3 Tide", "Pink", "Lava", "Testo Doom"}) {
+		for (String name : new String[]{"Testo Amethyst", "Testo Christmas", "Testo Pearl", "Testo Golden Party", "Testo V2 Mono", "Testo V3 Tide", "Testo Sakura", "Testo Sunset", "Testo Doom"}) {
 			String tag = name.toLowerCase().replace("testo ", "").replace(' ', '_');
 			step("look sky " + tag, 2, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();
@@ -2216,6 +2317,10 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
+		if ("packs".equals(System.getProperty("testohd.look"))) {
+			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
+			return;
+		}
 		if (Boolean.getBoolean("testohd.look")) {
 			lookTest(mc);
 			return;
@@ -2327,8 +2432,8 @@ final class AutoTest {
 		});
 		step("select pack", 5, () -> {
 			Map<String, String> sel = new LinkedHashMap<>();
-			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, c.id.equals("sky") ? "Verlauf Sonnenuntergang"
-					: c.id.equals("mace") || c.id.equals("spear") || c.id.equals("armor") ? "Energie Schwarz" : "Galaxie");
+			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, c.id.equals("sky") ? "Testo Sunset"
+					: c.id.equals("mace") || c.id.equals("spear") || c.id.equals("armor") ? "Testo Onyx" : "Testo Midnight");
 			PackMixerConfig.saveSelection(sel);
 			PackBuilder.rebuildAndApply();
 		});
@@ -2816,7 +2921,7 @@ final class AutoTest {
 		command("item replace entity @p weapon.mainhand with netherite_spear[enchantments={sharpness:1}]");
 		command("item replace entity @p weapon.offhand with mace");
 		command("item replace entity @p armor.chest with netherite_chestplate");
-		for (String pack : new String[]{"Energie Schwarz", "Energie Tuerkis"}) {
+		for (String pack : new String[]{"Testo Onyx", "Testo North Pole"}) {
 			step("pack " + pack, 10, () -> {
 				Map<String, String> sel = PackMixerConfig.loadSelection();
 				sel.put("mace", pack);
@@ -2826,7 +2931,7 @@ final class AutoTest {
 				PackBuilder.rebuildAndApply();
 			});
 			when("reload " + pack, () -> mc.getOverlay() == null, () -> { });
-			String tag = pack.endsWith("Schwarz") ? "schwarz" : "tuerkis";
+			String tag = pack.endsWith("Onyx") ? "schwarz" : "tuerkis";
 			step("close " + pack, 40, () -> {
 				Cosmetics.Slot.HEAD.set("");
 				Cosmetics.Slot.BACK.set("");

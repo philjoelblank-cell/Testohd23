@@ -27,9 +27,12 @@ public final class PackMixerConfig {
 	/** Pack names from before 1.13 ("Testohd23 V1 Purple", "Testohd Christmas …") to the new "Testo …" names. */
 	public static String newName(String name) {
 		if (name == null) return null;
-		if (name.startsWith("Testohd23 ")) return "Testo " + name.substring(10);
-		if (name.startsWith("Testohd ")) return "Testo " + name.substring(8);
-		return name;
+		if (name.startsWith("Testohd23 ")) name = "Testo " + name.substring(10);
+		else if (name.startsWith("Testohd ")) name = "Testo " + name.substring(8);
+		String now = ColorPacks.replacement(name); // built-in packs that were replaced by the new ones
+		if (now == null || now.equals(name)) return name;
+		Path own = packsDir().resolve(name);
+		return Files.isDirectory(own) && !BuiltinPacks.isOurs(own) || Files.isRegularFile(packsDir().resolve(name + ".zip")) ? name : now; // an imported pack with this name stays
 	}
 	public static final String OUTPUT_PACK_ID = "file/" + OUTPUT_PACK_NAME;
 

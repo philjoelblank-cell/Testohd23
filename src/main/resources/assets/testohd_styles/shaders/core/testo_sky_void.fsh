@@ -57,7 +57,7 @@ void main() {
     vec3 d = normalize(skyDir);
     vec3 c = tone(max(sky(d, T), 0.0));
     vec3 hz = mix(vec3(.17,.08,.30), mix(C1, C2, 0.3) * (KK > 1.5 ? 1.0 : 0.55), min(KK, 1.0));
-    c = mix(c, hz * 0.45, smoothstep(0.01, -0.06, d.y));
+    c = mix(c, hz * (KK > 1.5 ? 0.80 : 0.45), smoothstep(0.01, KK > 1.5 ? -0.20 : -0.06, d.y));
     c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 1.0) * 0.6);
     c += (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0;
     fragColor = vec4(c, ColorModulator.z);

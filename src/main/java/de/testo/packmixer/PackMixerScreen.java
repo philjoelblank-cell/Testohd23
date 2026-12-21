@@ -236,7 +236,7 @@ public class PackMixerScreen extends Screen {
 					else selection.put(cat.id, pack.name);
 					if (pack != null && cat.id.equals(DefaultCategories.FULL_PACK)) { // whole pack: every category
 						// (the Testohd packs get every category, even if the menu was opened while they were still being created)
-						for (Category c : categories) if (V1Packs.isV1(pack.name) || pack.contains(c)) selection.put(c.id, pack.name);
+						for (Category c : categories) if (BuiltinPacks.isComplete(pack.name) || pack.contains(c)) selection.put(c.id, pack.name);
 					}
 					dirty = true;
 					rebuildWidgets();

@@ -21,7 +21,9 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 25;
+	public static final int VERSION = 26;
+	/** V1 to V5 look exactly the same since this version: packs written by it stay as they are. */
+	private static final int UNCHANGED_SINCE = 25;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;
@@ -353,7 +355,23 @@ public final class BuiltinPacks {
 	);
 
 	/** Shipped packs: everything clean. The busy pattern packs (stripes, camo, ...) are only listed so old copies get removed. */
-	static final List<Theme> THEMES = ALL_THEMES.stream().filter(t -> t.style() != Style.PATTERN && !t.description().equals("frost")).toList();
+	static final List<Theme> THEMES = themes();
+
+	private static List<Theme> themes() {
+		List<Theme> l = new ArrayList<>(ALL_THEMES.stream().filter(t -> V1Packs.isV1(t.name())).toList());
+		for (ColorPacks.Spec s : ColorPacks.ALL.values()) {
+			if (s.name().equals(ColorPacks.DOOM)) continue;
+			GRADIENTS.put(s.name(), s.skyColors());
+			int[] a = s.ramps().get('A');
+			l.add(new Theme(s.name(), s.key(), ColorPacks.index(s.name()) < 6 ? Style.V1XMAS : Style.DUO, a, s.ramps().get('G'), s.ramps().get('E')[4], "", a));
+		}
+		return List.copyOf(l);
+	}
+
+	/** Packs with something for every category: they are listed under "whole packs". */
+	static boolean isComplete(String name) {
+		return V1Packs.isV1(name) || ColorPacks.index(name) >= 0;
+	}
 
 	private static final String[] MATERIALS = {"wooden", "stone", "copper", "iron", "golden", "diamond", "netherite"};
 	private static final String[] TOOLS = {"sword", "axe", "pickaxe", "shovel"};
@@ -381,10 +399,12 @@ public final class BuiltinPacks {
 	/** Small file inside every generated pack: the VERSION it was made with. */
 	private static final String MARKER = ".testohd_version";
 
-	private static boolean hasMarker(Path dir) {
+	private static boolean hasMarker(Theme t, Path dir) {
 		try {
 			Path m = dir.resolve(MARKER);
-			return Files.isRegularFile(m) && Files.readString(m).trim().equals(String.valueOf(VERSION));
+			if (!Files.isRegularFile(m)) return false;
+			String v = Files.readString(m).trim();
+			return v.equals(String.valueOf(VERSION)) || v.equals(String.valueOf(UNCHANGED_SINCE)) && V1Packs.isV1(t.name) && !t.name.equals(ColorPacks.DOOM);
 		} catch (Exception e) {
 			return false;
 		}
@@ -418,7 +438,7 @@ public final class BuiltinPacks {
 		for (Theme t : THEMES) {
 			Path dir = PackMixerConfig.packsDir().resolve(folder(t));
 			if (force || !Files.isDirectory(dir)) todo.add(t);
-			else if (hasMarker(dir)) continue;
+			else if (hasMarker(t, dir)) continue;
 			else if (current) unmarked.add(dir);
 			else todo.add(t);
 		}
@@ -451,6 +471,11 @@ public final class BuiltinPacks {
 								deleteDir(tmp);
 								generate(theme, tmp);
 								writeMarker(tmp);
+								if (Files.isDirectory(dir) && !isOurs(dir)) { // somebody's own pack has this name: leave it alone
+									PackMixerClient.LOGGER.warn("Pack folder {} is not from this mod, built-in pack skipped", dir);
+									deleteDir(tmp);
+									continue;
+								}
 								deleteDir(dir);
 								try {
 									Files.move(tmp, dir);
@@ -493,9 +518,20 @@ public final class BuiltinPacks {
 	}
 
 
+	/** True if this mod wrote the folder. Packs somebody imported are never touched, even if they have the same name. */
+	static boolean isOurs(Path dir) {
+		try {
+			if (Files.isRegularFile(dir.resolve(MARKER))) return true;
+			Path m = dir.resolve("pack.mcmeta");
+			return Files.isRegularFile(m) && Files.readString(m).contains("packmixer.pack.desc.");
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	/** Folder / display name of a built-in pack: without the "Testohd" in front. */
 	public static String folder(Theme th) {
-		if (V1Packs.isV1(th.name)) return th.name; // the V1 packs keep their full name
+		if (V1Packs.isV1(th.name) || ColorPacks.index(th.name) >= 0) return th.name; // the V packs and the new ones keep their full name
 		return th.name.startsWith("Testo ") ? th.name.substring(6) : th.name;
 	}
 
@@ -562,11 +598,12 @@ public final class BuiltinPacks {
 		} catch (Exception ignored) {
 		}
 		for (Theme old : ALL_THEMES) {
+			if (V1Packs.isV1(old.name())) continue;
 			String newName = old.style() == Style.PATTERN ? null
 					: old.description().equals("frost") ? "Testo Christmas V1 Turquoise" // Frost became the V1 christmas pack
-					: folder(old);
-			if (!old.name().equals(newName)) deleteDir(PackMixerConfig.packsDir().resolve(old.name()));
-			if (newName == null || !newName.equals(folder(old))) deleteDir(PackMixerConfig.packsDir().resolve(folder(old)));
+					: ColorPacks.replacement(folder(old));
+			if (!old.name().equals(newName)) deleteOurs(PackMixerConfig.packsDir().resolve(old.name()));
+			if (newName == null || !newName.equals(folder(old))) deleteOurs(PackMixerConfig.packsDir().resolve(folder(old)));
 			for (Map.Entry<String, String> e : sel.entrySet()) {
 				if (e.getValue().equals(old.name()) || (!folder(old).equals(newName) && e.getValue().equals(folder(old)))) {
 					e.setValue(newName);
@@ -579,6 +616,10 @@ public final class BuiltinPacks {
 		sel.values().removeIf(java.util.Objects::isNull);
 		favs.removeIf(java.util.Objects::isNull);
 		if (selChanged) PackMixerConfig.saveSelection(sel);
+	}
+
+	private static void deleteOurs(Path dir) {
+		if (isOurs(dir)) deleteDir(dir);
 	}
 
 	/** Ending of the folder a pack is written to while it is not complete yet. */
@@ -613,6 +654,11 @@ public final class BuiltinPacks {
 		ctx().palette = v1 == null ? null : v1.v2();
 		Path a = root.resolve("assets/minecraft/textures");
 		Files.createDirectories(a);
+		ColorPacks.Spec colors = ColorPacks.index(th.name) >= 0 ? ColorPacks.of(th.name) : null;
+		if (colors != null) {
+			generateColors(th, colors, root, a);
+			return;
+		}
 		if (isV5(th.name)) {
 			generateV5(th, root, a, v1);
 			return;
@@ -756,6 +802,7 @@ public final class BuiltinPacks {
 				  }
 				}
 				""".formatted(th.description), StandardCharsets.UTF_8);
+		if (th.name.equals(ColorPacks.DOOM)) polishDoom(a);
 		save(icon(th, a), root.resolve("pack.png"));
 		if (V1Packs.isV1(th.name)) safe(() -> basicTotem(th));
 	}
@@ -789,6 +836,124 @@ public final class BuiltinPacks {
 	/** V5 packs: everything stays like in Minecraft except the sky, the end crystal and the eyes of the totem. */
 	static boolean isV5(String name) {
 		return name != null && name.startsWith("Testo V5 ");
+	}
+
+	// ======================================================================= the 30 colour packs
+
+	private static int[] pixels(NativeImage img) {
+		int w = img.getWidth(), h = img.getHeight();
+		int[] px = new int[w * h];
+		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getPixel(x, y);
+		return px;
+	}
+
+	private static NativeImage image(int w, int h, int[] px) {
+		NativeImage img = new NativeImage(w, h, true);
+		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setPixel(x, y, px[y * w + x]);
+		return img;
+	}
+
+	/** A vanilla texture in the colours of a pack, or null if this Minecraft version doesn't have it. */
+	private static NativeImage colored(ColorPacks.Spec s, String path) {
+		try (NativeImage src = vanilla(ColorPacks.source(path))) {
+			if (src == null) return null;
+			String r = ColorPacks.reference(path);
+			int[] ref = null;
+			if (r != null) try (NativeImage d = vanilla(r)) {
+				if (d != null && d.getWidth() == src.getWidth() && d.getHeight() == src.getHeight()) ref = pixels(d);
+			}
+			int w = src.getWidth(), h = src.getHeight();
+			int[] out = ColorPacks.recolor(s, path, w, h, pixels(src), ref);
+			return image(w, h, path.contains("/fire_") ? ColorPacks.lower(w, h, out) : out);
+		}
+	}
+
+	private static void write(NativeImage img, Path out) throws Exception {
+		Files.createDirectories(out.getParent());
+		img.writeToFile(out);
+		img.close();
+	}
+
+	private static void generateColors(Theme th, ColorPacks.Spec s, Path root, Path a) throws Exception {
+		ctx().current = null; // everything is coloured here, nothing on top
+		ctx().element = null;
+		ctx().palette = null;
+		for (String path : ColorPacks.files()) {
+			safe(() -> {
+				NativeImage img = colored(s, path);
+				if (img == null) return;
+				write(img, a.resolve(path));
+				copyMeta(path, a);
+			});
+		}
+		safe(() -> { // the OP gap uses the drawing of the golden apple
+			try (NativeImage apple = vanilla("item/golden_apple.png")) {
+				if (apple == null) return;
+				int w = apple.getWidth(), h = apple.getHeight();
+				write(image(w, h, ColorPacks.recolor(s, "item/enchanted_golden_apple.png", w, h, pixels(apple), null)), a.resolve("item/enchanted_golden_apple.png"));
+			}
+		});
+		safe(() -> { // the eyes of the totem glow softly
+			try (NativeImage totem = vanilla("item/totem_of_undying.png")) {
+				if (totem == null) return;
+				int w = totem.getWidth(), h = totem.getHeight(), n = 8;
+				int[] px = pixels(totem), strip = new int[w * h * n];
+				for (int f = 0; f < n; f++)
+					System.arraycopy(ColorPacks.breathe(s, "item/totem_of_undying.png", w, h, px, 0.5 - 0.5 * Math.cos(f * Math.PI * 2 / n)), 0, strip, w * h * f, w * h);
+				write(image(w, h * n, strip), a.resolve("item/totem_of_undying.png"));
+				Files.writeString(a.resolve("item/totem_of_undying.png.mcmeta"), "{\"animation\": {\"frametime\": 5, \"interpolate\": true}}\n", StandardCharsets.UTF_8);
+			}
+		});
+		for (String path : new String[]{"item/end_crystal.png", "entity/end_crystal/end_crystal.png"}) { // a light wanders over the crystal
+			safe(() -> {
+				try (NativeImage src = vanilla(path)) {
+					if (src == null) return;
+					int w = src.getWidth(), h = src.getHeight(), n = ColorPacks.CRYSTAL_FRAMES;
+					int[] px = pixels(src), strip = new int[w * h * n];
+					for (int f = 0; f < n; f++) System.arraycopy(ColorPacks.crystal(s, path, w, h, px, f), 0, strip, w * h * f, w * h);
+					if (path.startsWith("item/")) {
+						write(image(w, h * n, strip), a.resolve(path));
+						Files.writeString(a.resolve(path + ".mcmeta"), "{\"animation\": {\"frametime\": 2, \"interpolate\": true}}\n", StandardCharsets.UTF_8);
+					} else {
+						write(image(w, h, ColorPacks.crystal(s, path, w, h, px, 0)), a.resolve(path));
+						write(image(w, h * n, strip), a.resolve("entity/end_crystal/" + CrystalPacks.STRIP_NAME));
+					}
+				}
+			});
+		}
+		safe(() -> PackExtras.sky(th, root)); // the moving sky is drawn by LiveSky, these pictures are the fallback
+		Files.writeString(root.resolve("pack.mcmeta"), """
+				{
+				  "pack": {
+				    "description": "Made by Testo",
+				    "min_format": 75,
+				    "max_format": 75
+				  }
+				}
+				""", StandardCharsets.UTF_8);
+		try (NativeImage sword = vanilla("item/diamond_sword.png"); NativeImage totem = vanilla("item/totem_of_undying.png"); NativeImage crystal = vanilla("item/end_crystal.png")) {
+			int[] sw = pixels(sword);
+			write(image(128, 128, ColorPacks.icon(s, ColorPacks.recolor(s, "item/diamond_sword.png", 16, 16, sw, sw), ColorPacks.recolor(s, "item/totem_of_undying.png", 16, 16, pixels(totem), null),
+					ColorPacks.crystal(s, "item/end_crystal.png", 16, 16, pixels(crystal), 6))), root.resolve("pack.png"));
+		}
+	}
+
+	/** Testo Doom keeps its look and animations; armour, wings and the bars get their steel and green instead of plain vanilla. */
+	private static void polishDoom(Path a) {
+		ColorPacks.Spec s = ColorPacks.of(ColorPacks.DOOM);
+		if (s == null) return;
+		for (String path : ColorPacks.files()) {
+			boolean part = path.startsWith("entity/equipment/") || path.contains("elytra") || path.startsWith("gui/")
+					|| path.matches("item/(diamond|netherite)_(helmet|chestplate|leggings|boots)\\.png");
+			if (!part || path.contains("crosshair")) continue;
+			safe(() -> {
+				NativeImage img = colored(s, path);
+				if (img == null) return;
+				Files.deleteIfExists(a.resolve(path + ".mcmeta"));
+				write(img, a.resolve(path));
+				copyMeta(path, a);
+			});
+		}
 	}
 
 	private static void generateV5(Theme th, Path root, Path a, V1Packs.V1 v1) throws Exception {
@@ -1013,7 +1178,9 @@ public final class BuiltinPacks {
 		if (ctx().element != null && img.getWidth() == img.getHeight() && path.contains("/textures/item/")) {
 			V1Packs.Mode mode = V1Packs.mode(path);
 			if (mode == V1Packs.Mode.TOOL) { // weapons / tools: original colours from vanilla
-				NativeImage orig = vanilla(path.substring(path.indexOf("/textures/") + 10));
+				String tex = path.substring(path.indexOf("/textures/") + 10);
+				boolean doom = ctx().current != null && ctx().current.name.equals(ColorPacks.DOOM); // steel with green light instead of plain vanilla
+				NativeImage orig = doom ? colored(ColorPacks.of(ColorPacks.DOOM), tex) : vanilla(tex);
 				if (orig != null && orig.getWidth() == img.getWidth() && orig.getHeight() == img.getHeight()) {
 					img.close();
 					img = orig;
