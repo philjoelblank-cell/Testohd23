@@ -1521,7 +1521,7 @@ final class AutoTest {
 		step("look sky menu", 40, () -> {
 			PackMixerScreen m = new PackMixerScreen(null);
 			mc.setScreen(m);
-			List<Category> cats = PackMixerConfig.loadCategories();
+			java.util.List<Category> cats = PackMixerConfig.loadCategories();
 			for (int i = 0; i < cats.size(); i++) if (cats.get(i).id.equals("sky")) m.testSelect(i);
 		});
 		shot("b_menu_himmel");
