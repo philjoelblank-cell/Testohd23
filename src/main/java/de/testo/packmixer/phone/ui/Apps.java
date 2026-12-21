@@ -411,12 +411,12 @@ public final class Apps {
                 for (String l : lines) { ui.text(l, bx + 7, ly, mine ? 0xFFFFFFFF : Draw.TEXT); ly += ui.fh() + 1; }
                 cy += bh + 2;
                 if (m.failed) {
-                    String s = "Nicht zugestellt – tippen zum erneut Senden";
+                    String s = (m.failReason == null ? "Nicht zugestellt" : m.failReason) + " – erneut senden";
                     boolean hr = ui.button(8, cy, w - 16, 11, () -> svc().retry(m));
                     Draw.textRight(ui.offset(), Draw.ellipsize(ui.g, s, w - 20), w - 8, cy + 1, hr ? Draw.BLUE : Draw.RED);
                     cy += 12;
                 } else if (m.pending) {
-                    Draw.textRight(ui.offset(), "Wird gesendet…", w - 8, cy + 1, Draw.TEXT2);
+                    Draw.textRight(ui.offset(), u.online ? "Wird gesendet…" : "Wartet auf Zustellung", w - 8, cy + 1, Draw.TEXT2);
                     cy += 12;
                 }
                 cy += 3;

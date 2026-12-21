@@ -39,7 +39,7 @@ import java.util.function.Function;
  *   number (9 digits) comes from your key.</li>
  *   <li><b>Messages and photos</b> go encrypted through a public relay (ntfy.sh) into the receiver's inbox; only the
  *   receiver can read them. They are kept there 12 hours, so the receiver gets them later if offline; until the receiver
- *   confirms one, this phone sends it again now and then (up to a day).</li>
+ *   confirms one, this phone sends it again now and then (up to seven days).</li>
  *   <li><b>Calls</b> ring through the relay, then the voice goes straight from PC to PC ({@link CallLink}),
  *   on any server.</li>
  * </ul>
@@ -52,7 +52,7 @@ public final class FaceTimeService {
 
     private static final String DIRECTORY = "tsph-dir-v1-q7k2m9";
     private static final long ANNOUNCE_MS = 30 * 60_000L, ONLINE_MS = 40 * 60_000L;
-    private static final long RESEND_FIRST_MS = 2 * 60_000L, RESEND_MS = 30 * 60_000L, GIVE_UP_MS = 24 * 3600_000L;
+    private static final long RESEND_FIRST_MS = 2 * 60_000L, RESEND_MS = 30 * 60_000L, GIVE_UP_MS = 7L * 24 * 3600_000L;
     private static final long RING_ACK_MS = 12_000, RING_MS = 40_000;
     private static final int MAX_PER_CHAT = 400;
 
@@ -94,7 +94,8 @@ public final class FaceTimeService {
         public String failReason;
         String photoFile;
         byte[] localJpeg;
-        long sentAt, nextSend;
+        long sentAt, nextSend, lastAttempt;
+        String recipientKey;
 
         public boolean hasPhoto() {
             return photoFile != null || localJpeg != null;
@@ -404,6 +405,15 @@ public final class FaceTimeService {
             long ts = Long.parseLong(p[4].trim());
             if (ts <= System.currentTimeMillis() + 60_000) user.lastSeen = Math.max(user.lastSeen, ts);
             user.online = System.currentTimeMillis() - user.lastSeen < ONLINE_MS;
+            // A fresh announcement can follow a long absence. Give cached acknowledgments time to arrive.
+            long now = System.currentTimeMillis();
+            if (ready() && ts >= now - 120_000L && ts <= now + 60_000L && p[3].equals(user.key)) {
+                for (Message msg : chats.getOrDefault(user.id, List.of()))
+                    if (msg.pending && msg.from == me.id && now - msg.lastAttempt >= 120_000L)
+                        msg.nextSend = Math.min(msg.nextSend, now + 4000L);
+                if (snap != null && snap.link instanceof de.testo.packmixer.phone.snap.SnapDirect direct)
+                    direct.peerBack(user, now);
+            }
             fireStatus();
         } catch (RuntimeException ignored) {
         }
@@ -683,6 +693,7 @@ public final class FaceTimeService {
         m.failed = false;
         m.pending = true;
         m.failReason = null;
+        m.recipientKey = null;
         m.sentAt = System.currentTimeMillis();
         transmit(m);
     }
@@ -696,25 +707,40 @@ public final class FaceTimeService {
         User u = users.get(m.to);
         long now = System.currentTimeMillis();
         if (m.sentAt == 0) m.sentAt = now;
-        m.nextSend = now + (m.nextSend == 0 ? RESEND_FIRST_MS : RESEND_MS);
+        m.lastAttempt = now;
+        m.nextSend = now + (m.nextSend == 0 ? RESEND_FIRST_MS :
+                now - m.sentAt < 86400000L ? RESEND_MS : 2 * 3600000L);
         dirty = true;
         if (u == null || u.key == null) {
             if (u != null) hello(u.uuid); // waits until we have their key
             return;
         }
         Map<String, Object> p = new LinkedHashMap<>();
+        if (m.recipientKey == null) m.recipientKey = u.key;
+        if (!m.recipientKey.equals(u.key)) {
+            m.pending = false;
+            m.failed = true;
+            m.failReason = "Schlüssel geändert";
+            return;
+        }
         p.put("t", "msg");
         p.put("id", m.clientMsgId);
         p.put("ts", m.ts);
         p.put("text", m.text);
         byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
+        if (m.hasPhoto() && (jpeg == null || jpeg.length == 0)) {
+            m.pending = false;
+            m.failed = true;
+            m.failReason = "Foto fehlt";
+            return;
+        }
         if (jpeg != null) p.put("photo", Crypto.b64(jpeg));
         sendTo(u, p);
     }
 
     /** Sends what was waiting for this player's key. */
     private void flushTo(User u) {
-        for (Message m : chats.getOrDefault(u.id, List.of())) if (m.from == me.id && m.pending) transmit(m);
+        for (Message m : chats.getOrDefault(u.id, List.of())) if (m.from == me.id && m.pending && System.currentTimeMillis() - m.sentAt <= GIVE_UP_MS) transmit(m);
     }
 
     private void resendDue(long now) {
@@ -737,7 +763,10 @@ public final class FaceTimeService {
         l.add(m);
         l.sort(Comparator.comparingLong((Message x) -> x.ts).thenComparingLong(x -> x.id));
         while (l.size() > MAX_PER_CHAT) {
-            Message old = l.remove(0);
+            int index = 0;
+            while (index < l.size() && l.get(index).pending) index++;
+            if (index >= l.size() - 1) break;
+            Message old = l.remove(index);
             if (old.photoFile != null) store.delete("photos/" + old.photoFile);
         }
         dirty = true;
@@ -920,6 +949,8 @@ public final class FaceTimeService {
                     m.failReason = Json.str(mm, "reason");
                     m.photoFile = Json.str(mm, "photo");
                     m.sentAt = Json.num(mm, "sent");
+                    m.recipientKey = Json.str(mm, "recipientKey");
+                    if (m.pending && m.recipientKey == null) m.recipientKey = u.key;
                     chats.computeIfAbsent(u.id, k -> new ArrayList<>()).add(m);
                     if (!mine && m.clientMsgId != null) seen.computeIfAbsent(u.id, k -> new HashSet<>()).add(m.clientMsgId);
                 }
@@ -955,6 +986,7 @@ public final class FaceTimeService {
                 mm.put("cid", m.clientMsgId);
                 mm.put("text", m.text);
                 mm.put("ts", m.ts);
+                if (m.pending && m.recipientKey != null) mm.put("recipientKey", m.recipientKey);
                 if (m.pending) mm.put("pending", true);
                 if (m.failed) mm.put("failed", true);
                 if (m.failReason != null) mm.put("reason", m.failReason);

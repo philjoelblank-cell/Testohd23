@@ -55,6 +55,22 @@ public final class SnapDirect extends SnapLink {
     }
     private final Map<String,Long> retryAfter=new HashMap<>();
     private static final long DAY=86_400_000L;
+    public static final long OUTBOX_TTL=7*DAY;
+    private static boolean waiting(Map<String,Object> m,long now){
+        return !bool(m,"read")&&!bool(m,"delivered")&&!bool(m,"oversize")
+                &&now-num(m,"ts")<OUTBOX_TTL;
+    }
+    public void peerBack(User u,long now){
+        String peer=u.uuid.toString();
+        if(closed||!"friends".equals(rel(peer))||!pinned(u))return;
+        for(var m:messages){
+            if(!self.equals(m.get("from"))||!peer.equals(m.get("to"))||!waiting(m,now)
+                    ||bool(m,"queued")||!Objects.equals(nonce(peer),m.get("session")))continue;
+            String mid=str(m,"id");
+            if(mid.equals(uploading)||now-num(m,"lastAttempt")<120000L)continue;
+            retryAfter.put(mid,Math.min(now+4000L,retryAfter.getOrDefault(mid,num(m,"retryAt"))));
+        }
+    }
     // The local copy stays bound to the exact friendship and its pinned key.
     private void retry(long now){
         if(retrying||busy||!phone.ready())return;
@@ -62,7 +78,7 @@ public final class SnapDirect extends SnapLink {
             if(!self.equals(m.get("from"))||bool(m,"read")||bool(m,"delivered")||bool(m,"oversize"))continue;
             String id=str(m,"to"),mid=str(m,"id"),token=str(m,"session");
             if(!valid(mid)||!valid(id)||!valid(token)||!"friends".equals(rel(id))||!token.equals(nonce(id)))continue;
-            if(now-num(m,"ts")>DAY||now<retryAfter.getOrDefault(mid,num(m,"retryAt")))continue;
+            if(!waiting(m,now)||now<retryAfter.getOrDefault(mid,num(m,"retryAt")))continue;
             User u=phone.snapUser(id);
             if(u==null||!pinned(u)||!u.reachable())continue;
             String key=phone.snapKey(u);
@@ -93,12 +109,12 @@ public final class SnapDirect extends SnapLink {
         }
     }
     private void markSent(String mid){
-        long nextTry=System.currentTimeMillis()+10800000L;
+        long nextTry=System.currentTimeMillis()+7200000L;
         retryAfter.remove(mid);
         for(int i=messages.size()-1;i>=0;i--){
             if(!mid.equals(messages.get(i).get("id")))continue;
             var copy=new LinkedHashMap<>(messages.get(i));
-            copy.remove("failures");copy.put("retryAt",nextTry);copy.put("queued",false);
+            copy.put("lastAttempt",System.currentTimeMillis());copy.remove("failures");copy.put("retryAt",nextTry);copy.put("queued",false);
             messages.set(i,copy);if(messages.size()>400)trimHistory();refresh(true);break;
         }
     }
@@ -212,6 +228,7 @@ public final class SnapDirect extends SnapLink {
         if(!"send".equals(op)){error="Nicht verfügbar";return;}
         byte[] bytes=payload==null?new byte[0]:payload;
         if(bytes.length>MAX){error="Datei zu groß";return;}
+        if(!room(bytes.length,1))return;
         String mid=fresh(),token=nonce(id),key=phone.snapKey(u);
         long ticket=generation;
         busy=true;progress=0;
@@ -235,6 +252,7 @@ public final class SnapDirect extends SnapLink {
         var tokens=new LinkedHashMap<String,String>();
         for(String id:ids)if(valid(id)&&!self.equals(id)&&"friends".equals(rel(id)))tokens.put(id,nonce(id));
         if(tokens.isEmpty()){complete.accept(Set.of());return;}
+        if(!room(data.length,tokens.size()))return;
         String file=fresh();
         busy=true;progress=0;error="";
         queue.execute(()->{
@@ -283,6 +301,18 @@ public final class SnapDirect extends SnapLink {
         if(self.equals(from)){m.put("session",nonce(to));m.put("queued",true);m.put("retryAt",0L);}
         messages.add(m);
     }
+    private boolean room(int bytes,int recipients){
+        var files=new HashSet<String>();
+        long reserved=bytes,now=System.currentTimeMillis();
+        for(var m:messages){
+            if(!self.equals(m.get("from"))||!waiting(m,now)||!Objects.equals(m.get("session"),nonce(str(m,"to"))))continue;
+            recipients++;
+            if(files.add(asset(m)))reserved+=num(m,"size");
+        }
+        if(recipients<=400&&reserved<=session.quota*1048576L)return true;
+        error="Postausgang voll";
+        return false;
+    }
     private void trimHistory(){
         Map<String,Integer> refs=new HashMap<>();
         long total=0;
@@ -290,7 +320,7 @@ public final class SnapDirect extends SnapLink {
         var it=messages.iterator();
         while((messages.size()>400||total>session.quota*1048576L)&&it.hasNext()){
             var old=it.next();
-            if(bool(old,"queued")&&System.currentTimeMillis()-num(old,"ts")<DAY&&Objects.equals(old.get("session"),nonce(str(old,"to"))))continue;
+            if(self.equals(old.get("from"))&&waiting(old,System.currentTimeMillis())&&Objects.equals(old.get("session"),nonce(str(old,"to"))))continue;
             it.remove();retryAfter.remove(str(old,"id"));
             String id=asset(old);
             if(refs.merge(id,-1,Integer::sum)==0){
