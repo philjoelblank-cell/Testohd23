@@ -164,12 +164,12 @@ public interface Relay {
                     onLine.accept(s);
                 }
             };
+            onConnected.accept(true); // Match the HTTP relay: connect before replaying history.
             for (String t : topics) {
                 for (String old : HISTORY.getOrDefault(t, List.of())) safe.accept(old);
                 TOPICS.computeIfAbsent(t, k -> new CopyOnWriteArrayList<>()).add(safe);
                 unsub.add(() -> TOPICS.get(t).remove(safe));
             }
-            onConnected.accept(true);
         }
 
         @Override
