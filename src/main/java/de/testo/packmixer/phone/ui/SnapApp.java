@@ -560,7 +560,7 @@ public final class SnapApp extends Apps.App {
                 int ty=y+6;
                 if(response!=null){text(fit("› "+response,bw-14),x+6,ty,mine?0xff416066:sub);ty+=12;}
                 for(String l:lines){text(l,x+7,ty,mine?INK:fg);ty+=11;}
-                String meta=Apps.timeLabel(num(m,"ts"))+(mine?bool(m,"read")?" · Gelesen":bool(m,"delivered")?" · Zugestellt":s.link instanceof SnapDirect && u.now-num(m,"ts")>86400000L?" · Unbestätigt":bool(m,"queued")?" · Wartet":" · Gesendet":"");
+                String meta=Apps.timeLabel(num(m,"ts"))+(mine?bool(m,"read")?" · Gelesen":bool(m,"delivered")?" · Zugestellt":s.link instanceof SnapDirect && u.now-num(m,"ts")>SnapDirect.OUTBOX_TTL?" · Unbestätigt":bool(m,"queued")?" · Wartet":s.link instanceof SnapDirect?" · Ausstehend":" · Gesendet":"");
                 if(mine&&s.link instanceof SnapDirect direct&&!bool(m,"delivered")&&!bool(m,"read")){
                     if(bool(m,"oversize"))meta="Zu groß für Empfänger";
                     else if(mid.equals(direct.uploading)&&direct.upload>=0)meta="Upload "+direct.upload+" %";

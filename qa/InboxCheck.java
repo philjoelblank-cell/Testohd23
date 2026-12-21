@@ -68,6 +68,18 @@ public class InboxCheck {
             var root = b.photoDir().getParent();
             b.tick();
             b.stop();
+            a.user(b.me().id).online=false;
+            a.sendMessage(b.me().id,"offline SMS");
+            a.sendPhoto(b.me().id,jpg,"offline Foto");
+            var out=a.messages(b.me().id);
+            require(out.size()==2 && out.stream().allMatch(m->m.pending),"early receipt");
+            for(var m:out){
+                m.sentAt-=2*86400000L;
+                m.lastAttempt-=2*86400000L;
+                m.nextSend=System.currentTimeMillis()+3600000L;
+            }
+            a.tick();
+            require(out.stream().allMatch(m->m.pending&&!m.failed),"expired before seven days");
             a.snap.link.request(Map.of("op","send","to",second,"text","offline","type","text","reply",""),null,null);
             waitUntil(() -> !a.snap.link.busy && messages(a).size()==5 && !bool(messages(a).getLast(),"queued"), "sent while offline");
             a.snap.link.request(Map.of("op","send","to",second,"text","offline film","type","video","reply",""),clip,null);
@@ -78,6 +90,9 @@ public class InboxCheck {
             resumed.start(uuid,"InboxB");
             waitUntil(() -> messages(resumed).size()==6 && messages(resumed).stream().anyMatch(m->"offline".equals(m.get("text"))),
                 "offline message and history after restart");
+            waitUntil(()->resumed.messages(a.me().id).size()==2 && out.stream().noneMatch(m->m.pending)
+                && bool(messages(a).get(4),"delivered") && bool(messages(a).get(5),"delivered"),"offline SMS, photo and Snap receipts");
+            require(resumed.gallery().stream().anyMatch(g->Arrays.equals(jpg,resumed.galleryJpeg(g))),"offline photo changed");
             require(relation(resumed,first,"friends"), "lost friendship");
             var bytes = new CompletableFuture<byte[]>();
             resumed.snap.link.fetch(messages(resumed).get(3),bytes::complete);
