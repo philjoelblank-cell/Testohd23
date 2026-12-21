@@ -33,14 +33,15 @@ import java.util.OptionalInt;
 
 /**
  * The live skies of the Testo packs: drawn by a shader every frame (black hole, galaxy, northern lights ...) instead
- * of a turning picture. Every pack has a night sky of one kind and a day sky, both in its own colours
+ * of a turning picture. Every pack has its own night sky and its own day sky, both in its colours
  * (skies/live.json: name, kind, [deep, main, light], tint).
  * <p>
  * To keep the frame rate up, the sky is drawn a bit smaller than the screen and then put behind the world. If
  * anything goes wrong the pack's normal sky pictures are used.
  */
 final class LiveSky {
-	record Spec(int index, String name, String kind, int[] colors, float tint) {
+	/** night / day: the shader; every pack has its own pair, none is used twice. seed and the variants change its look. */
+	record Spec(int index, String name, String night, String day, int[] colors, float seed, float nightVariant, float dayVariant) {
 	}
 
 	private static final long ORIGIN = System.nanoTime();
@@ -59,14 +60,24 @@ final class LiveSky {
 		try (InputStream in = LiveSky.class.getResourceAsStream("/assets/" + PackMixerClient.MOD_ID + "/skies/live.json")) {
 			int i = 0;
 			for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
-				JsonArray a = e.getAsJsonArray(), c = a.get(2).getAsJsonArray();
-				Spec s = new Spec(i++, a.get(0).getAsString(), a.get(1).getAsString(),
-						new int[]{c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt()}, a.get(3).getAsFloat());
+				JsonArray a = e.getAsJsonArray(), c = a.get(3).getAsJsonArray();
+				Spec s = new Spec(i++, a.get(0).getAsString(), a.get(1).getAsString(), a.get(2).getAsString(),
+						new int[]{c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt()}, a.get(4).getAsFloat(), a.get(5).getAsFloat(), a.get(6).getAsFloat());
 				SPECS.put(s.name, s);
 			}
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("Live skies could not be read: {}", e.toString());
 		}
+	}
+
+	/** Tests: all live skies in their order. */
+	static java.util.List<Spec> all() {
+		return SPECS.values().stream().sorted(java.util.Comparator.comparingInt(Spec::index)).toList();
+	}
+
+	/** Tests: do both skies of a pack work on this graphics card? */
+	static boolean works(Spec s) {
+		return ready(s.night) && ready(s.day);
 	}
 
 	/** The live sky of a pack, or null (packs of others, Doom with its own storm). */
@@ -81,8 +92,8 @@ final class LiveSky {
 		current = s;
 		broken = false;
 		if (s != null && PackMixerConfig.settings().liveSky) { // compile now, not at the first dusk
-			ready(s.kind);
-			ready("day_" + s.kind);
+			ready(s.night);
+			ready(s.day);
 			ready("show");
 		}
 	}
@@ -90,7 +101,7 @@ final class LiveSky {
 	/** True while the sky is drawn live (then sun, moon and stars of the game are left out: the sky has its own). */
 	static boolean active() {
 		Spec s = current;
-		return s != null && !broken && PackMixerConfig.settings().liveSky && ready(s.kind) && ready("day_" + s.kind) && ready("show");
+		return s != null && !broken && PackMixerConfig.settings().liveSky && ready(s.night) && ready(s.day) && ready("show");
 	}
 
 	private static boolean ready(String kind) {
@@ -165,8 +176,8 @@ final class LiveSky {
 			float seconds = testSeconds >= 0 ? (float) testSeconds : (float) ((System.nanoTime() - ORIGIN) / 1e9 % 3600.0);
 			float day = day(mc.level.getDayTime());
 			GpuTextureView small = target.getColorTextureView();
-			if (day < 1f) draw(s.kind, s, seconds, s.tint, 1f, small, true);
-			if (day > 0f) draw("day_" + s.kind, s, seconds, 2f, day, small, day >= 1f);
+			if (day < 1f) draw(s.night, s, s.nightVariant, s.night.startsWith("n_") ? seconds : seconds * 1.7f, 1f, small, true);
+			if (day > 0f) draw(s.day, s, s.dayVariant, seconds, day, small, day >= 1f);
 
 			// into the world: only where nothing else is
 			Matrix4fStack mv = RenderSystem.getModelViewStack();
@@ -200,13 +211,13 @@ final class LiveSky {
 		}
 	}
 
-	private static void draw(String kind, Spec s, float seconds, float tint, float alpha, GpuTextureView to, boolean clear) {
+	private static void draw(String kind, Spec s, float variant, float seconds, float alpha, GpuTextureView to, boolean clear) {
 		Matrix4f colors = new Matrix4f();
 		colors.setColumn(0, rgb(s.colors[0]));
 		colors.setColumn(1, rgb(s.colors[1]));
 		colors.setColumn(2, rgb(s.colors[2]));
 		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrix(),
-				new Vector4f(seconds, tint, alpha, 0f), new Vector3f(), colors);
+				new Vector4f(seconds, 0f, alpha, 0f), new Vector3f(s.seed, variant, 0f), colors);
 		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky " + kind,

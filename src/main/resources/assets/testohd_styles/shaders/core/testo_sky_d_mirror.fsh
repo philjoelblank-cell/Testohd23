@@ -2,12 +2,12 @@
 
 #moj_import <minecraft:dynamictransforms.glsl>
 
-// Testo live sky. ColorModulator = (seconds, tint, alpha, -), TextureMat = colours of the pack (deep, main, light)
+// Testo live sky (made by work/sky). ColorModulator = (seconds, -, alpha, -), TextureMat = colours of the pack (deep, main, light), ModelOffset = (seed, variant, -)
 #define T ColorModulator.x
-#define KK ColorModulator.y
 #define C0 TextureMat[0].rgb
 #define C1 TextureMat[1].rgb
 #define C2 TextureMat[2].rgb
+#define P ModelOffset
 
 in vec3 skyDir;
 out vec4 fragColor;
@@ -29,10 +29,28 @@ vec3 tang(vec3 d,vec3 c){vec3 u=normalize(cross(vec3(0,1,0),c)),v=cross(c,u);flo
 /* drifting particle cells around you: N cells around, returns local pos + random */
 vec4 cell(vec3 d,float N,vec2 mv,float seed){float az=atan(d.z,d.x)/(2.*PI);float el=asin(clamp(d.y,-1.,1.))/(2.*PI);
  vec2 p=vec2(az,el)*N+mv;vec2 i=floor(p);vec2 w=vec2(mod(i.x,N),i.y);vec3 r=h3(vec3(w,seed));return vec4(p-i-.5,r.xy);}
+float caus(vec2 q,float t){vec2 i=floor(q),f=q-i;float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y);vec3 r=h3(vec3(i+o,3.));
+  float e=length(o+.5+.42*sin(t*.8+6.28*r.xy)-f);if(e<a){b=a;a=e;}else if(e<b)b=e;}return clamp(1.-(b-a)*1.5,0.,1.);}
+#define SUN normalize(vec3(-.35,.44,1.))
+#define AMB .36
 
-const vec3 SEED=vec3(25.,95.,2.);const vec4 HOLE=vec4(0.,-1.,0.,2.);
-/* cloud layer: flat base, billowy tops. h = 0..1 through the layer; SEED moves every sky to its own clouds */
-float big(vec3 q){return n3(q*vec3(1.05,1.05,.6)+SEED)*.60+n3(q*vec3(2.5,2.5,1.5)+SEED+5.)*.40;}
+#define V P.y
+#define SD P.x
+vec3 LI,MI,DE;float DITH;
+bool v(float k){return abs(V-k)<.5;}
+vec3 dir(float az,float el){return vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));}
+float r1(float k){return h1(vec3(k,SD,3.7));}
+float ln(float x,float w){return smoothstep(w,0.,abs(x));}
+float ball(vec2 p,float r){return smoothstep(r,r*.94,length(p));}
+float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
+/* lit world: rgb + alpha */
+vec4 world(vec2 p,vec2 l,vec3 a,vec3 b,float s,float spin){float r=length(p);if(r>1.03)return vec4(0.);float z=sqrt(max(0.,1.-r*r));vec3 n=vec3(p,z);
+ float tx=fb3(vec3(p.y*4.5+fb3(vec3(p.x*1.4+spin,p.y*2.6,s))*1.9,p.x*.5+spin*.4,s+3.));vec3 c=mix(a,b,smoothstep(.25,.72,tx));float li=max(0.,dot(n,normalize(vec3(l,.45))));
+ return vec4(c*(AMB+1.15*li)+b*pow(1.-z,3.)*.55*(.25+li),smoothstep(1.02,.975,r));}
+void cover(inout vec3 c,vec4 q){c=mix(c,q.rgb,clamp(q.a,0.,1.));}
+vec4 HL;
+/* cloud layer: flat base, billowy tops. h = 0..1 through the layer; vec3(SD*3.7,SD*1.3,2.) moves every sky to its own clouds */
+float big(vec3 q){return n3(q*vec3(1.05,1.05,.6)+vec3(SD*3.7,SD*1.3,2.))*.60+n3(q*vec3(2.5,2.5,1.5)+vec3(SD*3.7,SD*1.3,2.)+5.)*.40;}
 float shape(vec3 p,float h,float t,float cov){vec3 q=vec3(p.x+t*.016,p.z+t*.006,h*1.1);float b=big(q);
  float top=smoothstep(cov-.04,cov+.24,b);return (b-cov)*3.2-max(0.,h-top)*1.9-smoothstep(.10,0.,h)*.5;}
 float DET=1.;
@@ -41,7 +59,7 @@ float dens(vec3 p,float h,float t,float cov){float s=shape(p,h,t,cov);if(s<-.62)
  return clamp((s+(w-.56)*1.35)*2.4,0.,1.);}
 vec4 clouds(vec3 d,float t,vec3 sd,vec3 lit,vec3 shade,vec3 rim,float cov,float dith){
  if(d.y<.02)return vec4(0.);DET=smoothstep(.05,.30,d.y);float tr=1.;vec3 c=vec3(0.);float mu=max(0.,dot(d,sd));float sil=pow(mu,9.)*.26+pow(mu,50.)*.40;
- cov+=.13*smoothstep(.22,.75,d.y)+.22*smoothstep(HOLE.w-.10,HOLE.w+.03,dot(d,normalize(HOLE.xyz)));vec3 toSun=normalize(vec3(sd.x*.6,1.,sd.z*.25));float lo=0.;
+ cov+=.13*smoothstep(.22,.75,d.y)+.22*smoothstep(HL.w-.10,HL.w+.03,dot(d,normalize(HL.xyz)));vec3 toSun=normalize(vec3(sd.x*.6,1.,sd.z*.25));float lo=0.;
  for(int i=0;i<28;i++){float h=(float(i)+dith*.9)/28.;vec3 p=d*((1.+h*.85)/(d.y+.10));float a=dens(p,h,t,cov);if(a<.01)continue;
   float o=clamp(shape(p+toSun*.10,min(1.,h+.17),t,cov)*1.5+.35,0.,1.)+clamp(shape(p+toSun*.24,min(1.,h+.40),t,cov)*1.5+.2,0.,1.)*.8;
   float light=exp(-o*1.15)*(.62+.38*h)+.20*h;light=clamp(light*1.15+(1.-a)*.34,0.,1.);
@@ -61,24 +79,16 @@ vec4 planet(vec3 d,vec3 at,float R0,vec3 sd,vec3 a,vec3 b,float seed){vec3 m=tan
  float z=sqrt(max(0.,1.-r*r));vec3 u=normalize(cross(vec3(0,1,0),at)),v=cross(at,u);vec3 n=normalize(u*p.x+v*p.y-at*z);
  float band=fb3(vec3(p.y*5.+fb3(vec3(p*2.4,seed))*1.8,p.x*.8,seed));vec3 c=mix(a,b,smoothstep(.25,.75,band));
  float l=max(0.,dot(n,normalize(sd-at*.55)));float al=smoothstep(1.02,.975,r);return vec4(c*(.42+.95*l)+b*pow(1.-z,2.5)*.45,al*(.80+.20*smoothstep(.0,.35,l)));}
-
-vec3 sky(vec3 d,float t){vec3 sd=normalize(vec3(-.35,.44,1.));float y=max(d.y,0.);float dith=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- vec3 zen=mix(C0,vec3(.42,.52,.86),.45)*1.05,mid=mix(C1,vec3(.80,.74,.96),.50),hor=mix(C2,vec3(1.,.90,.84),.50),warm=mix(C2,vec3(1.,.90,.80),.65);
- vec3 c=base(d,sd,zen,mid,hor);
- float ci=cirrus(d,t);c=mix(c,mix(vec3(1.),C2,.25),ci*.40);c+=sun(d,sd,.050,vec3(1.,.98,.92),warm);c+=warm*shafts(d,sd,t)*.55;
- vec4 k=clouds(d,t,sd,mix(vec3(1.),C2,.22)*1.05,mix(mix(C1,vec3(.78,.62,.90),.45),C2,.25),warm,.49,dith);c=c*(1.-k.a)+k.rgb;
- for(int k0=0;k0<4;k0++){float K=float(k0),N=30.+K*15.;vec4 q=cell(d,N,vec2(t*(.42-.06*K)+.3*sin(t*.5+K),t*(.62-.09*K)),K+11.);
-  vec2 o=q.xy-(q.zw-.5)*.5+vec2(.12*sin(t*1.7+q.z*20.),0.);o=rot(t*(1.+q.z)+q.w*6.)*o;float flip=.35+.65*abs(sin(t*2.1+q.z*30.));o.y/=flip;
-  float s=.18-.02*K;float pet=length(vec2(o.x,o.y*1.7+o.x*o.x*2.))-s*.62;float on=step(.68,q.w)*smoothstep(.97,.6,d.y);
-  c=mix(c,mix(mix(C1,vec3(1.,.55,.70),.5),vec3(1.,.93,.95),flip),smoothstep(.012,-.012,pet)*on*.95);}
- c=max(c,0.);float pk=max(c.r,max(c.g,c.b));c*=pk>.8?(.8+.24*(1.-exp(-(pk-.8)/.24)))/pk:1.;c=mix(c,vec3(1.,.995,.97),smoothstep(1.15,2.1,pk)*.9);return c;}
-vec3 tone(vec3 c){float l=max(c.r,max(c.g,c.b))*.55+dot(c,vec3(.3,.59,.11))*.45;l=l/(1.+.25*l);vec3 r=l<.30?mix(C0*.10,mix(C0,C1,.35)*.62,l/.30):l<.62?mix(mix(C0,C1,.35)*.62,C1*1.05,(l-.30)/.32):mix(C1*1.05,mix(C2,vec3(1.),.45),min(1.,(l-.62)/.45));return mix(c,r,KK>1.5?0.:KK);}
-
+void m(inout vec3 c,vec3 d,float t){float az=atan(d.x,d.z),y=d.y;if(v(0.)){for(int k=3;k>=0;k--){float K=float(k),N=46.+K*22.;float x=az/(2.*PI)*N+t*(.10-.02*K);float i=floor(x),f=fract(x);float r=h1(vec3(mod(i+900.,900.),K,SD));float mg=exp(-pow(az-.05,2.)*1.4);float h=(.20+.34*r*r)*(.65+.75*mg)*(1.-.10*K);float ho=.80-h*1.05+.11*K;float el=asin(clamp(y,-1.,1.))/1.5708;float b=step(ho,el+0.)*step(.08,f)*step(f,.94);float sp=step(ho-.05*r,el)*smoothstep(.05,.03,abs(f-.5));b=max(b,sp*step(.6,r));vec3 k0=mix(mix(DE,MI,.45),mix(C1,C2,.6),K/3.4)*(.85+.25*step(f,.45));vec2 w=vec2(f*5.,(el)*62.);vec2 wi=abs(fract(w)-.5);float li=step(wi.x,.30)*step(wi.y,.26)*step(.45,h1(vec3(floor(w)+floor(t*.35+r*9.),i+K*31.)));c=mix(c,k0,b);c+=mix(LI,vec3(1.),.4)*li*b*.55*(1.-K*.2)*step(ho+.012,el);}return;}
+ if(v(1.)){for(int k=3;k>=0;k--){float K=float(k);float a=az+t*(.012+.006*(3.-K));float h=0.,am=.20;vec2 u=vec2(sin(a),cos(a))*(2.2+K*.8);for(int i=0;i<5;i++){h+=am*abs(n3(vec3(u,SD+K*5.))*2.-1.);u*=2.1;am*=.5;}float el=asin(clamp(y,-1.,1.))/1.5708;float ho=.66-.95*h*(1.35-.12*K)+.10*K;float in0=smoothstep(ho-.003,ho+.003,el);vec3 ro=mix(mix(DE,MI,.55),mix(C1,C2,.65),K/3.6);float sn=smoothstep(ho+.09,ho+.02,el+.04*n3(vec3(a*60.,el*50.,K)));vec3 k0=mix(ro*(.75+.5*n3(vec3(a*26.,el*30.,K))),mix(LI,vec3(1.),.75),sn);c=mix(c,k0,in0);}return;}
+ vec2 u=d.xz/(max(y,0.)+.16)*2.3;float s=smoothstep(.06,.24,y);float a=0.,e=.0;vec2 g=vec2(0.);for(int i=0;i<5;i++){float I=float(i);vec2 di=vec2(cos(I*1.9+.4),sin(I*1.9+.4));float ph=dot(u,di)*(1.6+I*.9)-t*(1.5+.35*I);float w=exp(sin(ph)-1.);a+=w/(1.+I*.7);g+=di*cos(ph)*w/(1.+I*.4);}a/=2.1;float fo=smoothstep(.62,.86,a+.22*fb3(vec3(u*4.,t*.7)));vec3 k0=mix(mix(DE,MI,.75),mix(MI,LI,.65),smoothstep(.15,.75,a));k0+=LI*pow(max(0.,.5+.5*dot(normalize(vec3(g,1.2)),normalize(vec3(-.4,.7,.6)))),12.)*.7;k0=mix(k0,vec3(1.),fo*.85);c=mix(c,k0,s*.94);}
+vec3 sky(vec3 d,float t){LI=mix(C2,vec3(1.),.45);MI=C1*(.92/max(.30,max(C1.r,max(C1.g,C1.b))));MI=mix(C1,MI,.75);DE=C0;DITH=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));HL=vec4(0.,-1.,0.,2.);float y=max(d.y,0.);float st=mod(SD,3.);float cov=.60+.012*(st-1.);
+ vec3 zen=C0*.80+C1*.12,mid=mix(C1,C2,.12),hor=mix(C2,vec3(1.,.97,.92),.34),warm=mix(C2,vec3(1.,.93,.78),.72);vec3 c=base(d,SUN,zen,mid,hor);c=mix(c,mix(vec3(1.),C2,.25),cirrus(d,t*3.+SD)*(.15+.15*st));c+=sun(d,SUN,.050,vec3(1.,.98,.92),warm);c+=warm*shafts(d,SUN,t*4.)*.6;m(c,d,t);c=max(c,0.);float pk=max(c.r,max(c.g,c.b));c*=pk>.8?(.8+.24*(1.-exp(-(pk-.8)/.24)))/pk:1.;c=mix(c,vec3(1.,.995,.97),smoothstep(1.15,2.1,pk)*.9);return c;}
 void main() {
     vec3 d = normalize(skyDir);
-    vec3 c = tone(max(sky(d, T), 0.0));
-    vec3 hz = mix(vec3(.5), mix(C1, C2, 0.3) * (KK > 1.5 ? 1.0 : 0.55), min(KK, 1.0));
-    c = mix(c, hz * (KK > 1.5 ? 0.80 : 0.45), smoothstep(0.01, KK > 1.5 ? -0.20 : -0.06, d.y));
+    d.x = -d.x; // so clocks and notes are the right way round
+    vec3 c = max(sky(d, T), 0.0);
+    c = mix(c, mix(C1, C2, 0.3) * 0.80, smoothstep(0.01, -0.20, d.y));
     c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 1.0) * 0.6);
     c += (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0;
     fragColor = vec4(c, ColorModulator.z);

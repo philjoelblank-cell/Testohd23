@@ -1549,6 +1549,31 @@ final class AutoTest {
 			step("packs close " + tag, 2, () -> mc.setScreen(null));
 			command("gamemode creative");
 		}
+		// ---- every sky of every pack: none may look like another one, all shaders must work
+		for (String c : new String[]{"kill @e[type=!player]", "fill -12 200 -6 12 206 18 air", "item replace entity @p armor.head with air", "tp @p 0.5 200 0.5 0 -26"}) command(c);
+		step("skies start", 5, () -> {
+			mc.options.hideGui = true;
+			java.util.Set<String> seen = new java.util.HashSet<>();
+			for (LiveSky.Spec k : LiveSky.all()) {
+				if (!LiveSky.works(k)) PackMixerClient.LOGGER.error("autotest: PACKS sky broken {}", k.name());
+				if (!seen.add(k.night() + k.nightVariant()) || !seen.add(k.day() + k.dayVariant())) PackMixerClient.LOGGER.error("autotest: PACKS sky used twice {}", k.name());
+			}
+			PackMixerClient.LOGGER.info("autotest: PACKS {} different skies", seen.size());
+		});
+		for (int part = 0; part < 2; part++) {
+			boolean night = part == 0;
+			command("time set " + (night ? 18000 : 6000));
+			for (LiveSky.Spec k : LiveSky.all()) {
+				String tag = k.name().toLowerCase().replace(' ', '_').replace('ä', 'a') + (night ? "_nacht" : "_tag");
+				step("sky " + tag, 6, () -> LiveSky.select("Testo " + k.name()));
+				shot("s_" + tag);
+			}
+		}
+		step("skies fps", 160, () -> LiveSky.testSeconds = -1);
+		step("skies done", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: PACKS sky fps (software) {} active={}", mc.getFps(), LiveSky.active());
+			mc.options.hideGui = false;
+		});
 		step("packs menu", 40, () -> mc.setScreen(new PackMixerScreen(null)));
 		shot("p__menue");
 		step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
