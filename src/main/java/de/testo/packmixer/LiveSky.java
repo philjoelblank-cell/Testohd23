@@ -82,7 +82,7 @@ final class LiveSky {
 		broken = false;
 		if (s != null && PackMixerConfig.settings().liveSky) { // compile now, not at the first dusk
 			ready(s.kind);
-			ready("day");
+			ready("day_" + s.kind);
 			ready("show");
 		}
 	}
@@ -90,7 +90,7 @@ final class LiveSky {
 	/** True while the sky is drawn live (then sun, moon and stars of the game are left out: the sky has its own). */
 	static boolean active() {
 		Spec s = current;
-		return s != null && !broken && PackMixerConfig.settings().liveSky && ready(s.kind) && ready("day") && ready("show");
+		return s != null && !broken && PackMixerConfig.settings().liveSky && ready(s.kind) && ready("day_" + s.kind) && ready("show");
 	}
 
 	private static boolean ready(String kind) {
@@ -166,7 +166,7 @@ final class LiveSky {
 			float day = day(mc.level.getDayTime());
 			GpuTextureView small = target.getColorTextureView();
 			if (day < 1f) draw(s.kind, s, seconds, s.tint, 1f, small, true);
-			if (day > 0f) draw("day", s, seconds, 2f, day, small, day >= 1f);
+			if (day > 0f) draw("day_" + s.kind, s, seconds, 2f, day, small, day >= 1f);
 
 			// into the world: only where nothing else is
 			Matrix4fStack mv = RenderSystem.getModelViewStack();
@@ -175,7 +175,7 @@ final class LiveSky {
 				mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
 				float alpha = Math.max(0.35f, Math.min(1f, rain)); // rain: the grey of the game shines through
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(mv,
-						new Vector4f(1f / w, 1f / h, alpha, 0f), new Vector3f(), new Matrix4f());
+						new Vector4f(1f / w, 1f / h, alpha, day), new Vector3f(), new Matrix4f());
 				RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 				GpuBuffer indices = quads.getBuffer(36);
 				try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky",

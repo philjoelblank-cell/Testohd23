@@ -1629,6 +1629,20 @@ final class AutoTest {
 			PackBuilder.rebuildAndApply();
 		});
 		when("look dusk reload", () -> mc.getOverlay() == null, () -> { });
+		command("time set 6000");
+		step("look day right", 20, () -> mc.player.setYRot(-32));
+		shot("f_tag_planet");
+		step("look day up", 15, () -> mc.player.setXRot(-88));
+		shot("f_tag_oben");
+		step("look day back", 15, () -> {
+			mc.player.setYRot(180);
+			mc.player.setXRot(-14);
+		});
+		shot("f_tag_hinten");
+		step("look day front", 5, () -> {
+			mc.player.setYRot(0);
+			mc.player.setXRot(-24);
+		});
 		command("time set 12700");
 		step("look dusk", 25, () -> { });
 		shot("f_daemmerung");
