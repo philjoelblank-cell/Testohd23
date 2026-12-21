@@ -1526,7 +1526,7 @@ final class AutoTest {
 		command("item replace entity @p armor.head with diamond_helmet");
 		command("item replace entity @p armor.legs with diamond_leggings");
 		command("item replace entity @p armor.feet with diamond_boots");
-		List<String> names = new java.util.ArrayList<>(ColorPacks.ALL.keySet());
+		java.util.List<String> names = new java.util.ArrayList<>(ColorPacks.ALL.keySet());
 		for (String name : names) {
 			String tag = name.toLowerCase().replace("testo ", "").replace(' ', '_');
 			step("packs use " + tag, 2, () -> {
