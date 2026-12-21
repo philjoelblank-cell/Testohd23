@@ -109,7 +109,7 @@ final class ColorPacks {
 		for (String k : new String[]{"obsidian", "glowstone", "cobweb", "respawn_anchor_top", "respawn_anchor_top_off", "respawn_anchor_bottom",
 				"respawn_anchor_side0", "respawn_anchor_side1", "respawn_anchor_side2", "respawn_anchor_side3", "respawn_anchor_side4",
 				"grass_block_side", "grass_block_top", "grass_block_side_overlay", "grass_block_snow", "dirt", "fire_0", "fire_1"}) l.add("block/" + k + ".png");
-		for (String k : new String[]{"trident", "trident/trident", "projectiles/wind_charge", "shield_base", "shield_base_nopattern", "shield/base",
+		for (String k : new String[]{"trident", "trident/trident", "trident_riptide", "trident/trident_riptide", "end_crystal/end_crystal_beam", "projectiles/wind_charge", "shield_base", "shield_base_nopattern", "shield/base",
 				"shield/base_nopattern", "shield/shield_base", "shield/shield_base_nopattern", "equipment/wings/elytra"}) l.add("entity/" + k + ".png");
 		for (String k : new String[]{"normal", "trapped", "ender", "christmas"}) {
 			l.add("entity/chest/" + k + ".png");
@@ -258,7 +258,7 @@ final class ColorPacks {
 				case "snowball", "wind_charge":
 					return 'l';
 				case "end_crystal":
-					return r > 150 && g < 60 ? 'e' : sat < 60 && g > r - 6 ? 'F' : 'A';
+					return r > 150 && g < 60 ? 'e' : sat < 60 && g > r - 6 ? 'b' : 'A';
 				case "elytra", "elytra_broken", "broken_elytra":
 					return b - r > 8 ? 'A' : 'k';
 				default:
@@ -284,13 +284,15 @@ final class ColorPacks {
 			return sat < 32 || l < 58 ? 'k' : 'w';
 		}
 		if (path.startsWith("entity/end_crystal/")) {
+			if (n.endsWith("_beam")) return 'E';
 			if (y >= h / 2) return 'k';
-			return x < w / 2 ? 'F' : r > 200 && g < 100 || l < 95 ? 'e' : 'p';
+			return x < w / 2 ? 'b' : r > 200 && g < 100 || l < 95 ? 'e' : 'p';
 		}
 		if (path.startsWith("entity/shield")) return l < 3 ? KEEP : brown(p) ? 'w' : l > 225 && !n.contains("nopattern") ? KEEP : 'C';
+		if (n.equals("trident_riptide")) return 'l';
 		if (path.startsWith("entity/trident")) return y < 9 * h / 32 && l > 150 ? 'A' : 'C';
 		if (path.startsWith("entity/projectiles/")) return 'l';
-		if (path.startsWith("entity/equipment/wings/")) return 'A';
+		if (path.startsWith("entity/equipment/wings/")) return 'y';
 		if (path.startsWith("entity/equipment/")) return head(n);
 		if (n.equals("inventory")) return l < 3 ? KEEP : 'I';
 		if (n.equals("hotbar_selection")) return 'F';
@@ -344,6 +346,8 @@ final class ColorPacks {
 			case 'D' -> at(m.get('D'), 0.05 + 0.9 * t);
 			case 'M' -> at(m.get('M'), 0.02 + 0.80 * t);
 			case 'w' -> at(m.get('A'), 0.26 + 0.42 * t);                 // planks: calm, like vanilla
+			case 'b' -> at(m.get('H'), 0.42 + 0.56 * t);                 // frame of the crystal
+			case 'y' -> at(m.get('A'), 0.08 + 0.66 * t);                 // wings
 			case 'p' -> at(m.get('A'), 0.44 + 0.42 * t);
 			default -> at(m.get(z), 0.01 + 0.99 * t);
 		};

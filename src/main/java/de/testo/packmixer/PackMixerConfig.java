@@ -31,8 +31,7 @@ public final class PackMixerConfig {
 		else if (name.startsWith("Testohd ")) name = "Testo " + name.substring(8);
 		String now = ColorPacks.replacement(name); // built-in packs that were replaced by the new ones
 		if (now == null || now.equals(name)) return name;
-		Path own = packsDir().resolve(name);
-		return Files.isDirectory(own) && !BuiltinPacks.isOurs(own) || Files.isRegularFile(packsDir().resolve(name + ".zip")) ? name : now; // an imported pack with this name stays
+		return BuiltinPacks.isImported(name) ? name : now; // an imported pack with this name stays
 	}
 	public static final String OUTPUT_PACK_ID = "file/" + OUTPUT_PACK_NAME;
 

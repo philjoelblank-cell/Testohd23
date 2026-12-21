@@ -529,6 +529,13 @@ public final class BuiltinPacks {
 		}
 	}
 
+	/** True if a pack with this name was put in by the player (folder or zip) and not written by this mod. */
+	static boolean isImported(String name) {
+		if (name == null) return false;
+		Path dir = PackMixerConfig.packsDir().resolve(name);
+		return Files.isDirectory(dir) ? !isOurs(dir) : Files.isRegularFile(PackMixerConfig.packsDir().resolve(name + ".zip"));
+	}
+
 	/** Folder / display name of a built-in pack: without the "Testohd" in front. */
 	public static String folder(Theme th) {
 		if (V1Packs.isV1(th.name) || ColorPacks.index(th.name) >= 0) return th.name; // the V packs and the new ones keep their full name
@@ -605,13 +612,14 @@ public final class BuiltinPacks {
 			if (!old.name().equals(newName)) deleteOurs(PackMixerConfig.packsDir().resolve(old.name()));
 			if (newName == null || !newName.equals(folder(old))) deleteOurs(PackMixerConfig.packsDir().resolve(folder(old)));
 			for (Map.Entry<String, String> e : sel.entrySet()) {
+				if (isImported(e.getValue())) continue; // somebody's own pack that only has the same name
 				if (e.getValue().equals(old.name()) || (!folder(old).equals(newName) && e.getValue().equals(folder(old)))) {
 					e.setValue(newName);
 					selChanged = true;
 				}
 			}
 			for (int i = 0; i < favs.size(); i++)
-				if (favs.get(i).equals(old.name()) || favs.get(i).equals(folder(old))) favs.set(i, newName);
+				if (favs.get(i) != null && !isImported(favs.get(i)) && (favs.get(i).equals(old.name()) || favs.get(i).equals(folder(old)))) favs.set(i, newName);
 		}
 		sel.values().removeIf(java.util.Objects::isNull);
 		favs.removeIf(java.util.Objects::isNull);

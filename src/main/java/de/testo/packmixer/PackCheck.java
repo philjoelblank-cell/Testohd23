@@ -13,7 +13,8 @@ import java.util.TreeSet;
 final class PackCheck {
 	/** Leather is dyed by the player and turtle shells have no material tier: these stay vanilla on purpose. */
 	private static boolean vanillaOnPurpose(String path) {
-		return path.contains("leather") || path.contains("turtle") || path.contains("/chest/copper");
+		return path.contains("leather") || path.contains("turtle") || path.contains("/chest/copper")
+				|| path.contains("/shield/") && !path.contains("shield/base") && !path.contains("shield_base"); // banner patterns get the colour of the banner
 	}
 
 	/** Problems, one line each (empty = everything is there). */

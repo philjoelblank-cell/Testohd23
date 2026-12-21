@@ -163,13 +163,28 @@ final class LiveSky {
 		return new Vector4f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, 0f);
 	}
 
+	private static double auto = 1;
+	private static long nextCheck;
+
+	/** Slow computers: the sky picture gets smaller by itself until the game runs well again (checked twice a second). */
+	private static double adapt(Minecraft mc) {
+		long now = System.nanoTime();
+		if (testSeconds >= 0 || now < nextCheck) return testSeconds >= 0 ? 1 : auto;
+		nextCheck = now + 500_000_000L;
+		int limit = mc.options.framerateLimit().get(), fps = mc.getFps();
+		double low = Math.min(75, limit * 0.8);
+		if (fps > 0 && fps < low) auto = Math.max(0.45, auto - 0.1);
+		else if (fps > low * 1.6) auto = Math.min(1, auto + 0.05);
+		return auto;
+	}
+
 	/** Draws the sky behind the world. False: use the normal sky pictures. */
 	static boolean render(Minecraft mc, float rain) {
 		if (mc.level == null || !active()) return false;
 		Spec s = current;
 		try {
 			int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
-			double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0));
+			double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0 * adapt(mc)));
 			int tw = Math.max(16, (int) Math.round(w * q)), th = Math.max(16, (int) Math.round(h * q));
 			if (target == null) target = new TextureTarget("Testo live sky", tw, th, false);
 			else if (target.width != tw || target.height != th) target.resize(tw, th);
