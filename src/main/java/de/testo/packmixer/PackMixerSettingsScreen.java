@@ -206,7 +206,7 @@ public class PackMixerSettingsScreen extends Screen {
 
 	/** The options use the room they have: a little more air between the rows. */
 	private void spread() {
-		if (grid || durabilityItemsY >= 0 || selected.equals("hit_effects") || selected.equals("invsee")) return;
+		if (grid || durabilityItemsY >= 0 || selected.equals("invsee")) return;
 		int top = boxY + 16, bottom = top, right = preview == null ? x1 : preview[0] - 2;
 		List<AbstractWidget> rows = new ArrayList<>();
 		for (var c : children())

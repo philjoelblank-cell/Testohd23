@@ -140,7 +140,7 @@
   "packmixer.favorites": "Favoriten",
   "packmixer.styles": "%s Styles",
   "packmixer.active": "Aktiv:",
-  "packmixer.footer": "Klick = auswählen  ·  ☆ / Shift+Klick = Favorit  ·  Mausrad = scrollen  ·  Esc = schließen",
+  "packmixer.footer": "Klick = auswählen · Shift+Klick = Favorit",
   "packmixer.fav_hint": "☆ oben rechts oder Shift+Klick = Favorit",
   "packmixer.no_favorites": "Noch keine Favoriten – klick auf ☆ oben rechts an einem Pack.",
   "packmixer.menu.add": "Packs hinzufügen...",

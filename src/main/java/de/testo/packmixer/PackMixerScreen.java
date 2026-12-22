@@ -95,7 +95,7 @@ public class PackMixerScreen extends Screen {
 		y1 = shell.cy1 - 2;
 
 		// ---------------------------------------------------------------- header bar
-		addRenderableWidget(new Ui.TextButton(x0 + 10, y0 + 4, 13, 12, Component.literal(" +"), menuOpen, Ui.TEXT, () -> {
+		addRenderableWidget(new Ui.TextButton(x0 + 10, y0 + 3, 16, 16, Component.literal("+"), menuOpen, Ui.TEXT, () -> {
 			menuOpen = !menuOpen;
 			rebuildWidgets();
 		}));
@@ -123,26 +123,26 @@ public class PackMixerScreen extends Screen {
 		String favT = Component.translatable("packmixer.favorites").getString(),
 				prevT = Component.translatable("packmixer.preview").getString(), myT = Component.translatable("packmixer.mypacks").getString();
 		int brandEnd = x0 + 32 + UiKit.width(UiKit.F.L, HubScreen.Page.TEXTURES.title());
-		int full = UiKit.w("★ " + favT + "◉ " + prevT + "☰ " + myT) + 30 + 8;
+		int full = UiKit.width(UiKit.F.B, favT) + UiKit.width(UiKit.F.B, prevT) + UiKit.width(UiKit.F.B, myT) + 3 * 26 + 12;
 		boolean compact = x1 - 8 - searchW - 6 - full < brandEnd;
 		hideSubtitle = compact && x1 - 8 - searchW - 6 - (UiKit.w("★♟◉☰") + 52) < brandEnd;
 		if (compact) favT = prevT = myT = "";
-		int favW = UiKit.w("★ " + favT) + 10;
-		int favX = x1 - 8 - searchW - 6 - favW;
-		addRenderableWidget(new Ui.TextButton(favX, y0 + 4, favW, 12,
+		int favW = favT.isEmpty() ? 16 : UiKit.width(UiKit.F.B, favT) + 26;
+		int favX = x1 - 8 - searchW - 10 - favW;
+		addRenderableWidget(new Ui.TextButton(favX, y0 + 3, favW, 16,
 				Component.literal("★ ").withStyle(ChatFormatting.GOLD).append(Component.literal(favT).withStyle(ChatFormatting.WHITE)),
 				favoritesOnly, Ui.TEXT, () -> {
 					favoritesOnly = !favoritesOnly;
 					rowOffset = 0;
 					rebuildWidgets();
 				}));
-		int prevW = UiKit.w("◉ " + prevT) + 10;
+		int prevW = prevT.isEmpty() ? 16 : UiKit.width(UiKit.F.B, prevT) + 26;
 		int prevX = favX - 4 - prevW;
-		addRenderableWidget(new Ui.TextButton(prevX, y0 + 4, prevW, 12,
+		addRenderableWidget(new Ui.TextButton(prevX, y0 + 3, prevW, 16,
 				Component.literal("◉ " + prevT), false, Ui.TEXT,
 				() -> this.minecraft.setScreen(new PackPreviewScreen(this, selection, library, previews))));
-		int myW = UiKit.w("☰ " + myT) + 10;
-		addRenderableWidget(new Ui.TextButton(prevX - 4 - myW, y0 + 4, myW, 12,
+		int myW = myT.isEmpty() ? 16 : UiKit.width(UiKit.F.B, myT) + 26;
+		addRenderableWidget(new Ui.TextButton(prevX - 4 - myW, y0 + 3, myW, 16,
 				Component.literal("☰ " + myT), false, Ui.TEXT,
 				() -> this.minecraft.setScreen(new MyPacksScreen(this, selection, library))));
 
@@ -415,7 +415,7 @@ public class PackMixerScreen extends Screen {
 					return true;
 				}
 			}
-			boolean onPlus = event.x() >= x0 + 10 && event.x() < x0 + 23 && event.y() >= y0 + 4 && event.y() < y0 + 16;
+			boolean onPlus = event.x() >= x0 + 10 && event.x() < x0 + 26 && event.y() >= y0 + 3 && event.y() < y0 + 19;
 			if (!onPlus) {
 				menuOpen = false;
 				rebuildWidgets();
@@ -487,7 +487,7 @@ public class PackMixerScreen extends Screen {
 			rebuildWidgets();
 		}
 		shell.drawShell(g, mouseX, mouseY);
-		UiKit.text(g, UiKit.F.L, HubScreen.Page.TEXTURES.title(), x0 + 28, y0 + 10, UiKit.TEXT);
+		UiKit.text(g, UiKit.F.L, HubScreen.Page.TEXTURES.title(), x0 + 32, y0 + 11, UiKit.TEXT);
 
 		int glideY = Math.round(glide.now());
 		if (glideY != 0) Ui.hide(cards);

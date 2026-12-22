@@ -311,16 +311,13 @@ public final class Ui {
 		String shown = packDisplay(name);
 		if (BuiltinPacks.isBuiltin(name)) // the "TS" badge already says it: "V1 Purple", "V2 Sand", "Christmas V1 Turquoise"
 			shown = shown.replace("Testo ", "");
-		if (UiKit.w(shown) > maxW) {
-			while (shown.length() > 1 && UiKit.w(shown + "...") > maxW) shown = shown.substring(0, shown.length() - 1);
-			shown = shown + "...";
+		// long names get a little smaller before they are shortened
+		UiKit.F f = UiKit.width(UiKit.F.B, shown) <= maxW ? UiKit.F.B : UiKit.F.S;
+		if (UiKit.width(f, shown) > maxW) {
+			while (shown.length() > 1 && UiKit.width(f, shown + "…") > maxW) shown = shown.substring(0, shown.length() - 1);
+			shown = shown.stripTrailing() + "…";
 		}
-		int x = centerX - UiKit.w(shown) / 2;
-		if (BuiltinPacks.isBuiltin(name)) { // built-in packs: name in the brand gradient
-			gradientText(g, shown, x, y);
-		} else {
-			UiKit.str(g, shown, x, y, bright ? TEXT : DIM, false);
-		}
+		UiKit.center(g, f, shown, centerX, y + 3.5f, bright ? 0xFFFFFFFF : 0xFFC9C9D8);
 	}
 
 	/** Tiny tag like "TS" in the bottom-left of a card. */
@@ -927,6 +924,15 @@ public final class Ui {
 			}
 			int base = !active ? 0xFF6A6478 : color == TEXT ? DIM : color;
 			int c = !active ? base : mix(base, TEXT, Math.max(hv, sel));
+			String text = getMessage().getString();
+			String icon = text.startsWith("☰") ? "mods" : text.startsWith("◉") ? "eye" : text.startsWith("★") ? "starfull" : null;
+			if (icon != null) { // the clean icons instead of letter symbols
+				String label = text.substring(1).strip();
+				int tw = label.isEmpty() ? 0 : UiKit.width(UiKit.F.B, label) + 4, ix = x + (w - 10 - tw) / 2;
+				UiKit.icon(g, icon, ix + 5, y + h / 2, 10, icon.equals("starfull") ? 0xFFFFC94A : c);
+				if (tw > 0) UiKit.text(g, UiKit.F.B, label, ix + 14, y + h / 2f, c);
+				return;
+			}
 			UiKit.str(g, getMessage(), w < 20 ? x + (w - UiKit.w(getMessage())) / 2 : x + 5, y + (h - 8) / 2, c, false);
 		}
 	}

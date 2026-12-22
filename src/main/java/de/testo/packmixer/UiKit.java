@@ -477,6 +477,7 @@ final class UiKit {
 		}
 
 		private int offset() {
+			if (!isFocused()) return 0;
 			return Math.max(0, w(getValue().substring(0, Math.min(getCursorPosition(), getValue().length()))) - (getWidth() - 14));
 		}
 
