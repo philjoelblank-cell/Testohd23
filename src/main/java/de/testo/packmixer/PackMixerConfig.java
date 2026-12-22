@@ -191,6 +191,8 @@ public final class PackMixerConfig {
 
 		// Low fire
 		public boolean lowFire = false;
+		/** No explosion particles (crystals, TNT, anchors ...). */
+		public boolean noExplosions = false;
 		public double fireOffset = 0.3;                // 0 .. 0.5
 		// Cobweb outline: cobwebs shown as a clean frame around the block (width in pixels of 16, colour, web inside or not)
 		public boolean cobwebOutline = false;

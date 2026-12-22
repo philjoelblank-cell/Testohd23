@@ -1626,6 +1626,38 @@ final class AutoTest {
 		Files.writeString(f, text);
 	}
 
+	/** Crystal and TNT with the switch off and on: with it on nothing of the explosion may be seen. */
+	private static void explosionTest(Minecraft mc) {
+		for (boolean on : new boolean[]{false, true}) {
+			String tag = on ? "on" : "off";
+			step("boom set " + tag, 60, () -> {
+				PackMixerConfig.settings().noExplosions = on;
+				NoExplosions.seen = NoExplosions.hidden = NoExplosions.cloudsSeen = NoExplosions.cloudsHidden = 0;
+			});
+			for (String what : new String[]{"crystal", "tnt"}) {
+				command("fill -8 199 -6 8 199 58 obsidian");
+				if (what.equals("crystal")) {
+					command("summon end_crystal 0.5 200 8.5");
+					step("boom look " + tag, 20, () -> { });
+					command("damage @e[type=end_crystal,limit=1,sort=nearest] 5 minecraft:player_attack by @p");
+				} else command("summon tnt 0.5 200 8.5 {fuse:2}");
+				step("boom wait " + what + tag, 3, () -> { });
+				shot("boom_" + what + "_" + tag);
+				step("boom rest " + what + tag, 60, () -> { });
+			}
+			step("boom log " + tag, 1, () -> PackMixerClient.LOGGER.info("autotest: BOOM switch {}: flashes {} hidden {}, clouds {} hidden {} (want {})", tag, NoExplosions.seen, NoExplosions.hidden,
+					NoExplosions.cloudsSeen, NoExplosions.cloudsHidden, on ? "all hidden" : "some, none hidden"));
+			step("boom page " + tag, 4, () -> {
+				PackMixerSettingsScreen.lastSelected = "no_explosions";
+				mc.gui.setScreen(new PackMixerSettingsScreen(null));
+			});
+			when("boom page time " + tag, () -> { float p = (System.currentTimeMillis() % 100000) / 1000f % 2.6f; return p > 1.35f && p < 1.6f; }, () -> { });
+			shot("boom_page_" + tag);
+			step("boom close " + tag, 2, () -> mc.gui.setScreen(null));
+		}
+		step("boom end", 2, () -> PackMixerConfig.settings().noExplosions = false);
+	}
+
 	/** A low totem whose pack also shrinks the base model of all items: only the totem may get small. */
 	private static void mixTest(Minecraft mc) {
 		String[] bar = {"diamond", "totem_of_undying", "ender_pearl", "golden_apple", "experience_bottle", "netherite_sword", "apple", "gold_ingot", "bow"};
@@ -1687,6 +1719,7 @@ final class AutoTest {
 		command("fill -8 199 -6 8 199 58 stone");
 		command("tp @p 0.5 200 0.5 0 5");
 		mixTest(mc);
+		explosionTest(mc);
 		optLog("empty", 700, "no models, no capes");
 		step("opt friend", 1, () -> {
 			friend = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(23, 23), "Freund"));
