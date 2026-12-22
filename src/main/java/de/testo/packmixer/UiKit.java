@@ -299,6 +299,14 @@ final class UiKit {
 		g.blit(RenderPipelines.GUI_TEXTURED, id, x + w - r, y, p + 2, 0, r, r, p, p, n, n, color);
 		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y + h - r, 0, p + 2, r, r, p, p, n, n, color);
 		g.blit(RenderPipelines.GUI_TEXTURED, id, x + w - r, y + h - r, p + 2, p + 2, r, r, p, p, n, n, color);
+		if (middle) { // a filled shape is solid between its corners: three pieces, all from the same picture (one draw call)
+			if (mw > 0) g.blit(RenderPipelines.GUI_TEXTURED, id, x + r, y, p, p, mw, h, 2, 2, n, n, color);
+			if (mh > 0) {
+				g.blit(RenderPipelines.GUI_TEXTURED, id, x, y + r, p, p, r, mh, 2, 2, n, n, color);
+				g.blit(RenderPipelines.GUI_TEXTURED, id, x + w - r, y + r, p, p, r, mh, 2, 2, n, n, color);
+			}
+			return;
+		}
 		if (mw > 0) {
 			g.blit(RenderPipelines.GUI_TEXTURED, id, x + r, y, p, 0, mw, r, 2, p, n, n, color);
 			g.blit(RenderPipelines.GUI_TEXTURED, id, x + r, y + h - r, p, p + 2, mw, r, 2, p, n, n, color);
@@ -307,7 +315,6 @@ final class UiKit {
 			g.blit(RenderPipelines.GUI_TEXTURED, id, x, y + r, 0, p, r, mh, p, 2, n, n, color);
 			g.blit(RenderPipelines.GUI_TEXTURED, id, x + w - r, y + r, p + 2, p, r, mh, p, 2, n, n, color);
 		}
-		if (middle && mw > 0 && mh > 0) g.fill(x + r, y + r, x + w - r, y + h - r, color);
 	}
 
 	static void round(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
@@ -324,42 +331,92 @@ final class UiKit {
 
 	/** Colour runs inside a rounded shape: from the bottom up, from the left to the right, and a rim that is brightest on top. */
 	static final int UP = 0, SIDE = 1, RIM = 2;
-	private static final Map<Long, Identifier> PLATES = new HashMap<>();
+	
+	private static final class Plate {
+		final Identifier id;
+		double used;
+
+		Plate(Identifier id) {
+			this.id = id;
+		}
+	}
+
+	private static final Map<Long, Plate> PLATES = new HashMap<>();
+	private static final int MAX_PLATES = 120;
 
 	static void plate(GuiGraphics g, int x, int y, int w, int h, int r, int kind, int color) {
 		if ((color >>> 24) == 0 || w <= 1 || h <= 1) return;
 		int W = w * scale, H = h * scale, R = Math.min(r, Math.min(w, h) / 2) * scale;
 		long key = ((long) W << 40) | ((long) H << 20) | (R << 4) | kind;
-		Identifier id = PLATES.get(key);
-		if (id == null) {
-			if (PLATES.size() > 90) {
-				PLATES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
-				PLATES.clear();
-			}
-			float line = Math.max(1, scale / 2);
-			NativeImage img = new NativeImage(W, H, false);
-			for (int py = 0; py < H; py++)
-				for (int px = 0; px < W; px++) {
-					float dx = Math.abs(px + 0.5f - W / 2f) - W / 2f + R, dy = Math.abs(py + 0.5f - H / 2f) - H / 2f + R;
-					float ox = Math.max(0, dx), oy = Math.max(0, dy);
-					float d = (float) Math.sqrt(ox * ox + oy * oy) + Math.min(0, Math.max(dx, dy)) - R;
-					float a = Math.max(0, Math.min(1, 0.5f - d)), t;
-					if (kind == UP) {
-						t = py / (float) (H - 1);
-						a *= t * t;
-					} else if (kind == SIDE) {
-						t = 1 - px / (float) (W - 1);
-						a *= t * t * (3 - 2 * t);
-					} else a *= Math.max(0, Math.min(1, d + line + 0.5f)) * (1 - 0.8f * py / (H - 1));
-					double q = 0.06711056 * px + 0.00583715 * py, r2 = 52.9829189 * (q - Math.floor(q));
-					float noise = (float) (r2 - Math.floor(r2)) - 0.5f; // no visible steps in the run
-					img.setPixel(px, py, Math.max(0, Math.min(255, Math.round(a * 255 + (a > 0 && kind != RIM ? noise : 0)))) << 24 | 0xFFFFFF);
-				}
-			id = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_plate/" + key);
-			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "testo ui plate", img));
-			PLATES.put(key, id);
+		Plate plate = PLATES.get(key);
+		if (plate == null) {
+			if (PLATES.size() >= MAX_PLATES) dropOldPlates();
+			NativeImage img = paint(W, H, R, kind);
+			Identifier id = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_plate/" + key);
+			Minecraft.getInstance().getTextureManager().register(id, uploaded("testo ui plate", img));
+			PLATES.put(key, plate = new Plate(id));
+		}
+		plate.used = now;
+		Identifier id = plate.id;
+		if (kind == RIM && w * h > 6000) { // only the border has something in it: leave the big empty middle out
+			int c = Math.min(r, Math.min(w, h) / 2), e = Math.min(c, 2), mh = h - 2 * c;
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, w, c, W, c * scale, W, H, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x, y + h - c, 0, H - c * scale, w, c, W, c * scale, W, H, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x, y + c, 0, c * scale, e, mh, e * scale, mh * scale, W, H, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x + w - e, y + c, W - e * scale, c * scale, e, mh, e * scale, mh * scale, W, H, color);
+			return;
 		}
 		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, w, h, W, H, W, H, color);
+	}
+
+	/** Lets go of the shapes that were not shown for a while (never of one that is on the screen right now). */
+	private static void dropOldPlates() {
+		var tm = Minecraft.getInstance().getTextureManager();
+		PLATES.values().removeIf(p -> {
+			if (now - p.used < 2000) return false;
+			tm.release(p.id);
+			return true;
+		});
+	}
+
+	/** A texture that lives on the graphics card only (big ones would take several MB of memory a second time). */
+	private static DynamicTexture uploaded(String name, NativeImage img) {
+		DynamicTexture t = new DynamicTexture(() -> name, img);
+		t.setPixels(null);
+		return t;
+	}
+
+	private static NativeImage paint(int W, int H, int R, int kind) {
+		NativeImage img = new NativeImage(W, H, true);
+		float line = Math.max(1, scale / 2);
+		java.util.stream.IntStream rows = java.util.stream.IntStream.range(0, H);
+		(W * H > 40000 ? rows.parallel() : rows).forEach(py -> {
+			boolean straight = py >= R && py < H - R; // between the corners: solid from edge to edge
+			for (int px = 0; px < W; px++) {
+				if (straight && kind == RIM && px == R && W > 2 * R) px = W - R; // nothing inside a rim
+				float d = -1;
+				if (!straight || kind == RIM) {
+					float dx = Math.abs(px + 0.5f - W / 2f) - W / 2f + R, dy = Math.abs(py + 0.5f - H / 2f) - H / 2f + R;
+					float ox = Math.max(0, dx), oy = Math.max(0, dy);
+					d = (float) Math.sqrt(ox * ox + oy * oy) + Math.min(0, Math.max(dx, dy)) - R;
+				}
+				float a = Math.max(0, Math.min(1, 0.5f - d)), t;
+				if (kind == UP) {
+					t = py / (float) (H - 1);
+					a *= t * t;
+				} else if (kind == SIDE) {
+					t = 1 - px / (float) (W - 1);
+					a *= t * t * (3 - 2 * t);
+				} else a *= Math.max(0, Math.min(1, d + line + 0.5f)) * (1 - 0.8f * py / (H - 1));
+				float noise = 0;
+				if (a > 0 && kind != RIM) { // no visible steps in the run
+					double q = 0.06711056 * px + 0.00583715 * py, r2 = 52.9829189 * (q - Math.floor(q));
+					noise = (float) (r2 - Math.floor(r2)) - 0.5f;
+				}
+				img.setPixel(px, py, Math.max(0, Math.min(255, Math.round(a * 255 + noise))) << 24 | 0xFFFFFF);
+			}
+		});
+		return img;
 	}
 
 	/** Dark glass with a bright upper rim. */
@@ -386,14 +443,20 @@ final class UiKit {
 			Identifier id = picture ? Ui.background(own) : layer == 0 ? HERO_A : HERO_B;
 			int c = picture ? alpha(0xFFFFFFFF, strength) : layer == 0 ? alpha(accent(), strength) : alpha(Ui.mix(accent2(), 0xFFFFFFFF, 0.45f), strength);
 			g.blit(RenderPipelines.GUI_TEXTURED, id, 0, R, u, v + R, W, H - 2 * R, W, H - 2 * R, tw, th, c);
-			for (int i = 0; i < R; i++) {
-				double k = R - i - 0.5;
-				int in = (int) Math.round(R - Math.sqrt(Math.max(0, R * R - k * k)));
-				g.blit(RenderPipelines.GUI_TEXTURED, id, in, i, u + in, v + i, W - 2 * in, 1, W - 2 * in, 1, tw, th, c);
-				g.blit(RenderPipelines.GUI_TEXTURED, id, in, H - 1 - i, u + in, v + H - 1 - i, W - 2 * in, 1, W - 2 * in, 1, tw, th, c);
+			for (int i = 0; i < R; ) { // the rounded ends, rows of the same width in one piece
+				int in = inset(R, i), n = 1;
+				while (i + n < R && inset(R, i + n) == in) n++;
+				g.blit(RenderPipelines.GUI_TEXTURED, id, in, i, u + in, v + i, W - 2 * in, n, W - 2 * in, n, tw, th, c);
+				g.blit(RenderPipelines.GUI_TEXTURED, id, in, H - i - n, u + in, v + H - i - n, W - 2 * in, n, W - 2 * in, n, tw, th, c);
+				i += n;
 			}
 		}
 		g.pose().popMatrix();
+	}
+
+	private static int inset(int R, int row) {
+		double k = R - row - 0.5;
+		return (int) Math.round(R - Math.sqrt(Math.max(0, R * R - k * k)));
 	}
 
 	/** Spotlights and the turning ring the figure stands on. Feet at (cx, feet), ring w wide. */

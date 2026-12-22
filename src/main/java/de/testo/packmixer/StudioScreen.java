@@ -25,7 +25,7 @@ import java.util.Map;
  * Studio: pixel your own textures (totem, crystals, gapples, swords ...) like in a little paint program.
  * Saved works go into the pack "Testo Studio" and are chosen right away for their category.
  */
-public class StudioScreen extends Screen {
+public class StudioScreen extends Screen implements Backdrop.Still {
 	/** What can be painted: its name, the category it belongs to, the texture file, an icon. */
 	record Target(String key, String cat, String path, Item icon) {
 	}
