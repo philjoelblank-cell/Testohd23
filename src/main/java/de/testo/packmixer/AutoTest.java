@@ -3296,6 +3296,16 @@ final class AutoTest {
 			return;
 		}
 		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
+			step("letters", 1, () -> { // characters that the menu's font does not have, and colour codes
+				StringBuilder b = new StringBuilder(), all = new StringBuilder();
+				Component c = UiKit.styled(Component.literal("\u00a7cRot \u2605 \u4f60\u597d \u00a7r\u00c4pfel \u2192 ok").append(Component.literal(" Ende\u2713").withStyle(net.minecraft.ChatFormatting.GOLD)));
+				c.visit((st, t) -> {
+					all.append(t);
+					b.append('[').append(t).append('|').append(net.minecraft.network.chat.FontDescription.DEFAULT.equals(st.getFont()) ? "minecraft" : "menu").append('|').append(st.getColor()).append(']');
+					return java.util.Optional.empty();
+				}, net.minecraft.network.chat.Style.EMPTY);
+				PackMixerClient.LOGGER.info("autotest: LETTERS {} width {} text kept {}", b, Minecraft.getInstance().font.width(c), all.toString().equals("Rot \u2605 \u4f60\u597d \u00c4pfel \u2192 ok Ende\u2713"));
+			});
 			hubTest(mc);
 			return;
 		}
