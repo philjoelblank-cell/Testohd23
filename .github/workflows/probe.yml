@@ -1,0 +1,25 @@
+name: probe
+on:
+  push:
+    branches: ["probe/**"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {java-version: '25', distribution: 'temurin', cache: 'gradle'}
+      - run: chmod +x gradlew && ./gradlew compileJava --no-configuration-cache
+      - run: |
+          mkdir -p /tmp/out; cd /tmp/out
+          J=$(find ~/.gradle $GITHUB_WORKSPACE/.gradle -name 'minecraft*.jar' | xargs -n1 -I{} sh -c 'unzip -l "{}" | grep -q client/renderer/SkyRenderer.class && echo {}' | head -1); echo $J
+          LIBS=$(find ~/.gradle -name 'renderpearl*.jar' -o -name 'blaze3d*.jar' | tr '\n' ':')
+          unzip -l $J | grep -E "blaze3d|renderpearl|renderer/(Bind|Sky|Dynamic)|client/gui/(Gui|Font)|/Window" | awk '{print $4}' > list.txt
+          for c in $LIBS; do unzip -l ${c%:} | awk '{print $4}'; done >> list.txt 2>/dev/null || true
+          grep '\.class$' list.txt | grep -v '\$[0-9]' | sed 's/.class$//' | grep -E "RenderSystem$|RenderPass$|CommandEncoder$|GpuDevice$|TextureTarget$|RenderTarget$|BindGroup|DynamicUniforms|SamplerCache|GpuTexture$|GpuTextureView$|RenderPipeline|UniformType|SkyRenderer|FilterMode|ColorTargetState|GuiGraphicsExtractor|InputConstants$|GpuBuffer$|CompiledRenderPipeline|GpuSampler|BlendFunction|MouseButton|GuiRenderer$|RenderPearl|CompareOp|DepthStencil" | sort -u > want.txt
+          P=net.minecraft; C="$P.server.packs.resources.ReloadableResourceManager $P.server.packs.resources.SimpleReloadInstance $P.client.gui.font.FontManager $P.client.gui.font.AtlasGlyphProvider $P.client.renderer.ShaderManager $P.server.packs.resources.SimplePreparableReloadListener $P.server.packs.resources.PreparableReloadListener $P.client.particle.ParticleEngine $P.client.particle.TotemParticle $P.client.particle.GustSeedParticle"
+          for c in $C; do javap -cp "$J:$LIBS" -p -c $c; done > api.txt 2>err.txt || true
+          unzip -l $J | grep -E "particle/|gui/font/|resources/.*Reload|PipelineC|ShaderM" | awk '{print $4}' > list.txt
+          git init -q -b o && git add -A && git -c user.name=ci -c user.email=ci@l commit -qm api && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" o:ci-api-${GITHUB_REF_NAME#probe/}
