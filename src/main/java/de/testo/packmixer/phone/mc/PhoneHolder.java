@@ -34,6 +34,11 @@ public final class PhoneHolder {
         changedAt = System.currentTimeMillis();
     }
 
+    /** Sliding in, out, up or down right now (with a little reserve). */
+    boolean moving(long now) {
+        return now - changedAt < TAKE_OUT_MS + 60 || now - focusChangedAt < FOCUS_MS + 60;
+    }
+
     /** Immediately gone, e.g. on disconnect. */
     public void reset() {
         out = false;

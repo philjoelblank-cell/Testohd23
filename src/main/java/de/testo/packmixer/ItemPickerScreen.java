@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * Pick items by clicking them: every item of the game in a grid, with a search field (name or id) and scrolling.
  * Used for Drop Protection, Durability Protection and Dropped Items. Entries with * (like "*_sword") stay as they are.
  */
-public final class ItemPickerScreen extends Screen {
+public final class ItemPickerScreen extends Screen implements Backdrop.Still {
 	private record Entry(Item item, String id, String name, Ui.Icon icon) {
 	}
 
