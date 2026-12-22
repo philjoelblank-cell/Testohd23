@@ -520,12 +520,12 @@ public class HubScreen extends Screen {
 		fx.fast = hover;
 		float partial = UiKit.still() && !hover ? 0 : this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		int size = Math.max(8, Math.round(Math.min(h / 2.65f, w / 2.9f)));
-		float cx = x + w / 2f, cy = y + h / 2f + size * 0.12f;
+		float cx = x + w / 2f, cy = y + h / 2f + size * 0.02f;
 		g.pose().pushMatrix();
 		g.pose().identity();
 		g.enableScissor(x, y, x + w, y + h);
 		CosmeticsScreen.drawPreviewFx(g, fx.parts, true, cx, cy, size, CARD_TILT, partial);
-		miniFigure(g, x, y, w, h, size, 0.12f, 0, id, partial);
+		miniFigure(g, x, y, w, h, size, 0.02f, 0, id, partial);
 		CosmeticsScreen.drawPreviewFx(g, fx.parts, false, cx, cy, size, CARD_TILT, partial);
 		g.disableScissor();
 		g.pose().popMatrix();
