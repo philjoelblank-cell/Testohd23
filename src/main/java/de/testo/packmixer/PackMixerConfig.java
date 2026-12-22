@@ -167,6 +167,8 @@ public final class PackMixerConfig {
 	}
 
 	public static final class Settings {
+		/** Way of mixing the saved choices were last built with (see {@link PackBuilder#MIX_VERSION}). */
+		public int mixVersion = 0;
 		/** Also list packs from the normal resourcepacks folder. */
 		public boolean includeResourcePacksFolder = true;
 		/** Show a message in chat after the textures were applied. */
