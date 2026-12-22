@@ -66,6 +66,7 @@ public class PackMixerClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			PreviewCache.pump(6_000_000L); // finished menu pictures, at most 6 ms per tick
+			JpgTexture.tick(client);
 			long t0 = System.nanoTime();
 			HitEffects.tick(client);
 			Features.tick(client);

@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "testohd_styles:item/orb_ring"
- }
-}
+{"model":{"type":"minecraft:model","model":"testohd_styles:item/orb_ring"}}

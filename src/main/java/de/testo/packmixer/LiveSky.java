@@ -307,7 +307,7 @@ final class LiveSky {
 	/** Picture of a pack's live sky for the menu (left half night, right half day), or null. */
 	static Identifier picture(String pack) {
 		Spec s = PackMixerConfig.settings().liveSky ? of(pack) : null;
-		return s == null ? null : id("textures/gui/sky/" + s.index + ".png");
+		return s == null ? null : JpgTexture.of("gui/sky/" + s.index);
 	}
 
 	private LiveSky() {

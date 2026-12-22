@@ -76,11 +76,17 @@ public final class TrailerScreen extends Screen {
 		LENGTH = t;
 	}
 
+	/** Is there a scene of this kind? */
+	boolean shows(String k) {
+		return java.util.Arrays.asList(kind).contains(k);
+	}
+
 	/** The changelog lines ("• ...") of this version and of all versions after {@code since}, newest first, at most 6. */
 	static java.util.List<String> news(String version, String since) {
 		java.util.List<String> out = new java.util.ArrayList<>();
 		int[] top = parse(version);
 		if (since != null && cmp(parse(since), top) >= 0) since = null; // from the old 1.x.y series (before the 1.1 restart)
+		if (since == null && changelogKey(top) == null) top[2] = 0; // a small version without notes of its own
 		int[] from = since == null ? top : parse(since);
 		java.util.List<int[]> versions = new java.util.ArrayList<>();
 		for (int minor = 40; minor >= 0; minor--)
@@ -1121,7 +1127,7 @@ public final class TrailerScreen extends Screen {
 			int b = Math.round(255 * (1 - 0.5f * Math.min(1, ad)));
 			g.nextStratum();
 			g.fill(x0 - 3, y0 - 3, x0 + w + 3, y0 + h + 3, (int) (f * 255) << 24 | (ad < 0.5f ? 0xD9A8FF : 0x3A2A5A));
-			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/trailer/fx_" + FX_SHOTS[(int) o[1]] + ".png"),
+			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot("fx_" + FX_SHOTS[(int) o[1]]),
 					x0, y0, 0f, 0f, w, h, 256, 192, 256, 192, (int) (f * 255) << 24 | b << 16 | b << 8 | b);
 		}
 		int cur = Math.round(pos) % n;
@@ -1642,7 +1648,7 @@ public final class TrailerScreen extends Screen {
 	// ------------------------------------------------------------------ 1.2: real pictures of the game
 
 	private static net.minecraft.resources.Identifier shot(String name) {
-		return net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/trailer/" + name + ".png");
+		return JpgTexture.of("trailer/" + name);
 	}
 
 	/** A 16:9 picture that fills the screen; zoom 1 = just filled, dx / dy move it inside (-1..1). */
