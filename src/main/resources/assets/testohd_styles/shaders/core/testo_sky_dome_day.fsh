@@ -3,8 +3,8 @@
 #moj_import <minecraft:dynamictransforms.glsl>
 
 // Testo live sky (made by work/sky). Puts the two newest dome pictures behind the world.
-vec3 C0, C1, C2;
-vec4 A, B, C, D;
+vec3 C0 = vec3(0.0), C1 = vec3(0.0), C2 = vec3(0.0);
+vec4 A = vec4(0.0), B = vec4(0.0), C = vec4(0.0), D = vec4(0.0);
 
 uniform sampler2D Sampler0; // older picture: sky
 uniform sampler2D Sampler1; // older picture: clouds
@@ -31,7 +31,7 @@ vec3 tang(vec3 d,vec3 c){vec3 u=normalize(cross(vec3(0,1,0),c)),v=cross(c,u);flo
 /* drifting particle cells around you: N cells around, returns local pos + random */
 vec4 cell(vec3 d,float N,vec2 mv,float seed){float az=atan(d.z,d.x)/(2.*PI);float el=asin(clamp(d.y,-1.,1.))/(2.*PI);
  vec2 p=vec2(az,el)*N+mv;vec2 i=floor(p);vec2 w=vec2(mod(i.x,N),i.y);vec3 r=h3(vec3(w,seed));return vec4(p-i-.5,r.xy);}
-vec3 WI;mat2 WR;
+vec3 WI=vec3(0.);mat2 WR=mat2(1.);
 vec3 dir(float az,float el){return vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));}
 float bo(vec2 p,float s){float x=0.,a=.17,y=p.y*3.;for(int i=0;i<4;i++){x+=a*(n3(vec3(y,s,float(i)*7.))-.5)*2.;y*=2.1;a*=.52;}return abs(p.x-x);}
 void flash(inout vec3 c,vec3 d,float t,vec3 li,float ca){for(int k=0;k<3;k++){float K=float(k),per=2.6+K*1.7,id=floor(t/per+K*.37),f=fract(t/per+K*.37)*per;vec3 r=h3(vec3(id,K,9.+A.x));float fl=exp(-f*5.)+.75*exp(-pow((f-.18)*13.,2.))+.5*exp(-pow((f-.38)*13.,2.));if(fl<.01)continue;vec3 q=tang(d,dir((r.x-.5)*2.3+(k==2?3.14:0.),.36));if(q.z<=0.)continue;vec2 p=q.xy;float top=smoothstep(.44,.26,p.y)*smoothstep(-.46,-.36,p.y);float b=bo(p,id*3.1+K);if(r.z>.35){c+=mix(li,vec3(1.),.6)*(smoothstep(.007,.0,b)*1.6+exp(-b*28.)*.42)*top*fl;vec2 v2=rot(.55*(r.y>.5?1.:-1.))*(p-vec2(0.,.02));float b2=bo(v2,id*5.7+K+2.);c+=li*(smoothstep(.0045,.0,b2)+exp(-b2*40.)*.22)*smoothstep(.10,.0,v2.y)*smoothstep(-.30,-.22,v2.y)*fl;}c+=li*fl*exp(-length((p-vec2(0.,.22))*vec2(.7,1.))*3.4)*(.18+.75*ca);}}
