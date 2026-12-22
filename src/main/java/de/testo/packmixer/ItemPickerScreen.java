@@ -116,7 +116,7 @@ public final class ItemPickerScreen extends Screen {
 		x1 = x0 + w;
 		y1 = y0 + h;
 		if (search == null) {
-			search = new EditBox(this.font, 0, 0, 160, 14, Component.translatable("packmixer.search"));
+			search = new UiKit.Box(this.font, 0, 0, 160, 14, Component.translatable("packmixer.search"));
 			search.setMaxLength(50);
 			search.setHint(Component.translatable("packmixer.picker.search"));
 			search.setResponder(v -> {
@@ -136,7 +136,7 @@ public final class ItemPickerScreen extends Screen {
 	}
 
 	private void addOnlyChosen() {
-		int fw = this.font.width(Component.translatable("packmixer.picker.only_chosen")) + 30;
+		int fw = UiKit.w(Component.translatable("packmixer.picker.only_chosen")) + 30;
 		Ui.GlassButton only = Ui.glass(Component.translatable("packmixer.picker.only_chosen"), b -> {
 			onlyChosen = !onlyChosen;
 			row = 0;
@@ -215,12 +215,12 @@ public final class ItemPickerScreen extends Screen {
 		try {
 			Ui.header(g, this.width, null);
 			Ice.window(g, x0, y0, x1, y1, 10);
-			g.text(this.font, heading, x0 + 12, y0 + 9, 0xFFFFFFFF, true);
+			UiKit.str(g, heading, x0 + 12, y0 + 9, 0xFFFFFFFF, true);
 			int n = 0;
 			for (String c : chosen) if (!c.isBlank()) n++;
 			String count = single ? Component.translatable("packmixer.picker.found", shown.size()).getString()
 					: Component.translatable("packmixer.picker.count", n, shown.size()).getString();
-			g.text(this.font, count, x1 - 12 - this.font.width(count), y0 + 9, 0xFFC9D4E6, true);
+			UiKit.str(g, count, x1 - 12 - UiKit.w(count), y0 + 9, 0xFFC9D4E6, true);
 			// scroll bar
 			int total = Math.max(1, (shown.size() + cols - 1) / cols);
 			int barH = y1 - 46 - gy;
@@ -236,11 +236,11 @@ public final class ItemPickerScreen extends Screen {
 			if (glideY != 0) Ui.drawShifted(g, cells, glideY, gx - 2, gy - 1, x1 - 16, gy + rows * cell, mouseX, mouseY, delta);
 			if (shown.isEmpty()) {
 				String none = Component.translatable("packmixer.picker.none").getString();
-				g.text(this.font, none, (x0 + x1) / 2 - this.font.width(none) / 2, gy + 30, 0xFFC9D4E6, true);
+				UiKit.str(g, none, (x0 + x1) / 2 - UiKit.w(none) / 2, gy + 30, 0xFFC9D4E6, true);
 			}
 			if (hovered != null) {
 				String t = hovered.name + "  ·  " + plain(hovered.id);
-				g.text(this.font, t, (x0 + x1) / 2 - this.font.width(t) / 2, y1 - 38, 0xFFFFFFFF, true);
+				UiKit.str(g, t, (x0 + x1) / 2 - UiKit.w(t) / 2, y1 - 38, 0xFFFFFFFF, true);
 			}
 		} finally {
 			Ice.on = false;

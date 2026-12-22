@@ -59,6 +59,8 @@ public final class SkyboxRenderer {
 		if (mc.gui.overlay() != null) return; // resources are still reloading
 		dirty = false;
 		lastPacks = packs;
+		LiveSky.reset();
+		String skyPack = null; // the pack the overworld sky comes from
 		for (Identifier id : loadedTextures) mc.getTextureManager().release(id);
 		loadedTextures.clear(); DoomLightning.reset(); DoomAtmosphere.vortex=null;
 		List<Layer> w0 = new ArrayList<>(), w1 = new ArrayList<>();
@@ -82,6 +84,7 @@ public final class SkyboxRenderer {
 						if (i > topIndex) { topIndex = i; top = r.sourcePackId(); }
 					}
 				if (top == null) continue;
+				if (world == 0 && top.equals(PackMixerConfig.OUTPUT_PACK_ID)) skyPack = PackMixerConfig.loadSelection().get("sky");
 				List<Identifier> ids = new ArrayList<>(stacks.keySet());
 				// OptiFine folder first; the old MCPatcher folder only if the pack has nothing in the OptiFine one
 				boolean hasOptifine = false;
@@ -104,10 +107,11 @@ public final class SkyboxRenderer {
                 }
             }
             // load the (often big) pictures now, not the first time they fade in (that would make the game stutter at dusk)
-			for (Layer l : w0) {
-                var gt=mc.getTextureManager().getTexture(l.texture).getTexture();
-                box(gt.getWidth(0),gt.getHeight(0));
-            }
+			LiveSky.select(skyPack);
+			if (!LiveSky.active()) for (Layer l : w0) { // (drawn live: the pictures are not needed)
+				var gt = mc.getTextureManager().getTexture(l.texture).getTexture();
+				box(gt.getWidth(0), gt.getHeight(0));
+			}
 			for (Layer l : w1) mc.getTextureManager().getTexture(l.texture);
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("Could not load custom skies: {}", e.toString());
@@ -217,8 +221,10 @@ public final class SkyboxRenderer {
 	// ======================================================================= drawing
 
 	/** Overworld: after the sky colour, before sun / moon / stars (inside the vanilla sky render pass). */
-	public static void renderOverworld(RenderPass pass, float sunAngle, float rainBrightness) {
+	public static boolean renderOverworld(RenderPass pass, float sunAngle, float rainBrightness) {
+		if (LiveSky.render(Minecraft.getInstance(), pass, rainBrightness)) return true; // brings its own sun, moon and stars
 		render(pass, overworldLayers(), sunAngle, rainBrightness);
+		return false;
 	}
 
 	/** The End: on top of the vanilla end sky. */
@@ -278,7 +284,7 @@ public final class SkyboxRenderer {
 	}
 
 	/** How far away the sky box is: behind the furthest chunks, but in front of the far plane (4 x render distance). */
-	private static float boxDistance(Minecraft mc) {
+	static float boxDistance(Minecraft mc) {
 		return Math.max(160f, mc.options.getEffectiveRenderDistance() * 16f * 1.6f);
 	}
 
@@ -325,7 +331,7 @@ public final class SkyboxRenderer {
 	}
 
 	/** The 6 faces exactly like OptiFine lays them out in the 3x2 image. */
-	private static GpuBuffer box(int w, int h) {
+	static GpuBuffer box(int w, int h) {
 		return boxes.computeIfAbsent(((long) w << 32) | h, k -> buildBox(0.5f / Math.max(1, w), 0.5f / Math.max(1, h)));
 	}
 

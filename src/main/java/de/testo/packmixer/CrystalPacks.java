@@ -48,6 +48,12 @@ public final class CrystalPacks {
 			new Design("Kristall V3 Rose", "c3_rose", 0xEE7BAE, new int[]{0x2A1622, 0xEE7BAE, 0xFFC9DE, 0xFFFFFF}, 0xEE7BAE, 0xFFFFFF),
 			new Design("Kristall V3 Warp", "c3_warp", 0x5B9DF5, new int[]{0x0C1A3A, 0x5B9DF5, 0xB9D8FF, 0xFFFFFF}, 0x5B9DF5, 0xFFFFFF),
 			new Design("Kristall Doom", "c_doom", 0x4FD860, new int[]{0x0E1F12, 0x2E7A3A, 0x6CFF5A, 0xE8FFE4}, 0x4FD860, 0xC8CED2),
+			new Design("Kristall V5 Singularität", "c5_void", 0xA260E1, new int[]{0x0D0618, 0x7A35D8, 0xFFC6F5, 0xFFFFFF}, 0x7A35D8, 0xFFC6F5),
+			new Design("Kristall V5 Nebula", "c5_galaxy", 0x816BE2, new int[]{0x11103A, 0x5B46D6, 0xD9C2FF, 0xFFFFFF}, 0x5B46D6, 0xD9C2FF),
+			new Design("Kristall V5 Polar", "c5_aurora", 0x4DAAAE, new int[]{0x0A1A2A, 0x1FAE8C, 0xB9A2FF, 0xFFFFFF}, 0x1FAE8C, 0xB9A2FF),
+			new Design("Kristall V5 Magma", "c5_ember", 0xD86A32, new int[]{0x1D0D0C, 0xC8431A, 0xFFC46A, 0xFFFFFF}, 0xC8431A, 0xFFC46A),
+			new Design("Kristall V5 Hanami", "c5_sakura", 0xED9AB9, new int[]{0x5A2A44, 0xE57BA4, 0xFFE3EA, 0xFFFFFF}, 0xE57BA4, 0xFFE3EA),
+			new Design("Kristall V5 Abyss", "c5_ocean", 0x43A7BD, new int[]{0x062338, 0x1787A6, 0xA9F3F2, 0xFFFFFF}, 0x1787A6, 0xA9F3F2),
 			new Design("Kristall V4 Lavendel", "c4_lavendel", 0x9B8BD6, new int[]{0x1A1530, 0x9B8BD6, 0xC8B8F2, 0xF5F1FF}, 0x9B8BD6, 0xF5F1FF),
 			new Design("Kristall V4 Meer", "c4_meer", 0x4F9DB4, new int[]{0x0C2230, 0x4F9DB4, 0x9ED8E4, 0xEFFBFF}, 0x4F9DB4, 0xEFFBFF),
 			new Design("Kristall V4 Salbei", "c4_salbei", 0x7FA584, new int[]{0x18221A, 0x7FA584, 0xBFD9BE, 0xF1F8EE}, 0x7FA584, 0xF1F8EE),
@@ -58,6 +64,11 @@ public final class CrystalPacks {
 			new Design("Kristall Weihnachten V4 Tanne", "c4_x_tanne", 0x3F7A52, new int[]{0x0F1E15, 0x3F7A52, 0xD9B65A, 0xF4F1E4}, 0x3F7A52, 0xF4F1E4),
 			new Design("Kristall Weihnachten V4 Zimt", "c4_x_zimt", 0xB0643A, new int[]{0x2A160E, 0xB0643A, 0xE7B46A, 0xFFF0DC}, 0xB0643A, 0xFFF0DC),
 			new Design("Kristall Weihnachten V4 Beere", "c4_x_beere", 0xA8334A, new int[]{0x240C12, 0xA8334A, 0xE6B0B8, 0xFFEFF2}, 0xA8334A, 0xFFEFF2));
+
+	/** Frames of the animation: the V5 effects run longer, so they stay slow and smooth. */
+	static int frames(Design d) {
+		return V5Fx.is(d.key) ? V5Fx.FRAMES : FRAMES;
+	}
 
 	static final String STRIP_NAME = "end_crystal_testohd_anim.png";
 
@@ -101,8 +112,9 @@ public final class CrystalPacks {
 			NativeImage item = BuiltinPacks.vanilla("item/end_crystal.png");
 			if (item != null) {
 				int w = item.getWidth(), h = item.getHeight();
-				NativeImage strip = new NativeImage(w, h * FRAMES, true);
-				for (int f = 0; f < FRAMES; f++)
+				int n = frames(d);
+				NativeImage strip = new NativeImage(w, h * n, true);
+				for (int f = 0; f < n; f++)
 					for (int y = 0; y < h; y++)
 						for (int x = 0; x < w; x++) {
 							int p = item.getPixel(x, y);
@@ -121,8 +133,9 @@ public final class CrystalPacks {
 			NativeImage ent = BuiltinPacks.vanilla("entity/end_crystal/end_crystal.png");
 			if (ent != null) {
 				int w = ent.getWidth(), h = ent.getHeight();
-				NativeImage strip = new NativeImage(w, h * FRAMES, true);
-				for (int f = 0; f < FRAMES; f++) entityFrame(d, f, ent, strip, f * h);
+				int n = frames(d);
+				NativeImage strip = new NativeImage(w, h * n, true);
+				for (int f = 0; f < n; f++) entityFrame(d, f, ent, strip, f * h);
 				NativeImage first = new NativeImage(w, h, true);
 				for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) first.setPixel(x, y, strip.getPixel(x, y));
 				ent.close();
@@ -183,6 +196,7 @@ public final class CrystalPacks {
 		double r = Math.hypot(u - 7.5, v - 7.5), ang = Math.atan2(v - 7.5, u - 7.5);
 		int iu = (int) u, iv = (int) v;
 		V2Style.Palette v2 = V2Style.ofCrystal(d.key);
+		if (V5Fx.is(d.key)) return mix(mix(V5Fx.color(d.key, f, 0, u, v), 0x000000, Math.max(0, 0.55 - l * 0.75)), 0xFFFFFF, Math.max(0, l - 0.72) * 1.1);
 		if (v2 != null) return V2Style.effColor(V2Style.effect(v2, u, v, f, FRAMES, l, 7)); // V2: the pack's own animation
 		switch (d.key) {
 			case "c_frost" -> {
@@ -243,6 +257,7 @@ public final class CrystalPacks {
 		double ph = f / (double) FRAMES * Math.PI * 2;
 		double r = Math.hypot(u - 7.5, v - 7.5), ang = Math.atan2(v - 7.5, u - 7.5);
 		V2Style.Palette v2c = V2Style.ofCrystal(d.key);
+		if (V5Fx.is(d.key)) return glyph ? mix(V5Fx.color(d.key, f, faceSeed % 6, u, v), d.c2, 0.4) : V5Fx.color(d.key, f, faceSeed % 6, u, v);
 		if (v2c != null) return glyph ? v2c.glow() : V2Style.effColor(V2Style.effect(v2c, u, v, f, FRAMES, 0.55, 13 + faceSeed));
 		switch (d.key) {
 			case "c_frost" -> {
@@ -282,7 +297,7 @@ public final class CrystalPacks {
 	private static void entityFrame(Design d, int f, NativeImage src, NativeImage dst, int oy) {
 		int w = src.getWidth(), h = src.getHeight();
 		int face = Math.max(1, w / 8); // one cube face (16 px on the 128x64 texture)
-		double pulse = 0.85 + 0.15 * Math.sin(f / (double) FRAMES * Math.PI * 2);
+		double pulse = 0.85 + 0.15 * Math.sin(f / (double) FRAMES * Math.PI * (V5Fx.is(d.key) ? 0.5 : 2));
 		for (int y = 0; y < h; y++)
 			for (int x = 0; x < w; x++) {
 				int p = src.getPixel(x, y);
@@ -292,7 +307,7 @@ public final class CrystalPacks {
 					double l = BuiltinPacks.lum(p) / 255.0;
 					double u = (x % face) * 16.0 / face, v = (y % face) * 16.0 / face;
 					if (x < w / 2) { // glass
-						int g = d.glass;
+						int g = V5Fx.is(d.key) ? mix(d.glass, V5Fx.color(d.key, f, (x / face + (y / face) * 4) % 6, u, v), 0.4) : d.glass;
 						double k = Math.min(1.35, (0.25 + l * 1.0) * pulse);
 						int rr = (int) Math.min(255, ((g >> 16) & 0xFF) * k), gg = (int) Math.min(255, ((g >> 8) & 0xFF) * k),
 								bb = (int) Math.min(255, (g & 0xFF) * k);
