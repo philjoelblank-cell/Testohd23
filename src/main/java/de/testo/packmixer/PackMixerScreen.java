@@ -322,7 +322,7 @@ public class PackMixerScreen extends Screen {
 		if (card >= cards.size()) return "no card " + card;
 		Ui.Card c = cards.get(card);
 		double x = c.getX() + c.getWidth() / 2.0, y = c.getY() + c.getHeight() / 2.0;
-		var ev = new MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, 0));
+		var ev = new MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button == 0 ? com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT : com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0));
 		boolean handled = mouseClicked(ev, false);
 		mouseReleased(ev);
 		String cat = categories.get(category).id;
