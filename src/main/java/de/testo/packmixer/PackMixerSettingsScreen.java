@@ -128,6 +128,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			PackMixerConfig.saveSettings();
 			PackBuilder.rebuildAndApply();
 		}, null));
+		settingsEntries.add(new Entry("hit_crosshair", "pvp", Ui.icon(Items.TARGET), () -> s.hitCrosshair, v -> s.hitCrosshair = v, null));
 		settingsEntries.add(new Entry("no_explosions", "pvp", Ui.icon(Items.TNT), () -> s.noExplosions, v -> s.noExplosions = v, null));
 		settingsEntries.add(new Entry("crystal_glow", "pvp", Ui.icon(Items.END_CRYSTAL), () -> s.crystalGlow, v -> s.crystalGlow = v,
 				() -> s.crystalGlow ? s.crystalGlowStrength + "%" : ""));
@@ -256,7 +257,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
 		boolean hasPreview = invPreview || selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
-				|| selected.equals("cobweb") || selected.equals("crystal_glow") || selected.equals("pop_chams") || selected.equals("no_explosions");
+				|| selected.equals("cobweb") || selected.equals("crystal_glow") || selected.equals("pop_chams") || selected.equals("no_explosions") || selected.equals("hit_crosshair");
 		int innerW = x1 - x0 - 28;
 		// Leave the preview as much room as the panel has beside a normal inventory.
 		int controls = invPreview ? Math.clamp(innerW - this.width / 2 + 72, 152, 340) : (int)(innerW * 0.56);
@@ -529,6 +530,9 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 				}).bounds(x, y, cw, 14).build()); y += 18;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.pop_chams.seconds"), s.popChamsSeconds, 1, 8,
 						v -> s.popChamsSeconds = (int) Math.round(v), v -> Math.round(v) + " s")); y += 18;
+			}
+			case "hit_crosshair" -> {
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.hit_crosshair.players", () -> s.hitCrosshairPlayers, v -> s.hitCrosshairPlayers = v)); y += 18;
 			}
 			case "low_shield" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.shield_height"), s.shieldOffset, 0, 0.5, v -> s.shieldOffset = v,
@@ -878,6 +882,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 				}
 			}
 			case "crystal_fx" -> { s.crystalFx = false; PackBuilder.rebuildAndApply(); }
+			case "hit_crosshair" -> { s.hitCrosshair = false; s.hitCrosshairPlayers = false; }
 			case "no_explosions" -> s.noExplosions = false;
 			case "pop_chams" -> { s.popChams = false; s.popChamsColor = 0xB026FF; s.popChamsSeconds = 3; }
 			case "crystal_glow" -> { s.crystalGlow = false; s.crystalGlowColor = 0xFF5AE0; s.crystalGlowStrength = 70; s.crystalGlowSpread = 45; s.crystalGlassOpacity = 100; s.crystalGlint = false; }
@@ -991,6 +996,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
+			case "hit_crosshair" -> SettingsPreviews.crosshair(g, px, py, pw, ph, s.hitCrosshair, t);
 			case "no_explosions" -> SettingsPreviews.explosion(g, px, py, pw, ph, s.noExplosions, t);
 			case "pop_chams" -> SettingsPreviews.popChams(g, px, py, pw, ph, s.popChams, s.popChamsColor, s.popChamsSeconds, t);
 			case "cobweb" -> SettingsPreviews.cobweb(g, px, py, pw, ph, s.cobwebOutline ? s.cobwebWidth : 0, s.cobwebColor, s.cobwebShowWeb, t);

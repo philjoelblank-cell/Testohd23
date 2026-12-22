@@ -1878,6 +1878,10 @@ final class AutoTest {
 			Cosmetics.Slot.PET.set("pet_fox");
 			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 		});
+		if ("crosshair".equals(System.getProperty("testohd.look"))) {
+			crosshairTest(mc);
+			return;
+		}
 		if ("fps".equals(System.getProperty("testohd.look"))) {
 			menuFps(mc);
 			return;
@@ -2211,6 +2215,80 @@ final class AutoTest {
 		step("fps close", 20, () -> mc.gui.setScreen(null));
 		shot("f_closed");
 		step("fps quit", 5, mc::stop);
+	}
+
+	/** Red crosshair: who counts as an enemy in reach, and how it looks. */
+	private static void crosshairTest(Minecraft mc) {
+		command("difficulty easy");
+		command("time set 6000");
+		command("gamemode creative @p");
+		command("tp @p 0.5 200 0.5 0 5");
+		step("cross area", 100, () -> { });
+		command("fill -8 199 -6 8 199 30 stone");
+		command("tp @p 0.5 200 0.5 0 5");
+		command("gamemode survival @p");
+		step("cross on", 40, () -> {
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().hitCrosshair = true;
+		});
+		crossAt(mc, "nobody", "", false);
+		crossAt(mc, "husk near", "summon husk 0.5 200 2.9 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}", true);
+		step("cross players only", 2, () -> PackMixerConfig.settings().hitCrosshairPlayers = true);
+		crossAt(mc, "husk near, players only", "summon husk 0.5 200 2.9 {NoAI:1b,Silent:1b}", false);
+		step("cross everyone", 2, () -> PackMixerConfig.settings().hitCrosshairPlayers = false);
+		crossAt(mc, "husk too far", "summon husk 0.5 200 4.6 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}", false);
+		crossAt(mc, "husk invisible", "summon husk 0.5 200 2.9 {NoAI:1b,Silent:1b,active_effects:[{id:invisibility,duration:9999}]}", false);
+		crossAt(mc, "cow", "summon cow 0.5 200 2.9 {NoAI:1b,Silent:1b}", false);
+		command("fill 0 200 2 0 202 2 glass");
+		crossAt(mc, "husk behind glass", "summon husk 0.5 200 3.3 {NoAI:1b,Silent:1b}", false);
+		command("fill 0 200 2 0 202 2 air");
+		step("cross player", 10, () -> {
+			friend = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(23, 23), "Freund"));
+			friend.setId(-8_000_000);
+			friend.setPos(0.5, 200, 2.9);
+			friend.setOldPosAndRot();
+			mc.level.addEntity(friend);
+		});
+		crossAt(mc, "player near", "", true);
+		step("cross player invisible", 5, () -> friend.setInvisible(true));
+		crossAt(mc, "player invisible", "", false);
+		step("cross player far", 5, () -> {
+			friend.setInvisible(false);
+			friend.setPos(0.5, 200, 4.6);
+			friend.setOldPosAndRot();
+		});
+		crossAt(mc, "player too far", "", false);
+		step("cross off", 5, () -> {
+			friend.setPos(0.5, 200, 2.9);
+			friend.setOldPosAndRot();
+			PackMixerConfig.settings().hitCrosshair = false;
+		});
+		crossAt(mc, "switched off", "", false);
+		step("cross page", 10, () -> {
+			PackMixerConfig.settings().hitCrosshair = true;
+			mc.gui.setScreen(PackMixerSettingsScreen.page(null, "hit_crosshair"));
+		});
+		for (int i = 0; i < 4; i++) {
+			step("cross page wait", 20, () -> { });
+			shot("x_page_" + i);
+		}
+		step("cross mods", 30, () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.MODS)));
+		shot("x_mods");
+		step("cross quit", 5, mc::stop);
+	}
+
+	private static void crossAt(Minecraft mc, String name, String summon, boolean want) {
+		if (!summon.isEmpty()) command(summon);
+		step("cross " + name, 25, () -> { });
+		step("cross log " + name, 1, () -> {
+			boolean red = HitCrosshair.target(mc);
+			PackMixerClient.LOGGER.info("autotest: CROSS {}: red={} (want {}) {} at={}", name, red, want, red == want ? "ok" : "WRONG", mc.hitResult == null ? null : mc.hitResult.getType());
+		});
+		shot("x_" + name.replaceAll("[ ,]+", "_"));
+		if (!summon.isEmpty()) {
+			command("tp @e[type=!player] 0.5 -200 0.5");
+			step("cross clear", 10, () -> { });
+		}
 	}
 
 	private static void live(String name, int ticks, Runnable action) {
@@ -3033,7 +3111,7 @@ final class AutoTest {
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
-		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
 			hubTest(mc);
 			return;
 		}
