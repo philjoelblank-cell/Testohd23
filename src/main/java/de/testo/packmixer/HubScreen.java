@@ -1424,9 +1424,9 @@ public class HubScreen extends Screen {
 
 	// ================================================================== drawing
 	@Override
-	public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		if (this.minecraft.level == null) this.renderPanorama(g, delta);
-		if (cfg().uiBlur && !cfg().uiPerformance) this.renderBlurredBackground(g);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		if (this.minecraft.level == null) this.extractPanorama(g, delta);
+		if (cfg().uiBlur && !cfg().uiPerformance) this.extractBlurredBackground(g);
 		g.fill(0, 0, this.width, this.height, 0x73050508);
 	}
 

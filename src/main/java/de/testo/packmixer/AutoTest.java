@@ -1388,7 +1388,7 @@ final class AutoTest {
 		step("packs language", 10, () -> {
 			mc.options.guiScale().set(3);
 			mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
-			mc.resizeDisplay();
+			mc.resizeGui();
 			mc.getLanguageManager().setSelected("de_de");
 			mc.options.languageCode = "de_de";
 			mc.reloadResourcePacks();
@@ -1437,7 +1437,7 @@ final class AutoTest {
 			when("packs reload " + tag, () -> mc.gui.overlay() == null, () -> { });
 			step("packs look " + tag, 20, () -> {
 				LiveSky.testSeconds = 17.2;
-				mc.gui.getChat().clearMessages(true);
+				mc.gui.hud.getChat().clearMessages(true);
 				mc.gui.setScreen(null);
 				mc.player.getInventory().setSelectedSlot(0);
 			});
@@ -1500,7 +1500,7 @@ final class AutoTest {
 	private static void hubTest(Minecraft mc) {
 		step("hub language", 10, () -> {
 			mc.options.guiScale().set(3);
-			mc.resizeDisplay();
+			mc.resizeGui();
 			mc.getLanguageManager().setSelected("de_de");
 			mc.options.languageCode = "de_de";
 			mc.reloadResourcePacks();
@@ -1604,7 +1604,7 @@ final class AutoTest {
 			step("hub scale " + scale, 10, () -> {
 				mc.gui.setScreen(null);
 				mc.options.guiScale().set(scale);
-				mc.resizeDisplay();
+				mc.resizeGui();
 			});
 			for (HubScreen.Page p : HubScreen.Page.values()) {
 				if (p == HubScreen.Page.TEXTURES || p == HubScreen.Page.PHONE) continue;
@@ -1616,7 +1616,7 @@ final class AutoTest {
 		step("hub back to 3", 10, () -> {
 			mc.gui.setScreen(null);
 			mc.options.guiScale().set(3);
-			mc.resizeDisplay();
+			mc.resizeGui();
 		});
 		step("hub clicks", 20, () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
 		hub(mc, "wear", 5, h -> {
@@ -1759,7 +1759,7 @@ final class AutoTest {
 		for (int sc : new int[]{2, 4}) {
 			step("hub other scale " + sc, 40, () -> {
 				mc.options.guiScale().set(sc);
-				mc.resizeDisplay();
+				mc.resizeGui();
 				PackMixerScreen m = new PackMixerScreen(null);
 				mc.gui.setScreen(m);
 				m.testSelect(2);
@@ -1773,7 +1773,7 @@ final class AutoTest {
 		step("hub scale back", 10, () -> {
 			mc.gui.setScreen(null);
 			mc.options.guiScale().set(3);
-			mc.resizeDisplay();
+			mc.resizeGui();
 		});
 		step("hub fps old open", 60, () -> mc.gui.setScreen(new CosmeticsScreen(null)));
 		step("hub fps old", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB fps old menu {}", mc.getFps()));
@@ -1791,7 +1791,7 @@ final class AutoTest {
 	private static void lookTest(Minecraft mc) {
 		step("look language", 10, () -> {
 			mc.options.guiScale().set(3);
-			mc.resizeDisplay();
+			mc.resizeGui();
 			mc.getLanguageManager().setSelected("de_de");
 			mc.options.languageCode = "de_de";
 			mc.reloadResourcePacks();
