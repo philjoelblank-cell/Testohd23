@@ -84,7 +84,7 @@ public class PackMixerClient implements ClientModInitializer {
 			}
 			while (openKey.consumeClick()) {
 				if (client.screen == null) {
-					client.setScreen(new PackMixerScreen(null));
+					client.setScreen(new HubScreen(null));
 				}
 			}
 		});

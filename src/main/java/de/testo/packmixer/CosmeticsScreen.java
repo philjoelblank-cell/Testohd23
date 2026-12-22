@@ -261,9 +261,9 @@ public class CosmeticsScreen extends Screen {
 		}
 	}
 
-	private static final java.util.Map<String, String> EFFECT_GLYPH = java.util.Map.ofEntries(
+	static final java.util.Map<String, String> EFFECT_GLYPH = java.util.Map.ofEntries(
 			java.util.Map.entry("fx_cursed_aura", "✹"), java.util.Map.entry("fx_domain", "◈"), java.util.Map.entry("fx_orbit_rings", "◎"), java.util.Map.entry("fx_red_rings", "◎"), java.util.Map.entry("fx_heavenly", "☁"), java.util.Map.entry("fx_thunder_aura", "⚡"), java.util.Map.entry("fx_fire_aura", "✹"), java.util.Map.entry("fx_ice_aura", "❄"), java.util.Map.entry("fx_wind_aura", "≈"), java.util.Map.entry("fx_blood_aura", "●"), java.util.Map.entry("fx_gravity", "●"), java.util.Map.entry("fx_void_aura", "■"), java.util.Map.entry("fx_star_aura", "★"), java.util.Map.entry("fx_waves", "≈"), java.util.Map.entry("fx_flame_pillars", "✹"), java.util.Map.entry("fx_sakura", "✿"), java.util.Map.entry("fx_paper", "▯"), java.util.Map.entry("fx_chains", "⛓"), java.util.Map.entry("fx_cursed_chains", "⛓"), java.util.Map.entry("fx_demon", "✹"), java.util.Map.entry("fx_spirit", "✺"), java.util.Map.entry("fx_shadow", "●"), java.util.Map.entry("fx_lightning_burst", "⚡"), java.util.Map.entry("fx_energy_rings", "◎"), java.util.Map.entry("fx_dragon_aura", "✦"), java.util.Map.entry("fx_rising_cubes", "■"), java.util.Map.entry("fx_thunder", "⚡"), java.util.Map.entry("fx_matrix", "▤"), java.util.Map.entry("orb_ghosts", "☺"));
-	private static final java.util.Map<String, Integer> EFFECT_COLOR = java.util.Map.ofEntries(
+	static final java.util.Map<String, Integer> EFFECT_COLOR = java.util.Map.ofEntries(
 			java.util.Map.entry("fx_cursed_aura", 0xFF8A4CFF), java.util.Map.entry("fx_domain", 0xFF9A5CFF), java.util.Map.entry("fx_orbit_rings", 0xFFB070FF), java.util.Map.entry("fx_red_rings", 0xFFFF2A3A), java.util.Map.entry("fx_heavenly", 0xFFF4F6FF), java.util.Map.entry("fx_thunder_aura", 0xFFFFE24A), java.util.Map.entry("fx_fire_aura", 0xFFFF6A16), java.util.Map.entry("fx_ice_aura", 0xFF9FE8FF), java.util.Map.entry("fx_wind_aura", 0xFFF0F4FF), java.util.Map.entry("fx_blood_aura", 0xFFD0101E), java.util.Map.entry("fx_gravity", 0xFF8A3CFF), java.util.Map.entry("fx_void_aura", 0xFF6A1FD0), java.util.Map.entry("fx_star_aura", 0xFFFFD84A), java.util.Map.entry("fx_waves", 0xFF4FC8FF), java.util.Map.entry("fx_flame_pillars", 0xFFFF8A2A), java.util.Map.entry("fx_sakura", 0xFFFF8AC0), java.util.Map.entry("fx_paper", 0xFFF2E8C8), java.util.Map.entry("fx_chains", 0xFFA8A8B0), java.util.Map.entry("fx_cursed_chains", 0xFF9A4CFF), java.util.Map.entry("fx_demon", 0xFFD8100E), java.util.Map.entry("fx_spirit", 0xFFA8E8FF), java.util.Map.entry("fx_shadow", 0xFF4A1A7A), java.util.Map.entry("fx_lightning_burst", 0xFF6FD8FF), java.util.Map.entry("fx_energy_rings", 0xFF35F2DD), java.util.Map.entry("fx_dragon_aura", 0xFF9A4CFF), java.util.Map.entry("fx_rising_cubes", 0xFF7A3CFF), java.util.Map.entry("fx_thunder", 0xFFFFB800),
 			java.util.Map.entry("fx_matrix", 0xFF00FF66),
 			java.util.Map.entry("orb_ghosts", 0xFFFFFFFF));
@@ -467,7 +467,7 @@ public class CosmeticsScreen extends Screen {
 	 * Draws the preview pieces of your effects (the real pictures, colours, sizes and movements) projected exactly
 	 * like the figure: first the ones behind it, then the ones in front.
 	 */
-	private void drawPreviewFx(GuiGraphics g, boolean behind, float cx, float cy, int size, float tilt, float partial) {
+	static void drawPreviewFx(GuiGraphics g, boolean behind, float cx, float cy, int size, float tilt, float partial) {
 		if (FxParticle.PREVIEW_LIST.isEmpty()) return;
 		double cos = Math.cos(tilt), sin = Math.sin(tilt), mid = 1.8 / 2 + 0.0625;
 		float flat = (float) Math.max(0.12, Math.abs(sin));

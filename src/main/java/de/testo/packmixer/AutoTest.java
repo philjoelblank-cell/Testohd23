@@ -1588,6 +1588,132 @@ final class AutoTest {
 	}
 
 	/** The new look: every new cosmetic, the live skies and the V5 packs (commit message with [look]). */
+	private static void hub(Minecraft mc, String name, int wait, java.util.function.Consumer<HubScreen> act) {
+		step("hub " + name, wait, () -> {
+			if (mc.screen instanceof HubScreen h) act.accept(h);
+			else PackMixerClient.LOGGER.warn("autotest: HUB {}: menu not open but {}", name, mc.screen);
+		});
+	}
+
+	/** The new menu: every page at every GUI scale, and the things you can click. */
+	private static void hubTest(Minecraft mc) {
+		step("hub language", 10, () -> {
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+			mc.getLanguageManager().setSelected("de_de");
+			mc.options.languageCode = "de_de";
+			mc.reloadResourcePacks();
+		});
+		when("hub ready", () -> mc.getOverlay() == null, () -> { });
+		step("hub world", 30, () -> CreateWorldScreen.openFresh(mc, () -> { }));
+		when("hub create", () -> mc.screen instanceof CreateWorldScreen, () -> {
+			try {
+				var method = CreateWorldScreen.class.getDeclaredMethod("onCreate");
+				method.setAccessible(true);
+				method.invoke(mc.screen);
+			} catch (Exception e) { throw new IllegalStateException(e); }
+		});
+		when("hub in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> mc.options.renderDistance().set(6));
+		step("hub settle", 80, () -> {
+			Cosmetics.Slot.HEAD.set("hd_ironcrown");
+			Cosmetics.Slot.BACK.set("crystal_wings");
+			Cosmetics.Slot.PET.set("pet_fox");
+			Cosmetics.Slot.EFFECT.set("fx_star_aura");
+		});
+		for (int scale : new int[]{3, 2, 4}) {
+			step("hub scale " + scale, 10, () -> {
+				mc.setScreen(null);
+				mc.options.guiScale().set(scale);
+				mc.resizeDisplay();
+			});
+			for (HubScreen.Page p : HubScreen.Page.values()) {
+				if (p == HubScreen.Page.TEXTURES || p == HubScreen.Page.PHONE) continue;
+				step("hub open " + p, 25, () -> mc.setScreen(HubScreen.at(p)));
+				shot("h" + scale + "_" + p.icon);
+				hub(mc, "layout " + p, 1, h -> h.testLayout(p.icon + " scale " + scale));
+			}
+		}
+		step("hub back to 3", 10, () -> {
+			mc.setScreen(null);
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+		});
+		step("hub clicks", 20, () -> mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
+		hub(mc, "wear", 5, h -> {
+			h.testPress("cardhd_legion");
+			PackMixerClient.LOGGER.info("autotest: HUB head {} (want hd_legion)", Cosmetics.Slot.HEAD.get());
+			h.testPress("cardhd_legion");
+			PackMixerClient.LOGGER.info("autotest: HUB head '{}' (want empty)", Cosmetics.Slot.HEAD.get());
+			h.testPress("cardhd_dragonhelm");
+			h.testTurn(150, 1.3f);
+			h.testPress("filter");
+		});
+		step("hub wait", 20, () -> { });
+		shot("i_filter_back");
+		hub(mc, "outfit", 5, h -> {
+			h.testPress("menu0");
+			h.testTurn(-20, 1);
+			h.testPress("saveOutfit");
+			h.testPress("oren0");
+			h.testType(" Drache");
+			h.testPress("oren0");
+			h.testPress("none");
+			PackMixerClient.LOGGER.info("autotest: HUB all off head '{}'", Cosmetics.Slot.HEAD.get());
+			h.testPress("outfit0");
+			PackMixerClient.LOGGER.info("autotest: HUB outfit '{}' head {} pet {} (want Outfit 1 Drache, hd_dragonhelm, pet_fox)",
+					PackMixerConfig.settings().outfits.get(0).name, Cosmetics.Slot.HEAD.get(), Cosmetics.Slot.PET.get());
+		});
+		step("hub wait", 20, () -> { });
+		shot("i_outfits");
+		hub(mc, "outfit delete", 3, h -> {
+			h.testPress("odel0");
+			h.testPress("odel0");
+			PackMixerClient.LOGGER.info("autotest: HUB outfits left {} (want 0)", PackMixerConfig.settings().outfits.size());
+			h.testPress("chipnull");
+			h.testPress("fieldsearch");
+			h.testType("drach");
+		});
+		step("hub wait", 20, () -> { });
+		shot("i_search");
+		hub(mc, "search off", 3, h -> h.testPress("fieldsearch"));
+		step("hub scroll open", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
+		hub(mc, "scroll", 25, h -> h.testScroll(700));
+		shot("i_scroll");
+		step("hub pets", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.PETS)));
+		for (int m = 0; m < 5; m++) {
+			int k = m;
+			hub(mc, "pet move " + m, 13, h -> h.testPress("move" + k));
+			shot("i_pet_move" + m);
+		}
+		hub(mc, "pet name", 5, h -> {
+			h.testPress("move0");
+			h.testPress("fieldpetname");
+			h.testType("Rocky");
+			PackMixerClient.LOGGER.info("autotest: HUB pet name '{}' (want Rocky)", Pets.name("pet_fox"));
+		});
+		shot("i_pet_name");
+		step("hub settings", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.SETTINGS)));
+		hub(mc, "settings", 20, h -> {
+			h.testPress("sw2");
+			h.testPress("set.blur");
+			PackMixerClient.LOGGER.info("autotest: HUB accent {} blur {} (want 2ec5e0 false)", Integer.toHexString(PackMixerConfig.settings().uiAccent), PackMixerConfig.settings().uiBlur);
+		});
+		shot("i_settings_blue");
+		hub(mc, "settings reset", 10, h -> {
+			h.testPress("others");
+			PackMixerClient.LOGGER.info("autotest: HUB accent {} blur {} (want 9855ff true)", Integer.toHexString(PackMixerConfig.settings().uiAccent), PackMixerConfig.settings().uiBlur);
+			h.testPress("navTEXTURES");
+		});
+		step("hub textures", 20, () -> PackMixerClient.LOGGER.info("autotest: HUB textures opens {}", mc.screen));
+		step("hub textures back", 10, () -> mc.screen.onClose());
+		hub(mc, "phone", 10, h -> h.testPress("navPHONE"));
+		step("hub phone", 10, () -> PackMixerClient.LOGGER.info("autotest: HUB phone opens {}", mc.screen));
+		shot("i_phone");
+		step("hub fps", 60, () -> mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
+		step("hub end", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB finished, fps with menu {}", mc.getFps()));
+		step("hub quit", 5, mc::stop);
+	}
+
 	private static void lookTest(Minecraft mc) {
 		step("look language", 10, () -> {
 			mc.options.guiScale().set(3);
@@ -2351,6 +2477,10 @@ final class AutoTest {
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
 		if ("packs".equals(System.getProperty("testohd.look"))) {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
+			return;
+		}
+		if ("hub".equals(System.getProperty("testohd.look"))) {
+			hubTest(mc);
 			return;
 		}
 		if (Boolean.getBoolean("testohd.look")) {

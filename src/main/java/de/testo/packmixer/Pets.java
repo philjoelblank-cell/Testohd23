@@ -401,6 +401,48 @@ final class Pets {
 		return GUI.contains(state);
 	}
 
+	/** Menu: only this pet is drawn (no figure), and how it moves: 0 stands, 1 walks, 2 runs, 3 jumps, 4 sits. */
+	private static final java.util.Map<Object, String> SOLO = new WeakHashMap<>();
+	static int menuMove;
+
+	static void markSolo(Object state, String id) {
+		SOLO.put(state, id);
+	}
+
+	static String solo(Object state) {
+		return SOLO.get(state);
+	}
+
+	private static CosModels.State menuState(float age) {
+		CosModels.State s = new CosModels.State();
+		s.t = age;
+		s.speed = menuMove == 1 ? 0.5F : menuMove == 2 ? 1F : menuMove == 3 ? 0.35F : 0F;
+		s.flap = s.speed;
+		s.walkPos = menuMove == 1 ? age * 0.42F : menuMove == 2 ? age * 0.8F : 0F;
+		s.sit = menuMove == 4 ? 1F : 0F;
+		return s;
+	}
+
+	/** Height of the jump in blocks: a hop, a short rest, again. */
+	private static float menuHop(float age) {
+		if (menuMove != 3) return 0F;
+		float p = (age % 18F) / 12F;
+		return p >= 1F ? 0F : 4F * p * (1F - p) * 0.55F;
+	}
+
+	static void renderSolo(String id, PoseStack pose, SubmitNodeCollector collector, int light, int outline, float age) {
+		CosModels.Def def = CosModels.get(id);
+		if (def == null) return;
+		Pet look = new Pet(new UUID(0, 0));
+		look.id = id;
+		float sc = look.scale() * 1.5F;
+		pose.pushPose();
+		pose.translate(0F, 1.25F - (look.flies() ? 0.4F : 0F) - menuHop(age), 0F);
+		pose.scale(sc, sc, sc);
+		CosModels.submit(def, pose, collector, light, outline, menuState(age));
+		pose.popPose();
+	}
+
 	/** Your pet next to the menu figure (in the figure's model space: y down, feet at 1.5, front -z). */
 	static void renderPreview(PoseStack pose, SubmitNodeCollector collector, int light, int outline, float age) {
 		if (!PackMixerConfig.settings().cosmeticsEnabled) return;
@@ -412,12 +454,10 @@ final class Pets {
 		look.id = id;
 		float sc = look.scale() * 0.9F;
 		pose.pushPose();
-		pose.translate(0.78F, 1.5F - (look.flies() ? 0.75F : 0.0F), -0.25F);
+		pose.translate(0.78F, 1.5F - (look.flies() ? 0.75F : 0.0F) - menuHop(age), -0.25F);
 		pose.mulPose(Axis.YP.rotationDegrees(-28.0F));
 		pose.scale(sc, sc, sc);
-		CosModels.State s = new CosModels.State();
-		s.t = age;
-		CosModels.submit(def, pose, collector, light, outline, s);
+		CosModels.submit(def, pose, collector, light, outline, menuState(age));
 		pose.popPose();
 	}
 

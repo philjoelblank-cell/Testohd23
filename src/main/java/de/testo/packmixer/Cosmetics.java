@@ -284,6 +284,11 @@ public final class Cosmetics {
 
 		@Override
 		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
+			String solo = Pets.solo(state);
+			if (solo != null) { // pet page of the menu
+				Pets.renderSolo(solo, pose, collector, light, state.outlineColor, state.ageInTicks);
+				return;
+			}
 			if (state.isInvisible) return;
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.level == null) return;
