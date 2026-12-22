@@ -1871,7 +1871,7 @@ final class AutoTest {
 				m.testSelect(2);
 			});
 			shot("l" + sc + "_textures");
-			for (String id : new String[]{"hit_effects", "cobweb", "durability", "packmixer"}) {
+			for (String id : new String[]{"hit_effects", "cobweb", "durability", "packmixer", "live_sky"}) {
 				step("hub other " + id + sc, 30, () -> mc.gui.setScreen(PackMixerSettingsScreen.page(null, id)));
 				shot("l" + sc + "_" + id);
 			}
