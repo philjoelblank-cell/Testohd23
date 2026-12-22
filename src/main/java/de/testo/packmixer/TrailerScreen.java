@@ -1158,15 +1158,15 @@ public final class TrailerScreen extends Screen {
 			String s = pops[i][0];
 			boolean left = pops[i][1].equals("L");
 			int col = Integer.parseInt(pops[i][2], 16);
-			int bw = this.font.width(s) + 18, bh = 16;
+			int bw = UiKit.width(UiKit.F.B, s) + 20, bh = 17;
 			float bx = left ? cx - lw * sc / 2f - 16 - bw + (1 - ease(q * 5)) * 20 : cx + lw * sc / 2f + 16 - (1 - ease(q * 5)) * 20;
 			float by = top + stage * (0.22f + 0.17f * i);
 			int al = (int) (a * 255);
 			g.nextStratum();
 			tex(g, GLOW, bx + bw / 2f, by + bh / 2f, bw * 1.6f, bh * 3, col, 0.35f * a);
-			g.fill(Math.round(bx), Math.round(by), Math.round(bx + bw), Math.round(by + bh), al << 24 | 0x1C1C1E);
-			g.fill(Math.round(bx), Math.round(by), Math.round(bx + 3), Math.round(by + bh), al << 24 | col);
-			g.drawString(this.font, s, Math.round(bx + 10), Math.round(by + 4), al << 24 | 0xFFFFFF, false);
+			UiKit.round(g, Math.round(bx), Math.round(by), bw, bh, 5, al << 24 | 0x1C1C1E);
+			UiKit.round(g, Math.round(bx) + 4, Math.round(by) + 4, 3, bh - 8, 1, al << 24 | col);
+			UiKit.text(g, UiKit.F.B, s, Math.round(bx + 12), by + bh / 2f, al << 24 | 0xFFFFFF);
 		}
 	}
 
@@ -1668,7 +1668,7 @@ public final class TrailerScreen extends Screen {
 			cover(g, shot(name + at % n), W, H, 1.06f + 0.10f * life, side * (life - 0.5f) * 1.2f, -0.4f + 0.5f * life, f * (k == 0 && i > 0 ? mix : 1));
 		}
 		if (i > 0 && in < 0.3f) tex(g, GLOW, W / 2f, H / 2f, W * 1.5f, H * 1.2f, 0xFFFFFF, 0.25f * f * (1 - in / 0.3f));
-		g.fillGradient(0, 0, W, (int) (H * 0.62f), (int) (f * 0xC8) << 24 | 0x08040F, 0x00080410);
+		g.fillGradient(0, 0, W, (int) (H * 0.66f), (int) (f * 0xE4) << 24 | 0x08040F, 0x00080410);
 		g.fillGradient(0, (int) (H * 0.8f), W, H, 0x00080410, (int) (f * 0x90) << 24 | 0x08040F);
 		title(g, heading, p, f, W, H);
 	}
@@ -1747,7 +1747,7 @@ public final class TrailerScreen extends Screen {
 			g.fill(x1 - 1, 0, x1, H, (int) (f * e * 0x50) << 24 | 0xFFFFFF);
 		}
 		g.nextStratum();
-		g.fillGradient(0, 0, W, (int) (H * 0.55f), (int) (f * 0xC8) << 24 | 0x08040F, 0x00080410);
+		g.fillGradient(0, 0, W, (int) (H * 0.62f), (int) (f * 0xE4) << 24 | 0x08040F, 0x00080410);
 		title(g, heading, p, f, W, H);
 		for (int i = 0; i < n; i++) bigText(g, names[i], W * (i + 0.5f) / n, H * 0.8f, 1.5f, 0xFFFFFF, f * ease((p - 0.1f - 0.05f * i) * 4), false);
 	}
