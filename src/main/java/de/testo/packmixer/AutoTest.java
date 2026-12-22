@@ -1793,7 +1793,9 @@ final class AutoTest {
 	private static void reloadTest(Minecraft mc) {
 		org.apache.logging.log4j.core.config.Configurator.setLevel("net.minecraft.server.packs.resources.ReloadableResourceManager", org.apache.logging.log4j.Level.DEBUG);
 		String glyphs = "title @p actionbar [\"Schrift ÄÖÜ 123 \",{\"object\":\"atlas\",\"atlas\":\"minecraft:items\",\"sprite\":\"minecraft:item/totem_of_undying\"},{\"object\":\"atlas\",\"atlas\":\"minecraft:blocks\",\"sprite\":\"minecraft:block/obsidian\"}]";
-		step("reload hud", 2, () -> mc.options.hideGui = false);
+		step("reload hud", 2, () -> {
+			mc.options.hideGui = false;
+		});
 		command(glyphs);
 		step("reload glyphs", 10, () -> { });
 		shot("reload_text_before");
@@ -1823,6 +1825,15 @@ final class AutoTest {
 			PackBuilder.rebuildAndApply();
 		});
 		when("reload ended", () -> mc.getOverlay() == null, () -> { });
+		step("reload hud", 2, () -> {
+			mc.options.hideGui = false;
+		});
+		command(glyphs);
+		step("reload glyphs", 10, () -> { });
+		shot("reload_text_after");
+		step("reload hud", 2, () -> {
+			mc.options.hideGui = true;
+		});
 	}
 
 	/** Crystal and TNT with the switch off and on: with it on nothing of the explosion may be seen. */
@@ -1847,8 +1858,7 @@ final class AutoTest {
 			step("boom log " + tag, 1, () -> PackMixerClient.LOGGER.info("autotest: BOOM switch {}: flashes {} hidden {}, clouds {} hidden {} (want {})", tag, NoExplosions.seen, NoExplosions.hidden,
 					NoExplosions.cloudsSeen, NoExplosions.cloudsHidden, on ? "all hidden" : "some, none hidden"));
 			step("boom page " + tag, 4, () -> {
-				PackMixerSettingsScreen.lastSelected = "no_explosions";
-				mc.setScreen(new PackMixerSettingsScreen(null));
+				mc.setScreen(PackMixerSettingsScreen.page(null, "no_explosions"));
 			});
 			when("boom page time " + tag, () -> { float p = (System.currentTimeMillis() % 100000) / 1000f % 2.6f; return p > 1.35f && p < 1.6f; }, () -> { });
 			shot("boom_page_" + tag);
