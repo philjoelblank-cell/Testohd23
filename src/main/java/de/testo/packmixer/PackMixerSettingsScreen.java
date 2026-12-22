@@ -25,7 +25,7 @@ import java.util.function.DoubleFunction;
 import java.util.function.Supplier;
 
 /** Settings (layout as in the reference video): list on the left, details on the right. */
-public class PackMixerSettingsScreen extends Screen {
+public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	/** A row in the list. toggle == null -> no switch; value == null -> no value text. */
 	private record Entry(String id, String section, Ui.Icon icon, BooleanSupplier toggle, Consumer<Boolean> setToggle,
 			Supplier<String> value) {
@@ -485,12 +485,13 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(keyButton(x, y, cw, Features.zoomKey())); y += 18;
 			}
 			case "packmixer" -> {
-				// 9 rows: a bit closer together when the window is small, so nothing runs into Back / Reset
-				int pitch = Math.max(15, Math.min(18, (y1 - 24 - y) / 9));
+				// 10 rows: a bit closer together when the window is small, so nothing runs into Back / Reset
+				int pitch = Math.max(14, Math.min(18, (y1 - 24 - y) / 10));
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.resourcepacks", () -> s.includeResourcePacksFolder,
 						v -> s.includeResourcePacksFolder = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.chat", () -> s.chatMessageOnApply, v -> s.chatMessageOnApply = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.snow", () -> s.menuSnow, v -> s.menuSnow = v)); y += pitch;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.freeze", () -> s.uiFreeze, v -> s.uiFreeze = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.crystal_silent", () -> s.crystalSilent, v -> s.crystalSilent = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.autoupdate", () -> s.autoUpdate, v -> s.autoUpdate = v)); y += pitch;
 				// your version and what the updater is doing; click = look for an update now
@@ -822,7 +823,7 @@ public class PackMixerSettingsScreen extends Screen {
 				Features.zoomKey().setKey(Features.zoomKey().getDefaultKey());
 				KeyMapping.resetMapping();
 			}
-			case "packmixer" -> { s.includeResourcePacksFolder = true; s.chatMessageOnApply = true; s.menuSnow = false; s.autoUpdate = true; s.shareCosmetics = true; s.showOthersCosmetics = true; s.crystalSilent = false; }
+			case "packmixer" -> { s.includeResourcePacksFolder = true; s.chatMessageOnApply = true; s.menuSnow = false; s.uiFreeze = true; s.autoUpdate = true; s.shareCosmetics = true; s.showOthersCosmetics = true; s.crystalSilent = false; }
 			default -> {
 				if (e.id.startsWith("sound.")) {
 					SoundSource src = SoundSource.values()[soundEntries.indexOf(e)];

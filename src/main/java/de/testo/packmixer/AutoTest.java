@@ -1831,6 +1831,54 @@ final class AutoTest {
 	}
 
 	/** Menu performance: frame times while switching, scrolling and moving the mouse fast. */
+	/** How fast the menus are drawn (commit message with [fps]). */
+	private static void menuFps(Minecraft mc) {
+		step("fps free", 20, () -> {
+			mc.options.framerateLimit().set(260);
+			mc.options.enableVsync().set(false);
+		});
+		command("time set 6000");
+		command("gamerule advance_time false");
+		step("fps world", 100, () -> mc.gui.setScreen(null));
+		shot("f_world");
+		measure("textures", () -> mc.gui.setScreen(new PackMixerScreen(null)));
+		measure("cosmetics", () -> mc.gui.setScreen(new CosmeticsScreen(null)));
+		measure("mods", () -> {
+			PackMixerSettingsScreen.openDetail = false;
+			mc.gui.setScreen(new PackMixerSettingsScreen(null));
+		});
+		for (String page : new String[]{"hit_effects", "packmixer"})
+			measure("page " + page, () -> {
+				PackMixerSettingsScreen.openDetail = true;
+				PackMixerSettingsScreen.lastSelected = page;
+				mc.gui.setScreen(new PackMixerSettingsScreen(null));
+			});
+		step("fps freeze off", 5, () -> PackMixerConfig.settings().uiFreeze = false);
+		measure("textures freeze off", () -> mc.gui.setScreen(new PackMixerScreen(null)));
+		step("fps freeze on", 5, () -> PackMixerConfig.settings().uiFreeze = true);
+		step("fps switch", 1, () -> FrameStats.start("switching pages"));
+		for (int r = 0; r < 4; r++) {
+			step("fps to textures", 6, () -> mc.gui.setScreen(new PackMixerScreen(null)));
+			step("fps to cosmetics", 6, () -> mc.gui.setScreen(new CosmeticsScreen(null)));
+			step("fps to mods", 6, () -> mc.gui.setScreen(new PackMixerSettingsScreen(null)));
+		}
+		step("fps switch end", 1, FrameStats::stop);
+		step("fps close", 20, () -> mc.gui.setScreen(null));
+		shot("f_closed");
+		step("fps quit", 5, mc::stop);
+	}
+
+	private static void measure(String name, Runnable open) {
+		step("fps open " + name, 60, open);
+		step("fps start " + name, 100, () -> FrameStats.start(name));
+		step("fps stop " + name, 1, () -> {
+			FrameStats.stop();
+			PackMixerClient.LOGGER.info("autotest: PERF {} still={} live={}", name, Backdrop.testStill, Backdrop.testLive);
+			Backdrop.testStill = Backdrop.testLive = 0;
+		});
+		shot("f_" + name.replace(' ', '_'));
+	}
+
 	private static void perfTour(Minecraft mc) {
 		step("perf open", 60, () -> mc.gui.setScreen(new PackMixerScreen(null)));
 		step("perf idle", 1, () -> FrameStats.start("pack menu idle"));
@@ -2000,6 +2048,10 @@ final class AutoTest {
 			Cosmetics.Slot.EFFECT.set("fx_heavenly");
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
+		if (Boolean.getBoolean("testohd.fps")) {
+			menuFps(mc);
+			return;
+		}
 		if (QUICK) {
 			basicTotems();
 			glideTest(mc);

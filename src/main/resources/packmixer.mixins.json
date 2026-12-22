@@ -4,6 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "GameRendererMixin",
+    "StillWorldMixin",
+    "ScreenBackdropMixin",
+    "MenuFramerateMixin",
     "PhoneWorldMixin",
     "PhoneMouseMixin",
     "PhoneKeyboardMixin",

@@ -134,6 +134,7 @@
   "packmixer.builtin.regenerate": "Regenerate built-in packs",
   "packmixer.subtitle.textures": "Texture Styles",
   "packmixer.settings.snow": "Snowfall in menus",
+  "packmixer.settings.freeze": "Pause world in menus (more FPS)",
   "packmixer.glint_strength": "Glint strength",
   "packmixer.glint_speed": "Glint speed",
   "packmixer.search": "Search...",
