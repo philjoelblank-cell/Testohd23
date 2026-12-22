@@ -947,6 +947,8 @@
   "packmixer.hub.set.animations.sub": "Bewegung im Menü",
   "packmixer.hub.set.performance": "Leistungsmodus",
   "packmixer.hub.set.performance.sub": "Ohne Unschärfe und Leuchten",
+  "packmixer.hub.set.freeze": "Welt anhalten",
+  "packmixer.hub.set.freeze.sub": "Hintergrund steht still, solange das Menü offen ist: deutlich mehr FPS",
   "packmixer.hub.set.share": "Cosmetics teilen",
   "packmixer.hub.set.share.sub": "Andere mit der Mod sehen sie",
   "packmixer.hub.set.others": "Andere Cosmetics",

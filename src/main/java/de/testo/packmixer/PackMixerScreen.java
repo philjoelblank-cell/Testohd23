@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Texture styles menu (layout as in the reference video). */
-public class PackMixerScreen extends Screen {
+public class PackMixerScreen extends Screen implements Backdrop.Still {
 	private static final int ICON = 18;
 	private static final int GAP = 4;
 

@@ -947,6 +947,8 @@
   "packmixer.hub.set.animations.sub": "Movement in the menu",
   "packmixer.hub.set.performance": "Performance mode",
   "packmixer.hub.set.performance.sub": "No blur and no glow",
+  "packmixer.hub.set.freeze": "Pause background",
+  "packmixer.hub.set.freeze.sub": "The world behind the menu stands still while it is open: many more FPS",
   "packmixer.hub.set.share": "Share cosmetics",
   "packmixer.hub.set.share.sub": "Others with the mod see them",
   "packmixer.hub.set.others": "Others' cosmetics",

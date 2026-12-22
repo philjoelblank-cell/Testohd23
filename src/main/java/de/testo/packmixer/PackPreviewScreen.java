@@ -17,7 +17,7 @@ import java.util.Map;
  * Preview before applying: your character turning around (with your wings, crown and effect) and the most
  * important items of the chosen mix, already in the new textures.
  */
-public class PackPreviewScreen extends Screen {
+public class PackPreviewScreen extends Screen implements Backdrop.Still {
 	private static final String[] SHOW = {"swords", "end_crystal", "totem", "ender_pearl", "golden_apple", "enchanted_golden_apple", "mace",
 			"pickaxes", "respawn_anchor", "spear", "shield", "potions"};
 
