@@ -1864,6 +1864,37 @@ final class AutoTest {
 			shot("boom_page_" + tag);
 			step("boom close " + tag, 2, () -> mc.setScreen(null));
 		}
+		for (boolean on : new boolean[]{false, true}) {
+			String tag = on ? "on" : "off";
+			step("few set " + tag, 40, () -> {
+				PackMixerConfig.settings().lowParticles = on;
+				java.util.Arrays.fill(LowParticles.seen, 0);
+				java.util.Arrays.fill(LowParticles.hidden, 0);
+			});
+			command("summon zombie 0.5 200 6.5 {NoAI:1b,Silent:1b,Health:1f,equipment:{offhand:{id:\"minecraft:totem_of_undying\"}}}");
+			step("few look " + tag, 20, () -> { });
+			command("damage @e[type=zombie,limit=1,sort=nearest] 5 minecraft:player_attack by @p");
+			step("few wait " + tag, 12, () -> { });
+			shot("few_totem_" + tag);
+			step("few rest " + tag, 50, () -> { });
+			command("kill @e[type=zombie]");
+			step("few rest2 " + tag, 60, () -> { });
+			command("summon wind_charge 0.5 202 7.5 {Motion:[0.0d,-0.8d,0.0d]}");
+			step("few wind " + tag, 4, () -> { });
+			shot("few_wind_" + tag);
+			step("few wind rest " + tag, 40, () -> { });
+			command("particle crit 0.5 201 6.5 0.4 0.4 0.4 0.1 100 force");
+			step("few crit " + tag, 10, () -> { });
+			step("few log " + tag, 1, () -> PackMixerClient.LOGGER.info("autotest: FEW switch {}: came {} left out {} (totem, wind, crit, potion; want {})", tag,
+					java.util.Arrays.toString(LowParticles.seen), java.util.Arrays.toString(LowParticles.hidden), on ? "85% of totems, 80% of gusts, no crits" : "none left out"));
+			step("few page " + tag, 4, () -> mc.setScreen(PackMixerSettingsScreen.page(null, "low_particles")));
+			when("few page time " + tag, () -> { float p = (System.currentTimeMillis() % 100000) / 1000f % 4.8f; return p > 0.7f && p < 1.0f; }, () -> { });
+			shot("few_page_" + tag);
+			when("few page time2 " + tag, () -> { float p = (System.currentTimeMillis() % 100000) / 1000f % 4.8f; return p > 3.0f && p < 3.3f; }, () -> { });
+			shot("few_page2_" + tag);
+			step("few close " + tag, 2, () -> mc.setScreen(null));
+		}
+		step("few end", 2, () -> PackMixerConfig.settings().lowParticles = false);
 		step("boom end", 2, () -> PackMixerConfig.settings().noExplosions = false);
 	}
 
