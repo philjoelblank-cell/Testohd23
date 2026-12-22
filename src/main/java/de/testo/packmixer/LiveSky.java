@@ -36,8 +36,9 @@ import java.util.OptionalInt;
  * of a turning picture. Every pack has its own night sky and its own day sky, both in its colours
  * (skies/live.json: name, kind, [deep, main, light], tint).
  * <p>
- * To keep the frame rate up, the sky is drawn a bit smaller than the screen and then put behind the world. If
- * anything goes wrong the pack's normal sky pictures are used.
+ * To keep the frame rate up, it is not drawn completely for every frame: see {@link SkyDome}. Only while you zoom in
+ * (or on a graphics card that can't do that) every frame is drawn directly, a bit smaller than the screen. If anything
+ * goes wrong the pack's normal sky pictures are used.
  */
 final class LiveSky {
 	/** night / day: 16 numbers each (clouds, sun or moon, planet, lightning), every pack has its own. */
@@ -128,21 +129,23 @@ final class LiveSky {
 		READY.clear();
 	}
 
-	private static RenderPipeline pipeline(String kind) {
+	static RenderPipeline pipeline(String kind) {
 		return PIPELINES.computeIfAbsent(kind, k -> {
-			boolean toWorld = k.equals("show");
+			boolean dome = k.startsWith("dome_"), toWorld = k.equals("show") || dome;
+			boolean flat = k.startsWith("base_") || k.startsWith("cloud_") || k.equals("smooth");
 			RenderPipeline.Builder b = RenderPipeline.builder()
 					.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
 					.withUniform("Projection", UniformType.UNIFORM_BUFFER)
 					.withLocation(id("pipeline/live_sky_" + k))
-					.withVertexShader(id("core/testo_sky"))
+					.withVertexShader(id(flat ? "core/testo_sky_flat" : "core/testo_sky"))
 					.withFragmentShader(id("core/testo_sky_" + k))
-					.withBlend(BlendFunction.TRANSLUCENT)
 					.withDepthTestFunction(toWorld ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST)
 					.withDepthWrite(false)
 					.withCull(false)
 					.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS);
-			if (toWorld) b.withSampler("Sampler0");
+			if (flat) b.withoutBlend();
+			else b.withBlend(BlendFunction.TRANSLUCENT);
+			for (int i = 0; i < (dome ? 4 : k.equals("show") || k.equals("smooth") ? 1 : 0); i++) b.withSampler("Sampler" + i);
 			return b.build();
 		});
 	}
@@ -185,6 +188,10 @@ final class LiveSky {
 		if (mc.level == null || !active()) return false;
 		Spec s = current;
 		try {
+			if (domes(mc)) {
+				renderDome(mc, s, rain);
+				return true;
+			}
 			int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
 			double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0 * adapt(mc)));
 			int tw = Math.max(16, (int) Math.round(w * q)), th = Math.max(16, (int) Math.round(h * q));
@@ -228,14 +235,60 @@ final class LiveSky {
 		}
 	}
 
-	private static void draw(String kind, int[] colors, float[] v, float seconds, float alpha, GpuTextureView to, boolean clear) {
+	/** Tests: always draw every frame completely, as before. */
+	static boolean testDirect;
+	private static final SkyDome NIGHT = new SkyDome("night"), DAY = new SkyDome("day");
+
+	private static boolean domes(Minecraft mc) {
+		if (testDirect || Features.zoomFactor(1f) > 1.3f || mc.player != null && mc.player.isScoping()) return false; // zoomed in: every detail counts
+		for (String k : new String[]{"smooth", "base_night", "cloud_night", "dome_night", "base_day", "cloud_day", "dome_day"}) if (!ready(k)) return false;
+		return true;
+	}
+
+	private static void renderDome(Minecraft mc, Spec s, float rain) {
+		double seconds = testSeconds >= 0 ? testSeconds : (System.nanoTime() - ORIGIN) / 1e9 % 3600.0;
+		float day = day(mc.level.getDayTime());
+		// as fine as the screen (60 % as always counts as full quality)
+		double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0));
+		int size = Math.max(512, Math.min(2816, (int) Math.round(mc.getMainRenderTarget().height * 2.85 * q / 128) * 128 + 128));
+		if (day < 1f) NIGHT.update(s, seconds, size, testSeconds >= 0);
+		if (day > 0f) DAY.update(s, seconds, size, testSeconds >= 0);
+		Matrix4fStack mv = RenderSystem.getModelViewStack();
+		mv.pushMatrix();
+		try {
+			mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
+			float alpha = Math.max(0.35f, Math.min(1f, rain)); // rain: the grey of the game shines through
+			if (day < 1f) NIGHT.show(mc, mv, seconds, alpha);
+			if (day > 0f) DAY.show(mc, mv, seconds, alpha * day);
+		} finally {
+			mv.popMatrix();
+		}
+		// the one that is not in the sky right now gives its memory back
+		long now = System.nanoTime();
+		for (SkyDome d : new SkyDome[]{NIGHT, DAY}) if (d.used != 0 && now - d.used > 20_000_000_000L) {
+			d.close();
+			d.used = 0;
+		}
+	}
+
+	/** The numbers of a sky as the shaders expect them. */
+	static Matrix4f numbers(int[] colors, float[] v) {
 		Matrix4f m = new Matrix4f();
 		m.setColumn(0, new Vector4f(colors[0], colors[1], colors[2], v[14])); // 24 bit colours fit exactly into a float
 		m.setColumn(1, new Vector4f(v[0], v[1], v[2], v[3]));
 		m.setColumn(2, new Vector4f(v[4], v[5], v[6], v[7]));
 		m.setColumn(3, new Vector4f(v[8], v[9], v[10], v[11]));
+		return m;
+	}
+
+	static Vector3f rest(float[] v) {
+		return new Vector3f(v[12], v[13], v[15]);
+	}
+
+	private static void draw(String kind, int[] colors, float[] v, float seconds, float alpha, GpuTextureView to, boolean clear) {
+		Matrix4f m = numbers(colors, v);
 		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrix(),
-				new Vector4f(seconds, 0f, alpha, 0f), new Vector3f(v[12], v[13], v[15]), m);
+				new Vector4f(seconds, 0f, alpha, 0f), rest(v), m);
 		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky " + kind,

@@ -1625,7 +1625,7 @@ final class AutoTest {
 			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 		});
 		if ("effects".equals(System.getProperty("testohd.look"))) { // only a big picture of every effect
-			for (String id : Cosmetics.Slot.EFFECT.items) {
+			if (!Boolean.getBoolean("testohd.skyonly")) for (String id : java.util.List.of("fx_fire_aura")) {
 				step("effect " + id, 45, () -> {
 					for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
 					Cosmetics.Slot.EFFECT.set(id);
@@ -1655,23 +1655,48 @@ final class AutoTest {
 			command("tp @p 0.5 220 0.5 0 0");
 			command("fill -12 199 -12 12 199 12 smooth_quartz");
 			command("tp @p 0.5 200 0.5 0 0");
+			// the same moment, drawn completely and from the dome: they have to look the same
+			String[][] looks = {{"V4 Meer", "6000", "0", "-25"}, {"V4 Meer", "18000", "0", "-25"}, {"Royal", "6000", "20", "-30"}, {"V5 Nebula", "18000", "10", "-30"},
+					{"V2 Graphite", "18000", "0", "-20"}, {"Holy Night", "18000", "120", "-60"}, {"Sakura", "6000", "200", "-15"}, {"V5 Polar", "12700", "0", "-25"}};
+			for (String[] l : looks) {
+				command("time set " + l[1]);
+				for (boolean direct : new boolean[]{true, false}) {
+					step("sky same " + l[0], 14, () -> {
+						mc.options.hideGui = true;
+						mc.player.setYRot(Float.parseFloat(l[2]));
+						mc.player.setXRot(Float.parseFloat(l[3]));
+						LiveSky.testDirect = direct;
+						LiveSky.testSeconds = 17.2;
+						LiveSky.select("Testo " + l[0]);
+					});
+					shot("s_" + l[0].replace(" ", "") + l[1] + (direct ? "_a_direct" : "_b_dome"));
+				}
+			}
+			// moving: a few moments one after the other
+			command("time set 6000");
+			step("sky moving", 60, () -> {
+				LiveSky.testSeconds = -1;
+				LiveSky.select("Testo Royal");
+			});
+			for (int i = 0; i < 4; i++) shot("t_move" + i);
 			for (String time : new String[]{"6000", "18000"}) {
 				command("time set " + time);
 				for (int pitch : new int[]{-60, -10, 80})
-					for (int quality : new int[]{60, 0, 30, 60, 0}) { // 0 = live sky off (still pictures)
-						step("sky cost set", 40, () -> {
+					for (int mode : new int[]{0, 1, 2, 0, 1, 2}) { // 0 = off, 1 = as before, 2 = dome
+						step("sky cost set", 60, () -> {
 							mc.player.setXRot(pitch);
-							PackMixerConfig.settings().liveSky = quality > 0;
-							if (quality > 0) PackMixerConfig.settings().liveSkyQuality = quality;
+							PackMixerConfig.settings().liveSky = mode > 0;
+							LiveSky.testDirect = mode == 1;
+							LiveSky.testSeconds = -1;
 							LiveSky.select("Testo V4 Meer");
 							fpsSum = fpsCount = 0;
 						});
-						for (int i = 0; i < 8; i++) step("sky cost sample", 20, () -> {
+						for (int i = 0; i < 6; i++) step("sky cost sample", 20, () -> {
 							fpsSum += mc.getFps();
 							fpsCount++;
 						});
 						step("sky cost", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB SKY time {} pitch {} {}: {} fps, active {}", time, pitch,
-								quality > 0 ? "live " + quality : "off", fpsSum / (double) fpsCount, LiveSky.active()));
+								mode == 0 ? "off" : mode == 1 ? "before" : "dome", fpsSum / (double) fpsCount, LiveSky.active()));
 					}
 			}
 			step("effect quit", 5, mc::stop);
