@@ -14,7 +14,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -1669,16 +1669,16 @@ public class HubScreen extends Screen {
 			hot = hot(mx, my);
 		}
 		if (hot != null) {
-			if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 				if (hot.right != null) hot.right.run();
 				return true;
 			}
-			if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return true;
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return true;
 			if (!(hot instanceof Field) && !(hot instanceof Slider)) click();
 			hot.press(mx, my);
 			return true;
 		}
-		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && maxScroll() > 0 && mx >= sx1 - 1 && mx <= sx1 + 5 && my >= sy0 && my < sy1) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && maxScroll() > 0 && mx >= sx1 - 1 && mx <= sx1 + 5 && my >= sy0 && my < sy1) {
 			dragScroll = true;
 			return true;
 		}
@@ -1731,8 +1731,8 @@ public class HubScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
-		boolean ctrl = (event.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
-		if (key == GLFW.GLFW_KEY_ESCAPE) {
+		boolean ctrl = (event.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0;
+		if (key == InputConstants.KEY_ESCAPE) {
 			if (!popup.isEmpty()) popup.clear();
 			else if (typing != null) {
 				if (typing == outfitName) {
@@ -1747,7 +1747,7 @@ public class HubScreen extends Screen {
 		if (typing != null) {
 			Field f = typing;
 			switch (key) {
-				case GLFW.GLFW_KEY_BACKSPACE -> {
+				case InputConstants.KEY_BACKSPACE -> {
 					if (f.caret > 0) {
 						int from = ctrl ? 0 : f.value.offsetByCodePoints(f.caret, -1);
 						f.value = f.value.substring(0, from) + f.value.substring(f.caret);
@@ -1755,32 +1755,32 @@ public class HubScreen extends Screen {
 						f.changed.accept(f.value);
 					}
 				}
-				case GLFW.GLFW_KEY_DELETE -> {
+				case InputConstants.KEY_DELETE -> {
 					if (f.caret < f.value.length()) {
 						f.value = f.value.substring(0, f.caret) + f.value.substring(f.value.offsetByCodePoints(f.caret, 1));
 						f.changed.accept(f.value);
 					}
 				}
-				case GLFW.GLFW_KEY_LEFT -> f.caret = f.caret == 0 ? 0 : f.value.offsetByCodePoints(f.caret, -1);
-				case GLFW.GLFW_KEY_RIGHT -> f.caret = f.caret >= f.value.length() ? f.caret : f.value.offsetByCodePoints(f.caret, 1);
-				case GLFW.GLFW_KEY_HOME -> f.caret = 0;
-				case GLFW.GLFW_KEY_END -> f.caret = f.value.length();
-				case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+				case InputConstants.KEY_LEFT -> f.caret = f.caret == 0 ? 0 : f.value.offsetByCodePoints(f.caret, -1);
+				case InputConstants.KEY_RIGHT -> f.caret = f.caret >= f.value.length() ? f.caret : f.value.offsetByCodePoints(f.caret, 1);
+				case InputConstants.KEY_HOME -> f.caret = 0;
+				case InputConstants.KEY_END -> f.caret = f.value.length();
+				case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
 					if (f.enter != null) f.enter.run();
 					else typing = null;
 				}
 				default -> {
-					if (ctrl && key == GLFW.GLFW_KEY_V) f.insert(this.minecraft.keyboardHandler.getClipboard());
+					if (ctrl && key == InputConstants.KEY_V) f.insert(this.minecraft.keyboardHandler.getClipboard());
 				}
 			}
 			return true;
 		}
-		if (ctrl && key == GLFW.GLFW_KEY_F && nodes.contains(search)) {
+		if (ctrl && key == InputConstants.KEY_F && nodes.contains(search)) {
 			typing = search;
 			return true;
 		}
-		if (key == GLFW.GLFW_KEY_TAB && !nodes.isEmpty()) { // everything can be reached with the keyboard
-			boolean back = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
+		if (key == InputConstants.KEY_TAB && !nodes.isEmpty()) { // everything can be reached with the keyboard
+			boolean back = (event.modifiers() & InputConstants.MOD_SHIFT) != 0;
 			int i = nodes.indexOf(focused);
 			for (int k = 0; k < nodes.size(); k++) {
 				i = Math.floorMod(i + (back ? -1 : 1), nodes.size());
@@ -1795,7 +1795,7 @@ public class HubScreen extends Screen {
 			return true;
 		}
 		if (focused != null) {
-			if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE) {
+			if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER || key == InputConstants.KEY_SPACE) {
 				Node n = focused;
 				if (n instanceof Field f) typing = f;
 				else if (!(n instanceof Slider)) {
@@ -1804,8 +1804,8 @@ public class HubScreen extends Screen {
 				}
 				return true;
 			}
-			if (focused instanceof Slider s && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT)) {
-				s.set.accept(Math.max(s.min, Math.min(s.max, s.get.getAsDouble() + (key == GLFW.GLFW_KEY_LEFT ? -s.step : s.step))));
+			if (focused instanceof Slider s && (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_RIGHT)) {
+				s.set.accept(Math.max(s.min, Math.min(s.max, s.get.getAsDouble() + (key == InputConstants.KEY_LEFT ? -s.step : s.step))));
 				PackMixerConfig.saveSettings();
 				return true;
 			}

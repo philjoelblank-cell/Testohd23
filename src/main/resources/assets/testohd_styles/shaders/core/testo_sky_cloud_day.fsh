@@ -62,7 +62,7 @@ float bo(vec2 p,float s){float x=0.,a=.17,y=p.y*3.;for(int i=0;i<4;i++){x+=a*(n3
 /* lightning: bolts and light inside the clouds */
 void flash(inout vec3 c,vec3 d,float t,vec3 li,float ca){for(int k=0;k<3;k++){float K=float(k),per=2.6+K*1.7,id=floor(t/per+K*.37),f=fract(t/per+K*.37)*per;vec3 r=h3(vec3(id,K,9.+A.x));float fl=exp(-f*5.)+.75*exp(-pow((f-.18)*13.,2.))+.5*exp(-pow((f-.38)*13.,2.));if(fl<.01)continue;vec3 q=tang(d,dir((r.x-.5)*2.3+(k==2?3.14:0.),.36));if(q.z<=0.)continue;vec2 p=q.xy;float top=smoothstep(.44,.26,p.y)*smoothstep(-.46,-.36,p.y);float b=bo(p,id*3.1+K);if(r.z>.35){c+=mix(li,vec3(1.),.6)*(smoothstep(.007,.0,b)*1.6+exp(-b*28.)*.42)*top*fl;vec2 v2=rot(.55*(r.y>.5?1.:-1.))*(p-vec2(0.,.02));float b2=bo(v2,id*5.7+K+2.);c+=li*(smoothstep(.0045,.0,b2)+exp(-b2*40.)*.22)*smoothstep(.10,.0,v2.y)*smoothstep(-.30,-.22,v2.y)*fl;}c+=li*fl*exp(-length((p-vec2(0.,.22))*vec2(.7,1.))*3.4)*(.18+.75*ca);}}
 void setup(float t){WR=rot(A.z>1.4?sin(A.x*9.)*.32:A.x*2.4);float w=t*.055*B.y;WI=vec3(w,w*.22,t*.016);}
-vec4 layer(vec3 d,float t){setup(t);float dith=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+ColorModulator.z);vec3 sd=dir(B.z,B.w);vec3 zen=C0*.80+C1*.12,mid=mix(C1,C2,.12),hor=mix(C2,vec3(1.,.97,.92),.34),warm=mix(C2,vec3(1.,.93,.78),.72);
+vec4 layer(vec3 d,float t){setup(t);vec2 bq=mod(floor(gl_FragCoord.xy),2.);float dith=(mod(2.*bq.x+3.*bq.y,4.)+ColorModulator.z)*.25;vec3 sd=dir(B.z,B.w);vec3 zen=C0*.80+C1*.12,mid=mix(C1,C2,.12),hor=mix(C2,vec3(1.,.97,.92),.34),warm=mix(C2,vec3(1.,.93,.78),.72);
  vec3 lit=mix(vec3(1.),C2,.14)*1.05,sh=mix(mix(C0,C1,.72),C2,.34);sh=mix(sh,mix(C0,C1,.45)*.80,D.z*.75);lit*=1.-.16*D.z;
  return clouds(d,sd,lit,sh,warm,A.w,dith);}
 

@@ -985,7 +985,7 @@ final class AutoTest {
 	private static void titleSteps(Minecraft mc) {
 		step("steps open", 20, () -> mc.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.1"), "1.1", "1.16.8")));
 		step("steps esc", 4, () -> {
-			if (mc.screen != null) mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+			if (mc.screen != null) mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
 		});
 		step("steps after esc", 1, () -> {
 			var scr = mc.screen;
@@ -1006,7 +1006,7 @@ final class AutoTest {
 			step("steps click " + n, 14, () -> {
 				if (!(mc.screen instanceof TrailerScreen t)) return;
 				int[] b = t.testButton();
-				var ev = new net.minecraft.client.input.MouseButtonEvent(b[0] + b[2] / 2.0, b[1] + b[3] / 2.0, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				var ev = new net.minecraft.client.input.MouseButtonEvent(b[0] + b[2] / 2.0, b[1] + b[3] / 2.0, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
 				t.mouseClicked(ev, false);
 				t.mouseReleased(ev);
 			});
@@ -1650,11 +1650,10 @@ final class AutoTest {
 				LiveSky.select("Testo V4 Meer");
 				LiveSky.testSeconds = 17.2; // always the full picture size of the setting
 			});
-			command("gamemode creative");
 			command("gamerule advance_time false");
+			command("gamemode spectator"); // floats, so every picture is taken from the same place
 			command("tp @p 0.5 220 0.5 0 0");
-			command("fill -12 199 -12 12 199 12 smooth_quartz");
-			command("tp @p 0.5 200 0.5 0 0");
+			step("sky world", 160, () -> { });
 			// the same moment, drawn completely and from the dome: they have to look the same
 			String[][] looks = {{"V4 Meer", "6000", "0", "-25"}, {"V4 Meer", "18000", "0", "-25"}, {"Royal", "6000", "20", "-30"}, {"V5 Nebula", "18000", "10", "-30"},
 					{"V2 Graphite", "18000", "0", "-20"}, {"Holy Night", "18000", "120", "-60"}, {"Sakura", "6000", "200", "-15"}, {"V5 Polar", "12700", "0", "-25"}};
@@ -1850,7 +1849,7 @@ final class AutoTest {
 		step("hub shell mod", 10, () -> mc.setScreen(PackMixerSettingsScreen.page(HubScreen.at(HubScreen.Page.MODS), "zoom")));
 		step("hub shell click", 20, () -> {
 			int[] p = HubScreen.testNav(mc.screen, HubScreen.Page.FRIENDS);
-			mc.screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(p[0], p[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+			mc.screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(p[0], p[1], new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
 			PackMixerClient.LOGGER.info("autotest: HUB sidebar on a mod page leads to {} {} (want HubScreen FRIENDS)", mc.screen, HubScreen.page);
 		});
 		step("hub badge", 20, () -> {
@@ -2373,7 +2372,7 @@ final class AutoTest {
 						.filter(net.minecraft.client.gui.components.AbstractSliderButton.class::isInstance)
 						.map(net.minecraft.client.gui.components.AbstractSliderButton.class::cast).findFirst().orElseThrow();
 				double x = slider.getX() + 4 + (slider.getWidth() - 8) * (percent - 50) / 150.0;
-				var event = new net.minecraft.client.input.MouseButtonEvent(x, slider.getY() + 6, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				var event = new net.minecraft.client.input.MouseButtonEvent(x, slider.getY() + 6, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
 				slider.mouseClicked(event, false);
 				slider.mouseReleased(event);
 				if (Math.round(PackMixerConfig.settings().invseeScale * 100) != percent)
