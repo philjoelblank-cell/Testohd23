@@ -37,8 +37,8 @@ final class FrameStats {
 			sum += d;
 			if (d > 100) hitches++;
 		}
-		PackMixerClient.LOGGER.info("autotest: PERF {} frames={} avg={}ms p95={}ms max={}ms hitches>100ms={}", phase, n,
-				n == 0 ? 0 : Math.round(sum / n), n == 0 ? 0 : Math.round(f.get((int) (n * 0.95))), n == 0 ? 0 : Math.round(f.get(n - 1)), hitches);
+		PackMixerClient.LOGGER.info("autotest: PERF {} frames={} avg={}ms ({} fps) p95={}ms max={}ms hitches>100ms={}", phase, n,
+				n == 0 ? 0 : Math.round(sum / n * 10) / 10.0, n == 0 ? 0 : Math.round(10000 * n / sum) / 10.0, n == 0 ? 0 : Math.round(f.get((int) (n * 0.95))), n == 0 ? 0 : Math.round(f.get(n - 1)), hitches);
 		phase = null;
 	}
 }

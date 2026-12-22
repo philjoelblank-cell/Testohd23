@@ -25,7 +25,7 @@ import java.util.function.DoubleFunction;
 import java.util.function.Supplier;
 
 /** Settings (layout as in the reference video): list on the left, details on the right. */
-public class PackMixerSettingsScreen extends Screen {
+public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	/** A row in the list. toggle == null -> no switch; value == null -> no value text. */
 	private record Entry(String id, String section, Ui.Icon icon, BooleanSupplier toggle, Consumer<Boolean> setToggle,
 			Supplier<String> value) {

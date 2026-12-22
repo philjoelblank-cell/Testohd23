@@ -28,7 +28,7 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 
 /** The main menu of the mod: sidebar on the left, the chosen page on the right. */
-public class HubScreen extends Screen {
+public class HubScreen extends Screen implements Backdrop.Still {
 	enum Page {
 		HOME("home"), TEXTURES("textures"), COSMETICS("cosmetics"), MODS("mods"), PHONE("phone"), FRIENDS("friends"), SETTINGS("settings");
 
@@ -525,14 +525,42 @@ public class HubScreen extends Screen {
 		g.pose().identity();
 		g.enableScissor(x, y, x + w, y + h);
 		CosmeticsScreen.drawPreviewFx(g, fx.parts, true, cx, cy, size, CARD_TILT, partial);
-		miniFigure(g, x, y, w, h, size, 0.02f, 0, id, partial);
+		miniFigure(g, x, y, w, h, size, 0.02f, 0, id, partial, hover);
 		CosmeticsScreen.drawPreviewFx(g, fx.parts, false, cx, cy, size, CARD_TILT, partial);
 		g.disableScissor();
 		g.pose().popMatrix();
 	}
 
-	/** You, small and without your cosmetics: with one effect or doing one emote. */
-	private void miniFigure(GuiGraphics g, int x, int y, int w, int h, int size, float down, int stateId, String effect, float partial) {
+	/** One figure on a card: its last picture and until when it is good enough. */
+	private static final class Mini {
+		net.minecraft.client.renderer.entity.state.EntityRenderState state;
+		double until;
+	}
+
+	private final Map<String, Mini> minis = new HashMap<>();
+
+	/**
+	 * You, small and without your cosmetics: with one effect or doing one emote. The figure under the mouse moves with
+	 * every frame, the others up to 60 (emotes) or 30 (just standing) times a second, so many of them do not cost fps.
+	 */
+	private void miniFigure(GuiGraphics g, int x, int y, int w, int h, int size, float down, int stateId, String effect, float partial, boolean hover) {
+		var tilt = new org.joml.Quaternionf().rotateX(CARD_TILT);
+		var rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt);
+		var at = new org.joml.Vector3f(0, 1.8f / 2 + 0.0625f + down, 0);
+		String key = effect + stateId;
+		Mini m = minis.get(key);
+		if (hover || m == null || UiKit.now() >= m.until) {
+			boolean first = m == null;
+			if (first) minis.put(key, m = new Mini());
+			m.state = miniState(stateId, effect, partial);
+			double every = stateId != 0 && !UiKit.still() ? 1000 / 60.0 : 1000 / 30.0;
+			m.until = UiKit.now() + (first ? every * (1 + (minis.size() * 0.618) % 1) : every); // not all in the same frame
+			if (!hover) StillFigures.keep(m.state);
+		}
+		g.submitEntityRenderState(m.state, size, at, rot, tilt, x, y, x + w, y + h);
+	}
+
+	private net.minecraft.client.renderer.entity.state.EntityRenderState miniState(int stateId, String effect, float partial) {
 		var player = this.minecraft.player;
 		var state = this.minecraft.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, partial);
 		state.lightCoords = 15728880;
@@ -556,9 +584,7 @@ public class HubScreen extends Screen {
 			}
 		}
 		Cosmetics.markCard(state, effect);
-		var tilt = new org.joml.Quaternionf().rotateX(CARD_TILT);
-		var rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt);
-		g.submitEntityRenderState(state, size, new org.joml.Vector3f(0, 1.8f / 2 + 0.0625f + down, 0), rot, tilt, x, y, x + w, y + h);
+		return state;
 	}
 
 	/** Big tile with icon, title and one line (Home, links). */
@@ -1076,7 +1102,7 @@ public class HubScreen extends Screen {
 					if (minecraft.player != null && ay + ah > sy0 && ay < sy1) {
 						g.pose().pushMatrix();
 						g.pose().identity();
-						miniFigure(g, x + 2, ay, w - 4, ah, Math.round(ah / 2.35f), 0.02f, -(Emotes.PREVIEW + index), "", 0);
+						miniFigure(g, x + 2, ay, w - 4, ah, Math.round(ah / 2.35f), 0.02f, -(Emotes.PREVIEW + index), "", 0, hv > 0.4f);
 						g.pose().popMatrix();
 					}
 					UiKit.center(g, f, name, x + w / 2f, y + h - 10, UiKit.TEXT);
@@ -1371,6 +1397,7 @@ public class HubScreen extends Screen {
 			s.uiAnimSpeed = d.uiAnimSpeed;
 			s.uiAnimations = d.uiAnimations;
 			s.uiPerformance = d.uiPerformance;
+			s.uiFreeze = d.uiFreeze;
 			PackMixerConfig.saveSettings();
 			rebuild();
 		}));
@@ -1410,6 +1437,8 @@ public class HubScreen extends Screen {
 		toggle("animations", L, y, half, () -> s.uiAnimations, v -> s.uiAnimations = v);
 		toggle("performance", L + half + gap, y, half, () -> s.uiPerformance, v -> s.uiPerformance = v);
 		y += 38;
+		toggle("freeze", L, y, R - L, () -> s.uiFreeze, v -> s.uiFreeze = v);
+		y += 38;
 		toggle("share", L, y, half, () -> s.shareCosmetics, v -> s.shareCosmetics = v);
 		toggle("others", L + half + gap, y, half, () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v);
 		y += 38;
@@ -1427,6 +1456,7 @@ public class HubScreen extends Screen {
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
 		if (this.minecraft.level == null) this.renderPanorama(g, delta);
 		if (cfg().uiBlur && !cfg().uiPerformance) this.renderBlurredBackground(g);
+		else Backdrop.background(this, g, false);
 		g.fill(0, 0, this.width, this.height, 0x73050508);
 	}
 
