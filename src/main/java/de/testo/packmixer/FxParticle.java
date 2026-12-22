@@ -70,6 +70,21 @@ final class FxParticle extends SingleQuadParticle {
 		if (mc.level == null) return null;
 		TextureAtlasSprite sp = sprite(texture);
 		if (sp == null) return null;
+		boolean drop = false;
+		if (!PREVIEW && face != Face.LINE && mc.player != null) {
+			double d = Math.sqrt(mc.gameRenderer.mainCamera().position().distanceToSqr(x, y, z));
+			if (halo) drop = d > 24; // the faint light around a piece can't be told apart any more
+			else if (Math.max(size0, size1) < 0.6F) { // rings and other big shapes always stay whole
+				float keep = keep(d);
+				if (keep < 1) {
+					drop = (turnOf += 0.618034F) % 1F >= keep; // evenly spread, not in lumps
+					turnOf %= 1F;
+					float grow = Math.min(1.35F, 1F / (float) Math.sqrt(keep)); // the others fill the gaps
+					size0 *= grow;
+					size1 *= grow;
+				}
+			}
+		}
 		FxParticle p = new FxParticle(mc.level, x, y, z, sp, face, size0, size1, peak, life, fadeIn);
 		p.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 		p.sprite0 = sp;
@@ -78,10 +93,28 @@ final class FxParticle extends SingleQuadParticle {
 			PREVIEW_LIST.add(p);
 			return p;
 		}
+		if (drop) thinned++;
+		else shown++;
+		if (drop) { // never gets into the world
+			p.dropped = true;
+			return p;
+		}
 		mc.particleEngine.add(p);
 		if (collect != null) collect.add(p);
 		if (FOLLOW != null) p.followGround(FOLLOW);
 		return p;
+	}
+
+	private boolean dropped;
+	/** Test only: pieces that were added / left out because of the distance. */
+	static int shown, thinned;
+	/** True while the light around a piece is made. */
+	private static boolean halo;
+	private static float turnOf;
+
+	/** How many of the small pieces are shown at this distance: all of them up to 16 blocks, a quarter from 48 on. */
+	static float keep(double distance) {
+		return (float) Math.max(0.25, Math.min(1, 1 - 0.75 * (distance - 16) / 32));
 	}
 
 	/** A piece of a glowing line from the middle (x, y, z) along {@code dir}, {@code half} long to each side. */
@@ -101,7 +134,11 @@ final class FxParticle extends SingleQuadParticle {
 
 	/** Moves the preview pieces on by one tick (same rules as in the world). */
 	static void tickPreview() {
-		for (java.util.Iterator<FxParticle> it = PREVIEW_LIST.iterator(); it.hasNext(); ) {
+		tickPreview(PREVIEW_LIST);
+	}
+
+	static void tickPreview(java.util.List<FxParticle> list) {
+		for (java.util.Iterator<FxParticle> it = list.iterator(); it.hasNext(); ) {
 			FxParticle p = it.next();
 			try {
 				p.tick();
@@ -110,7 +147,7 @@ final class FxParticle extends SingleQuadParticle {
 			}
 			if (!p.isAlive() || (p.parent != null && !p.parent.isAlive())) it.remove();
 		}
-		if (PREVIEW_LIST.size() > 4000) PREVIEW_LIST.subList(0, PREVIEW_LIST.size() - 4000).clear();
+		if (list.size() > 4000) list.subList(0, list.size() - 4000).clear();
 	}
 
 	/** Position (relative to the preview origin) between the last and this tick. */
@@ -149,7 +186,7 @@ final class FxParticle extends SingleQuadParticle {
 	 * So a mace effect stays under the target when Wind Burst or knockback carries it away.
 	 */
 	FxParticle followGround(net.minecraft.world.entity.Entity e) {
-		if (inPreview) return this;
+		if (inPreview || dropped) return this;
 		this.anchor = e;
 		this.ground = true;
 		this.ax = e.getX();
@@ -197,7 +234,10 @@ final class FxParticle extends SingleQuadParticle {
 	 * colour that stays exactly on the piece.
 	 */
 	FxParticle halo(float scale, float alpha) {
+		if (dropped) return this;
+		halo = true;
 		FxParticle h = spawn("glow", Face.CAMERA, this.x, this.y, this.z, 0, size0 * scale, size1 * scale, peak * alpha, this.lifetime, fadeIn);
+		halo = false;
 		if (h != null) {
 			h.setColor(this.rCol, this.gCol, this.bCol);
 			h.parent = this;

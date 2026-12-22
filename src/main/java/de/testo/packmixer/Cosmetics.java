@@ -48,35 +48,56 @@ public final class Cosmetics {
 	}
 
 	private static final Map<String, Rarity> RARITY = Map.ofEntries(
-			Map.entry("crown", Rarity.LEGENDARY), Map.entry("halo", Rarity.LEGENDARY), Map.entry("angel_wings", Rarity.LEGENDARY),
+			Map.entry("hd_legion", Rarity.LEGENDARY),
+			Map.entry("hd_greathelm", Rarity.LEGENDARY),
+			Map.entry("hd_dragonhelm", Rarity.LEGENDARY),
+			Map.entry("hd_ironcrown", Rarity.LEGENDARY),
+			Map.entry("hd_obsidiancrown", Rarity.LEGENDARY),
+			Map.entry("hd_sunhalo", Rarity.LEGENDARY),
+			Map.entry("face_kitsune", Rarity.LEGENDARY),
+			Map.entry("face_dragonjaw", Rarity.LEGENDARY),
+			Map.entry("face_geode", Rarity.LEGENDARY),
+			Map.entry("face_kintsugi", Rarity.LEGENDARY),
+			Map.entry("face_obsidian", Rarity.LEGENDARY),
+			Map.entry("blade_wings", Rarity.LEGENDARY),
+			Map.entry("crystal_wings", Rarity.LEGENDARY),
+			Map.entry("fox_tails", Rarity.LEGENDARY),
+			Map.entry("hd_hood", Rarity.EPIC),
+			Map.entry("hd_laurel", Rarity.EPIC),
+			Map.entry("hd_crescent", Rarity.EPIC),
+			Map.entry("hd_antlers", Rarity.EPIC),
+			Map.entry("hd_tactical", Rarity.EPIC),
+			Map.entry("hc_wizard", Rarity.EPIC),
+			Map.entry("hc_santa", Rarity.EPIC),
+			Map.entry("hc_headphones", Rarity.EPIC),
+			Map.entry("hc_pirate", Rarity.EPIC),
+			Map.entry("hc_frog", Rarity.EPIC),
+			Map.entry("face_plague", Rarity.EPIC),
+			Map.entry("face_holo", Rarity.EPIC),
+			Map.entry("face_butterfly", Rarity.EPIC),
+			Map.entry("face_startears", Rarity.EPIC),
+			Map.entry("face_pixel", Rarity.EPIC),
+			Map.entry("hd_beret", Rarity.RARE),
+			Map.entry("hc_straw", Rarity.RARE),
+			Map.entry("hc_cowboy", Rarity.RARE),
+			Map.entry("hc_beanie", Rarity.RARE),
+			Map.entry("hc_bucket", Rarity.RARE),
+			Map.entry("hc_cap", Rarity.RARE),
+			Map.entry("face_respirator", Rarity.RARE),
+			Map.entry("angel_wings", Rarity.LEGENDARY),
 			Map.entry("devil_wings", Rarity.LEGENDARY),
-			Map.entry("horns", Rarity.EPIC), Map.entry("top_hat", Rarity.EPIC), Map.entry("santa_hat", Rarity.EPIC),
-			Map.entry("sunglasses", Rarity.EPIC),
-			Map.entry("cat_ears", Rarity.RARE), Map.entry("straw_hat", Rarity.RARE), Map.entry("monocle", Rarity.RARE),
-			Map.entry("backpack", Rarity.RARE),
-			Map.entry("mask", Rarity.COMMON),
-			Map.entry("wizard_hat", Rarity.EPIC), Map.entry("headphones", Rarity.RARE), Map.entry("viking_helmet", Rarity.EPIC),
-			Map.entry("phoenix_wings", Rarity.LEGENDARY),
+												Map.entry("backpack", Rarity.RARE),
+									Map.entry("phoenix_wings", Rarity.LEGENDARY),
 			Map.entry("plasma_wings", Rarity.LEGENDARY), Map.entry("inferno_wings", Rarity.LEGENDARY), Map.entry("void_wings", Rarity.LEGENDARY),
 			Map.entry("energy_wings", Rarity.LEGENDARY), Map.entry("frost_wings", Rarity.LEGENDARY),
-			Map.entry("inferno_crown", Rarity.LEGENDARY), Map.entry("plasma_crown", Rarity.LEGENDARY), Map.entry("frost_crown", Rarity.LEGENDARY),
-			Map.entry("void_crown", Rarity.LEGENDARY), Map.entry("energy_halo", Rarity.LEGENDARY), Map.entry("void_halo", Rarity.LEGENDARY),
-			Map.entry("divine_halo", Rarity.LEGENDARY),
-			Map.entry("cape_plasma", Rarity.LEGENDARY), Map.entry("cape_inferno", Rarity.LEGENDARY), Map.entry("cape_void", Rarity.LEGENDARY),
+												Map.entry("cape_plasma", Rarity.LEGENDARY), Map.entry("cape_inferno", Rarity.LEGENDARY), Map.entry("cape_void", Rarity.LEGENDARY),
 			Map.entry("cape_galaxy", Rarity.LEGENDARY), Map.entry("cape_rainbow", Rarity.LEGENDARY), Map.entry("cape_thunder", Rarity.LEGENDARY),
 			Map.entry("cape_holy", Rarity.EPIC), Map.entry("cape_energy", Rarity.EPIC), Map.entry("cape_frost", Rarity.EPIC),
 			Map.entry("cape_testo", Rarity.LEGENDARY), Map.entry("cape_matrix", Rarity.EPIC), Map.entry("cape_sakura", Rarity.EPIC), Map.entry("cape_ocean", Rarity.EPIC),
-			Map.entry("fx_thunder", Rarity.LEGENDARY),
 			Map.entry("thunder_wings", Rarity.LEGENDARY), Map.entry("galaxy_wings", Rarity.LEGENDARY), Map.entry("holo_wings", Rarity.LEGENDARY),
 			Map.entry("toxic_wings", Rarity.LEGENDARY),
-			Map.entry("space_helmet", Rarity.LEGENDARY), Map.entry("dragon_horns", Rarity.LEGENDARY), Map.entry("fox_beanie", Rarity.EPIC),
-			Map.entry("propeller_cap", Rarity.EPIC), Map.entry("cowboy_hat", Rarity.RARE), Map.entry("chef_hat", Rarity.RARE),
-			Map.entry("neon_visor", Rarity.EPIC),
-			Map.entry("doom_hood", Rarity.LEGENDARY),
-			Map.entry("hat_darkhelm", Rarity.LEGENDARY), Map.entry("hat_knighthelm", Rarity.LEGENDARY), Map.entry("hat_emperorcrown", Rarity.LEGENDARY), Map.entry("hat_shadowcrown", Rarity.LEGENDARY), Map.entry("hat_demonhelm", Rarity.LEGENDARY), Map.entry("hat_wingcrown", Rarity.LEGENDARY), Map.entry("hat_bonecrown", Rarity.EPIC), Map.entry("hat_bloodcrown", Rarity.EPIC), Map.entry("hat_bandage", Rarity.RARE), Map.entry("hat_bandana", Rarity.RARE), Map.entry("hat_redribbon", Rarity.RARE), Map.entry("face_knightmask", Rarity.LEGENDARY), Map.entry("face_voidmask", Rarity.EPIC), Map.entry("face_cybervisor", Rarity.LEGENDARY), Map.entry("face_redvisor", Rarity.EPIC), Map.entry("face_wingmask", Rarity.EPIC), Map.entry("face_silvermask", Rarity.EPIC), Map.entry("face_crackedmask", Rarity.EPIC), Map.entry("face_onimask", Rarity.LEGENDARY), Map.entry("face_ninjawrap", Rarity.RARE), Map.entry("face_grinmask", Rarity.EPIC), Map.entry("face_eyes_white", Rarity.RARE), Map.entry("face_eyes_flame", Rarity.EPIC), Map.entry("face_eyes_purple", Rarity.RARE), Map.entry("face_eyes_blue", Rarity.RARE), Map.entry("face_eyes_red", Rarity.RARE),
-			Map.entry("leg_katana", Rarity.LEGENDARY), Map.entry("leg_dagger", Rarity.EPIC), Map.entry("leg_sai", Rarity.EPIC), Map.entry("leg_kunai", Rarity.EPIC), Map.entry("leg_chain", Rarity.RARE), Map.entry("leg_shuriken", Rarity.EPIC), Map.entry("leg_scroll", Rarity.RARE), Map.entry("leg_pouch", Rarity.COMMON), Map.entry("leg_potion", Rarity.RARE), Map.entry("leg_lantern", Rarity.EPIC), Map.entry("leg_claws", Rarity.EPIC), Map.entry("leg_skull", Rarity.RARE), Map.entry("leg_cross", Rarity.RARE), Map.entry("leg_mask", Rarity.LEGENDARY), Map.entry("leg_flower", Rarity.RARE), Map.entry("leg_keys", Rarity.COMMON), Map.entry("leg_crystal", Rarity.EPIC), Map.entry("leg_shortsword", Rarity.LEGENDARY), Map.entry("leg_talisman", Rarity.RARE), Map.entry("leg_morningstar", Rarity.LEGENDARY),
-			Map.entry("mantle_lava", Rarity.LEGENDARY), Map.entry("mantle_royal", Rarity.LEGENDARY), Map.entry("mantle_swirl", Rarity.LEGENDARY), Map.entry("mantle_bloodlord", Rarity.LEGENDARY), Map.entry("mantle_crystal", Rarity.LEGENDARY), Map.entry("mantle_voidking", Rarity.LEGENDARY), Map.entry("mantle_storm", Rarity.LEGENDARY), Map.entry("mantle_shadow", Rarity.EPIC), Map.entry("mantle_ghost", Rarity.EPIC), Map.entry("mantle_dragon", Rarity.LEGENDARY),
-			Map.entry("fx_cursed_aura", Rarity.LEGENDARY), Map.entry("fx_domain", Rarity.LEGENDARY), Map.entry("fx_orbit_rings", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_thunder_aura", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_void_aura", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_flame_pillars", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_paper", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_demon", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_lightning_burst", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
+																		Map.entry("leg_katana", Rarity.LEGENDARY), Map.entry("leg_dagger", Rarity.EPIC), Map.entry("leg_sai", Rarity.EPIC), Map.entry("leg_kunai", Rarity.EPIC), Map.entry("leg_chain", Rarity.RARE), Map.entry("leg_shuriken", Rarity.EPIC), Map.entry("leg_scroll", Rarity.RARE), Map.entry("leg_pouch", Rarity.COMMON), Map.entry("leg_potion", Rarity.RARE), Map.entry("leg_lantern", Rarity.EPIC), Map.entry("leg_claws", Rarity.EPIC), Map.entry("leg_skull", Rarity.RARE), Map.entry("leg_cross", Rarity.RARE), Map.entry("leg_mask", Rarity.LEGENDARY), Map.entry("leg_flower", Rarity.RARE), Map.entry("leg_keys", Rarity.COMMON), Map.entry("leg_crystal", Rarity.EPIC), Map.entry("leg_shortsword", Rarity.LEGENDARY), Map.entry("leg_talisman", Rarity.RARE), Map.entry("leg_morningstar", Rarity.LEGENDARY),
+			Map.entry("mantle_lava", Rarity.LEGENDARY), Map.entry("mantle_royal", Rarity.LEGENDARY), Map.entry("mantle_swirl", Rarity.LEGENDARY), Map.entry("mantle_bloodlord", Rarity.LEGENDARY), Map.entry("mantle_crystal", Rarity.LEGENDARY), Map.entry("mantle_voidking", Rarity.LEGENDARY), Map.entry("mantle_storm", Rarity.LEGENDARY), Map.entry("mantle_shadow", Rarity.EPIC), Map.entry("mantle_ghost", Rarity.EPIC), Map.entry("mantle_dragon", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("fx_matrix", Rarity.EPIC),
 			Map.entry("pet_dog", Rarity.EPIC), Map.entry("pet_cat", Rarity.EPIC), Map.entry("pet_fox", Rarity.EPIC), Map.entry("pet_wolf", Rarity.LEGENDARY),
 			Map.entry("pet_dragon", Rarity.LEGENDARY), Map.entry("pet_rabbit", Rarity.RARE));
@@ -87,48 +108,44 @@ public final class Cosmetics {
 
 	/** Big textured wings (left + right model, beating for real). */
 	static final java.util.Set<String> WINGS = java.util.Set.of("angel_wings", "devil_wings", "phoenix_wings", "plasma_wings",
-			"inferno_wings", "void_wings", "energy_wings", "frost_wings", "thunder_wings", "galaxy_wings", "toxic_wings", "holo_wings");
+			"inferno_wings", "void_wings", "energy_wings", "frost_wings", "thunder_wings", "galaxy_wings", "toxic_wings", "holo_wings", "blade_wings", "crystal_wings", "fox_tails");
 
-	/**
-	 * Fit of every head / face item around the skin's outer layer (the hat layer is half a pixel bigger than the
-	 * head): {width scale, height scale, lift} in item units. Worked out from the models so that no face of a
-	 * cosmetic lies inside the skin: nothing clips into the hat layer or the face.
-	 */
-	private static final Map<String, float[]> FIT = Map.ofEntries(
-			Map.entry("space_helmet", new float[]{1.05F, 1.0F, 0.0F}),
-			Map.entry("dragon_horns", new float[]{1.0F, 1.0F, 0.07F}),
-			Map.entry("fox_beanie", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("propeller_cap", new float[]{1.11F, 1.03F, 0.0F}),
-			Map.entry("cowboy_hat", new float[]{1.0F, 1.0F, 0.06F}),
-			Map.entry("chef_hat", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("inferno_crown", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("plasma_crown", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("frost_crown", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("void_crown", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("crown", new float[]{1.0F, 1.0F, 0.07F}),
-			Map.entry("wizard_hat", new float[]{1.0F, 1.0F, 0.02F}),
-			Map.entry("viking_helmet", new float[]{1.11F, 1.0F, 0.0F}),
-			Map.entry("top_hat", new float[]{1.0F, 1.0F, 0.01F}),
-			Map.entry("santa_hat", new float[]{1.08F, 1.0F, 0.0F}),
-			Map.entry("horns", new float[]{1.0F, 1.0F, 0.07F}),
-			Map.entry("headphones", new float[]{1.18F, 1.0F, 0.06F}),
-			Map.entry("straw_hat", new float[]{1.0F, 1.0F, 0.02F}),
-			Map.entry("cat_ears", new float[]{1.0F, 1.0F, 0.07F}),
-			Map.entry("neon_visor", new float[]{1.14F, 1.0F, 0.0F}),
-			Map.entry("sunglasses", new float[]{1.18F, 1.0F, 0.0F}),
-			Map.entry("monocle", new float[]{1.14F, 1.0F, 0.0F}),
-			Map.entry("mask", new float[]{1.18F, 1.0F, 0.0F}));
+	/** Head and face pieces of older versions: worn as the new piece that comes closest. */
+	private static final Map<String, String> RENAMED = Map.ofEntries(
+			Map.entry("doom_hood", "hd_hood"), Map.entry("hat_darkhelm", "hd_greathelm"), Map.entry("hat_knighthelm", "hd_greathelm"),
+			Map.entry("hat_emperorcrown", "hd_ironcrown"), Map.entry("hat_shadowcrown", "hd_obsidiancrown"), Map.entry("hat_demonhelm", "hd_dragonhelm"),
+			Map.entry("hat_wingcrown", "hd_laurel"), Map.entry("hat_bonecrown", "hd_antlers"), Map.entry("hat_bloodcrown", "hd_ironcrown"),
+			Map.entry("dragon_horns", "hd_dragonhelm"), Map.entry("fox_beanie", "hc_beanie"), Map.entry("propeller_cap", "hc_cap"),
+			Map.entry("cowboy_hat", "hc_cowboy"), Map.entry("void_crown", "hd_obsidiancrown"), Map.entry("divine_halo", "hd_sunhalo"),
+			Map.entry("crown", "hd_ironcrown"), Map.entry("halo", "hd_sunhalo"), Map.entry("wizard_hat", "hc_wizard"),
+			Map.entry("viking_helmet", "hd_legion"), Map.entry("santa_hat", "hc_santa"), Map.entry("headphones", "hc_headphones"),
+			Map.entry("straw_hat", "hc_straw"), Map.entry("inferno_crown", "hd_ironcrown"), Map.entry("plasma_crown", "hd_obsidiancrown"),
+			Map.entry("frost_crown", "hd_ironcrown"), Map.entry("energy_halo", "hd_sunhalo"), Map.entry("void_halo", "hd_crescent"),
+			Map.entry("face_knightmask", "face_obsidian"), Map.entry("face_voidmask", "face_obsidian"), Map.entry("face_cybervisor", "face_holo"),
+			Map.entry("face_redvisor", "face_obsidian"), Map.entry("face_wingmask", "face_butterfly"), Map.entry("face_silvermask", "face_kintsugi"),
+			Map.entry("face_crackedmask", "face_kintsugi"), Map.entry("face_onimask", "face_dragonjaw"), Map.entry("face_ninjawrap", "face_respirator"),
+			// effects that were too much: their calmer relatives
+			Map.entry("fx_domain", "fx_gravity"), Map.entry("fx_thunder_aura", "fx_star_aura"), Map.entry("fx_thunder", "fx_star_aura"), Map.entry("fx_lightning_burst", "fx_energy_rings"), Map.entry("fx_flame_pillars", "fx_fire_aura"), Map.entry("fx_demon", "fx_blood_aura"), Map.entry("fx_cursed_aura", "fx_shadow"), Map.entry("fx_void_aura", "fx_shadow"), Map.entry("fx_orbit_rings", "fx_rising_cubes"), Map.entry("fx_paper", "fx_sakura"),
+			Map.entry("face_grinmask", "face_pixel"), Map.entry("neon_visor", "face_holo"), Map.entry("mask", "face_respirator"));
+
+	/** The piece to wear for a saved or received name: itself, its successor, or "" if it is not in the mod any more. */
+	static String current(Slot slot, String id) {
+		if (id == null || id.isEmpty()) return "";
+		if (slot.items.contains(id)) return id;
+		String now = RENAMED.getOrDefault(id, "");
+		return slot.items.contains(now) ? now : "";
+	}
 
 	public static Rarity rarity(String id) {
 		return RARITY.getOrDefault(id, Rarity.COMMON);
 	}
 
 	public enum Slot {
-		HEAD(List.of("doom_hood", "hat_darkhelm", "hat_knighthelm", "hat_emperorcrown", "hat_shadowcrown", "hat_demonhelm", "hat_wingcrown", "hat_bonecrown", "hat_bloodcrown", "hat_bandage", "hat_bandana", "hat_redribbon", "space_helmet", "dragon_horns", "fox_beanie", "propeller_cap", "cowboy_hat", "chef_hat", "inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo", "crown", "halo", "wizard_hat", "viking_helmet", "top_hat", "santa_hat", "horns", "headphones", "straw_hat", "cat_ears")),
-		FACE(List.of("face_knightmask", "face_voidmask", "face_cybervisor", "face_redvisor", "face_wingmask", "face_silvermask", "face_crackedmask", "face_onimask", "face_ninjawrap", "face_grinmask", "face_eyes_white", "face_eyes_flame", "face_eyes_purple", "face_eyes_blue", "face_eyes_red", "neon_visor", "sunglasses", "monocle", "mask")),
-		BACK(List.of("thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
+		HEAD(List.of("hd_legion", "hd_greathelm", "hd_hood", "hd_dragonhelm", "hd_ironcrown", "hd_obsidiancrown", "hd_laurel", "hd_sunhalo", "hd_crescent", "hd_antlers", "hd_tactical", "hd_beret", "hc_straw", "hc_cowboy", "hc_wizard", "hc_santa", "hc_beanie", "hc_bucket", "hc_cap", "hc_headphones", "hc_frog", "hc_pirate")),
+		FACE(List.of("face_kitsune", "face_plague", "face_dragonjaw", "face_holo", "face_geode", "face_kintsugi", "face_respirator", "face_obsidian", "face_butterfly", "face_startears", "face_pixel")),
+		BACK(List.of("blade_wings", "crystal_wings", "fox_tails", "thunder_wings", "galaxy_wings", "holo_wings", "toxic_wings", "plasma_wings", "inferno_wings", "void_wings", "energy_wings", "frost_wings", "phoenix_wings", "angel_wings",
 				"devil_wings", "backpack")),
-		EFFECT(List.of("fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "orb_ghosts", "fx_thunder", "fx_matrix")),
+		EFFECT(List.of("fx_red_rings", "fx_heavenly", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_star_aura", "fx_waves", "fx_sakura", "fx_chains", "fx_cursed_chains", "fx_spirit", "fx_shadow", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes", "orb_ghosts", "fx_matrix")),
 		CAPE(List.of("cape_testo", "cape_plasma", "cape_inferno", "cape_void", "cape_energy", "cape_frost", "cape_holy", "cape_galaxy", "cape_rainbow", "cape_thunder", "cape_matrix", "cape_sakura", "cape_ocean")),
 		MANTLE(List.of("doom_mantle", "mantle_lava", "mantle_royal", "mantle_swirl", "mantle_bloodlord", "mantle_crystal", "mantle_voidking", "mantle_storm", "mantle_shadow", "mantle_ghost", "mantle_dragon")),
 		LEG(List.of("leg_katana", "leg_dagger", "leg_sai", "leg_kunai", "leg_chain", "leg_shuriken", "leg_scroll", "leg_pouch", "leg_potion", "leg_lantern", "leg_claws", "leg_skull", "leg_cross", "leg_mask", "leg_flower", "leg_keys", "leg_crystal", "leg_shortsword", "leg_talisman", "leg_morningstar")),
@@ -153,8 +170,8 @@ public final class Cosmetics {
 				case PET -> s.pet;
 			};
 			if (v == null) return "";
-			// effects that were taken out of the mod: worn as none
-			return this == EFFECT && !v.isEmpty() && !items.contains(v) ? "" : v;
+			// pieces that were taken out of the mod: their successor, or none
+			return this == EFFECT || this == HEAD || this == FACE ? current(this, v) : v;
 		}
 
 		public void set(String id) {
@@ -257,6 +274,13 @@ public final class Cosmetics {
 		((LivingEntityRenderLayerRegistrationCallback.RegistrationHelper) helper).register(layer);
 	}
 
+	/** Small figures in the menu cards: which effect they show ("" = none). */
+	private static final Map<Object, String> CARDS = new java.util.WeakHashMap<>();
+
+	static void markCard(Object state, String effect) {
+		CARDS.put(state, effect);
+	}
+
 	static final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		private final PlayerCapeModel capeModel;
 
@@ -267,6 +291,11 @@ public final class Cosmetics {
 
 		@Override
 		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
+			String solo = Pets.solo(state);
+			if (solo != null) { // pet page of the menu
+				Pets.renderSolo(solo, pose, collector, light, state.outlineColor, state.ageInTicks);
+				return;
+			}
 			if (state.isInvisible) return;
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.level == null) return;
@@ -279,6 +308,13 @@ public final class Cosmetics {
 				if (!(entity instanceof net.minecraft.world.entity.player.Player player)) return;
 				uuid = player.getUUID();
 			}
+			boolean menu = CARDS.containsKey(state) || Pets.isGui(state) || Emotes.preview(state.id) != null || mc.gui.screen() != null && mc.player != null && uuid.equals(mc.player.getUUID());
+			// somebody else completely behind a wall: nothing to see, nothing to draw (unless glowing through it)
+			if (!menu && state.outlineColor == 0 && Sight.hidden(uuid)) {
+				skipped++;
+				return;
+			}
+			drawn++;
 			PlayerModel model = this.getParentModel();
 			float[] ball = Emotes.ball(state.id, uuid);
 			if (ball != null) { // football / basketball emote: a big ball
@@ -306,7 +342,8 @@ public final class Cosmetics {
 					pose.popPose();
 				}
 			}
-			Loadout loadout = of(uuid);
+			String card = CARDS.get(state); // small figure in a menu card: only this effect ("" = nothing), nothing else you wear
+			Loadout loadout = card == null ? of(uuid) : new Loadout("", "", "", card, "", "", "", "");
 			if (Pets.isGui(state)) Pets.renderPreview(pose, collector, light, state.outlineColor, state.ageInTicks); // your pet next to the menu figure
 			if (loadout.isEmpty()) return;
 			float t = state.ageInTicks;
@@ -316,7 +353,7 @@ public final class Cosmetics {
 			// that replace or hide vanilla capes (NoRisk, Lunar ...) can't make it disappear.
 			String capeId = loadout.cape();
 			boolean capeOn = false;
-			if (!capeId.isEmpty() && loadout.mantle().isEmpty() && Capes.ready(capeId) && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
+			if (!capeId.isEmpty() && loadout.mantle().isEmpty() && Capes.frame(capeId, 0) != null && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
 				capeOn = true;
 				if (WINGS.contains(loadout.back())) { // with wings the cape only swings a little, so it stays in front of them
 					state.capeFlap = Math.min(state.capeFlap, 3.0F);
@@ -324,7 +361,7 @@ public final class Cosmetics {
 				}
 				pose.pushPose();
 				if (!state.chestEquipment.isEmpty()) pose.translate(0.0F, -0.053125F, 0.06875F); // over a chestplate
-				collector.submitModel(capeModel, state, pose, RenderTypes.entitySolid(capeTexture(capeId, mc.level.getGameTime())),
+				collector.submitModel(capeModel, state, pose, RenderTypes.entitySolid(Capes.frame(capeId, mc.level.getGameTime())),
 						light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 				pose.popPose();
 			}
@@ -343,11 +380,11 @@ public final class Cosmetics {
 			cs.armL = cs.speed * (0.62F + 0.04F * stride);
 			cs.armR = cs.speed * (0.62F - 0.04F * stride);
 			if (WINGS.contains(back)) {
-				CosModels.Def wd = CosModels.get(back);
+				CosModels.Def wd = CosModels.forFigure(back, menu);
 				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
-				else wings(pose, collector, light, state, model, mc, back, t, capeOn);
+				else if (!CosModels.has(back)) wings(pose, collector, light, state, model, mc, back, t, capeOn);
 			}
-			CosModels.Def aura = loadout.effect().isEmpty() ? null : CosModels.get(loadout.effect());
+			CosModels.Def aura = loadout.effect().isEmpty() ? null : CosModels.forFigure(loadout.effect(), menu);
 			if (aura != null && aura.attach.equals("aura")) { // effects with 3D parts around you (flames, rings, chains ...)
 				pose.pushPose();
 				model.root().translateAndRotate(pose);
@@ -357,24 +394,13 @@ public final class Cosmetics {
 			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK, Slot.MANTLE, Slot.LEG}) {
 				String id = loadout.get(slot);
 				if (id.isEmpty() || WINGS.contains(id)) continue;
-				CosModels.Def def = CosModels.get(id);
+				CosModels.Def def = CosModels.forFigure(id, menu);
+				if (def == null && CosModels.has(id)) continue; // still loading
 				if (def != null) { // the new 3D cosmetics: built to sit right on the skin's outer layer
 					pose.pushPose();
 					model.root().translateAndRotate(pose);
 					if (def.attach.equals("head")) {
 						model.getHead().translateAndRotate(pose);
-						// Eye row of an 8px head is centred 3.5 pixels above its base.
-						if (slot == Slot.FACE) {
-							float down = switch (id) {
-								case "mask", "face_ninjawrap", "face_grinmask" -> .4F;
-								case "monocle" -> -.6F;
-								case "sunglasses" -> -.4F;
-								case "neon_visor" -> -.55F;
-								case "face_cybervisor", "face_redvisor" -> 1.1F;
-								default -> id.startsWith("face_eyes_") ? .48F : 1.0F;
-							};
-							pose.translate(0, down / 16F, 0);
-						}
 						if (overHelmet != 1.0F) { // over a helmet: a bit bigger, around the middle of the head
 							pose.translate(0.0F, -0.25F, 0.0F);
 							pose.scale(1.15F, slot == Slot.FACE ? 1.0F : 1.15F, 1.15F);
@@ -448,11 +474,6 @@ public final class Cosmetics {
 						pose.translate(0.0F, (float) Math.sin(t * 0.1F) * 0.008F, 0.0F);
 					} else if (id.equals("wizard_hat")) {
 						pose.rotateDegrees(Axis.ZP, (float) Math.sin(t * 0.08F) * 2.5F);
-					}
-					float[] fit = FIT.get(id);
-					if (fit != null) { // sit on / around the skin's outer layer, never inside it
-						pose.translate(0.0F, fit[2], 0.0F);
-						pose.scale(fit[0], fit[1], fit[0]);
 					}
 				}
 				item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
@@ -540,13 +561,11 @@ public final class Cosmetics {
 		return need;
 	}
 
-	/** Animated HD capes: 32 frames (textures/cape/<name>_<frame>.png), one per tick. */
+	/** Animated HD capes: 32 frames, one per tick (see {@link Capes}). */
 	static final int CAPE_FRAMES = 32;
 
-	public static Identifier capeTexture(String id, long gameTime) {
-		int frame = (int) Math.floorMod(gameTime, CAPE_FRAMES);
-		return Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/cape/" + id.substring(5) + "_" + frame + ".png");
-	}
+	/** Test only: figures whose cosmetics were drawn / left out because they are behind a wall. */
+	static int drawn, skipped;
 
 	private Cosmetics() {
 	}

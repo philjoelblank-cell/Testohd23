@@ -1,7 +1,1 @@
-{
-  "trailer_music": {
-    "sounds": [
-      {"name": "testohd_styles:trailer_music", "stream": true}
-    ]
-  }
-}
+{"trailer_music":{"sounds":[{"name":"testohd_styles:trailer_music","stream":true}]}}

@@ -13,6 +13,7 @@
     "LevelMixin",
     "ClientPacketListenerMixin",
     "SkyRendererMixin",
+    "SkyPrepareMixin",
     "ExplosionSoundMixin",
     "ItemStackFoilMixin",
     "ParticleSizeMixin",

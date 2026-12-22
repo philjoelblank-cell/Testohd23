@@ -49,7 +49,7 @@ public class PackMixerClient implements ClientModInitializer {
 			// new pack versions were written: re-apply your saved choices so nothing you picked gets lost
 			java.util.Map<String, String> sel = PackMixerConfig.loadSelection();
 			String full = sel.get(DefaultCategories.FULL_PACK);
-			if (V1Packs.isV1(full)) { // a whole Testohd pack was chosen: categories it didn't have yet (new crystal, anchor ...) get it too
+			if (BuiltinPacks.isComplete(full)) { // a whole Testohd pack was chosen: categories it didn't have yet (new crystal, anchor ...) get it too
 				boolean changed = false;
 				for (Category c : PackMixerConfig.loadCategories()) if (!sel.containsKey(c.id)) {
 					sel.put(c.id, full);
@@ -65,10 +65,13 @@ public class PackMixerClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			PreviewCache.pump(6_000_000L); // finished menu pictures, at most 6 ms per tick
+			JpgTexture.tick(client);
 			HitEffects.tick(client);
 			Features.tick(client);
+			Sight.tick(client);
 			CosmeticEffects.tick(client);
 			Pets.tick(client);
+			CosModels.tick(client);
 			Capes.tick(client);
 			Emotes.tick(client);
 			Updater.tick(client);
@@ -82,7 +85,7 @@ public class PackMixerClient implements ClientModInitializer {
 			}
 			while (openKey.consumeClick()) {
 				if (client.gui.screen() == null) {
-					client.gui.setScreen(new PackMixerScreen(null));
+					client.gui.setScreen(new HubScreen(null));
 				}
 			}
 		});

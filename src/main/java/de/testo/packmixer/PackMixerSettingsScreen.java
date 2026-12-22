@@ -103,6 +103,11 @@ public class PackMixerSettingsScreen extends Screen {
 		settingsEntries.add(new Entry("zoom", "screen", Ui.icon(Items.SPYGLASS), () -> s.zoomEnabled, v -> s.zoomEnabled = v, null));
 		settingsEntries.add(new Entry("fullbright", "screen", Ui.icon(Items.TORCH), () -> s.fullbright, v -> s.fullbright = v, null));
 		settingsEntries.add(new Entry("weather", "screen", Ui.icon(Items.CLOCK), () -> s.clearWeather, v -> s.clearWeather = v, null));
+		settingsEntries.add(new Entry("live_sky", "screen", Ui.icon(Items.ENDER_EYE), () -> s.liveSky, v -> {
+			s.liveSky = v;
+			PackMixerConfig.saveSettings();
+			SkyboxRenderer.markDirty();
+		}, null));
 		settingsEntries.add(new Entry("particles", "screen", Ui.icon(Items.BLAZE_POWDER), null, null,
 				() -> o.particles().get().caption().getString() + (s.particleSize < 0.999 ? " · " + Math.round(s.particleSize * 100) + "%" : "")));
 		settingsEntries.add(new Entry("low_fire", "screen", Ui.icon(Items.FIRE_CHARGE), () -> s.lowFire, v -> s.lowFire = v, null));
@@ -152,6 +157,37 @@ public class PackMixerSettingsScreen extends Screen {
 		if (entries().stream().noneMatch(e -> e.id.equals(selected))) selected = entries().get(0).id;
 	}
 
+	/** For the main menu: every mod feature with its picture, switch and short text. */
+	record Mod(String id, String section, Ui.Icon icon, BooleanSupplier on, Consumer<Boolean> set, String title, String text) {
+	}
+
+	static List<Mod> mods() {
+		List<Mod> out = new ArrayList<>();
+		PackMixerSettingsScreen all = new PackMixerSettingsScreen(null);
+		for (Entry e : all.settingsEntries) {
+			if (e.icon() != null) e.icon().preload();
+			String d = tr("packmixer.feature." + e.id + ".short");
+			if (d.startsWith("packmixer.")) d = e.value != null ? e.value.get() : "";
+			out.add(new Mod(e.id, e.section, e.icon, e.toggle, e.setToggle, all.title(e).getString(), d));
+		}
+		return out;
+	}
+
+	private boolean direct;
+	/** The main menu's window and sidebar around this page. */
+	private final HubScreen shell = new HubScreen(null);
+
+	/** One mod's own page; back leads to the parent. */
+	static PackMixerSettingsScreen page(Screen parent, String id) {
+		if (id.startsWith("sound.")) lastTab = "sounds";
+		else if (lastTab.equals("sounds")) lastTab = "items";
+		lastSelected = id;
+		PackMixerSettingsScreen s = new PackMixerSettingsScreen(parent);
+		s.grid = id.startsWith("sound.");
+		s.direct = true;
+		return s;
+	}
+
 	private List<Entry> entries() {
 		if (tab.equals("sounds")) return soundEntries;
 		List<Entry> list = new ArrayList<>();
@@ -168,19 +204,44 @@ public class PackMixerSettingsScreen extends Screen {
 		return Component.translatable("packmixer.feature." + e.id);
 	}
 
+	/** The options use the room they have: a little more air between the rows. */
+	private void spread() {
+		if (grid) return;
+		int top = boxY + 16, bottom = top, right = preview == null ? x1 : preview[0] - 2;
+		List<AbstractWidget> rows = new ArrayList<>();
+		for (var c : children())
+			if (c instanceof AbstractWidget w && w.getY() >= top && w.getY() < y1 - 30 && w.getX() + w.getWidth() <= right) {
+				rows.add(w);
+				bottom = Math.max(bottom, w.getY() + w.getHeight());
+			}
+		if (bottom <= top) return;
+		float f = Math.min(1.34f, (y1 - 34 - top) / (float) (bottom - top + 4));
+		if (f <= 1.02f) return;
+		if (durabilityItemsY >= top) durabilityItemsY = top + Math.round((durabilityItemsY - top) * f);
+		for (AbstractWidget w : rows) {
+			w.setY(top + Math.round((w.getY() - top) * f));
+			if (w.getHeight() >= 11 && w.getHeight() <= 16) w.setHeight(Math.round(w.getHeight() * Math.min(f, 1.25f)));
+		}
+	}
+
 	@Override
 	protected void init() {
+		build();
+		spread();
+	}
+
+	private void build() {
 		durabilityItemsY = -1;
 		for (Entry e : settingsEntries) if (e.icon() != null) e.icon().preload();
 		for (Entry e : soundEntries) if (e.icon() != null) e.icon().preload();
 		GuiFit.fit(this);
 		boolean invPreview = !grid && selected.equals("invsee");
-		int w = Math.min(this.width - 16, invPreview ? Math.min(832, this.width / 2 + 296) : Math.max(380, (int) (this.width * 0.66)));
-		int h = Math.min(this.height - 26, Math.max(invPreview ? 244 : 220, (int) (this.height * 0.7)));
-		x0 = (this.width - w) / 2;
-		x1 = x0 + w;
-		y0 = Math.max(18, (this.height - h) / 2);
-		y1 = y0 + h;
+		shell.embed(HubScreen.Page.MODS);
+		x0 = shell.cx0;
+		x1 = shell.cx1;
+		y0 = shell.cy0;
+		y1 = shell.cy1;
+		int w = x1 - x0;
 		listX1 = x0 + Math.max(130, w * 2 / 5);
 		detailX0 = listX1 + 8;
 		sectionRows.clear();
@@ -198,12 +259,12 @@ public class PackMixerSettingsScreen extends Screen {
 		int innerW = x1 - x0 - 28;
 		// Leave the preview as much room as the panel has beside a normal inventory.
 		int controls = invPreview ? Math.clamp(innerW - this.width / 2 + 72, 152, 340) : (int)(innerW * 0.56);
-		int[] leftFree = {x0 + 14 + controls + 10, y0 + 40, innerW - controls - 10, y1 - 28 - (y0 + 40)};
+		int[] leftFree = {x0 + 14 + controls + 10, y0 + 46, innerW - controls - 10, y1 - 32 - (y0 + 46)};
 		// details (right)
 		int x = x0 + 14;
 		int cw = hasPreview ? controls : Math.min(innerW, 340);
 		if (!hasPreview) x = (x0 + x1) / 2 - cw / 2;
-		boxY = y0 + 26;
+		boxY = y0 + 30;
 		preview = null;
 		int y = boxY + 16;
 		Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
@@ -211,14 +272,11 @@ public class PackMixerSettingsScreen extends Screen {
 		var options = this.minecraft.options;
 
 		// Back (to the grid) and Reset to default at the bottom
-		int backBtnW = Math.max(60, this.font.width(Component.translatable("packmixer.settings.back")) + 24);
-		addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> {
-			grid = true;
-			rebuildWidgets();
-		}).bounds(x0 + 10, y1 - 22, backBtnW, 15).build());
-		int rw = this.font.width(Component.translatable("packmixer.reset_default")) + 24;
+		int backBtnW = Math.max(60, UiKit.w(Component.translatable("packmixer.settings.back")) + 24);
+		addRenderableWidget(Ui.glass(Component.translatable("packmixer.settings.back"), b -> onClose()).bounds(x0 + 14, y1 - 26, backBtnW, 17).build());
+		int rw = UiKit.w(Component.translatable("packmixer.reset_default")) + 24;
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.reset_default"), b -> { resetEntry(e); saved(); rebuildWidgets(); })
-				.bounds(x1 - 10 - rw, y1 - 22, rw, 15).build());
+				.bounds(x1 - 14 - rw, y1 - 26, rw, 17).build());
 
 		if (e.toggle != null) {
 			addRenderableWidget(toggleButton(x, y, cw, e));
@@ -249,6 +307,10 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.zoom_strength"), s.zoomFactor, 1.5, 10, v -> s.zoomFactor = v,
 						v -> String.format("%.1fx", v))); y += 18;
 				addRenderableWidget(keyButton(x, y, cw, Features.zoomKey())); y += 18;
+			}
+			case "live_sky" -> {
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.sky_quality"), s.liveSkyQuality, 25, 100, v -> s.liveSkyQuality = (int) Math.round(v),
+						v -> Math.round(v) + "%")); y += 18;
 			}
 			case "particles" -> {
 				addRenderableWidget(Ui.glass(particlesLabel(), b -> {
@@ -495,7 +557,7 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.autoupdate", () -> s.autoUpdate, v -> s.autoUpdate = v)); y += pitch;
 				// your version and what the updater is doing; click = look for an update now
 				updateBtn = addRenderableWidget(Ui.glass(Updater.statusText(), b -> Updater.checkNow())
-						.tooltip(Tooltip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += pitch;
+						.tooltip(Ui.Tip.create(Component.translatable("packmixer.update.tooltip"))).bounds(x, y, cw, 14).build()); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.share_cosmetics", () -> s.shareCosmetics, v -> s.shareCosmetics = v)); y += pitch;
 				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.show_cosmetics", () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v)); y += pitch;
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.builtin.regenerate"), b -> {
@@ -661,16 +723,16 @@ public class PackMixerSettingsScreen extends Screen {
 		// title: big "Testo" in the brand colours + "Mods", credits under it
 		String a = "Testo", b = " Mods";
 		float sc = 2f;
-		int tw = (int) ((this.font.width(a) + this.font.width(b)) * sc);
+		int tw = (int) ((UiKit.w(a) + UiKit.w(b)) * sc);
 		g.pose().pushMatrix();
 		g.pose().translate((x0 + x1) / 2f - tw / 2f, y0 + 9);
 		g.pose().scale(sc, sc);
 		Ui.gradientText(g, a, 0, 0);
-		g.text(this.font, b, this.font.width(a), 0, 0xFFFFFFFF, true);
+		UiKit.str(g, b, UiKit.w(a), 0, 0xFFFFFFFF, true);
 		g.pose().popMatrix();
 		String credit = tr("packmixer.mods.credits");
-		int cwd = this.font.width(credit);
-		g.text(this.font, credit, (x0 + x1) / 2 - cwd / 2, y0 + 28, 0xFFE8EEF8, true);
+		int cwd = UiKit.w(credit);
+		UiKit.str(g, credit, (x0 + x1) / 2 - cwd / 2, y0 + 28, 0xFFE8EEF8, true);
 		// cards
 		Object[] hoveredCard = null;
 		for (Object[] c : cards) {
@@ -705,10 +767,10 @@ public class PackMixerSettingsScreen extends Screen {
 			if (d.startsWith("packmixer.")) d = e.value != null ? e.value.get() : "";
 			t = fit(t, w - 6);
 			d = fit(d, w - 6);
-			g.text(this.font, t, cx + w / 2 - this.font.width(t) / 2, cy + h - 21, 0xFFFFFFFF, true);
+			UiKit.str(g, t, cx + w / 2 - UiKit.w(t) / 2, cy + h - 21, 0xFFFFFFFF, true);
 			boolean off = isOff(e);
 			if (off) d = fit(tr("packmixer.disabled"), w - 6); // switched off: say so instead of the description
-			g.text(this.font, d, cx + w / 2 - this.font.width(d) / 2, cy + h - 11, off ? 0xFFFF6B6B : 0xFFC9D4E6, true);
+			UiKit.str(g, d, cx + w / 2 - UiKit.w(d) / 2, cy + h - 11, off ? 0xFFFF6B6B : 0xFFC9D4E6, true);
 			if (e.toggle != null) Ice.toggle(g, cx + w - 17, cy + 6, e.toggle.getAsBoolean(), "card" + e.id);
 			g.pose().popMatrix();
 		}
@@ -732,8 +794,8 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	private String fit(String t, int w) {
-		if (this.font.width(t) <= w) return t;
-		return this.font.plainSubstrByWidth(t, w - this.font.width("...")).trim() + "...";
+		if (UiKit.w(t) <= w) return t;
+		return this.font.plainSubstrByWidth(t, w - UiKit.w("...")).trim() + "...";
 	}
 
 	private AbstractWidget tab(int x, int y, int w, String label, int count, boolean on, Runnable action) {
@@ -747,10 +809,10 @@ public class PackMixerSettingsScreen extends Screen {
 					int half = Math.round(getWidth() / 2f * sel), mid = getX() + getWidth() / 2;
 					g.fill(mid - half, getY() + getHeight() - 1, mid + half, getY() + getHeight() + 1, 0xFFFFFFFF);
 				}
-				int tw = font.width(label) + 4 + Ui.smallWidth(String.valueOf(count)) + 4;
+				int tw = UiKit.w(label) + 4 + Ui.smallWidth(String.valueOf(count)) + 4;
 				int tx = getX() + (getWidth() - tw) / 2;
-				g.text(font, label, tx, getY() + 3, Ui.mix(Ui.DIM, Ui.TEXT, Math.max(sel, hv)), false);
-				int bx = tx + font.width(label) + 4;
+				UiKit.str(g, label, tx, getY() + 3, Ui.mix(Ui.DIM, Ui.TEXT, Math.max(sel, hv)), false);
+				int bx = tx + UiKit.w(label) + 4;
 				g.fill(bx, getY() + 3, bx + Ui.smallWidth(String.valueOf(count)) + 4, getY() + 10, 0x40FFFFFF);
 				Ui.small(g, String.valueOf(count), bx + 2, getY() + 4, Ui.DIM);
 			}
@@ -777,6 +839,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "glint" -> { o.glintStrength().set(0.75); o.glintSpeed().set(0.5); s.glintOnlyGear = true; }
 			case "zoom" -> { s.zoomEnabled = true; s.zoomFactor = 4; }
 			case "fullbright" -> s.fullbright = false;
+			case "live_sky" -> { s.liveSky = true; s.liveSkyQuality = 60; SkyboxRenderer.markDirty(); }
 			case "weather" -> s.clearWeather = false;
 			case "particles" -> {
 				o.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
@@ -901,7 +964,7 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	private net.minecraft.client.gui.components.EditBox itemList(int x, int y, int w, List<String> current, Consumer<List<String>> set, String hint) {
-		var box = new net.minecraft.client.gui.components.EditBox(this.font, x, y, w, 14, Component.empty());
+		var box = new UiKit.Box(this.font, x, y, w, 14, Component.empty());
 		box.setMaxLength(2000);
 		box.setValue(String.join(", ", current));
 		box.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
@@ -1017,13 +1080,13 @@ public class PackMixerSettingsScreen extends Screen {
 					String msg = getMessage().getString();
 					int colon = msg.lastIndexOf(": ");
 					String name = colon > 0 ? msg.substring(0, colon) : msg, val = colon > 0 ? msg.substring(colon + 2) : "";
-					g.text(font, name, x + 2, y, 0xFFF4F8FF, true);
-					g.text(font, val, x + w - 2 - font.width(val), y, 0xFFF4F8FF, true);
+					UiKit.str(g, name, x + 2, y, 0xFFF4F8FF, true);
+					UiKit.str(g, val, x + w - 2 - UiKit.w(val), y, 0xFFF4F8FF, true);
 					int ty = y + h - 3, kx = x + 2 + (int) ((w - 8) * this.value);
-					g.fill(x + 2, ty, x + w - 2, ty + 1, 0x80A9D2F2);
-					g.fill(x + 2, ty, kx, ty + 1, 0xFFDCE8FA);
-					Ui.glow(g, kx, ty - 3, 5, 7, 0xFFFFFF, 0.5f + 0.5f * hv);
-					g.fill(kx, ty - 3, kx + 5, ty + 4, 0xFFFFFFFF);
+					UiKit.round(g, x + 2, ty - 1, w - 4, 3, 1, 0xFF343444);
+					if (kx > x + 3) UiKit.round(g, x + 2, ty - 1, kx - x - 2, 3, 1, UiKit.accent());
+					UiKit.glow(g, kx + 2, ty, 20, 20, UiKit.alpha(UiKit.accent(), 0.5f + 0.4f * hv));
+					UiKit.round(g, kx - 1, ty - 4, 8, 8, 4, 0xFFFFFFFF);
 					return;
 				}
 				g.fill(x, y, x + w, y + h, 0x30000000);
@@ -1033,10 +1096,10 @@ public class PackMixerSettingsScreen extends Screen {
 				Ui.glow(g, x + fill - 1, y - 1, 3, h + 2, 0xFFFFFF, 0.6f + 0.4f * hv);
 				g.fill(x + fill - 1, y - 1, x + fill + 2, y + h + 1, 0xFFFFFFFF);
 				g.outline(x, y, w, h, Ui.mix(0x40FFFFFF, 0x90FFFFFF, hv));
-				int tw = font.width(getMessage());
+				int tw = UiKit.w(getMessage());
 				int tx = x + fill + 6;
 				if (fill + 6 + tw > w - 4) tx = fill - 6 - tw >= 4 ? x + fill - 6 - tw : x + (w - tw) / 2;
-				g.text(font, getMessage(), tx, y + 3, Ui.TEXT, true);
+				UiKit.str(g, getMessage(), tx, y + 3, Ui.TEXT, true);
 			}
 
 			@Override
@@ -1050,6 +1113,11 @@ public class PackMixerSettingsScreen extends Screen {
 				saved();
 			}
 		};
+	}
+
+	@Override
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		return shell.clickShell(this, event.x(), event.y()) || super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
@@ -1085,38 +1153,35 @@ public class PackMixerSettingsScreen extends Screen {
 	}
 
 	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		Ui.header(g, this.width, null);
+		shell.drawShell(g, mouseX, mouseY);
 		Ice.on = true;
 		try {
-			Ice.window(g, x0, y0, x1, y1);
 			if (grid) {
 				renderGrid(g, mouseX, mouseY, delta);
 				super.extractRenderState(g, mouseX, mouseY, delta);
 				return;
 			}
 			Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
-			// header: icon + name, one line about it
-			Ui.item(g, e.icon, x0 + 12, y0 + 8, 14);
-			g.text(this.font, title(e), x0 + 30, y0 + 9, 0xFFFFFFFF, true);
-			if (isOff(e)) { // a red "switched off" right next to the name
-				String off = "· " + tr("packmixer.disabled");
-				int ox = x0 + 34 + this.font.width(title(e));
-				g.text(this.font, off, ox, y0 + 9, 0xFFFF6B6B, true);
-			}
+			// header: its item, name and one line about it, like the cards of the Mods page
+			UiKit.glow(g, x0 + 26, y0 + 22, 44, 44, UiKit.alpha(UiKit.accent(), 0.5f));
+			Ui.item(g, e.icon, x0 + 15, y0 + 11, 22);
+			String name = title(e).getString();
+			UiKit.text(g, UiKit.F.L, name, x0 + 44, y0 + 16, UiKit.TEXT);
+			if (isOff(e)) UiKit.text(g, UiKit.F.B, tr("packmixer.disabled"), x0 + 50 + UiKit.width(UiKit.F.L, name), y0 + 16.5f, UiKit.RED);
 			String desc = e.id.startsWith("sound.") ? tr("packmixer.sound.desc") : tr("packmixer.feature." + e.id + ".desc");
-			int tx = x0 + 34 + this.font.width(title(e)) + (isOff(e) ? this.font.width("· " + tr("packmixer.disabled")) + 6 : 0);
-			Ui.smallWrapped(g, desc, tx, y0 + 11, x1 - 14 - tx, 1, 0xFFC9D4E6);
+			Ui.smallWrapped(g, desc, x0 + 44, y0 + 25, x1 - 14 - x0 - 44, 2, UiKit.MUTED);
 			if (System.currentTimeMillis() - savedAt < 2500) {
 				String t = "✓ " + tr("packmixer.saved");
-				Ui.small(g, t, (x0 + x1) / 2 - Ui.smallWidth(t) / 2, y1 - 17, 0xFFC9D4E6);
+				Ui.small(g, t, (x0 + x1) / 2 - Ui.smallWidth(t) / 2, y1 - 21, UiKit.GREEN);
 			}
 			if (preview != null) {
 				Ice.card(g, preview[0] - 2, preview[1] - 2, preview[0] + preview[2] + 2, preview[1] + preview[3] + 2, 0, 5);
 				drawPreview(g, e.id, preview[0], preview[1] + 12, preview[2], preview[3] - 12);
-				g.text(this.font, tr("packmixer.preview_label"), preview[0] + 4, preview[1] + 2, 0xFFFFFFFF, true);
+				UiKit.str(g, tr("packmixer.preview_label"), preview[0] + 4, preview[1] + 2, 0xFFFFFFFF, true);
 			}
-			if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), x0 + 14, durabilityItemsY + 2, 0xFFC9D4E6);
+			if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), preview != null ? x0 + 16 : (x0 + x1) / 2 - Math.min(x1 - x0 - 28, 340) / 2 + 2, durabilityItemsY + 2, 0xFFC9D4E6);
 			super.extractRenderState(g, mouseX, mouseY, delta);
+			Ui.drawTips(g, this, mouseX, mouseY);
 		} finally {
 			Ice.on = false;
 		}
@@ -1124,7 +1189,7 @@ public class PackMixerSettingsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		if (!grid && !openDetail) { // Esc on a mod's page: back to the cards
+		if (!grid && !openDetail && !(direct && !tab.equals("sounds"))) { // Esc on a mod's page: back to the cards
 			grid = true;
 			listening = null;
 			rebuildWidgets();
