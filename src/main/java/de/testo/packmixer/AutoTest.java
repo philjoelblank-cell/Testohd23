@@ -1724,6 +1724,10 @@ final class AutoTest {
 			Cosmetics.Slot.PET.set("pet_fox");
 			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 		});
+		if ("fps".equals(System.getProperty("testohd.look"))) {
+			menuFps(mc);
+			return;
+		}
 		if ("promo".equals(System.getProperty("testohd.look"))) { // pictures for the trailer
 			promo(mc);
 			return;
@@ -1995,6 +1999,58 @@ final class AutoTest {
 		step("hub fps none", 60, () -> mc.gui.setScreen(null));
 		step("hub end", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB finished, fps without menu {}", mc.getFps()));
 		step("hub quit", 5, mc::stop);
+	}
+
+	/** How fast every page of the menu is drawn (commit message with [fps]). */
+	private static void menuFps(Minecraft mc) {
+		step("fps free", 20, () -> {
+			mc.options.framerateLimit().set(260);
+			mc.options.enableVsync().set(false);
+			mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED); // nobody moves the mouse here
+		});
+		command("time set 6000");
+		command("gamerule advance_time false");
+		measure("no menu", () -> mc.gui.setScreen(null));
+		measure("home", () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.HOME)));
+		measure("cosmetics", () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
+		measure("effects", () -> mc.gui.setScreen(HubScreen.cosmetics(Cosmetics.Slot.EFFECT)));
+		measure("emotes", () -> {
+			HubScreen h = HubScreen.at(HubScreen.Page.COSMETICS);
+			mc.gui.setScreen(h);
+			h.testPress("chipEmotes");
+		});
+		measure("mods", () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.MODS)));
+		measure("settings", () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.SETTINGS)));
+		measure("textures", () -> mc.gui.setScreen(new PackMixerScreen(null)));
+		measure("mod page", () -> mc.gui.setScreen(PackMixerSettingsScreen.page(null, "hit_effects")));
+		step("fps freeze off", 5, () -> PackMixerConfig.settings().uiFreeze = false);
+		measure("home freeze off", () -> mc.gui.setScreen(HubScreen.at(HubScreen.Page.HOME)));
+		step("fps freeze on", 5, () -> PackMixerConfig.settings().uiFreeze = true);
+		step("fps switch", 1, () -> FrameStats.start("switching pages"));
+		for (int r = 0; r < 2; r++)
+			for (HubScreen.Page p : HubScreen.Page.values()) {
+				if (p == HubScreen.Page.TEXTURES || p == HubScreen.Page.PHONE) continue;
+				step("fps switch " + p, 6, () -> mc.gui.setScreen(HubScreen.at(p)));
+			}
+		step("fps switch end", 1, FrameStats::stop);
+		step("fps close", 20, () -> mc.gui.setScreen(null));
+		shot("f_closed");
+		step("fps quit", 5, mc::stop);
+	}
+
+	private static void measure(String name, Runnable open) {
+		step("fps open " + name, 40, open);
+		step("fps start " + name, 100, () -> {
+			HubScreen.testNanos = HubScreen.testFrames = 0;
+			FrameStats.start(name);
+		});
+		step("fps stop " + name, 1, () -> {
+			FrameStats.stop();
+			PackMixerClient.LOGGER.info("autotest: PERF {} own code {} ms", name, Math.round(HubScreen.testNanos / 1e4 / Math.max(1, HubScreen.testFrames)) / 100.0);
+			PackMixerClient.LOGGER.info("autotest: PERF {} still={} live={}", name, Backdrop.testStill, Backdrop.testLive);
+			Backdrop.testStill = Backdrop.testLive = 0;
+		});
+		shot("f_" + name.replace(' ', '_'));
 	}
 
 	private static void lookTest(Minecraft mc) {
@@ -2794,7 +2850,7 @@ final class AutoTest {
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
-		if ("promo".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
 			hubTest(mc);
 			return;
 		}
