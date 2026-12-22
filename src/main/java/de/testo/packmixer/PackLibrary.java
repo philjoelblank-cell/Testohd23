@@ -129,7 +129,7 @@ public final class PackLibrary {
 		}
 		// the Testohd V1 packs always come first (in their own order), everything else stays alphabetical
 		list.sort(java.util.Comparator.comparingInt(p -> {
-			int i = V1Packs.index(p.name);
+			int i = V1Packs.place(p.name);
 			return i < 0 ? Integer.MAX_VALUE : i;
 		}));
 		List<SourcePack> result = java.util.Collections.unmodifiableList(list);

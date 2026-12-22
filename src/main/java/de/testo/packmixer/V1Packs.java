@@ -84,6 +84,19 @@ final class V1Packs {
 	}
 
 	/** Position in the V1 list, -1 if it isn't a V1 pack. */
+	/** Place in the menus: V1, V2, V3, V4, V5, then Doom, then the colour packs; -1 = none of ours. */
+	static int place(String name) {
+		int i = index(name);
+		if (i < 0) return -1;
+		int group = 6;
+		if (name.equals(ColorPacks.DOOM)) group = 5;
+		else if (isV1(name)) {
+			java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\bV([1-5])\\b").matcher(name);
+			group = m.find() ? m.group(1).charAt(0) - '1' : 5;
+		}
+		return group * 1000 + i;
+	}
+
 	static int index(String name) {
 		for (int i = 0; i < PACKS.size(); i++) if (PACKS.get(i).name().equals(name)) return i;
 		int c = ColorPacks.index(name); // the colour packs follow in their own order

@@ -206,7 +206,7 @@ public class PackMixerSettingsScreen extends Screen {
 
 	/** The options use the room they have: a little more air between the rows. */
 	private void spread() {
-		if (grid || durabilityItemsY >= 0 || selected.equals("invsee")) return;
+		if (grid) return;
 		int top = boxY + 16, bottom = top, right = preview == null ? x1 : preview[0] - 2;
 		List<AbstractWidget> rows = new ArrayList<>();
 		for (var c : children())
@@ -217,6 +217,7 @@ public class PackMixerSettingsScreen extends Screen {
 		if (bottom <= top) return;
 		float f = Math.min(1.34f, (y1 - 34 - top) / (float) (bottom - top + 4));
 		if (f <= 1.02f) return;
+		if (durabilityItemsY >= top) durabilityItemsY = top + Math.round((durabilityItemsY - top) * f);
 		for (AbstractWidget w : rows) {
 			w.setY(top + Math.round((w.getY() - top) * f));
 			if (w.getHeight() >= 11 && w.getHeight() <= 16) w.setHeight(Math.round(w.getHeight() * Math.min(f, 1.25f)));
@@ -1174,7 +1175,7 @@ public class PackMixerSettingsScreen extends Screen {
 				drawPreview(g, e.id, preview[0], preview[1] + 12, preview[2], preview[3] - 12);
 				UiKit.str(g, tr("packmixer.preview_label"), preview[0] + 4, preview[1] + 2, 0xFFFFFFFF, true);
 			}
-			if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), x0 + 14, durabilityItemsY + 2, 0xFFC9D4E6);
+			if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), preview != null ? x0 + 16 : (x0 + x1) / 2 - Math.min(x1 - x0 - 28, 340) / 2 + 2, durabilityItemsY + 2, 0xFFC9D4E6);
 			super.render(g, mouseX, mouseY, delta);
 			Ui.drawTips(g, this, mouseX, mouseY);
 		} finally {

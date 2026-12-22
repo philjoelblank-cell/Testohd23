@@ -1732,6 +1732,7 @@ final class AutoTest {
 		});
 		step("hub wait", 20, () -> { });
 		shot("i_friend");
+		step("hub order", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB order {}", PackLibrary.scan().packsFor(PackMixerConfig.loadCategories().get(2)).stream().map(p -> p.name.replace("Testo ", "")).toList()));
 		step("hub old menu", 60, () -> mc.setScreen(new CosmeticsScreen(null)));
 		shot("i_old");
 		String[] shots = {"textures", "mypacks", "preview", "studio", "zoom", "hit_effects", "crystal_glow", "news", "invsee", "sounds"};
