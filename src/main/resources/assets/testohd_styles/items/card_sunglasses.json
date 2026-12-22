@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "testohd_styles:item/card_sunglasses"
- }
-}
+{"model":{"type":"minecraft:model","model":"testohd_styles:item/card_sunglasses"}}

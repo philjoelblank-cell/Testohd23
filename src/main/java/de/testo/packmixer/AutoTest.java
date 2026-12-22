@@ -2677,6 +2677,12 @@ final class AutoTest {
 				});
 				shot("news_scale" + sc);
 			}
+			step("small version", 5, () -> {
+				PackMixerClient.LOGGER.info("autotest: NEWS 1.2 to 1.2.1: {} (want 0), 1.1.8 to 1.2.1: {} (want 9), fresh 1.2.1: {} (want 9)", TrailerScreen.news("1.2.1", "1.2").size(),
+						TrailerScreen.news("1.2.1", "1.1.8").size(), TrailerScreen.news("1.2.1", null).size());
+				mc.gui.setScreen(new ChangelogScreen(null, "1.2.1"));
+			});
+			shot("news_121");
 			step("trailer quit", 5, mc::stop);
 			return;
 		}

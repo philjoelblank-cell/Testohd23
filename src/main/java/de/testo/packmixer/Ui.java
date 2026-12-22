@@ -210,7 +210,7 @@ public final class Ui {
 	private static String cosmeticTexture(String id) {
 		if (Cosmetics.WINGS.contains(id)) return "textures/item/wing_" + id.replace("_wings", "") + ".png";
 		if (Cosmetics.TEXTURED.contains(id)) return "textures/item/hat_" + id + ".png";
-		if (id.startsWith("fx_")) return null;
+		if (id.startsWith("fx_") || id.startsWith("cape_") || CosModels.get(id) != null) return null; // drawn another way
 		return "textures/gui/cosmetic/" + id + ".png";
 	}
 

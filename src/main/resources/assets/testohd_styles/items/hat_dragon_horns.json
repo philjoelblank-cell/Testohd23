@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "testohd_styles:item/hat_dragon_horns"
- }
-}
+{"model":{"type":"minecraft:model","model":"testohd_styles:item/hat_dragon_horns"}}

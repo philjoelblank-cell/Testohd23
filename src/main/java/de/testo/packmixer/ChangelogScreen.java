@@ -25,6 +25,8 @@ public final class ChangelogScreen extends Screen {
 		this.parent = parent;
 		this.version = version;
 		String key = "packmixer.changelog." + version;
+		// a small version without notes of its own (1.2.1) shows those of its series (1.2)
+		if (!net.minecraft.locale.Language.getInstance().has(key) && version.indexOf('.') != version.lastIndexOf('.')) key = key.substring(0, key.lastIndexOf('.'));
 		if (net.minecraft.locale.Language.getInstance().has(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
 	}
 
@@ -48,7 +50,7 @@ public final class ChangelogScreen extends Screen {
 		s.lastChangelog = v;
 		s.lastChangelogRevision = revision;
 		PackMixerConfig.saveSettings();
-		if (!net.minecraft.locale.Language.getInstance().has("packmixer.changelog." + v)) return;
+		if (TrailerScreen.news(v, since).isEmpty()) return; // nothing that this player has not seen yet
 		Minecraft mc = Minecraft.getInstance();
 		mc.execute(() -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
 	}
