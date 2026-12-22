@@ -77,7 +77,6 @@ public class PackMixerClient implements ClientModInitializer {
 			Pets.tick(client);
 			QuickReload.tick(client);
 			CosModels.tick(client);
-			CosModels.tick(client);
 			Capes.tick(client);
 			Emotes.tick(client);
 			Updater.tick(client);
