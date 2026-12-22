@@ -494,14 +494,56 @@ public class PackMixerSettingsScreen extends Screen {
 						.bounds(x, y, cw, 16).light().build()); y += 20;
 			}
 			case "crystal_glow" -> {
-				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.strength"), s.crystalGlowStrength, 0, 100,
-						v -> s.crystalGlowStrength = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
-				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.spread"), s.crystalGlowSpread, 0, 100,
-						v -> s.crystalGlowSpread = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
-				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.glass"), s.crystalGlassOpacity, 0, 100,
-						v -> s.crystalGlassOpacity = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
-				y = colorPicker(x, y, cw, () -> s.crystalGlowColor, c -> s.crystalGlowColor = c,
-						simpleToggle(0, 0, 10, "packmixer.crystal_glow.glint", () -> s.crystalGlint, v -> s.crystalGlint = v));
+				int hw = (cw - 4) / 2, x2 = x + hw + 4;
+				String[] tabs = {"colors", "light"};
+				for (int i = 0; i < 2; i++) {
+					String p = tabs[i];
+					addRenderableWidget(new Ui.TextButton(i == 0 ? x : x2, y, hw, 13, Component.translatable("packmixer.crystal_glow.page." + p), p.equals(glowPage), Ui.TEXT, () -> {
+						glowPage = p;
+						rebuildWidgets();
+					}));
+				}
+				y += 16;
+				if (glowPage.equals("light")) {
+					addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.strength"), s.crystalGlowStrength, 0, 100, v -> s.crystalGlowStrength = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+					addRenderableWidget(slider(x, y, hw, tr("packmixer.crystal_glow.bloom"), s.crystalBloomStrength, 0, 200, v -> s.crystalBloomStrength = (int) Math.round(v), v -> Math.round(v) + "%"));
+					addRenderableWidget(slider(x2, y, hw, tr("packmixer.crystal_glow.spread"), s.crystalGlowSpread, 0, 100, v -> s.crystalGlowSpread = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+					addRenderableWidget(slider(x, y, hw, tr("packmixer.crystal_glow.pulse"), s.crystalPulse, 0, 100, v -> s.crystalPulse = (int) Math.round(v), v -> Math.round(v) + "%"));
+					addRenderableWidget(slider(x2, y, hw, tr("packmixer.fx.speed"), s.crystalPulseSpeed, 0, 100, v -> s.crystalPulseSpeed = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+					addRenderableWidget(slider(x, y, hw, tr("packmixer.crystal_glow.core"), s.crystalCoreSize, 60, 130, v -> s.crystalCoreSize = (int) Math.round(v), v -> Math.round(v) + "%"));
+					addRenderableWidget(slider(x2, y, hw, tr("packmixer.crystal_glow.glass"), s.crystalGlassOpacity, 0, 100, v -> s.crystalGlassOpacity = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+					addRenderableWidget(simpleToggle(x, y, cw, "packmixer.crystal_glow.glint", () -> s.crystalGlint, v -> s.crystalGlint = v)); y += 18;
+				} else {
+					String mode = s.crystalGlowMode;
+					String[] modes = {"SOLID", "BLEND", "RAINBOW"};
+					int mw = (cw - 4) / 3;
+					for (int i = 0; i < 3; i++) {
+						String m = modes[i];
+						addRenderableWidget(new Ui.TextButton(x + i * (mw + 2), y, mw, 13, Component.translatable("packmixer.crystal_glow.mode." + m.toLowerCase(java.util.Locale.ROOT)), m.equals(mode), Ui.TEXT, () -> {
+							s.crystalGlowMode = m;
+							saved();
+							rebuildWidgets();
+						}));
+					}
+					y += 16;
+					if (!mode.equals("SOLID")) {
+						addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.color_speed"), s.crystalColorSpeed, 0, 100, v -> s.crystalColorSpeed = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+					}
+					// what the palette below changes
+					List<String> parts = mode.equals("BLEND") ? List.of("core", "second", "bloom", "glass") : mode.equals("RAINBOW") ? List.of("bloom", "glass") : List.of("core", "bloom", "glass");
+					if (!parts.contains(glowPart)) glowPart = parts.get(0);
+					int sw = (cw - 2 * (parts.size() - 1)) / parts.size();
+					for (int i = 0; i < parts.size(); i++) addRenderableWidget(glowTarget(x + i * (sw + 2), y, sw, 14, parts.get(i), mode, s));
+					y += 18;
+					y = colorPicker(x, y, cw, () -> glowColor(s, glowPart), c -> {
+						switch (glowPart) {
+							case "second" -> s.crystalGlowColor2 = c;
+							case "bloom" -> s.crystalBloomColor = c;
+							case "glass" -> s.crystalGlassColor = c;
+							default -> s.crystalGlowColor = c;
+						}
+					}, null);
+				}
 			}
 			case "pop_chams" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.pop_chams.seconds"), s.popChamsSeconds, 1, 8,
@@ -872,7 +914,24 @@ public class PackMixerSettingsScreen extends Screen {
 			}
 			case "no_explosions" -> s.noExplosions = false;
 			case "pop_chams" -> { s.popChams = false; s.popChamsColor = 0xB026FF; s.popChamsSeconds = 3; }
-			case "crystal_glow" -> { s.crystalGlow = false; s.crystalGlowColor = 0xFF5AE0; s.crystalGlowStrength = 70; s.crystalGlowSpread = 45; s.crystalGlassOpacity = 100; s.crystalGlint = false; }
+			case "crystal_glow" -> {
+				PackMixerConfig.Settings d = new PackMixerConfig.Settings();
+				s.crystalGlow = false;
+				s.crystalGlowMode = d.crystalGlowMode;
+				s.crystalGlowColor = d.crystalGlowColor;
+				s.crystalGlowColor2 = d.crystalGlowColor2;
+				s.crystalBloomColor = d.crystalBloomColor;
+				s.crystalGlassColor = d.crystalGlassColor;
+				s.crystalColorSpeed = d.crystalColorSpeed;
+				s.crystalGlowStrength = d.crystalGlowStrength;
+				s.crystalBloomStrength = d.crystalBloomStrength;
+				s.crystalGlowSpread = d.crystalGlowSpread;
+				s.crystalPulse = d.crystalPulse;
+				s.crystalPulseSpeed = d.crystalPulseSpeed;
+				s.crystalCoreSize = d.crystalCoreSize;
+				s.crystalGlassOpacity = d.crystalGlassOpacity;
+				s.crystalGlint = d.crystalGlint;
+			}
 			case "tt" -> { s.totemTracker = true; TotemTracker.reset(); }
 			case "controls" -> {
 				PackMixerClient.openKey().setKey(PackMixerClient.openKey().getDefaultKey());
@@ -907,6 +966,48 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 		p[0][9] = 0xB48CFF; // the purple from the reference
 		return p;
+	}
+
+	private static String glowPage = "colors", glowPart = "core";
+
+	/** Autotest: which of the two Crystal Glow pages opens. */
+	static void testGlow(String page) {
+		glowPage = page;
+	}
+
+	private static int glowColor(PackMixerConfig.Settings s, String part) {
+		return switch (part) {
+			case "second" -> s.crystalGlowColor2;
+			case "bloom" -> s.crystalBloomColor < 0 ? s.crystalGlowColor : s.crystalBloomColor;
+			case "glass" -> s.crystalGlassColor < 0 ? 0xFFFFFF : s.crystalGlassColor;
+			default -> s.crystalGlowColor;
+		} & 0xFFFFFF;
+	}
+
+	/** Core / second colour / light / glass: chooses what the palette changes; a second click on light or glass goes back to automatic. */
+	private Ui.FlatButton glowTarget(int x, int y, int w, int h, String part, String mode, PackMixerConfig.Settings s) {
+		String name = tr("packmixer.crystal_glow.part." + (part.equals("core") && mode.equals("BLEND") ? "first" : part));
+		return new Ui.FlatButton(x, y, w, h, Component.literal(name), () -> {
+			if (glowPart.equals(part) && part.equals("bloom")) s.crystalBloomColor = -1;
+			if (glowPart.equals(part) && part.equals("glass")) s.crystalGlassColor = -1;
+			glowPart = part;
+			saved();
+			rebuildWidgets();
+		}) {
+			@Override
+			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+				boolean on = glowPart.equals(part), auto = part.equals("bloom") && s.crystalBloomColor < 0 || part.equals("glass") && s.crystalGlassColor < 0;
+				Ice.pill(g, getX(), getY(), getX() + getWidth(), getY() + getHeight(), on ? 1f : isHoveredOrFocused() ? 0.5f : 0f, true, name.length() * 13);
+				int left = 5;
+				if (!auto) {
+					UiKit.round(g, getX() + 4, getY() + 3, 8, getHeight() - 6, 2, 0xFF000000 | glowColor(s, part));
+					left = 15;
+				}
+				String t = name + (auto ? " · " + tr("packmixer.fx.auto") : "");
+				if (Ui.smallWidth(t) > getWidth() - left - 2) t = name;
+				Ui.small(g, t, getX() + left, getY() + (getHeight() - 6) / 2, on ? 0xFFFFFFFF : 0xFFC9D4E6);
+			}
+		};
 	}
 
 	/**

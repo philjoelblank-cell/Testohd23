@@ -132,7 +132,7 @@ public final class TrailerScreen extends Screen {
 	/** Which picture fits a changelog line (German and English words). */
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
-		if (l.startsWith("leistung:") || l.startsWith("performance:") || l.startsWith("kleinere datei") || l.startsWith("smaller file") || l.startsWith("farbpalette") || l.startsWith("colour palette") || l.startsWith("weniger partikel") || l.startsWith("fewer particles") || l.startsWith("explosionen aus") || l.startsWith("hide explosions") || l.startsWith("packs gehen") || l.startsWith("packs go in") || l.startsWith("behoben:") || l.startsWith("fixed:")) return "listonly";
+		if (l.startsWith("leistung:") || l.startsWith("performance:") || l.startsWith("kleinere datei") || l.startsWith("smaller file") || l.startsWith("crystal glow:") || l.startsWith("farbpalette") || l.startsWith("colour palette") || l.startsWith("weniger partikel") || l.startsWith("fewer particles") || l.startsWith("explosionen aus") || l.startsWith("hide explosions") || l.startsWith("packs gehen") || l.startsWith("packs go in") || l.startsWith("behoben:") || l.startsWith("fixed:")) return "listonly";
 		// 1.2
 		if (l.startsWith("neues menü") || l.startsWith("new menu")) return "menu12";
 		if (l.contains("lebende himmel") || l.contains("living skies")) return "skies";

@@ -230,6 +230,15 @@ public final class PackMixerConfig {
 		public int liveSkyQuality = 60;                // 25..100 % of the screen size (smaller = more FPS)
 		public boolean crystalGlow = false;            // Crystal Glow: glowing core, soft glow, see-through glass, shine
 		public int crystalGlowColor = 0xFF5AE0;
+		public String crystalGlowMode = "SOLID";       // SOLID, BLEND (between two colours, there and back), RAINBOW
+		public int crystalGlowColor2 = 0x4FD8FF;       // the second colour of BLEND
+		public int crystalBloomColor = -1;             // the light around the core, -1 = like the core
+		public int crystalGlassColor = -1;             // tint of the glass, -1 = like Minecraft
+		public int crystalColorSpeed = 40;             // 0..100: how fast the colours change
+		public int crystalBloomStrength = 100;         // 0..200 %
+		public int crystalPulse = 0;                   // 0..100 %: how much the glow swells and fades
+		public int crystalPulseSpeed = 40;             // 0..100
+		public int crystalCoreSize = 100;              // 60..130 %
 		public int crystalGlowStrength = 70;           // 0..100 %
 		public int crystalGlowSpread = 45;             // 0..100: how far the light of the core shines out
 		public boolean popChams = false;               // neon outline of a player who pops a totem
