@@ -2110,6 +2110,7 @@ final class AutoTest {
 			mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED); // nobody moves the mouse here
 		});
 		command("time set 6000");
+		command("difficulty peaceful"); // no skeleton ends the test early
 		command("gamerule advance_time false");
 		measure("no menu", () -> mc.setScreen(null));
 		measure("home", () -> mc.setScreen(HubScreen.at(HubScreen.Page.HOME)));
