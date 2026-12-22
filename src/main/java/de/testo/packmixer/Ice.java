@@ -14,6 +14,11 @@ final class Ice {
 	static final int FRAME_DIM = 0xFF6F98BE;
 	static final int SNOW = 0xFFF4F8FF;
 
+	/** Only the trailers of older versions still show the icy look they were made with. */
+	private static boolean classic() {
+		return net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof TrailerScreen;
+	}
+
 	private Ice() {
 	}
 
@@ -81,6 +86,10 @@ final class Ice {
 
 	/** Frame with round (cut) corners. */
 	static void frame(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color, int thick) {
+		if (!classic()) {
+			UiKit.ring(g, x0, y0, x1 - x0, y1 - y0, 5, color);
+			return;
+		}
 		for (int t = 0; t < thick; t++) {
 			int a = x0 + t, b = y0 + t, c = x1 - t, d = y1 - t;
 			g.fill(a + 2, b, c - 2, b + 1, color);
@@ -107,6 +116,10 @@ final class Ice {
 	}
 
 	static void window(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int icicleLen) {
+		if (!classic()) {
+			UiKit.window(g, x0, y0, x1, y1);
+			return;
+		}
 		body(g, x0, y0, x1, y1, 0xA0303A58, 0xB0232A42);
 		// a soft light from the top
 		g.fillGradient(x0 + 2, y0 + 2, x1 - 2, y0 + 40, 0x30C8DCFF, 0x00C8DCFF);
@@ -117,6 +130,15 @@ final class Ice {
 
 	/** A card / box inside the window. */
 	static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float hover, int seed) {
+		if (!classic()) {
+			int w = x1 - x0, h = y1 - y0;
+			UiKit.halo(g, x0, y0, w, h, UiKit.alpha(UiKit.accent(), 0.5f * hover));
+			UiKit.round(g, x0, y0, w, h, 8, 0xC8161620);
+			UiKit.plate(g, x0, y0, w, h, 8, UiKit.UP, UiKit.alpha(UiKit.accent(), 0.22f + 0.25f * hover));
+			if (hover > 0) UiKit.ring(g, x0, y0, w, h, 8, UiKit.alpha(UiKit.accent2(), hover * 0.8f));
+			UiKit.plate(g, x0, y0, w, h, 8, UiKit.RIM, 0x3CFFFFFF);
+			return;
+		}
 		Ui.glow(g, x0, y0, x1 - x0, y1 - y0, 0xA9D2F2, hover);
 		body(g, x0, y0, x1, y1, Ui.mix(0x7A141A2C, 0x8A1E2740, hover), Ui.mix(0x8A0E121F, 0x9A151B2E, hover));
 		icicles(g, x0 + 2, x1 - 2, y0 + 1, Math.min(10, Math.max(4, (y1 - y0) / 6)), seed, 0.85f);
@@ -125,6 +147,13 @@ final class Ice {
 
 	/** Dark pill button with small icicles (the Back / Reset / option buttons). */
 	static void pill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float hover, boolean active, int seed) {
+		if (!classic()) {
+			int w = x1 - x0, h = y1 - y0;
+			UiKit.round(g, x0, y0, w, h, 5, active ? Ui.mix(0xC0262633, 0xF03A3A52, hover) : 0x80202029);
+			if (hover > 0) UiKit.ring(g, x0, y0, w, h, 5, UiKit.alpha(UiKit.accent2(), hover * 0.7f));
+			else UiKit.plate(g, x0, y0, w, h, 5, UiKit.RIM, 0x34FFFFFF);
+			return;
+		}
 		Ui.glow(g, x0, y0, x1 - x0, y1 - y0, 0xA9D2F2, hover * 0.8f);
 		body(g, x0, y0, x1, y1, Ui.mix(0x9A10141F, 0xB01C2436, hover), Ui.mix(0xA80B0E18, 0xB8141A28, hover));
 		if (y1 - y0 >= 9) icicles(g, x0 + 2, x1 - 2, y0 + 1, 2, seed, active ? 0.55f : 0.3f);
@@ -133,6 +162,15 @@ final class Ice {
 
 	/** Small switch at the right end of an option pill. */
 	static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, String key) {
+		if (!classic()) {
+			float k = Ui.anim("ice" + key, on, 8f);
+			UiKit.round(g, x - 2, y - 1, 16, 9, 4, Ui.mix(0xFF3A3A4C, UiKit.accent(), k));
+			g.pose().pushMatrix();
+			g.pose().translate(UiKit.snap(7 * k), 0);
+			UiKit.round(g, x, y + 1, 5, 5, 2, Ui.mix(0xFFC4C4D0, UiKit.onAccent(), k));
+			g.pose().popMatrix();
+			return;
+		}
 		// green = on, red = off (easy to see at a glance)
 		float t = Ui.anim("ice" + key, on, 8f);
 		int track = Ui.mix(0xFFD8434A, 0xFF35C15A, t);

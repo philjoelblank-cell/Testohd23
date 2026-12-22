@@ -1451,7 +1451,7 @@ public final class TrailerScreen extends Screen {
 		tex(g, RAYS, 0, 0, stage * 1.5f, stage * 1.5f, 0x9BFFB8, 0.16f * f);
 		g.pose().popMatrix();
 		tex(g, GLOW, cx, cy, stage * 1.8f, stage * 1.3f, 0x1FD45A, 0.35f * f);
-		String[] ids = {"doom_hood", "doom_mantle"};
+		String[] ids = {"hd_hood", "doom_mantle"};
 		for (int i = 0; i < 2; i++) {
 			float e = ease((p - 0.12f * i) * 3.5f);
 			if (e <= 0) continue;
@@ -1474,7 +1474,7 @@ public final class TrailerScreen extends Screen {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		java.util.List<String> ids = new java.util.ArrayList<>();
-		for (String s : Cosmetics.Slot.HEAD.items) if (s.startsWith("hat_") && ids.size() < 6) ids.add(s);
+		for (String s : Cosmetics.Slot.HEAD.items) if (ids.size() < 6) ids.add(s);
 		for (String s : Cosmetics.Slot.FACE.items) if ((s.startsWith("face_") || s.startsWith("eyes_")) && ids.size() < 12) ids.add(s);
 		for (String s : Cosmetics.Slot.LEG.items) if (ids.size() < 18) ids.add(s);
 		int cols = 6, rows = (ids.size() + cols - 1) / cols, stage = bottom - top;

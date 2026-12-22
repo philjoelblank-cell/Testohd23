@@ -62,38 +62,7 @@ public final class Ui {
 
 	/** Window with background picture, dark tint, cut corners and corner brackets. */
 	public static void window(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
-		int w = x1 - x0, h = y1 - y0;
-		float sx = BG_W / (float) w, sy = BG_H / (float) h;
-		// the rows inside the cut corners are drawn one by one, the middle in one go
-		for (int r = 0; r < h; r++) {
-			int l = insetLeft(r, h), rr = insetRight(r, h);
-			boolean special = l > 0 || rr > 0;
-			int rows = 1;
-			if (!special) {
-				int end = h - CHAMFER;
-				rows = end - r;
-			}
-			int rw = w - l - rr;
-			g.blit(RenderPipelines.GUI_TEXTURED, background(PackMixerConfig.settings().menuBackground), x0 + l, y0 + r, l * sx, r * sy, rw, rows,
-					Math.max(1, (int) (rw * sx)), Math.max(1, (int) (rows * sy)), BG_W, BG_H);
-			g.fill(x0 + l, y0 + r, x0 + l + rw, y0 + r + rows, 0x70080618);
-			r += rows - 1;
-		}
-		// thin border
-		g.fill(x0 + CHAMFER, y0, x1, y0 + 1, LINE);
-		g.fill(x0, y0 + CHAMFER, x0 + 1, y1, LINE);
-		g.fill(x1 - 1, y0, x1, y1 - CHAMFER, LINE);
-		g.fill(x0, y1 - 1, x1 - CHAMFER, y1, LINE);
-		// bright corner brackets on the cut corners (as in the reference)
-		int bright = 0xE6FFFFFF;
-		for (int i = 0; i < CHAMFER; i++) {
-			g.fill(x0 + CHAMFER - i - 1, y0 + i, x0 + CHAMFER - i, y0 + i + 1, bright);
-			g.fill(x1 - CHAMFER + i, y1 - 1 - i, x1 - CHAMFER + i + 1, y1 - i, bright);
-		}
-		g.fill(x0 + CHAMFER, y0, x0 + CHAMFER + 14, y0 + 1, bright);
-		g.fill(x0, y0 + CHAMFER, x0 + 1, y0 + CHAMFER + 14, bright);
-		g.fill(x1 - CHAMFER - 14, y1 - 1, x1 - CHAMFER, y1, bright);
-		g.fill(x1 - 1, y1 - CHAMFER - 14, x1, y1 - CHAMFER, bright);
+		UiKit.window(g, x0, y0, x1, y1);
 		if (PackMixerConfig.settings().menuSnow) snow(g, x0, y0, x1, y1);
 	}
 
@@ -104,12 +73,7 @@ public final class Ui {
 
 	/** Dark header band at the top of a window (height 18) + separator. */
 	public static void headerBar(GuiGraphicsExtractor g, int x0, int y0, int x1) {
-		g.fill(x0 + CHAMFER, y0 + 1, x1 - 1, y0 + 2, 0x30000000);
-		for (int r = 1; r < 19; r++) {
-			int l = r < CHAMFER ? CHAMFER - r : 1;
-			g.fill(x0 + l, y0 + r, x1 - 1, y0 + r + 1, 0x40000000);
-		}
-		g.fill(x0 + 1, y0 + 19, x1 - 1, y0 + 20, LINE);
+		g.fill(x0 + 8, y0 + 19, x1 - 8, y0 + 20, 0x24FFFFFF);
 	}
 
 	/** Brand name in the headers. */
@@ -117,17 +81,14 @@ public final class Ui {
 
 	/** "TESTO STYLES | SUBTITLE" brand text in the header. */
 	public static void brand(GuiGraphicsExtractor g, int x, int y, String subtitle) {
-		Component b = Component.literal(BRAND).withStyle(net.minecraft.ChatFormatting.BOLD);
-		g.text(font(), b, x, y, TEXT, false);
+		UiKit.text(g, UiKit.F.B, "Testo Styles", x, y + 3.5f, UiKit.TEXT);
 		if (subtitle.isEmpty()) return;
-		int bx = x + font().width(b) + 5;
-		g.fill(bx, y - 1, bx + 1, y + 8, LINE);
-		small(g, subtitle.toUpperCase(), bx + 5, y + 1, DIM);
+		UiKit.text(g, UiKit.F.B, subtitle, x + UiKit.width(UiKit.F.B, "Testo Styles") + 6, y + 3.5f, UiKit.accent2());
 	}
 
 	/** Credit top-left of the screen. */
 	public static void header(GuiGraphicsExtractor g, int screenWidth, String subtitle) {
-		g.text(font(), PackMixerClient.CREDIT, 6, 6, 0xFFD9C8FF, true);
+		UiKit.str(g, PackMixerClient.CREDIT, 6, 6, 0xFFD9C8FF, true);
 	}
 
 	public static void hLine(GuiGraphicsExtractor g, int x0, int x1, int y) {
@@ -153,22 +114,17 @@ public final class Ui {
 
 	/** Small text (75 %). */
 	public static void small(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-		g.pose().pushMatrix();
-		g.pose().translate(x, y);
-		g.pose().scale(0.75f, 0.75f);
-		g.text(font(), text, 0, 0, color, false);
-		g.pose().popMatrix();
+		UiKit.text(g, UiKit.F.S, text, x, y + 3, color);
 	}
 
 	public static int smallWidth(String text) {
-		return (int) Math.ceil(font().width(text) * 0.75f);
+		return UiKit.width(UiKit.F.S, text);
 	}
 
 	/** "| TITLE  12 Styles" section label. */
 	public static void section(GuiGraphicsExtractor g, String title, String count, int x, int y) {
-		g.fill(x, y, x + 1, y + 8, TEXT);
-		g.text(font(), title.toUpperCase(), x + 4, y, TEXT, false);
-		if (count != null && !count.isEmpty()) small(g, count, x + 8 + font().width(title.toUpperCase()), y + 2, FAINT);
+		UiKit.text(g, UiKit.F.L, title, x, y + 4, UiKit.TEXT);
+		if (count != null && !count.isEmpty()) small(g, count, x + UiKit.width(UiKit.F.L, title) + 6, y + 2, 0xFF9898AA);
 	}
 
 	/** Gradient text, used for the "Testohd" brand inside pack names. */
@@ -176,10 +132,10 @@ public final class Ui {
 		int cx = x;
 		for (int i = 0; i < text.length(); i++) {
 			float t = text.length() <= 1 ? 0 : i / (float) (text.length() - 1);
-			int c = lerp(0xFFFF7AC6, 0xFF7AD9FF, t);
+			int c = lerp(0xFFFFFFFF, UiKit.accent2(), t);
 			String ch = String.valueOf(text.charAt(i));
-			g.text(font(), ch, cx, y, c, false);
-			cx += font().width(ch);
+			UiKit.str(g, ch, cx, y, c, false);
+			cx += UiKit.w(ch);
 		}
 		return cx - x;
 	}
@@ -355,29 +311,26 @@ public final class Ui {
 		String shown = packDisplay(name);
 		if (BuiltinPacks.isBuiltin(name)) // the "TS" badge already says it: "V1 Purple", "V2 Sand", "Christmas V1 Turquoise"
 			shown = shown.replace("Testo ", "");
-		if (font().width(shown) > maxW) {
-			while (shown.length() > 1 && font().width(shown + "...") > maxW) shown = shown.substring(0, shown.length() - 1);
-			shown = shown + "...";
+		// long names get a little smaller before they are shortened
+		UiKit.F f = UiKit.width(UiKit.F.B, shown) <= maxW ? UiKit.F.B : UiKit.F.S;
+		if (UiKit.width(f, shown) > maxW) {
+			while (shown.length() > 1 && UiKit.width(f, shown + "…") > maxW) shown = shown.substring(0, shown.length() - 1);
+			shown = shown.stripTrailing() + "…";
 		}
-		int x = centerX - font().width(shown) / 2;
-		if (BuiltinPacks.isBuiltin(name)) { // built-in packs: name in the brand gradient
-			gradientText(g, shown, x, y);
-		} else {
-			g.text(font(), shown, x, y, bright ? TEXT : DIM, false);
-		}
+		UiKit.center(g, f, shown, centerX, y + 3.5f, bright ? 0xFFFFFFFF : 0xFFC9C9D8);
 	}
 
 	/** Tiny tag like "TS" in the bottom-left of a card. */
 	public static void badge(GuiGraphicsExtractor g, String text, int x, int y) {
-		int w = smallWidth(text) + 4;
-		g.fill(x, y, x + w, y + 7, 0xC0303040);
-		g.fill(x, y, x + w, y + 1, 0x40FFFFFF);
-		small(g, text, x + 2, y + 1, 0xFFCFCFE0);
+		int w = smallWidth(text) + 6;
+		UiKit.round(g, x, y - 1, w, 9, 3, UiKit.alpha(UiKit.accent(), 0.75f));
+		small(g, text, x + 3, y + 1, UiKit.onAccent());
 	}
 
 	public static void selectedFrame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		g.outline(x, y, w, h, 0xFFFFFFFF);
-		for (int i = 0; i < 7; i++) g.fill(x + 1, y + 1 + i, x + 8 - i, y + 2 + i, 0xFFFFFFFF);
+		UiKit.ring(g, x, y, w, h, 8, UiKit.accent2());
+		UiKit.round(g, x + 4, y + 4, 11, 11, 5, UiKit.accent());
+		UiKit.icon(g, "check", x + 9, y + 9, 8, UiKit.onAccent());
 	}
 
 	/** Short message above the hotbar. */
@@ -416,7 +369,7 @@ public final class Ui {
 		}
 		float dt = Math.min(0.1f, (now - a[1]) / 1e9f);
 		a[1] = now;
-		long step = Math.round(dt * perSecond * 10000);
+		long step = Math.round(dt * Math.min(perSecond, 6f) * 10000); // calm: about 170 ms
 		a[0] = on ? Math.min(10000, a[0] + step) : Math.max(0, a[0] - step);
 		float v = a[0] / 10000f;
 		return v * v * (3 - 2 * v); // smoothstep
@@ -438,6 +391,46 @@ public final class Ui {
 			int a = (int) (strength * (0x16 - i * 4));
 			if (a > 0) g.fill(x - i, y - i, x + w + i, y + h + i, a << 24 | (rgb & 0xFFFFFF));
 		}
+	}
+
+	/** Small explanation next to the mouse. */
+	public record Tip(Component text) {
+		public static Tip create(Component text) {
+			return new Tip(text);
+		}
+	}
+
+	private static final java.util.Map<net.minecraft.client.gui.components.AbstractWidget, Tip> TIPS = new java.util.WeakHashMap<>();
+	private static Object tipOf;
+	private static long tipSince;
+
+	public static void setTip(net.minecraft.client.gui.components.AbstractWidget w, Tip tip) {
+		TIPS.put(w, tip);
+	}
+
+	/** Last thing a screen draws: the explanation of what is under the mouse, after a short moment. */
+	public static void drawTips(GuiGraphicsExtractor g, net.minecraft.client.gui.screens.Screen screen, int mouseX, int mouseY) {
+		for (var c : screen.children()) {
+			if (!(c instanceof net.minecraft.client.gui.components.AbstractWidget w) || !w.visible || !TIPS.containsKey(w) || !w.isMouseOver(mouseX, mouseY)) continue;
+			long now = System.currentTimeMillis();
+			Object key = w.getMessage().getString() + w.getX();
+			if (!key.equals(tipOf)) {
+				tipOf = key;
+				tipSince = now;
+			}
+			if (now - tipSince < 350) return;
+			Component styled = UiKit.styled(TIPS.get(w).text());
+			var lines = font().split(styled, 190);
+			int tw = 0;
+			for (var l : lines) tw = Math.max(tw, font().width(l));
+			int W = tw + 14, H = lines.size() * 11 + 8, x = Math.min(mouseX + 10, screen.width - W - 4), y = mouseY + 14 + H > screen.height ? mouseY - H - 6 : mouseY + 14;
+			g.nextStratum();
+			UiKit.shadow(g, x, y, W, H, 0.6f);
+			UiKit.glass(g, x, y, W, H, 7, 0xFA1C1C2A);
+			for (int i = 0; i < lines.size(); i++) UiKit.str(g, lines.get(i), x + 7, y + 6 + i * 11, TEXT);
+			return;
+		}
+		tipOf = null;
 	}
 
 	/** Intro: 0 -> 1 in 150 ms. */
@@ -485,16 +478,12 @@ public final class Ui {
 
 	/** White pill switch (as in the reference). */
 	public static void drawSwitch(GuiGraphicsExtractor g, int x, int y, boolean on) {
-		int w = 16, h = 8;
 		float t = anim("switch" + x + "," + y, on, 7f);
-		int track = mix(0xFFD8434A, 0xFF35C15A, t); // red = off, green = on
-		g.fill(x + 1, y, x + w - 1, y + h, track);
-		g.fill(x, y + 1, x + w, y + h - 1, track);
-		if (t < 0.99f) g.outline(x, y, w, h, (int) (0x50 * (1 - t)) << 24 | 0xFFFFFF);
-		if (t > 0.01f) glow(g, x, y, w, h, 0x35C15A, t * 0.8f);
-		int kx = x + 1 + Math.round((w - 8) * t);
-		g.fill(kx + 1, y + 1, kx + 5, y + h - 1, 0xFFFFFFFF);
-		g.fill(kx, y + 2, kx + 6, y + h - 2, 0xFFFFFFFF);
+		UiKit.round(g, x, y - 1, 17, 10, 5, mix(0xFF3A3A4C, UiKit.accent(), t));
+		g.pose().pushMatrix();
+		g.pose().translate(UiKit.snap(7 * t), 0);
+		UiKit.round(g, x + 2, y + 1, 6, 6, 3, mix(0xFFC4C4D0, UiKit.onAccent(), t));
+		g.pose().popMatrix();
 	}
 
 	/** Slider icon (three lines with knobs) used on the Settings button. */
@@ -549,6 +538,16 @@ public final class Ui {
 				int n = PreviewCache.CRYSTAL_FRAMES, fw = c.width();
 				int f = animate ? Math.floorMod((int) (t * (hover ? 24 : 14) + phase * 9), n) : 6;
 				g.blit(RenderPipelines.GUI_TEXTURED, c.id(), x, y, 0f, (float) (f * fw), size, size, fw, fw, fw, c.height(), 0xFFFFFFFF);
+				return;
+			}
+		}
+		if (cat.id.equals("sky") && pack != null) { // Testo skies: their moving sky, night and day in turns
+			net.minecraft.resources.Identifier sky = LiveSky.picture(pack.name);
+			if (sky != null) {
+				g.blit(RenderPipelines.GUI_TEXTURED, sky, x, y, 0f, 0f, size, size, 128, 128, 256, 128, 0xFFFFFFFF);
+				double turn = animate ? Math.sin(time() * 0.7 + phase) * 2.2 + 0.5 : 0;
+				int a = (int) (Math.max(0, Math.min(1, turn)) * 255);
+				if (a > 4) g.blit(RenderPipelines.GUI_TEXTURED, sky, x, y, 128f, 0f, size, size, 128, 128, 256, 128, a << 24 | 0xFFFFFF);
 				return;
 			}
 		}
@@ -818,14 +817,12 @@ public final class Ui {
 			int x = getX(), y = getY(), s = getWidth();
 			float hv = anim("icon" + category.id, isHoveredOrFocused() || selected, 9f);
 			if (selected) {
-				glow(g, x, y, s, s, 0xFFFFFF, 0.9f);
-				g.fill(x, y, x + s, y + s, 0x55FFFFFF);
-				g.outline(x, y, s, s, 0x90FFFFFF);
-			} else if (hv > 0.01f) {
-				g.fill(x, y, x + s, y + s, (int) (hv * 0x28) << 24 | 0xFFFFFF);
-			}
+				UiKit.halo(g, x, y, s, s, UiKit.alpha(UiKit.accent(), 0.7f));
+				UiKit.round(g, x, y, s, s, 6, UiKit.alpha(UiKit.accent(), 0.85f));
+				UiKit.plate(g, x, y, s, s, 6, UiKit.RIM, 0x70FFFFFF);
+			} else UiKit.glass(g, x, y, s, s, 6, mix(0xA8262633, 0xF03A3A52, hv));
 			drawPreview(g, cache, category, null, x + 2, y + 2, s - 4, category.id.hashCode() % 7, isHoveredOrFocused(), isHoveredOrFocused() || selected);
-			g.fill(x + s - 2, y, x + s, y + 2, changed ? GOLD : 0xFFFFFFFF);
+			if (changed) UiKit.round(g, x + s - 5, y + 1, 4, 4, 2, GOLD);
 		}
 	}
 
@@ -866,7 +863,7 @@ public final class Ui {
 				drawCard(g);
 				return;
 			}
-			float sc = 1f + 0.06f * z, cx = getX() + getWidth() / 2f, cy = getY() + getHeight() / 2f;
+			float sc = 1f + 0.03f * z, cx = getX() + getWidth() / 2f, cy = getY() + getHeight() / 2f;
 			g.pose().pushMatrix();
 			g.pose().translate(cx, cy);
 			g.pose().scale(sc, sc);
@@ -879,10 +876,11 @@ public final class Ui {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			boolean hover = isHoveredOrFocused();
 			float hv = anim("card" + x + "," + y + label, hover, 8f);
-			if (selected) glow(g, x, y, w, h, 0xFFFFFF, 1f);
-			g.fill(x, y, x + w, y + h, selected ? 0x40FFFFFF : mix(CARD, 0x30FFFFFF, hv));
-			g.fillGradient(x, y, x + w, y + h / 2, 0x14FFFFFF + ((int) (hv * 0x10) << 24), 0x00FFFFFF);
-			if (hv > 0.01f && !selected) g.outline(x, y, w, h, (int) (hv * 0x60) << 24 | 0xFFFFFF);
+			UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), selected ? 0.8f : 0.5f * hv));
+			UiKit.round(g, x, y, w, h, 8, 0xD8161620);
+			UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(UiKit.accent(), selected ? 0.55f : 0.22f + 0.28f * hv));
+			if (hv > 0.01f && !selected) UiKit.ring(g, x, y, w, h, 8, UiKit.alpha(UiKit.accent2(), hv));
+			UiKit.plate(g, x, y, w, h, 8, UiKit.RIM, 0x3CFFFFFF);
 			int size = Math.min(w - 14, h - 20);
 			float phase = (pack == null ? 0 : pack.name.hashCode() % 1000) * 0.0123f;
 			g.enableScissor(x, y, x + w, y + h);
@@ -890,8 +888,8 @@ public final class Ui {
 			if (selected) sparkles(g, x + w / 2, y + 5 + size / 2, size / 2 + 2, phase);
 			g.disableScissor();
 			if (pack != null) badge(g, BuiltinPacks.isBuiltin(pack.name) ? "TS" : "PACK", x + 3, y + h - 20);
-			if (favorite) g.text(font(), "★", x + w - 9, y + 3, GOLD, false);
-			else if (pack != null && hover) g.text(font(), "☆", x + w - 9, y + 3, 0xA0FFFFFF, false);
+			if (favorite) UiKit.str(g, "★", x + w - 9, y + 3, GOLD, false);
+			else if (pack != null && hover) UiKit.str(g, "☆", x + w - 9, y + 3, 0xA0FFFFFF, false);
 			packName(g, label, x + w / 2, y + h - 10, w - 6, selected || hover);
 			if (selected) selectedFrame(g, x, y, w, h);
 		}
@@ -916,18 +914,26 @@ public final class Ui {
 			if (Ice.on) {
 				Ice.pill(g, x, y, x + w, y + h, Math.max(hv, sel), active, x * 17 + y);
 				if (sel > 0.01f) Ice.frame(g, x, y, x + w, y + h, (int) (sel * 255) << 24 | 0xFFFFFF, 1);
-				g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2,
+				UiKit.str(g, getMessage(), x + (w - UiKit.w(getMessage())) / 2, y + (h - 8) / 2,
 						mix(0xFFB8C4D8, 0xFFFFFFFF, Math.max(hv, sel)), true);
 				return;
 			}
-			if (sel > 0.01f || hv > 0.01f) {
-				int a = (int) (Math.max(sel * 0x45, hv * 0x22));
-				g.fillGradient(x, y, x + w, y + h, a << 24 | 0xFFFFFF, (int) (a * 0.7f) << 24 | 0xFFFFFF);
+			if (h >= 9) {
+				UiKit.round(g, x, y, w, h, 5, mix(mix(0x90262633, 0xE03A3A52, hv), UiKit.alpha(UiKit.accent(), 0.6f), sel));
+				UiKit.plate(g, x, y, w, h, 5, UiKit.RIM, 0x34FFFFFF);
 			}
-			if (sel > 0.01f) g.fill(x, y + Math.round(h * (1 - sel) / 2), x + 1, y + h - Math.round(h * (1 - sel) / 2), 0xFFFFFFFF);
 			int base = !active ? 0xFF6A6478 : color == TEXT ? DIM : color;
 			int c = !active ? base : mix(base, TEXT, Math.max(hv, sel));
-			g.text(font(), getMessage(), x + 5, y + (h - 8) / 2, c, false);
+			String text = getMessage().getString();
+			String icon = text.startsWith("☰") ? "mods" : text.startsWith("◉") ? "eye" : text.startsWith("★") ? "starfull" : null;
+			if (icon != null) { // the clean icons instead of letter symbols
+				String label = text.substring(1).strip();
+				int tw = label.isEmpty() ? 0 : UiKit.width(UiKit.F.B, label) + 4, ix = x + (w - 10 - tw) / 2;
+				UiKit.icon(g, icon, ix + 5, y + h / 2, 10, icon.equals("starfull") ? 0xFFFFC94A : c);
+				if (tw > 0) UiKit.text(g, UiKit.F.B, label, ix + 14, y + h / 2f, c);
+				return;
+			}
+			UiKit.str(g, getMessage(), w < 20 ? x + (w - UiKit.w(getMessage())) / 2 : x + 5, y + (h - 8) / 2, c, false);
 		}
 	}
 
@@ -946,7 +952,7 @@ public final class Ui {
 		private final Press press;
 		private int x, y, w = 150, h = 20;
 		private boolean light;
-		private Tooltip tooltip;
+		private Tip tooltip;
 
 		GlassBuilder(Component text, Press press) {
 			this.text = text;
@@ -958,7 +964,7 @@ public final class Ui {
 			return this;
 		}
 
-		public GlassBuilder tooltip(Tooltip t) {
+		public GlassBuilder tooltip(Tip t) {
 			this.tooltip = t;
 			return this;
 		}
@@ -977,7 +983,7 @@ public final class Ui {
 		public GlassButton build() {
 			GlassButton b = new GlassButton(x, y, w, h, text, light, null);
 			b.press = press;
-			if (tooltip != null) b.setTooltip(tooltip);
+			if (tooltip != null) setTip(b, tooltip);
 			return b;
 		}
 	}
@@ -1010,26 +1016,25 @@ public final class Ui {
 				Ice.pill(g, x, y, x + w, y + h, hv, active, x * 31 + y);
 				int tc = active ? 0xFFF4F8FF : 0xFF7A8296;
 				if (switchState != null && plainLabel != null) {
-					g.text(font(), plainLabel, x + 6, y + (h - 8) / 2, tc, true);
+					UiKit.str(g, plainLabel, x + 6, y + (h - 8) / 2, tc, true);
 					Ice.toggle(g, x + w - 17, y + (h - 8) / 2, switchState.getAsBoolean(), x + "," + y);
 				} else {
-					g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, tc, true);
+					UiKit.str(g, getMessage(), x + (w - UiKit.w(getMessage())) / 2, y + (h - 8) / 2, tc, true);
 				}
 				return;
 			}
 			int textColor;
 			if (light && active) {
-				glow(g, x, y, w, h, 0xFFFFFF, hv);
-				g.fillGradient(x, y, x + w, y + h, mix(0xFFDCDAE6, 0xFFF4F3FA, hv), mix(0xFFB5B2C6, 0xFFD2D0E0, hv));
-				g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x60FFFFFF);
-				g.outline(x, y, w, h, 0xFF8E8AA4);
-				textColor = 0xFF2A2638;
+				UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.45f + 0.35f * hv));
+				UiKit.round(g, x, y, w, h, 6, mix(UiKit.accent(), UiKit.accent2(), hv * 0.5f));
+				UiKit.plate(g, x, y, w, h, 6, UiKit.SIDE, UiKit.alpha(UiKit.accent2(), 0.55f));
+				UiKit.plate(g, x, y, w, h, 6, UiKit.RIM, 0x60FFFFFF);
+				textColor = UiKit.onAccent();
 			} else {
-				g.fill(x, y, x + w, y + h, mix(0x30000000, 0x40FFFFFF, hv));
-				g.outline(x, y, w, h, mix(0x40FFFFFF, 0x90FFFFFF, hv));
+				UiKit.glass(g, x, y, w, h, 6, mix(0xB8262633, 0xF03A3A52, hv));
 				textColor = active ? TEXT : 0xFF6A6478;
 			}
-			g.text(font(), getMessage(), x + (w - font().width(getMessage())) / 2, y + (h - 8) / 2, textColor, false);
+			UiKit.str(g, getMessage(), x + (w - UiKit.w(getMessage())) / 2, y + (h - 8) / 2, textColor, false);
 		}
 	}
 
@@ -1043,12 +1048,12 @@ public final class Ui {
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 			float hv = anim("settingsbtn", isHoveredOrFocused(), 9f);
-			glow(g, x, y, w, h, 0xFFFFFF, hv);
-			g.fillGradient(x, y, x + w, y + h, mix(0xFFE2E0EC, 0xFFF4F3FA, hv), mix(0xFFBDBACD, 0xFFD2D0E0, hv));
-			g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x60FFFFFF);
-			g.outline(x, y, w, h, 0xFF8E8AA4);
-			slidersIcon(g, x + 6, y + h / 2 - 3, 0xFF3A3650);
-			g.text(font(), getMessage(), x + 19, y + (h - 8) / 2, 0xFF2A2638, false);
+			UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.45f + 0.35f * hv));
+			UiKit.round(g, x, y, w, h, 7, mix(UiKit.accent(), UiKit.accent2(), hv * 0.5f));
+			UiKit.plate(g, x, y, w, h, 7, UiKit.SIDE, UiKit.alpha(UiKit.accent2(), 0.55f));
+			UiKit.plate(g, x, y, w, h, 7, UiKit.RIM, 0x60FFFFFF);
+			UiKit.icon(g, "mods", x + 11, y + h / 2, 10, UiKit.onAccent());
+			UiKit.str(g, getMessage(), x + 20, y + (h - 8) / 2, UiKit.onAccent(), false);
 		}
 	}
 

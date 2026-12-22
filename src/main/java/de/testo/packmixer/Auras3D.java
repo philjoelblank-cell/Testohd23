@@ -23,7 +23,7 @@ final class Auras3D {
 	private static final int BRIGHT = 15728880;
 
 	static boolean handles(String id) {
-		return id.equals("orb_ghosts");
+		return id.equals("orb_ghosts") && CosModels.get(id) == null; // (has a real model now)
 	}
 
 	static int count(String id) {

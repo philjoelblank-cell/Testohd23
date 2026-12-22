@@ -98,7 +98,7 @@ public final class ChangelogScreen extends Screen {
 		for (String l : lines) {
 			if (y > py1 - 34) break;
 			boolean head = !l.startsWith("•") && !l.startsWith("   ");
-			g.text(this.font, l, px0 + 14, y, head ? 0xFFFFD86B : 0xFFE6E6F0);
+			UiKit.str(g, l, px0 + 14, y, head ? 0xFFFFD86B : 0xFFE6E6F0, false);
 			y += 12;
 		}
 		super.extractRenderState(g, mouseX, mouseY, delta);

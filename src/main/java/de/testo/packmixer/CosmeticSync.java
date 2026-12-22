@@ -212,9 +212,8 @@ public final class CosmeticSync {
 		}
 		users.add(uuid); // uses the mod -> "T" badge
 		if (!Cosmetics.valid(Cosmetics.Slot.CAPE, cape) || !Cosmetics.valid(Cosmetics.Slot.MANTLE, mantle) || !Cosmetics.valid(Cosmetics.Slot.LEG, leg)) return;
-		if (!Cosmetics.valid(Cosmetics.Slot.HEAD, p[2]) || !Cosmetics.valid(Cosmetics.Slot.FACE, p[3])
-				|| !Cosmetics.valid(Cosmetics.Slot.BACK, p[4]) || !Cosmetics.valid(Cosmetics.Slot.EFFECT, p[5])) return;
-		Cosmetics.Loadout l = new Cosmetics.Loadout(p[2], p[3], p[4], p[5], cape, mantle, leg, "");
+		if (!Cosmetics.valid(Cosmetics.Slot.BACK, p[4])) return;
+		Cosmetics.Loadout l = new Cosmetics.Loadout(Cosmetics.current(Cosmetics.Slot.HEAD, p[2]), Cosmetics.current(Cosmetics.Slot.FACE, p[3]), p[4], Cosmetics.current(Cosmetics.Slot.EFFECT, p[5]), cape, mantle, leg, "");
 		if (l.isEmpty()) remote.remove(uuid);
 		else remote.put(uuid, l);
 	}
