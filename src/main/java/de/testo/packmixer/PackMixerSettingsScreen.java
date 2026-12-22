@@ -308,6 +308,10 @@ public class PackMixerSettingsScreen extends Screen {
 						v -> String.format("%.1fx", v))); y += 18;
 				addRenderableWidget(keyButton(x, y, cw, Features.zoomKey())); y += 18;
 			}
+			case "live_sky" -> {
+				addRenderableWidget(slider(x, y, cw, tr("packmixer.sky_quality"), s.liveSkyQuality, 25, 100, v -> s.liveSkyQuality = (int) Math.round(v),
+						v -> Math.round(v) + "%")); y += 18;
+			}
 			case "particles" -> {
 				addRenderableWidget(Ui.glass(particlesLabel(), b -> {
 					net.minecraft.server.level.ParticleStatus[] all = net.minecraft.server.level.ParticleStatus.values();
