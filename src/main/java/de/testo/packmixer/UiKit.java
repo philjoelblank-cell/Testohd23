@@ -195,6 +195,10 @@ final class UiKit {
 		return old(text).width;
 	}
 
+	static void str(GuiGraphics g, Object text, int x, int y, int color) {
+		str(g, text, x, y, color, false);
+	}
+
 	static void str(GuiGraphics g, Object text, int x, int y, int color, boolean shadow) {
 		if ((color >>> 24) < 4) return;
 		checkScale();
