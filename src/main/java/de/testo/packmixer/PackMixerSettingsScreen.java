@@ -481,19 +481,13 @@ public class PackMixerSettingsScreen extends Screen {
 						cobwebDirty = System.currentTimeMillis();
 					}
 				}, v -> Math.round(v) + " px")); y += 18;
-				int bw = (cw - 4) / 2;
-				addRenderableWidget(Ui.glass(Component.translatable("packmixer.cobweb.color", Component.translatable("packmixer.cobweb.color." + cobwebColorName(s.cobwebColor))), b -> {
-					int i = 0;
-					for (int k = 0; k < COBWEB_COLORS.length; k++) if (COBWEB_COLORS[k] == s.cobwebColor) i = k;
-					s.cobwebColor = COBWEB_COLORS[(i + 1) % COBWEB_COLORS.length];
+				y = colorPicker(x, y, cw, () -> s.cobwebColor, c -> {
+					s.cobwebColor = c;
 					cobwebDirty = System.currentTimeMillis();
-					saved();
-					rebuildWidgets();
-				}).bounds(x, y, bw, 14).build());
-				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.cobweb.web", () -> s.cobwebShowWeb, v -> {
+				}, simpleToggle(0, 0, 10, "packmixer.cobweb.web", () -> s.cobwebShowWeb, v -> {
 					s.cobwebShowWeb = v;
 					cobwebDirty = System.currentTimeMillis();
-				})); y += 18;
+				}));
 			}
 			case "studio" -> {
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.studio.open"), b -> this.minecraft.setScreen(new StudioScreen(this)))
@@ -506,30 +500,13 @@ public class PackMixerSettingsScreen extends Screen {
 						v -> s.crystalGlowSpread = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.crystal_glow.glass"), s.crystalGlassOpacity, 0, 100,
 						v -> s.crystalGlassOpacity = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
-				int bw = (cw - 4) / 2;
-				int ci = 0;
-				for (int k = 0; k < CrystalGlow.COLORS.length; k++) if (CrystalGlow.COLORS[k] == s.crystalGlowColor) ci = k;
-				final int cur = ci;
-				addRenderableWidget(Ui.glass(Component.translatable("packmixer.crystal_glow.color",
-						Component.translatable("packmixer.crystal_glow.color." + CrystalGlow.NAMES[cur])), b -> {
-					s.crystalGlowColor = CrystalGlow.COLORS[(cur + 1) % CrystalGlow.COLORS.length];
-					saved();
-					rebuildWidgets();
-				}).bounds(x, y, bw, 14).build());
-				addRenderableWidget(simpleToggle(x + bw + 4, y, bw, "packmixer.crystal_glow.glint", () -> s.crystalGlint, v -> s.crystalGlint = v)); y += 18;
+				y = colorPicker(x, y, cw, () -> s.crystalGlowColor, c -> s.crystalGlowColor = c,
+						simpleToggle(0, 0, 10, "packmixer.crystal_glow.glint", () -> s.crystalGlint, v -> s.crystalGlint = v));
 			}
 			case "pop_chams" -> {
-				int pi = 0;
-				for (int k = 0; k < PopChams.COLORS.length; k++) if (PopChams.COLORS[k] == s.popChamsColor) pi = k;
-				final int pcur = pi;
-				addRenderableWidget(Ui.glass(Component.translatable("packmixer.pop_chams.color",
-						Component.translatable("packmixer.pop_chams.color." + PopChams.NAMES[pcur])), b -> {
-					s.popChamsColor = PopChams.COLORS[(pcur + 1) % PopChams.COLORS.length];
-					saved();
-					rebuildWidgets();
-				}).bounds(x, y, cw, 14).build()); y += 18;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.pop_chams.seconds"), s.popChamsSeconds, 1, 8,
 						v -> s.popChamsSeconds = (int) Math.round(v), v -> Math.round(v) + " s")); y += 18;
+				y = colorPicker(x, y, cw, () -> s.popChamsColor, c -> s.popChamsColor = c, null);
 			}
 			case "low_particles" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.low_particles.totem"), s.lowTotemParticles, 0, 100, v -> s.lowTotemParticles = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
@@ -930,6 +907,61 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 		p[0][9] = 0xB48CFF; // the purple from the reference
 		return p;
+	}
+
+	/**
+	 * Any colour you like: a field for the code (#RRGGBB) with the colour next to it, the palette to click on, and sliders
+	 * for hue, saturation and brightness. An extra switch can stand beside the code.
+	 */
+	private int colorPicker(int x, int y, int w, java.util.function.IntSupplier get, java.util.function.IntConsumer set, Ui.GlassButton extra) {
+		int half = (w - 4) / 2, boxW = (extra != null ? half : w) - 18;
+		boolean[] own = {false}; // the field is being filled by us, not typed into
+		addRenderableOnly((g, mx, my, d) -> UiKit.round(g, x, y, 14, 14, 3, 0xFF000000 | get.getAsInt()));
+		var code = new UiKit.Box(this.font, x + 18, y, boxW, 14, Component.translatable("packmixer.color.code"));
+		code.setMaxLength(7);
+		code.setValue("#" + String.format("%06X", get.getAsInt() & 0xFFFFFF));
+		code.setResponder(text -> {
+			String hex = text.startsWith("#") ? text.substring(1) : text;
+			if (own[0] || !hex.matches("[0-9a-fA-F]{6}")) return;
+			set.accept(Integer.parseInt(hex, 16));
+			saved();
+		});
+		addRenderableWidget(code);
+		if (extra != null) {
+			extra.setX(x + half + 4);
+			extra.setY(y);
+			extra.setWidth(half);
+			addRenderableWidget(extra);
+		}
+		int py = y + 18, cell = w / 12, cellH = Math.min(cell, 9), px = x + (w - cell * 12) / 2;
+		for (int r = 0; r < PALETTE.length; r++)
+			for (int c = 0; c < 12; c++) {
+				int col = PALETTE[r][c];
+				addRenderableWidget(new Ui.FlatButton(px + c * cell, py + r * cellH, cell, cellH, Component.literal("#" + String.format("%06X", col)), () -> {
+					set.accept(col);
+					saved();
+					rebuildWidgets();
+				}) {
+					@Override
+					protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+						g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF000000 | col);
+						if ((get.getAsInt() & 0xFFFFFF) == col) Ice.frame(g, getX() - 1, getY() - 1, getX() + getWidth() + 1, getY() + getHeight() + 1, 0xFFFFFFFF, 1);
+						else if (isHoveredOrFocused()) g.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xC0FFFFFF);
+					}
+				});
+			}
+		int sy = py + PALETTE.length * cellH + 5;
+		float[] hsv = HitEffects.toHsv(get.getAsInt());
+		Runnable mix = () -> {
+			set.accept(HitEffects.fromHsv(hsv[0], hsv[1], hsv[2]) & 0xFFFFFF);
+			own[0] = true;
+			code.setValue("#" + String.format("%06X", get.getAsInt() & 0xFFFFFF));
+			own[0] = false;
+		};
+		addRenderableWidget(slider(x, sy, w, tr("packmixer.fx.hue"), hsv[0], 0, 1, v -> { hsv[0] = (float) v; mix.run(); }, v -> Math.round(v * 360) + "°"));
+		addRenderableWidget(slider(x, sy + 18, half, tr("packmixer.fx.saturation"), hsv[1], 0, 1, v -> { hsv[1] = (float) v; mix.run(); }, v -> Math.round(v * 100) + "%"));
+		addRenderableWidget(slider(x + half + 4, sy + 18, half, tr("packmixer.fx.brightness"), hsv[2], 0, 1, v -> { hsv[2] = (float) v; mix.run(); }, v -> Math.round(v * 100) + "%"));
+		return sy + 36;
 	}
 
 	/** "Colour 1 #B48CFF" / "Colour 2 auto" button: chooses what the palette changes; on colour 2 a second click goes back to auto. */
