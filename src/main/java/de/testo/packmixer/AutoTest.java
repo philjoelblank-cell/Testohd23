@@ -1682,12 +1682,12 @@ final class AutoTest {
 			for (String time : new String[]{"6000", "18000"}) {
 				command("time set " + time);
 				for (int pitch : new int[]{-60, -10, 80})
-					for (int mode : new int[]{0, 1, 2, 0, 1, 2}) { // 0 = off, 1 = as before, 2 = dome
+					for (int mode : new int[]{0, 1, 2, 3, 0, 1, 2, 3}) { // 0 = off, 1 = as before, 2 = dome, 3 = dome that stands still (only the looking up)
 						step("sky cost set", 60, () -> {
 							mc.player.setXRot(pitch);
 							PackMixerConfig.settings().liveSky = mode > 0;
 							LiveSky.testDirect = mode == 1;
-							LiveSky.testSeconds = -1;
+							LiveSky.testSeconds = mode == 2 ? -1 : 17.2;
 							LiveSky.select("Testo V4 Meer");
 							fpsSum = fpsCount = 0;
 						});
@@ -1696,7 +1696,7 @@ final class AutoTest {
 							fpsCount++;
 						});
 						step("sky cost", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB SKY time {} pitch {} {}: {} fps, active {}", time, pitch,
-								mode == 0 ? "off" : mode == 1 ? "before" : "dome", fpsSum / (double) fpsCount, LiveSky.active()));
+								mode == 0 ? "off" : mode == 1 ? "before" : mode == 2 ? "dome" : "dome still", fpsSum / (double) fpsCount, LiveSky.active()));
 					}
 			}
 			step("effect quit", 5, mc::stop);

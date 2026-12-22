@@ -27,7 +27,7 @@ final class SkyDome {
 	/** Seconds between two pictures (longer when the game runs slowly). */
 	private static final double STEP = 0.4;
 	/** At most this many points of a new picture per frame. */
-	private static final int BUDGET = 260_000;
+	private static final int BUDGET = 130_000;
 
 	private final String kind;
 	private final float light; // brightness scale of the clouds in the picture (see the shaders)
@@ -59,8 +59,8 @@ final class SkyDome {
 		frame += (Math.max(0.001, Math.min(0.25, now - last)) - frame) * 0.1;
 		last = now;
 		if (fresh) {
-			spec = s;
 			if (wanted != size) allocate(wanted);
+			spec = s;
 			a = 0;
 			b = -1;
 			time[0] = now;
