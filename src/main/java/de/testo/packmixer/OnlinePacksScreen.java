@@ -64,7 +64,7 @@ public class OnlinePacksScreen extends Screen {
 		// search row
 		int y = py0 + 26;
 		int searchW = Math.min(260, maxW - 140);
-		search = new EditBox(this.font, px0 + 8, y, searchW, 18, Component.translatable("packmixer.online.search"));
+		search = new UiKit.Box(this.font, px0 + 8, y, searchW, 18, Component.translatable("packmixer.online.search"));
 		search.setMaxLength(64);
 		search.setValue(lastQuery);
 		search.setHint(Component.translatable("packmixer.online.search").withStyle(ChatFormatting.GRAY));
@@ -104,7 +104,7 @@ public class OnlinePacksScreen extends Screen {
 					: "error".equals(st) ? Component.translatable("packmixer.online.retry")
 					: Component.literal("⬇ ").append(Component.translatable("packmixer.online.download"));
 			Ui.GlassButton b = Ui.glass(label, btn -> download(hit)).bounds(px1 - 8 - 90, ry + 7, 90, 20)
-					.tooltip(Tooltip.create(Component.literal(hit.description())))
+					.tooltip(Ui.Tip.create(Component.literal(hit.description())))
 					.build();
 			b.active = !"loading".equals(st) && !"done".equals(st);
 			addRenderableWidget(b);

@@ -1734,7 +1734,7 @@ final class AutoTest {
 		shot("i_friend");
 		step("hub old menu", 60, () -> mc.setScreen(new CosmeticsScreen(null)));
 		shot("i_old");
-		String[] shots = {"textures", "mypacks", "preview", "studio", "zoom", "hit_effects", "crystal_glow", "news"};
+		String[] shots = {"textures", "mypacks", "preview", "studio", "zoom", "hit_effects", "crystal_glow", "news", "invsee", "sounds"};
 		for (int i = 0; i < shots.length; i++) {
 			int k = i;
 			step("hub other " + shots[i], 45, () -> {
@@ -1744,11 +1744,46 @@ final class AutoTest {
 				if (k == 1) mc.setScreen(new MyPacksScreen(m, new java.util.LinkedHashMap<>(PackMixerConfig.loadSelection()), PackLibrary.scan()));
 				if (k == 2) m.testPreview();
 				if (k == 3) mc.setScreen(new StudioScreen(m));
-				if (k >= 4 && k < 7) mc.setScreen(PackMixerSettingsScreen.page(m, shots[k]));
+				if (k == 9) {
+					HubScreen h = HubScreen.at(HubScreen.Page.MODS);
+					mc.setScreen(h);
+					h.testPress("modtabsounds");
+				}
+				if (k >= 4 && k < 7 || k == 8) mc.setScreen(PackMixerSettingsScreen.page(m, shots[k]));
 				if (k == 7) mc.setScreen(new ChangelogScreen(null, ChangelogScreen.modVersion()));
 			});
 			shot("k_" + shots[i]);
 		}
+		step("hub shell mod", 10, () -> mc.setScreen(PackMixerSettingsScreen.page(HubScreen.at(HubScreen.Page.MODS), "zoom")));
+		step("hub shell click", 20, () -> {
+			int[] p = HubScreen.testNav(mc.screen, HubScreen.Page.FRIENDS);
+			mc.screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(p[0], p[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+			PackMixerClient.LOGGER.info("autotest: HUB sidebar on a mod page leads to {} {} (want HubScreen FRIENDS)", mc.screen, HubScreen.page);
+		});
+		step("hub badge", 20, () -> {
+			mc.setScreen(null);
+			mc.gui.getChat().addMessage(Badge.prefix(net.minecraft.network.chat.Component.literal("TestoSpieler")));
+		});
+		shot("k_badge");
+		for (int sc : new int[]{2, 4}) {
+			step("hub other scale " + sc, 40, () -> {
+				mc.options.guiScale().set(sc);
+				mc.resizeDisplay();
+				PackMixerScreen m = new PackMixerScreen(null);
+				mc.setScreen(m);
+				m.testSelect(2);
+			});
+			shot("l" + sc + "_textures");
+			for (String id : new String[]{"hit_effects", "cobweb", "durability", "packmixer"}) {
+				step("hub other " + id + sc, 30, () -> mc.setScreen(PackMixerSettingsScreen.page(null, id)));
+				shot("l" + sc + "_" + id);
+			}
+		}
+		step("hub scale back", 10, () -> {
+			mc.setScreen(null);
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+		});
 		step("hub fps old open", 60, () -> mc.setScreen(new CosmeticsScreen(null)));
 		step("hub fps old", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB fps old menu {}", mc.getFps()));
 		step("hub fps new", 80, () -> {

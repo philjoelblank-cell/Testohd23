@@ -97,6 +97,12 @@ final class UiKit {
 			at = now;
 		}
 
+		/** Jumps there without moving. */
+		void jump(float v) {
+			from = to = v;
+			at = -1e9;
+		}
+
 		/** Starts again from 0 to 1. */
 		void restart() {
 			from = 0;
@@ -180,6 +186,13 @@ final class UiKit {
 			OLD.put(((Component) text).copy(), t = new Text(c.getVisualOrderText(), Minecraft.getInstance().font.width(c)));
 		}
 		return t;
+	}
+
+	/** The component in the menu's letters (for Minecraft's own line breaking). */
+	static Component styled(Component c) {
+		checkScale();
+		FontDescription font = new FontDescription.Resource(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_m" + Math.max(2, Math.min(6, scale))));
+		return c.copy().withStyle(st -> st.withFont(font));
 	}
 
 	private static void checkScale() {
@@ -430,18 +443,71 @@ final class UiKit {
 		around(g, HALO, x, y, w, h, color, Math.min(w, h) < 26 ? 6 : 12);
 	}
 
-	/** A strip of light that runs over a surface while the mouse is on it. */
-	static void shine(GuiGraphics g, int x, int y, int w, int h, float strength) {
-		if (still() || strength < 0.02f) return;
-		float p = (float) (now / 1400 % 1.6);
-		if (p > 1) return;
-		g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
-		g.pose().pushMatrix();
-		g.pose().translate(x - 20 + p * (w + 40), y + h / 2f);
-		g.pose().rotate(0.35f);
-		glow(g, 0, 0, 22, h * 3, alpha(0x50FFFFFF, strength));
-		g.pose().popMatrix();
-		g.disableScissor();
+	/** The Testo emblem in the accent colour. */
+	static void emblem(GuiGraphics g, int cx, int cy, int size) {
+		glow(g, cx, cy, size * 2, size * 2, alpha(accent(), 0.55f));
+		int[] c = {accent(), alpha(accent2(), 0.95f), 0xFFFFFFFF};
+		for (int i = 0; i < 3; i++) g.blit(RenderPipelines.GUI_TEXTURED, EMBLEM[i], cx - size / 2, cy - size / 2, 0, 0, size, size, 128, 128, 128, 128, c[i]);
+	}
+
+	/** Text field with the menu's own letters and look. */
+	static final class Box extends net.minecraft.client.gui.components.EditBox {
+		private boolean framed = true;
+		private Component hintText = Component.empty();
+		private final Anim hover = new Anim(180);
+
+		Box(Font font, int x, int y, int w, int h, Component name) {
+			super(font, x, y, w, h, name);
+		}
+
+		@Override
+		public void setBordered(boolean b) {
+			super.setBordered(b);
+			framed = b;
+		}
+
+		@Override
+		public void setHint(Component c) {
+			super.setHint(c);
+			hintText = c;
+		}
+
+		private int textX() {
+			return getX() + (framed ? 6 : 2);
+		}
+
+		private int offset() {
+			return Math.max(0, w(getValue().substring(0, Math.min(getCursorPosition(), getValue().length()))) - (getWidth() - 14));
+		}
+
+		@Override
+		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+			hover.set(isHovered() || isFocused() ? 1 : 0);
+			int x = getX() - (framed ? 0 : 5), y = getY() - (framed ? 0 : 3), w = getWidth() + (framed ? 0 : 8), h = getHeight() + (framed ? 0 : 4);
+			glass(g, x, y, w, h, 6, Ui.mix(0xB8262633, 0xF03A3A52, hover.get()));
+			if (isFocused()) ring(g, x, y, w, h, 6, accent2());
+			int ty = y + (h - 8) / 2, off = offset();
+			g.enableScissor(x + 3, y, x + w - 3, y + h);
+			if (getValue().isEmpty()) str(g, hintText.getString().replace("⌕ ", ""), textX(), ty, MUTED);
+			str(g, getValue(), textX() - off, ty, TEXT);
+			if (isFocused() && (System.currentTimeMillis() / 500) % 2 == 0) {
+				int cx = textX() - off + w(getValue().substring(0, Math.min(getCursorPosition(), getValue().length())));
+				g.fill(cx, ty - 1, cx + 1, ty + 9, accent2());
+			}
+			g.disableScissor();
+		}
+
+		private static int w(String t) {
+			return UiKit.w(t);
+		}
+
+		@Override
+		public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
+			double at = event.x() - textX() + offset();
+			int i = 0;
+			while (i < getValue().length() && w(getValue().substring(0, i + 1)) - 2 < at) i++;
+			moveCursorTo(i, false);
+		}
 	}
 
 	private static Identifier tex(String name) {
@@ -449,6 +515,7 @@ final class UiKit {
 	}
 
 	private static final Identifier GLOW = tex("glow"), SHADOW = tex("shadow"), HALO = tex("halo");
+	private static final Identifier[] EMBLEM = {tex("emblem_a"), tex("emblem_b"), tex("emblem_t")};
 	private static final Map<String, Identifier> ICONS = new HashMap<>();
 
 	/** Soft light, w x h around its centre. */

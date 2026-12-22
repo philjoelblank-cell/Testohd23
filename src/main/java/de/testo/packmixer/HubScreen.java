@@ -59,7 +59,7 @@ public class HubScreen extends Screen {
 	private final Anim open = new Anim(220), pageIn = new Anim(180), navY = new Anim(200);
 	private final Map<String, Anim> hovers = new HashMap<>();
 	private final List<Node> nodes = new ArrayList<>(), popup = new ArrayList<>();
-	private int x0, y0, x1, y1, cx0, cy0, cx1, cy1;
+	int x0, y0, x1, y1, cx0, cy0, cx1, cy1;
 	private boolean compact, opened;
 	private int px0, py0, px1, py1; // preview panel (px1 <= px0: none)
 	private int popX, popY, popW, popH;
@@ -107,6 +107,40 @@ public class HubScreen extends Screen {
 		return page == Page.COSMETICS && slotFilter == Cosmetics.Slot.PET && !outfitsOpen && !emotesOpen;
 	}
 
+	// ------------------------------------------------------------------ the frame for other screens
+	private Page shellOf;
+
+	/** The window with the sidebar around another screen (textures, a mod's page); its room is cx0..cx1, cy0..cy1. */
+	void embed(Page p) {
+		Page real = page;
+		shellOf = page = p;
+		init(this.minecraft.getWindow().getGuiScaledWidth(), this.minecraft.getWindow().getGuiScaledHeight());
+		navY.jump(navTarget());
+		page = real;
+	}
+
+	void drawShell(GuiGraphics g, int mouseX, int mouseY) {
+		Page real = page;
+		page = shellOf;
+		UiKit.frame();
+		window(g);
+		Node hot = hot(mouseX, mouseY);
+		for (Node n : nodes) one(g, n, hot, mouseX, mouseY);
+		page = real;
+	}
+
+	/** A click on the sidebar: the other screen closes (and saves) as always, then the page opens. */
+	boolean clickShell(Screen from, double mx, double my) {
+		if (!(hot(mx, my) instanceof Nav n)) return false;
+		click();
+		if (n.target == shellOf && shellOf == Page.TEXTURES) return true;
+		from.onClose();
+		HubScreen h = this.minecraft.screen instanceof HubScreen now ? now : at(page);
+		if (this.minecraft.screen != h) this.minecraft.setScreen(h);
+		h.go(n.target);
+		return true;
+	}
+
 	private static PackMixerConfig.Settings cfg() {
 		return PackMixerConfig.settings();
 	}
@@ -124,7 +158,7 @@ public class HubScreen extends Screen {
 			this.y = y;
 			this.w = w;
 			this.h = h;
-			this.hover = hovers.computeIfAbsent(key, k -> new Anim(140));
+			this.hover = hovers.computeIfAbsent(key, k -> new Anim(180));
 		}
 
 		boolean has(double mx, double my) {
@@ -164,7 +198,6 @@ public class HubScreen extends Screen {
 			if (style == 1) UiKit.plate(g, x, y, w, h, 6, UiKit.SIDE, UiKit.alpha(UiKit.accent2(), 0.55f));
 			if (style == 2) UiKit.ring(g, x, y, w, h, 6, UiKit.alpha(UiKit.accent2(), 0.75f));
 			else UiKit.plate(g, x, y, w, h, 6, UiKit.RIM, 0x34FFFFFF);
-			if (style == 1) UiKit.shine(g, x, y, w, h, hv);
 			int c = style == 1 ? UiKit.onAccent() : style == 3 ? Ui.mix(UiKit.MUTED, UiKit.RED, 0.35f + 0.65f * hv) : style == 2 ? UiKit.TEXT : Ui.mix(UiKit.MUTED, UiKit.TEXT, hv);
 			if (label == null) {
 				UiKit.icon(g, icon, x + w / 2, y + h / 2, 10, c);
@@ -436,22 +469,21 @@ public class HubScreen extends Screen {
 			int rc = rarity == Cosmetics.Rarity.COMMON ? 0xFF7C7C92 : rarity.color;
 			float in = enter(y);
 			g.pose().pushMatrix();
-			g.pose().translate(0, UiKit.snap((1 - in) * 14 - 2 * hv));
+			g.pose().translate(0, UiKit.snap((1 - in) * 14));
 			if (worn) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.85f));
-			else if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(rc, 0.55f * hv));
+			else if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(rc, 0.32f * hv));
 			UiKit.round(g, x, y, w, h, 8, 0xE0161620);
-			UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(rc, 0.42f + 0.25f * hv));
+			UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(rc, 0.38f + 0.14f * hv));
 			int size = h - 30, cx = x + w / 2, cy = y + 4 + size / 2;
 			UiKit.glow(g, cx, cy, w, size * 5 / 4, UiKit.alpha(rc, 0.26f + 0.24f * hv));
 			if (rarity == Cosmetics.Rarity.LEGENDARY) UiKit.dust(g, x + 4, y + 6, w - 8, h - 14, 7, 0xFFFFE2A0);
 			g.pose().pushMatrix();
-			float s = 1 + 0.12f * hv;
-			g.pose().translate(cx, cy - 1.5f * hv);
+			float s = 1 + 0.06f * hv;
+			g.pose().translate(cx, cy);
 			g.pose().scale(s, s);
 			if (slot == Cosmetics.Slot.EFFECT) effect(g, size);
 			else Ui.cosmetic(g, stack, id, -size / 2, -size / 2, size);
 			g.pose().popMatrix();
-			UiKit.shine(g, x, y, w, h, hv);
 			UiKit.center(g, nameFont, name, cx, y + h - 18, UiKit.TEXT);
 			UiKit.center(g, F.T, rarityName, cx, y + h - 8, Ui.mix(rc, 0xFFFFFFFF, 0.25f));
 			boolean fav = cfg().cosmeticFavorites.contains(id);
@@ -497,12 +529,11 @@ public class HubScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
-			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.5f * hv));
+			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.28f * hv));
 			UiKit.round(g, x, y, w, h, 9, 0xCC161620);
 			UiKit.plate(g, x, y, w, h, 9, UiKit.SIDE, UiKit.alpha(UiKit.accent(), 0.20f + 0.28f * hv));
 			UiKit.plate(g, x, y, w, h, 9, UiKit.RIM, 0x3CFFFFFF);
 			if (hv > 0) UiKit.ring(g, x, y, w, h, 9, UiKit.alpha(UiKit.accent2(), hv * 0.8f));
-			UiKit.shine(g, x, y, w, h, hv);
 			int b = 20, by = y + h / 2 - b / 2;
 			UiKit.round(g, x + 8, by, b, b, 6, UiKit.accent());
 			UiKit.plate(g, x + 8, by, b, b, 6, UiKit.UP, UiKit.alpha(UiKit.accent2(), 0.7f));
@@ -598,7 +629,7 @@ public class HubScreen extends Screen {
 			open.restart();
 			pageIn.restart();
 			shownAt = UiKit.now();
-			navY.set(navTarget());
+			navY.jump(navTarget());
 		}
 	}
 
@@ -640,6 +671,7 @@ public class HubScreen extends Screen {
 		scrollArea(0, 0, 0, 0);
 		int pitch = navPitch();
 		for (Page p : Page.values()) add(new Nav(p, x0 + 6, y0 + 40 + p.ordinal() * pitch, cx0 - x0 - 12, Math.min(22, pitch - 2)));
+		if (shellOf != null) return;
 		add(new Btn("close", cx1 - 24, cy0 + 8, 16, 16, "close", null, 0, this::onClose)).tip = UiKit.t("close");
 		switch (page) {
 			case HOME -> home();
@@ -723,7 +755,7 @@ public class HubScreen extends Screen {
 		deco(L, cy0 + 16, F.L, page.title(), UiKit.TEXT);
 		add(search.place(cx1 - 30 - sw, cy0 + 8, sw, 16, UiKit.t("search"), "search"));
 		int x = L, y = cy0 + 32;
-		for (String t : new String[]{"", "items", "pvp", "screen", "menu"}) {
+		for (String t : new String[]{"", "items", "pvp", "screen", "menu", "sounds"}) {
 			String name = t.isEmpty() ? UiKit.t("all") : I18n.get("packmixer.tab." + t);
 			int w = UiKit.width(F.B, name) + 16;
 			add(new Btn("modtab" + t, x, y, w, 15, null, name, modTab.equals(t) ? 2 : 0, () -> {
@@ -733,12 +765,22 @@ public class HubScreen extends Screen {
 			}));
 			x += w + 3;
 		}
-		String snd = I18n.get("packmixer.tab.sounds");
-		add(new Btn("modtabsounds", x, y, UiKit.width(F.B, snd) + 16, 15, null, snd, 0, () -> this.minecraft.setScreen(PackMixerSettingsScreen.page(this, "sound.master"))));
 		y += 21;
 		scrollArea(L - 4, y - 3, R + 4, cy1 - 8);
 		String q = search.value.toLowerCase(Locale.ROOT).strip();
 		int gap = 6, cols = Math.max(2, (R - L + gap) / (150 + gap)), w = (R - L - gap * (cols - 1)) / cols, n = 0;
+		if (modTab.equals("sounds")) {
+			for (net.minecraft.sounds.SoundSource src : net.minecraft.sounds.SoundSource.values()) {
+				String name = I18n.get("soundCategory." + src.getName());
+				if (!q.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(q)) continue;
+				var opt = this.minecraft.options.getSoundSourceOptionInstance(src);
+				addScroll(new Slider("snd" + src.getName(), L + n % cols * (w + gap), y + n / cols * 38, w, 32, UiKit.fit(F.B, name, w - 50), 0, 1, 0.01, opt::get, v -> opt.set(v),
+						v -> Math.round(v * 100) + " %", false));
+				n++;
+			}
+			if (n == 0) info(L, R, "search", UiKit.t("empty.search"));
+			return;
+		}
 		for (PackMixerSettingsScreen.Mod m : all) {
 			if (!modTab.isEmpty() && !m.section().equals(modTab)) continue;
 			if (!q.isEmpty() && !(m.title() + " " + m.text()).toLowerCase(Locale.ROOT).contains(q)) continue;
@@ -780,16 +822,15 @@ public class HubScreen extends Screen {
 			float k = knob.get();
 			g.pose().pushMatrix();
 			g.pose().translate(0, UiKit.snap((1 - enter(y)) * 14));
-			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.45f * hv));
+			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.28f * hv));
 			UiKit.round(g, x, y, w, h, 9, 0xD8161620);
 			UiKit.plate(g, x, y, w, h, 9, UiKit.SIDE, UiKit.alpha(UiKit.accent(), (0.10f + 0.24f * k) + 0.14f * hv));
 			if (hv > 0) UiKit.ring(g, x, y, w, h, 9, UiKit.alpha(UiKit.accent2(), 0.7f * hv));
 			UiKit.plate(g, x, y, w, h, 9, UiKit.RIM, 0x3CFFFFFF);
-			UiKit.shine(g, x, y, w, h, hv);
 			UiKit.glow(g, x + 20, y + 20, 38, 38, UiKit.alpha(UiKit.accent2(), 0.25f + 0.3f * hv));
 			g.pose().pushMatrix();
 			g.pose().translate(x + 20, y + 20);
-			g.pose().scale(1 + 0.12f * hv, 1 + 0.12f * hv);
+			g.pose().scale(1 + 0.06f * hv, 1 + 0.06f * hv);
 			Ui.item(g, mod.icon(), -11, -11, 22);
 			g.pose().popMatrix();
 			UiKit.text(g, titleFont, title, x + 38, y + 15, Ui.mix(0xFFB4B4C6, UiKit.TEXT, k));
@@ -977,8 +1018,8 @@ public class HubScreen extends Screen {
 				void draw(GuiGraphics g, float hv, int mx, int my) {
 					if (hv > 0.5f) hoverEmote = index;
 					g.pose().pushMatrix();
-					g.pose().translate(0, UiKit.snap((1 - enter(y)) * 14 - 2 * hv));
-					if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.5f * hv));
+					g.pose().translate(0, UiKit.snap((1 - enter(y)) * 14));
+					if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.28f * hv));
 					UiKit.round(g, x, y, w, h, 8, 0xE0161620);
 					UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(UiKit.accent(), 0.35f + 0.3f * hv));
 					if (hv > 0) UiKit.ring(g, x, y, w, h, 8, UiKit.alpha(UiKit.accent2(), hv));
@@ -1322,6 +1363,10 @@ public class HubScreen extends Screen {
 		y += 38;
 		toggle("share", L, y, half, () -> s.shareCosmetics, v -> s.shareCosmetics = v);
 		toggle("others", L + half + gap, y, half, () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v);
+		y += 38;
+		addScroll(new Tile("news2", L, y, half, 36, "star", UiKit.t("home.news"), UiKit.t("set.news.sub"), () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion()))));
+		addScroll(new Tile("trailer", L + half + gap, y, half, 36, "motion", UiKit.t("set.trailer"), UiKit.t("set.trailer.sub"),
+				() -> this.minecraft.setScreen(new TrailerScreen(this, ChangelogScreen.modVersion(), PackMixerSettingsScreen.sinceForReplay(ChangelogScreen.modVersion())))));
 	}
 
 	private void toggle(String key, int x, int y, int w, BooleanSupplier get, Consumer<Boolean> set) {
@@ -1431,14 +1476,10 @@ public class HubScreen extends Screen {
 		UiKit.plate(g, x0, y0, w, h, 12, UiKit.RIM, 0x55FFFFFF);
 		// logo
 		int lx = compact ? (x0 + cx0) / 2 - 9 : x0 + 11;
-		UiKit.glow(g, lx + 9, y0 + 20, 44, 44, UiKit.alpha(UiKit.accent(), 0.5f));
-		UiKit.round(g, lx, y0 + 11, 18, 18, 6, UiKit.accent());
-		UiKit.plate(g, lx, y0 + 11, 18, 18, 6, UiKit.UP, UiKit.accent2());
-		UiKit.plate(g, lx, y0 + 11, 18, 18, 6, UiKit.RIM, 0x90FFFFFF);
-		UiKit.center(g, F.L, "T", lx + 9, y0 + 20, UiKit.onAccent());
+		UiKit.emblem(g, lx + 9, y0 + 21, 24);
 		if (!compact) {
-			UiKit.text(g, F.L, "Testo", lx + 24, y0 + 16.5f, UiKit.TEXT);
-			UiKit.text(g, F.S, "Styles", lx + 24, y0 + 26, UiKit.accent2());
+			UiKit.text(g, F.L, "Testo", lx + 26, y0 + 17f, UiKit.TEXT);
+			UiKit.text(g, F.S, "Styles", lx + 26, y0 + 27f, UiKit.accent2());
 		}
 		// marker of the page, slides to the chosen entry
 		int nh = Math.min(22, navPitch() - 2);
@@ -1613,7 +1654,10 @@ public class HubScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (dragSlider != null) PackMixerConfig.saveSettings();
+		if (dragSlider != null) {
+			PackMixerConfig.saveSettings();
+			this.minecraft.options.save();
+		}
 		dragSlider = null;
 		dragDoll = dragScroll = false;
 		return super.mouseReleased(event);
@@ -1760,6 +1804,14 @@ public class HubScreen extends Screen {
 				}
 		PackMixerClient.LOGGER.warn("autotest: HUB nothing to press: {}", key);
 		return false;
+	}
+
+	/** Middle of a sidebar entry. */
+	static int[] testNav(Screen any, Page p) {
+		HubScreen h = new HubScreen(null);
+		h.embed(Page.MODS);
+		for (Node n : h.nodes) if (n instanceof Nav v && v.target == p) return new int[]{n.x + n.w / 2, n.y + n.h / 2};
+		return new int[]{0, 0};
 	}
 
 	void testType(String s) {

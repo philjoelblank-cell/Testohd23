@@ -882,7 +882,7 @@
   "packmixer.hub.page.settings": "Settings",
   "packmixer.hub.close": "Close",
   "packmixer.hub.home.hello": "WELCOME BACK",
-  "packmixer.hub.home.version": "Testo Styles %s",
+  "packmixer.hub.home.version": "Testo Styles %s · Made by Testo",
   "packmixer.hub.home.worn": "Worn",
   "packmixer.hub.home.all": "To choose from",
   "packmixer.hub.home.online": "Friends online",
@@ -953,5 +953,8 @@
   "packmixer.hub.wings": "Wings",
   "packmixer.hub.home.go": "Change style",
   "packmixer.hub.home.mods": "Mods",
-  "packmixer.hub.home.mods.sub": "Switch everything on and off"
+  "packmixer.hub.home.mods.sub": "Switch everything on and off",
+  "packmixer.hub.set.news.sub": "What is new in this version",
+  "packmixer.hub.set.trailer": "Trailer",
+  "packmixer.hub.set.trailer.sub": "Watch the update film again"
 }

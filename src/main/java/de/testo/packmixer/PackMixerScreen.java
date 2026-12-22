@@ -60,6 +60,9 @@ public class PackMixerScreen extends Screen {
 	private record MenuItem(Component label, Runnable action) {
 	}
 
+	/** The main menu's window and sidebar around the textures. */
+	private final HubScreen shell = new HubScreen(null);
+
 	public PackMixerScreen(Screen parent) {
 		super(Component.translatable("packmixer.title"));
 		this.parent = parent;
@@ -85,21 +88,20 @@ public class PackMixerScreen extends Screen {
 			rescan();
 		}
 		cards.clear();
-		int w = Math.min(this.width - 16, Math.max(380, (int) (this.width * 0.8)));
-		int h = Math.min(this.height - 26, Math.max(220, (int) (this.height * 0.74)));
-		x0 = (this.width - w) / 2;
-		x1 = x0 + w;
-		y0 = Math.max(18, (this.height - h) / 2);
-		y1 = y0 + h;
+		shell.embed(HubScreen.Page.TEXTURES);
+		x0 = shell.cx0 + 2;
+		x1 = shell.cx1 - 2;
+		y0 = shell.cy0 + 4;
+		y1 = shell.cy1 - 2;
 
 		// ---------------------------------------------------------------- header bar
 		addRenderableWidget(new Ui.TextButton(x0 + 10, y0 + 4, 13, 12, Component.literal(" +"), menuOpen, Ui.TEXT, () -> {
 			menuOpen = !menuOpen;
 			rebuildWidgets();
 		}));
-		int searchW = 76;
+		int searchW = 84;
 		if (search == null) {
-			search = new EditBox(this.font, 0, 0, searchW, 12, Component.translatable("packmixer.search"));
+			search = new UiKit.Box(this.font, 0, 0, searchW, 12, Component.translatable("packmixer.search"));
 			search.setMaxLength(40);
 			search.setBordered(false);
 			search.setHint(Component.literal("⌕ ").append(Component.translatable("packmixer.search")).withStyle(ChatFormatting.DARK_GRAY));
@@ -118,14 +120,13 @@ public class PackMixerScreen extends Screen {
 			search.setFocused(true);
 		}
 		// narrow window / big GUI scale: buttons only show their symbol, so nothing runs into the title
-		String favT = Component.translatable("packmixer.favorites").getString(), cosT = Component.translatable("packmixer.cosmetics").getString(),
+		String favT = Component.translatable("packmixer.favorites").getString(),
 				prevT = Component.translatable("packmixer.preview").getString(), myT = Component.translatable("packmixer.mypacks").getString();
-		int brandEnd = x0 + 28 + UiKit.w(Component.literal(Ui.BRAND)) + 10
-				+ Ui.smallWidth(Component.translatable("packmixer.subtitle.textures").getString().toUpperCase()) + 8;
-		int full = UiKit.w("★ " + favT + "♟ " + cosT + "◉ " + prevT + "☰ " + myT) + 40 + 12;
+		int brandEnd = x0 + 32 + UiKit.width(UiKit.F.L, HubScreen.Page.TEXTURES.title());
+		int full = UiKit.w("★ " + favT + "◉ " + prevT + "☰ " + myT) + 30 + 8;
 		boolean compact = x1 - 8 - searchW - 6 - full < brandEnd;
 		hideSubtitle = compact && x1 - 8 - searchW - 6 - (UiKit.w("★♟◉☰") + 52) < brandEnd;
-		if (compact) favT = cosT = prevT = myT = "";
+		if (compact) favT = prevT = myT = "";
 		int favW = UiKit.w("★ " + favT) + 10;
 		int favX = x1 - 8 - searchW - 6 - favW;
 		addRenderableWidget(new Ui.TextButton(favX, y0 + 4, favW, 12,
@@ -135,12 +136,8 @@ public class PackMixerScreen extends Screen {
 					rowOffset = 0;
 					rebuildWidgets();
 				}));
-		int cosW = UiKit.w("♟ " + cosT) + 10;
-		addRenderableWidget(new Ui.TextButton(favX - 4 - cosW, y0 + 4, cosW, 12,
-				Component.literal("♟ " + cosT), false, Ui.TEXT,
-				() -> this.minecraft.setScreen(HubScreen.open(this, HubScreen.Page.COSMETICS))));
 		int prevW = UiKit.w("◉ " + prevT) + 10;
-		int prevX = favX - 4 - cosW - 4 - prevW;
+		int prevX = favX - 4 - prevW;
 		addRenderableWidget(new Ui.TextButton(prevX, y0 + 4, prevW, 12,
 				Component.literal("◉ " + prevT), false, Ui.TEXT,
 				() -> this.minecraft.setScreen(new PackPreviewScreen(this, selection, library, previews))));
@@ -151,14 +148,8 @@ public class PackMixerScreen extends Screen {
 
 		// ---------------------------------------------------------------- icon bar + Settings button
 		barY = y0 + 25;
-		int settingsW = UiKit.w(Component.translatable("packmixer.mods")) + 26;
-		addRenderableWidget(new Ui.SettingsButton(x1 - 8 - settingsW, barY - 1, settingsW, ICON + 2,
-				Component.translatable("packmixer.mods"), () -> {
-					rescanOnReturn = true;
-					this.minecraft.setScreen(HubScreen.open(this, HubScreen.Page.MODS));
-				}));
 		int barX0 = x0 + 10;
-		int barX1 = x1 - 8 - settingsW - 6;
+		int barX1 = x1 - 8;
 		// every category always visible, no scrolling: the icons get smaller, and if needed there are two rows
 		int n = Math.max(1, categories.size());
 		int barW = barX1 - barX0;
@@ -178,7 +169,7 @@ public class PackMixerScreen extends Screen {
 			int col = index % perRow, row = index / perRow;
 			Ui.IconButton b = new Ui.IconButton(barX0 + col * (barIcon + 3), barY + row * (barIcon + 3), barIcon, previews, c, index == category, chosen != null,
 					() -> selectCategory(idx));
-			b.setTooltip(Tooltip.create(Component.literal(c.displayName() + " (" + count + ")  -  ")
+			Ui.setTip(b, Ui.Tip.create(Component.literal(c.displayName() + " (" + count + ")  -  ")
 					.append(chosen == null ? Component.translatable("packmixer.default") : Component.literal(Ui.packDisplay(chosen)))));
 			addRenderableWidget(b);
 		}
@@ -242,7 +233,7 @@ public class PackMixerScreen extends Screen {
 					rebuildWidgets();
 				});
 				int files = pack == null ? 0 : pack.matching(cat).size();
-				card.setTooltip(Tooltip.create(pack == null
+				Ui.setTip(card, Ui.Tip.create(pack == null
 						? Component.translatable(cat.id.equals(DefaultCategories.FULL_PACK) ? "packmixer.default.full_tooltip" : "packmixer.default.tooltip")
 						: Component.literal(Ui.packDisplay(pack.name) + "\n")
 						.append(Component.translatable("packmixer.files", files).withStyle(ChatFormatting.GRAY))
@@ -262,7 +253,7 @@ public class PackMixerScreen extends Screen {
 		resetX = x1 - 12 - doneW - 6 - resetW;
 		resetBtn = addRenderableWidget(Ui.glass(resetLabel(), b -> resetTextures())
 				.bounds(resetX, footerY - 1, resetW, 13)
-				.tooltip(Tooltip.create(Component.translatable("packmixer.reset_textures.desc"))).build());
+				.tooltip(Ui.Tip.create(Component.translatable("packmixer.reset_textures.desc"))).build());
 
 		// ---------------------------------------------------------------- "+" menu (drawn on top in render)
 		menu.clear();
@@ -450,6 +441,7 @@ public class PackMixerScreen extends Screen {
 			return true;
 		}
 		searchFocused = false;
+		if (shell.clickShell(this, event.x(), event.y())) return true;
 		return super.mouseClicked(event, doubleClick);
 	}
 
@@ -494,11 +486,8 @@ public class PackMixerScreen extends Screen {
 			setStatus(Component.translatable("packmixer.generated").getString());
 			rebuildWidgets();
 		}
-		Ui.header(g, this.width, null);
-		Ice.window(g, x0, y0, x1, y1, 4); // the frosty frame of the Mods menu, with short icicles over the header
-		g.fill(x0 + 8, y0 + 20, x1 - 8, y0 + 21, 0x24FFFFFF);
-		Ui.brand(g, x0 + 28, y0 + 7, hideSubtitle ? "" : Component.translatable("packmixer.subtitle.textures").getString());
-		g.fill(x1 - 8 - 76, y0 + 15, x1 - 8, y0 + 16, Ui.LINE); // search underline
+		shell.drawShell(g, mouseX, mouseY);
+		UiKit.text(g, UiKit.F.L, HubScreen.Page.TEXTURES.title(), x0 + 28, y0 + 10, UiKit.TEXT);
 
 		int glideY = Math.round(glide.now());
 		if (glideY != 0) Ui.hide(cards);
@@ -533,6 +522,7 @@ public class PackMixerScreen extends Screen {
 		String foot = showStatus ? status : Component.translatable("packmixer.footer").getString();
 		Ui.smallWrapped(g, foot, x0 + 10, footerY + 3, resetX - 8 - (x0 + 10), 1, showStatus ? Ui.GOOD : Ui.FAINT);
 
+		if (!menuOpen) Ui.drawTips(g, this, mouseX, mouseY);
 		if (menuOpen && !menu.isEmpty()) {
 			int mx = menuX(), my = menuY(), mw = menuW(), mh = menu.size() * 12 + 6;
 			UiKit.shadow(g, mx, my, mw, mh, 0.7f);

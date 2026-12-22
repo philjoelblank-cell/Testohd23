@@ -49,7 +49,7 @@ public class MyPacksScreen extends Screen {
 		// ---- save the current mix
 		int y = py0 + 40;
 		String oldName = nameBox == null ? "" : nameBox.getValue();
-		nameBox = new EditBox(this.font, px0 + 12, y, px1 - px0 - 24 - 104, 16, Component.translatable("packmixer.mypacks.name"));
+		nameBox = new UiKit.Box(this.font, px0 + 12, y, px1 - px0 - 24 - 104, 16, Component.translatable("packmixer.mypacks.name"));
 		nameBox.setMaxLength(32);
 		nameBox.setHint(Component.translatable("packmixer.mypacks.name").withStyle(ChatFormatting.DARK_GRAY));
 		nameBox.setValue(oldName);
@@ -60,7 +60,7 @@ public class MyPacksScreen extends Screen {
 		// ---- import a code
 		y += 40;
 		String oldCode = codeBox == null ? "" : codeBox.getValue();
-		codeBox = new EditBox(this.font, px0 + 12, y, px1 - px0 - 24 - 104, 16, Component.translatable("packmixer.mypacks.code"));
+		codeBox = new UiKit.Box(this.font, px0 + 12, y, px1 - px0 - 24 - 104, 16, Component.translatable("packmixer.mypacks.code"));
 		codeBox.setMaxLength(4000);
 		codeBox.setHint(Component.translatable("packmixer.mypacks.code").withStyle(ChatFormatting.DARK_GRAY));
 		codeBox.setValue(oldCode);

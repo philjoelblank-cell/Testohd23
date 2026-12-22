@@ -116,7 +116,7 @@ public final class ItemPickerScreen extends Screen {
 		x1 = x0 + w;
 		y1 = y0 + h;
 		if (search == null) {
-			search = new EditBox(this.font, 0, 0, 160, 14, Component.translatable("packmixer.search"));
+			search = new UiKit.Box(this.font, 0, 0, 160, 14, Component.translatable("packmixer.search"));
 			search.setMaxLength(50);
 			search.setHint(Component.translatable("packmixer.picker.search"));
 			search.setResponder(v -> {

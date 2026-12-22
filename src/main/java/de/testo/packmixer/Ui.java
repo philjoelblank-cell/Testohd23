@@ -372,7 +372,7 @@ public final class Ui {
 		}
 		float dt = Math.min(0.1f, (now - a[1]) / 1e9f);
 		a[1] = now;
-		long step = Math.round(dt * perSecond * 10000);
+		long step = Math.round(dt * Math.min(perSecond, 6f) * 10000); // calm: about 170 ms
 		a[0] = on ? Math.min(10000, a[0] + step) : Math.max(0, a[0] - step);
 		float v = a[0] / 10000f;
 		return v * v * (3 - 2 * v); // smoothstep
@@ -394,6 +394,46 @@ public final class Ui {
 			int a = (int) (strength * (0x16 - i * 4));
 			if (a > 0) g.fill(x - i, y - i, x + w + i, y + h + i, a << 24 | (rgb & 0xFFFFFF));
 		}
+	}
+
+	/** Small explanation next to the mouse. */
+	public record Tip(Component text) {
+		public static Tip create(Component text) {
+			return new Tip(text);
+		}
+	}
+
+	private static final java.util.Map<net.minecraft.client.gui.components.AbstractWidget, Tip> TIPS = new java.util.WeakHashMap<>();
+	private static Object tipOf;
+	private static long tipSince;
+
+	public static void setTip(net.minecraft.client.gui.components.AbstractWidget w, Tip tip) {
+		TIPS.put(w, tip);
+	}
+
+	/** Last thing a screen draws: the explanation of what is under the mouse, after a short moment. */
+	public static void drawTips(GuiGraphics g, net.minecraft.client.gui.screens.Screen screen, int mouseX, int mouseY) {
+		for (var c : screen.children()) {
+			if (!(c instanceof net.minecraft.client.gui.components.AbstractWidget w) || !w.visible || !TIPS.containsKey(w) || !w.isMouseOver(mouseX, mouseY)) continue;
+			long now = System.currentTimeMillis();
+			Object key = w.getMessage().getString() + w.getX();
+			if (!key.equals(tipOf)) {
+				tipOf = key;
+				tipSince = now;
+			}
+			if (now - tipSince < 350) return;
+			Component styled = UiKit.styled(TIPS.get(w).text());
+			var lines = font().split(styled, 190);
+			int tw = 0;
+			for (var l : lines) tw = Math.max(tw, font().width(l));
+			int W = tw + 14, H = lines.size() * 11 + 8, x = Math.min(mouseX + 10, screen.width - W - 4), y = mouseY + 14 + H > screen.height ? mouseY - H - 6 : mouseY + 14;
+			g.nextStratum();
+			UiKit.shadow(g, x, y, W, H, 0.6f);
+			UiKit.glass(g, x, y, W, H, 7, 0xFA1C1C2A);
+			for (int i = 0; i < lines.size(); i++) UiKit.str(g, lines.get(i), x + 7, y + 6 + i * 11, TEXT);
+			return;
+		}
+		tipOf = null;
 	}
 
 	/** Intro: 0 -> 1 in 150 ms. */
@@ -826,7 +866,7 @@ public final class Ui {
 				drawCard(g);
 				return;
 			}
-			float sc = 1f + 0.06f * z, cx = getX() + getWidth() / 2f, cy = getY() + getHeight() / 2f;
+			float sc = 1f + 0.03f * z, cx = getX() + getWidth() / 2f, cy = getY() + getHeight() / 2f;
 			g.pose().pushMatrix();
 			g.pose().translate(cx, cy);
 			g.pose().scale(sc, sc);
@@ -906,7 +946,7 @@ public final class Ui {
 		private final Press press;
 		private int x, y, w = 150, h = 20;
 		private boolean light;
-		private Tooltip tooltip;
+		private Tip tooltip;
 
 		GlassBuilder(Component text, Press press) {
 			this.text = text;
@@ -918,7 +958,7 @@ public final class Ui {
 			return this;
 		}
 
-		public GlassBuilder tooltip(Tooltip t) {
+		public GlassBuilder tooltip(Tip t) {
 			this.tooltip = t;
 			return this;
 		}
@@ -937,7 +977,7 @@ public final class Ui {
 		public GlassButton build() {
 			GlassButton b = new GlassButton(x, y, w, h, text, light, null);
 			b.press = press;
-			if (tooltip != null) b.setTooltip(tooltip);
+			if (tooltip != null) setTip(b, tooltip);
 			return b;
 		}
 	}
