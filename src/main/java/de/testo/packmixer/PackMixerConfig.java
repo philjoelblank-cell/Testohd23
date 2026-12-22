@@ -27,9 +27,11 @@ public final class PackMixerConfig {
 	/** Pack names from before 1.13 ("Testohd23 V1 Purple", "Testohd Christmas …") to the new "Testo …" names. */
 	public static String newName(String name) {
 		if (name == null) return null;
-		if (name.startsWith("Testohd23 ")) return "Testo " + name.substring(10);
-		if (name.startsWith("Testohd ")) return "Testo " + name.substring(8);
-		return name;
+		if (name.startsWith("Testohd23 ")) name = "Testo " + name.substring(10);
+		else if (name.startsWith("Testohd ")) name = "Testo " + name.substring(8);
+		String now = ColorPacks.replacement(name); // built-in packs that were replaced by the new ones
+		if (now == null || now.equals(name)) return name;
+		return BuiltinPacks.isImported(name) ? name : now; // an imported pack with this name stays
 	}
 	public static final String OUTPUT_PACK_ID = "file/" + OUTPUT_PACK_NAME;
 
@@ -165,6 +167,8 @@ public final class PackMixerConfig {
 	}
 
 	public static final class Settings {
+		/** Way of mixing the saved choices were last built with (see {@link PackBuilder#MIX_VERSION}). */
+		public int mixVersion = 0;
 		/** Also list packs from the normal resourcepacks folder. */
 		public boolean includeResourcePacksFolder = true;
 		/** Show a message in chat after the textures were applied. */
@@ -187,6 +191,8 @@ public final class PackMixerConfig {
 
 		// Low fire
 		public boolean lowFire = false;
+		/** No explosion particles (crystals, TNT, anchors ...). */
+		public boolean noExplosions = false;
 		public double fireOffset = 0.3;                // 0 .. 0.5
 		// Cobweb outline: cobwebs shown as a clean frame around the block (width in pixels of 16, colour, web inside or not)
 		public boolean cobwebOutline = false;
@@ -214,6 +220,8 @@ public final class PackMixerConfig {
 		public boolean dropLockIcon = true;
 		public boolean dropInventory = true;
 		public boolean noHotbarDrop = false;
+		public boolean liveSky = true;                 // Testo skies drawn live (moving) instead of a turning picture
+		public int liveSkyQuality = 60;                // 25..100 % of the screen size (smaller = more FPS)
 		public boolean crystalGlow = false;            // Crystal Glow: glowing core, soft glow, see-through glass, shine
 		public int crystalGlowColor = 0xFF5AE0;
 		public int crystalGlowStrength = 70;           // 0..100 %
@@ -264,6 +272,17 @@ public final class PackMixerConfig {
 		/** Studio: your own items in the table (ids, newest last). */
 		public java.util.List<String> studioItems = new java.util.ArrayList<>();
 
+		// New menus: look
+		public int uiAccent = UiKit.DEFAULT_ACCENT;
+		public boolean uiBlur = true;
+		public double uiOpacity = 0.96;            // 0.5 .. 1, the window
+		public double uiAnimSpeed = 1.0;           // 0.5 .. 2
+		public boolean uiAnimations = true;
+		public boolean uiPerformance = false;      // no blur, no glow, no movement in the menus
+		/** Favourite cosmetics (ids) and saved outfits. */
+		public java.util.List<String> cosmeticFavorites = new java.util.ArrayList<>();
+		public java.util.List<Outfit> outfits = new java.util.ArrayList<>();
+
 		// Built-in packs
 		public int builtinPacksVersion = 0;
 
@@ -302,6 +321,12 @@ public final class PackMixerConfig {
 		public String menuBackground = "purple";
 		/** Size of all particles, 0.2 .. 1 (small particles for PvP). */
 		public double particleSize = 1.0;
+	}
+
+	/** A saved combination of cosmetics. */
+	public static class Outfit {
+		public String name = "";
+		public Map<String, String> parts = new LinkedHashMap<>();
 	}
 
 	private static Settings settings;
