@@ -39,6 +39,11 @@ public final class Notifications {
         queue.add(b);
     }
 
+    /** A banner is on the screen or about to come. */
+    public boolean showing(long now) {
+        return !queue.isEmpty() || current != null && now - current.at <= SHOW_MS;
+    }
+
     public void clear() { queue.clear(); current = null; }
 
     public void render(Gfx g, int screenW, long now) {

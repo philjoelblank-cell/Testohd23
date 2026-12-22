@@ -2127,6 +2127,26 @@ final class AutoTest {
 		step("fps freeze off", 5, () -> PackMixerConfig.settings().uiFreeze = false);
 		measure("home freeze off", () -> mc.setScreen(HubScreen.at(HubScreen.Page.HOME)));
 		step("fps freeze on", 5, () -> PackMixerConfig.settings().uiFreeze = true);
+		// what moves on the game screen must not freeze into the background
+		live("quiet", 40, () -> mc.setScreen(HubScreen.at(HubScreen.Page.HOME)));
+		step("fps phone in hand", 30, () -> {
+			mc.setScreen(null);
+			de.testo.packmixer.phone.mc.PhoneClient.get().testInHand();
+		});
+		shot("f_phone_in_hand");
+		live("phone put away", 40, () -> {
+			de.testo.packmixer.phone.mc.PhoneClient.get().putAway();
+			mc.setScreen(HubScreen.at(HubScreen.Page.HOME));
+		});
+		shot("f_phone_gone");
+		live("banner", 40, () -> de.testo.packmixer.phone.mc.PhoneClient.get().testBanner());
+		shot("f_banner");
+		live("banner over", 100, () -> { });
+		live("after the banner", 40, () -> { });
+		shot("f_banner_gone");
+		command("damage @p 1");
+		live("hit", 40, () -> { });
+		live("after the hit", 40, () -> { });
 		step("fps switch", 1, () -> FrameStats.start("switching pages"));
 		for (int r = 0; r < 2; r++)
 			for (HubScreen.Page p : HubScreen.Page.values()) {
@@ -2137,6 +2157,14 @@ final class AutoTest {
 		step("fps close", 20, () -> mc.setScreen(null));
 		shot("f_closed");
 		step("fps quit", 5, mc::stop);
+	}
+
+	private static void live(String name, int ticks, Runnable action) {
+		step("fps live " + name, ticks, () -> {
+			Backdrop.testStill = Backdrop.testLive = 0;
+			action.run();
+		});
+		step("fps live end", 1, () -> PackMixerClient.LOGGER.info("autotest: LIVE {}: still={} live={}", name, Backdrop.testStill, Backdrop.testLive));
 	}
 
 	private static void measure(String name, Runnable open) {
