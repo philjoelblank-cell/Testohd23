@@ -1,0 +1,557 @@
+[20:28:03] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 26.2 with Fabric Loader 0.20.1
+[20:28:03] [main/INFO] (FabricLoader/Mappings) Mappings not present!
+[20:28:03] [main/INFO] (FabricLoader) Loading 52 mods:
+	- fabric-advancement-api-v1 1.0.0+58719a3b9e
+	- fabric-api 0.161.0+26.2
+	- fabric-api-base 2.0.4+ece063239e
+	- fabric-api-lookup-api-v1 2.0.18+11e1c9a39e
+	- fabric-biome-api-v1 18.0.6+c7bd5b8e9e
+	- fabric-block-api-v1 3.1.0+53515aab9e
+	- fabric-block-getter-api-v2 2.0.7+ec56b6019e
+	- fabric-client-gametest-api-v1 6.0.2+0f4f1dca9e
+	- fabric-command-api-v2 3.1.0+00cb03469e
+	- fabric-content-registries-v0 11.3.2+37b1aa249e
+	- fabric-convention-tags-v2 4.7.1+1f023a9e9e
+	- fabric-crash-report-info-v1 1.0.5+086d547a9e
+	- fabric-creative-tab-api-v1 5.0.15+6468574f9e
+	- fabric-data-attachment-api-v1 2.2.19+515ac5339e
+	- fabric-data-generation-api-v1 25.6.0+c0da0b829e
+	- fabric-debug-api-v1 1.0.2+c792624d9e
+	- fabric-dimensions-v1 5.1.12+515ac5339e
+	- fabric-entity-events-v1 5.0.5+06488ac19e
+	- fabric-events-interaction-v0 5.2.8+515ac5339e
+	- fabric-game-rule-api-v1 4.0.8+46a6d00c9e
+	- fabric-gametest-api-v1 4.0.22+4a7fa0819e
+	- fabric-item-api-v1 14.5.0+c68f6cbe9e
+	- fabric-key-mapping-api-v1 2.0.5+e2bdee789e
+	- fabric-lifecycle-events-v1 4.1.4+29b6eb019e
+	- fabric-loot-api-v3 3.0.17+06488ac19e
+	- fabric-menu-api-v1 2.0.17+086d547a9e
+	- fabric-message-api-v1 7.0.8+bb2ed3f79e
+	- fabric-model-loading-api-v1 8.0.17+c80601bb9e
+	- fabric-networking-api-v1 6.3.4+2989c6a09e
+	- fabric-object-builder-api-v1 24.1.1+6fcd5f039e
+	- fabric-particles-v1 5.0.19+d1756aa99e
+	- fabric-permission-api-v1 1.0.5+e442d8d09e
+	- fabric-recipe-api-v1 9.0.22+11e1c9a39e
+	- fabric-registry-sync-v0 7.1.1+c7bd5b8e9e
+	- fabric-renderer-api-v1 14.1.4+2b0d8a229e
+	- fabric-renderer-indigo 9.1.4+2b0d8a229e
+	- fabric-rendering-fluids-v1 6.0.4+06488ac19e
+	- fabric-rendering-v1 25.3.3+515ac5339e
+	- fabric-resource-conditions-api-v1 6.1.0+10e9a28b9e
+	- fabric-resource-loader-v0 3.3.20+4fc5413f9e
+	- fabric-resource-loader-v1 2.0.13+9edec1269e
+	- fabric-screen-api-v1 5.2.1+5087f8249e
+	- fabric-serialization-api-v1 2.0.4+11a26f319e
+	- fabric-sound-api-v1 2.0.5+11a26f319e
+	- fabric-tag-api-v1 2.1.4+515ac5339e
+	- fabric-transfer-api-v1 8.0.13+11dbb7d79e
+	- fabric-transitive-access-wideners-v1 8.1.4+67c847259e
+	- fabricloader 0.20.1
+	- java 25
+	- minecraft 26.2
+	- mixinextras 0.5.5
+	- testohd_styles 1.2.3
+[20:28:04] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[20:28:05] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[20:28:07] [Datafixer Bootstrap #0/INFO] (Minecraft) 295 Datafixer optimizations took 633 milliseconds
+[20:28:13] [Render thread/INFO] (Minecraft) Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[20:28:13] [Render thread/INFO] (Minecraft) Setting user: Player288
+[20:28:13] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
+[20:28:13] [Download-2/ERROR] (Minecraft) Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:70)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:173)
+	at knot//net.minecraft.client.Minecraft.lambda$new$1(Minecraft.java:438)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:170)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readServiceResponse(MinecraftClient.java:147)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.getWithEtag(MinecraftClient.java:81)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:65)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:123)
+	... 5 more
+[20:28:14] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.4.1-snapshot
+[20:28:15] [Render thread/INFO] (Minecraft) Using graphics backend OpenGL, using drivers: 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+[20:28:15] [Render thread/INFO] (Minecraft) Using graphics device: llvmpipe (LLVM 20.1.2, 256 bits) (Mesa)
+[20:28:15] [Render thread/INFO] (Minecraft) Using graphics device extensions: GL_ARB_multi_draw_indirect, GL_ARB_buffer_storage, GL_ARB_shader_draw_parameters, GL_ARB_base_instance, GL_KHR_debug, GL_ARB_draw_indirect, GL_ARB_clip_control, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[20:28:15] [Download-2/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[20:28:15] [Download-2/ERROR] (Minecraft) Failed to fetch Realms feature flags
+com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:528)
+	at knot//com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:187)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[20:28:15] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[20:28:16] [PackMixer pack generator/INFO] (Testo Styles) Generating 67 of 67 built-in packs (2 at a time)
+[20:28:16] [Render thread/INFO] (Testo Styles) autotest: 196 steps
+[20:28:17] [Worker-Main-2/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[20:28:17] [Worker-Main-1/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[20:28:17] [Worker-Main-2/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[20:28:21] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:275)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:150)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:120)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1235)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:959)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[20:28:21] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[20:28:21] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[20:28:21] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[20:28:21] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[20:28:22] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[20:29:57] [PackMixer pack generator/INFO] (Testo Styles) Built-in packs: 67 written in 101 s
+[20:29:58] [Render thread/INFO] (Testo Styles) autotest: game ready
+[20:29:58] [Render thread/INFO] (Testo Styles) autotest: letters
+[20:29:58] [Render thread/INFO] (Testo Styles) autotest: LETTERS [Rot |menu|red][★|minecraft|red][ |menu|red][你好|minecraft|red][ |menu|red][Äpfel |menu|null][→|minecraft|null][ ok|menu|null][ Ende|menu|gold][✓|minecraft|gold] width 113 text kept true
+[20:29:58] [Render thread/INFO] (Testo Styles) autotest: hub language
+[20:29:58] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[20:29:59] [Worker-Main-4/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[20:29:59] [Worker-Main-5/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[20:29:59] [Worker-Main-4/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[20:30:00] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:275)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:150)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:120)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1235)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:959)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[20:30:00] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[20:30:03] [Render thread/INFO] (Testo Styles) autotest: hub ready
+[20:30:03] [Render thread/INFO] (Testo Styles) autotest: hub world
+[20:30:05] [Render thread/INFO] (Minecraft) Loaded 1585 recipes
+[20:30:05] [Render thread/INFO] (Minecraft) Loaded 1688 advancements
+[20:30:06] [Render thread/INFO] (Testo Styles) autotest: hub create
+[20:30:07] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 66 new biomes in 1.212 ms
+[20:30:07] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 26.2
+[20:30:07] [Server thread/INFO] (Minecraft) Generating keypair
+[20:30:08] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[20:30:15] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[20:30:15] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:15] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:30:15] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:30:15] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:30:15] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (world): All chunks are saved
+[20:30:15] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[20:30:15] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[20:30:15] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
+[20:30:17] [Server thread/INFO] (Minecraft) Loading 47 chunks for player spawn...
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:17] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:18] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:19] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:19] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 29 %
+[20:30:20] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 29 %
+[20:30:20] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 29 %
+[20:30:21] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 29 %
+[20:30:21] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[20:30:22] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[20:30:22] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[20:30:23] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[20:30:23] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[20:30:23] [Server thread/INFO] (Minecraft) Time elapsed: 15736 ms
+[20:30:24] [Server thread/INFO] (Minecraft) Player288[local:E:9cf9e22f] logged in with entity id 13 at (-2.5, 111.0, 4.5)
+[20:30:24] [Server thread/INFO] (Minecraft) Player288 hat das Spiel betreten
+[20:30:24] [Server thread/INFO] (Minecraft) Changing view distance to 16, from 10
+[20:30:24] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
+[20:30:24] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[20:30:24] [Download-3/ERROR] (Minecraft) Failed to retrieve profile key pair
+MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/certificates, error=null, errorMessage=null, details=null]]
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:170)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readServiceResponse(MinecraftClient.java:147)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.post(MinecraftClient.java:89)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.getKeyPair(YggdrasilUserApiService.java:62)
+	at knot//net.minecraft.client.multiplayer.AccountProfileKeyPairManager.fetchProfileKeyPair(AccountProfileKeyPairManager.java:128)
+	at knot//net.minecraft.client.multiplayer.AccountProfileKeyPairManager.lambda$readOrFetchProfileKeyPair$0(AccountProfileKeyPairManager.java:77)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[20:30:26] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[20:30:26] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:27] [Worker-Main-5/ERROR] (Minecraft) Detected unsafe terrain read during worldgen: reading from chunk [-4, 3] while generating chunk [-4, 5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[20:30:28] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[20:30:28] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 8.
+[20:30:29] [Render thread/INFO] (Testo Styles) autotest: hub in world
+[20:30:29] [Server thread/INFO] (Minecraft) Changing view distance to 6, from 16
+[20:30:29] [Render thread/INFO] (Testo Styles) autotest: hub settle
+[20:30:30] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[20:30:31] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[20:30:31] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[20:30:33] [Render thread/INFO] (Testo Styles) autotest: hub scale 3
+[20:30:33] [Render thread/INFO] (Testo Styles) autotest: hub open HOME
+[20:30:36] [Render thread/INFO] (Testo Styles) autotest: shot h3_home
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: hub layout HOME
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: HUB layout home scale 3 640x360: 19 elements, 0 problems, scroll 6
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: hub open COSMETICS
+[20:30:38] [Render thread/INFO] (Testo Styles) autotest: shot h3_cosmetics
+[20:30:38] [Render thread/INFO] (Testo Styles) autotest: hub layout COSMETICS
+[20:30:38] [Render thread/INFO] (Testo Styles) autotest: HUB layout cosmetics scale 3 640x360: 145 elements, 0 problems, scroll 3525
+[20:30:38] [Render thread/INFO] (Testo Styles) autotest: hub open MODS
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: shot h3_mods
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: hub layout MODS
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: HUB layout mods scale 3 640x360: 49 elements, 0 problems, scroll 529
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: hub open FRIENDS
+[20:30:41] [Render thread/INFO] (Testo Styles) autotest: shot h3_friends
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: hub layout FRIENDS
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: HUB layout friends scale 3 640x360: 11 elements, 0 problems, scroll 6
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: hub open SETTINGS
+[20:30:43] [Render thread/INFO] (Testo Styles) autotest: shot h3_settings
+[20:30:43] [Render thread/INFO] (Testo Styles) autotest: hub layout SETTINGS
+[20:30:43] [Render thread/INFO] (Testo Styles) autotest: HUB layout settings scale 3 640x360: 32 elements, 0 problems, scroll 32
+[20:30:43] [Render thread/INFO] (Testo Styles) autotest: hub scale 2
+[20:30:44] [Render thread/INFO] (Testo Styles) autotest: hub open HOME
+[20:30:45] [Render thread/INFO] (Testo Styles) autotest: shot h2_home
+[20:30:46] [Render thread/INFO] (Testo Styles) autotest: hub layout HOME
+[20:30:46] [Render thread/INFO] (Testo Styles) autotest: HUB layout home scale 2 960x540: 19 elements, 0 problems, scroll 6
+[20:30:46] [Render thread/INFO] (Testo Styles) autotest: hub open COSMETICS
+[20:30:47] [Render thread/INFO] (Testo Styles) autotest: shot h2_cosmetics
+[20:30:47] [Render thread/INFO] (Testo Styles) autotest: hub layout COSMETICS
+[20:30:47] [Render thread/INFO] (Testo Styles) autotest: HUB layout cosmetics scale 2 960x540: 145 elements, 0 problems, scroll 2459
+[20:30:47] [Render thread/INFO] (Testo Styles) autotest: hub open MODS
+[20:30:48] [Render thread/INFO] (Testo Styles) autotest: shot h2_mods
+[20:30:49] [Render thread/INFO] (Testo Styles) autotest: hub layout MODS
+[20:30:49] [Render thread/INFO] (Testo Styles) autotest: HUB layout mods scale 2 960x540: 49 elements, 0 problems, scroll 127
+[20:30:49] [Render thread/INFO] (Testo Styles) autotest: hub open FRIENDS
+[20:30:50] [Render thread/INFO] (Testo Styles) autotest: shot h2_friends
+[20:30:50] [Render thread/INFO] (Testo Styles) autotest: hub layout FRIENDS
+[20:30:50] [Render thread/INFO] (Testo Styles) autotest: HUB layout friends scale 2 960x540: 11 elements, 0 problems, scroll 6
+[20:30:50] [Render thread/INFO] (Testo Styles) autotest: hub open SETTINGS
+[20:30:52] [Render thread/INFO] (Testo Styles) autotest: shot h2_settings
+[20:30:52] [Render thread/INFO] (Testo Styles) autotest: hub layout SETTINGS
+[20:30:52] [Render thread/INFO] (Testo Styles) autotest: HUB layout settings scale 2 960x540: 32 elements, 0 problems, scroll 0
+[20:30:52] [Render thread/INFO] (Testo Styles) autotest: hub scale 4
+[20:30:52] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[20:30:53] [Render thread/INFO] (Testo Styles) autotest: hub open HOME
+[20:30:54] [Render thread/INFO] (Testo Styles) autotest: shot h4_home
+[20:30:54] [Render thread/INFO] (Testo Styles) autotest: hub layout HOME
+[20:30:54] [Render thread/INFO] (Testo Styles) autotest: HUB layout home scale 4 480x270: 19 elements, 0 problems, scroll 6
+[20:30:54] [Render thread/INFO] (Testo Styles) autotest: hub open COSMETICS
+[20:30:55] [Render thread/INFO] (Testo Styles) autotest: shot h4_cosmetics
+[20:30:56] [Render thread/INFO] (Testo Styles) autotest: hub layout COSMETICS
+[20:30:56] [Render thread/INFO] (Testo Styles) autotest: HUB layout cosmetics scale 4 480x270: 145 elements, 0 problems, scroll 5410
+[20:30:56] [Render thread/INFO] (Testo Styles) autotest: hub open MODS
+[20:30:57] [Render thread/INFO] (Testo Styles) autotest: shot h4_mods
+[20:30:57] [Render thread/INFO] (Testo Styles) autotest: hub layout MODS
+[20:30:57] [Render thread/INFO] (Testo Styles) autotest: HUB layout mods scale 4 480x270: 49 elements, 0 problems, scroll 610
+[20:30:57] [Render thread/INFO] (Testo Styles) autotest: hub open FRIENDS
+[20:30:59] [Render thread/INFO] (Testo Styles) autotest: shot h4_friends
+[20:30:59] [Render thread/INFO] (Testo Styles) autotest: hub layout FRIENDS
+[20:30:59] [Render thread/INFO] (Testo Styles) autotest: HUB layout friends scale 4 480x270: 11 elements, 0 problems, scroll 6
+[20:30:59] [Render thread/INFO] (Testo Styles) autotest: hub open SETTINGS
+[20:31:00] [Render thread/INFO] (Testo Styles) autotest: shot h4_settings
+[20:31:00] [Render thread/INFO] (Testo Styles) autotest: hub layout SETTINGS
+[20:31:00] [Render thread/INFO] (Testo Styles) autotest: HUB layout settings scale 4 480x270: 32 elements, 0 problems, scroll 113
+[20:31:01] [Render thread/INFO] (Testo Styles) autotest: hub back to 3
+[20:31:01] [Render thread/INFO] (Testo Styles) autotest: hub clicks
+[20:31:02] [Render thread/INFO] (Testo Styles) autotest: hub wear
+[20:31:02] [Render thread/INFO] (Testo Styles) autotest: HUB head hd_legion (want hd_legion)
+[20:31:02] [Render thread/INFO] (Testo Styles) autotest: HUB head '' (want empty)
+[20:31:03] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:31:03] [Render thread/INFO] (Testo Styles) autotest: shot i_filter_back
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: hub outfit
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: HUB all off head ''
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: HUB outfit 'Outfit 1 Drache' head hd_dragonhelm pet pet_fox (want Outfit 1 Drache, hd_dragonhelm, pet_fox)
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:31:05] [Render thread/INFO] (Testo Styles) autotest: shot i_outfits
+[20:31:05] [Render thread/INFO] (Testo Styles) autotest: hub outfit delete
+[20:31:05] [Render thread/INFO] (Testo Styles) autotest: HUB outfits left 0 (want 0)
+[20:31:06] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:31:07] [Render thread/INFO] (Testo Styles) autotest: shot i_search
+[20:31:07] [Render thread/INFO] (Testo Styles) autotest: hub search off
+[20:31:07] [Render thread/INFO] (Testo Styles) autotest: hub scroll open
+[20:31:08] [Render thread/INFO] (Testo Styles) autotest: hub scroll
+[20:31:09] [Render thread/INFO] (Testo Styles) autotest: shot i_scroll
+[20:31:09] [Render thread/INFO] (Testo Styles) autotest: hub slot HEAD
+[20:31:10] [Render thread/INFO] (Testo Styles) autotest: shot j_head
+[20:31:11] [Render thread/INFO] (Testo Styles) autotest: hub slot FACE
+[20:31:12] [Render thread/INFO] (Testo Styles) autotest: shot j_face
+[20:31:12] [Render thread/INFO] (Testo Styles) autotest: hub slot BACK
+[20:31:13] [Render thread/INFO] (Testo Styles) autotest: shot j_back
+[20:31:14] [Render thread/INFO] (Testo Styles) autotest: hub slot EFFECT
+[20:31:15] [Render thread/INFO] (Testo Styles) autotest: shot j_effect
+[20:31:15] [Render thread/INFO] (Testo Styles) autotest: hub slot CAPE
+[20:31:16] [Render thread/INFO] (Testo Styles) autotest: shot j_cape
+[20:31:17] [Render thread/INFO] (Testo Styles) autotest: hub slot MANTLE
+[20:31:18] [Render thread/INFO] (Testo Styles) autotest: shot j_mantle
+[20:31:18] [Render thread/INFO] (Testo Styles) autotest: hub slot LEG
+[20:31:19] [Render thread/INFO] (Testo Styles) autotest: shot j_leg
+[20:31:20] [Render thread/INFO] (Testo Styles) autotest: hub slot PET
+[20:31:21] [Render thread/INFO] (Testo Styles) autotest: shot j_pet
+[20:31:21] [Render thread/INFO] (Testo Styles) autotest: hub emotes
+[20:31:22] [Render thread/INFO] (Testo Styles) autotest: shot j_emotes
+[20:31:23] [Render thread/INFO] (Testo Styles) autotest: hub emotes scroll
+[20:31:24] [Render thread/INFO] (Testo Styles) autotest: shot j_emotes2
+[20:31:24] [Render thread/INFO] (Testo Styles) autotest: hub effects 0
+[20:31:24] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 0
+[20:31:26] [Render thread/INFO] (Testo Styles) autotest: shot m_effects0
+[20:31:27] [Render thread/INFO] (Testo Styles) autotest: hub effects 1
+[20:31:27] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 1
+[20:31:29] [Render thread/INFO] (Testo Styles) autotest: shot m_effects1
+[20:31:29] [Render thread/INFO] (Testo Styles) autotest: hub effects 2
+[20:31:30] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 2
+[20:31:32] [Render thread/INFO] (Testo Styles) autotest: shot m_effects2
+[20:31:32] [Render thread/INFO] (Testo Styles) autotest: hub effects 3
+[20:31:32] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 3
+[20:31:34] [Render thread/INFO] (Testo Styles) autotest: shot m_effects3
+[20:31:34] [Render thread/INFO] (Testo Styles) autotest: hub effects time
+[20:31:37] [Render thread/INFO] (Testo Styles) autotest: hub effects time log
+[20:31:37] [Render thread/INFO] (Testo Styles) autotest: HUB effect page fps 10, own code 2.475219379310345 ms per picture
+[20:31:37] [Render thread/INFO] (Testo Styles) autotest: hub mods
+[20:31:38] [Render thread/INFO] (Testo Styles) autotest: hub mods pvp
+[20:31:39] [Render thread/INFO] (Testo Styles) autotest: shot j_mods_pvp
+[20:31:39] [Render thread/INFO] (Testo Styles) autotest: hub mod page
+[20:31:40] [Render thread/ERROR] (Minecraft) ########## GL ERROR ##########
+[20:31:40] [Render thread/ERROR] (Minecraft) @ Render
+[20:31:40] [Render thread/ERROR] (Minecraft) 65547: X11: Standard cursor shape unavailable
+[20:31:40] [Render thread/INFO] (Testo Styles) autotest: shot j_mod_page
+[20:31:40] [Render thread/INFO] (Testo Styles) autotest: hub mod back
+[20:31:41] [Render thread/INFO] (Testo Styles) autotest: hub mod back log
+[20:31:41] [Render thread/INFO] (Testo Styles) autotest: HUB back from a mod page to de.testo.packmixer.HubScreen@7f0045ae
+[20:31:41] [Render thread/INFO] (Testo Styles) autotest: hub pets
+[20:31:41] [Render thread/INFO] (Testo Styles) autotest: hub pet move 0
+[20:31:42] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move0
+[20:31:42] [Render thread/INFO] (Testo Styles) autotest: hub pet move 1
+[20:31:43] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move1
+[20:31:43] [Render thread/INFO] (Testo Styles) autotest: hub pet move 2
+[20:31:44] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move2
+[20:31:44] [Render thread/INFO] (Testo Styles) autotest: hub pet move 3
+[20:31:45] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move3
+[20:31:45] [Render thread/INFO] (Testo Styles) autotest: hub pet move 4
+[20:31:46] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move4
+[20:31:46] [Render thread/INFO] (Testo Styles) autotest: hub pet name
+[20:31:46] [Render thread/INFO] (Testo Styles) autotest: HUB pet name 'Rocky' (want Rocky)
+[20:31:46] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_name
+[20:31:46] [Render thread/INFO] (Testo Styles) autotest: hub settings
+[20:31:47] [Render thread/INFO] (Testo Styles) autotest: hub settings
+[20:31:47] [Render thread/INFO] (Testo Styles) autotest: HUB accent 2ec5e0 blur false (want 2ec5e0 false)
+[20:31:48] [Render thread/INFO] (Testo Styles) autotest: shot i_settings_blue
+[20:31:48] [Render thread/INFO] (Testo Styles) autotest: hub settings reset
+[20:31:48] [Render thread/INFO] (Testo Styles) autotest: HUB accent 9855ff blur true (want 9855ff true)
+[20:31:49] [Render thread/INFO] (Testo Styles) autotest: hub textures
+[20:31:49] [Render thread/INFO] (Testo Styles) autotest: HUB textures opens de.testo.packmixer.PackMixerScreen@414faf2c
+[20:31:50] [Render thread/INFO] (Testo Styles) autotest: hub textures back
+[20:31:50] [Render thread/INFO] (Testo Styles) autotest: hub phone
+[20:31:51] [Render thread/INFO] (Testo Styles) autotest: hub phone
+[20:31:51] [Render thread/INFO] (Testo Styles) autotest: HUB phone opens de.testo.packmixer.phone.mc.PhoneScreen@3e656239
+[20:31:52] [Render thread/INFO] (Testo Styles) autotest: shot i_phone
+[20:31:52] [Render thread/INFO] (Testo Styles) autotest: hub friend
+[20:31:52] [Render thread/INFO] (Testo Styles) autotest: HUB contacts 1
+[20:31:53] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:31:53] [Render thread/INFO] (Testo Styles) autotest: shot i_friend
+[20:31:54] [Render thread/INFO] (Testo Styles) autotest: hub order
+[20:31:54] [Render thread/INFO] (Testo Styles) autotest: HUB order [V1 Purple, V1 Orange, V1 Black, V1 Turquoise, Christmas V1 Turquoise, V1 White, V2 Mono, V2 Graphite, V2 Navy, V2 Sage, V2 Sand, V2 Bordeaux, V2 Silver, V3 Aurora, V3 Vortex, V3 Ember, V3 Tide, V3 Prism, V3 Rose, V3 Warp, V4 Lavendel, V4 Meer, V4 Salbei, V4 Pfirsich, V4 Nebel, V4 Mond, Weihnachten V4 Schnee, Weihnachten V4 Tanne, Weihnachten V4 Zimt, Weihnachten V4 Beere, V5 Singularität, V5 Nebula, V5 Polar, V5 Magma, V5 Hanami, V5 Abyss, Doom, Frostbite, Christmas, Black Christmas, Gingerbread, North Pole, Holy Night, Birthday, Golden Party, Sweet Cake, Midnight Party, Onyx, Pearl, Blood, Void, Ocean, Emerald, Sakura, Amethyst, Royal, Monochrome, Mint, Sunset, Cherry, Titanium, Indigo, Mocha, Crimson, Glacier, Toxic, Midnight]
+[20:31:54] [Render thread/INFO] (Testo Styles) autotest: hub old menu
+[20:31:57] [Render thread/INFO] (Testo Styles) autotest: shot i_old
+[20:31:57] [Render thread/INFO] (Testo Styles) autotest: hub other textures
+[20:31:59] [Render thread/INFO] (Testo Styles) autotest: shot k_textures
+[20:31:59] [Render thread/INFO] (Testo Styles) autotest: hub other mypacks
+[20:32:00] [Server thread/INFO] (Minecraft) Saving and pausing game...
+[20:32:00] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:32:00] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:32:00] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:32:02] [Render thread/INFO] (Testo Styles) autotest: shot k_mypacks
+[20:32:02] [Render thread/INFO] (Testo Styles) autotest: hub other preview
+[20:32:04] [Render thread/INFO] (Testo Styles) autotest: shot k_preview
+[20:32:04] [Render thread/INFO] (Testo Styles) autotest: hub other studio
+[20:32:07] [Render thread/INFO] (Testo Styles) autotest: shot k_studio
+[20:32:07] [Render thread/INFO] (Testo Styles) autotest: hub other zoom
+[20:32:09] [Render thread/INFO] (Testo Styles) autotest: shot k_zoom
+[20:32:09] [Render thread/INFO] (Testo Styles) autotest: hub other hit_effects
+[20:32:12] [Render thread/INFO] (Testo Styles) autotest: shot k_hit_effects
+[20:32:12] [Render thread/INFO] (Testo Styles) autotest: hub other crystal_glow
+[20:32:14] [Render thread/INFO] (Testo Styles) autotest: shot k_crystal_glow
+[20:32:14] [Render thread/INFO] (Testo Styles) autotest: hub other news
+[20:32:15] [Server thread/INFO] (Minecraft) Saving and pausing game...
+[20:32:15] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:32:15] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:32:15] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:32:17] [Render thread/INFO] (Testo Styles) autotest: shot k_news
+[20:32:17] [Render thread/INFO] (Testo Styles) autotest: hub other invsee
+[20:32:19] [Render thread/INFO] (Testo Styles) autotest: shot k_invsee
+[20:32:19] [Render thread/INFO] (Testo Styles) autotest: hub other sounds
+[20:32:22] [Render thread/INFO] (Testo Styles) autotest: shot k_sounds
+[20:32:22] [Render thread/INFO] (Testo Styles) autotest: hub shell mod
+[20:32:22] [Render thread/INFO] (Testo Styles) autotest: hub shell click
+[20:32:22] [Render thread/INFO] (Testo Styles) autotest: HUB sidebar on a mod page leads to de.testo.packmixer.HubScreen@60de5950 FRIENDS (want HubScreen FRIENDS)
+[20:32:24] [Render thread/INFO] (Testo Styles) autotest: hub badge
+[20:32:24] [Render thread/INFO] (Minecraft) [System] [CHAT] TestoSpieler 
+[20:32:25] [Render thread/INFO] (Testo Styles) autotest: shot k_badge
+[20:32:25] [Render thread/INFO] (Testo Styles) autotest: hub other scale 2
+[20:32:27] [Render thread/INFO] (Testo Styles) autotest: shot l2_textures
+[20:32:27] [Render thread/INFO] (Testo Styles) autotest: hub other hit_effects2
+[20:32:29] [Render thread/INFO] (Testo Styles) autotest: shot l2_hit_effects
+[20:32:29] [Render thread/INFO] (Testo Styles) autotest: hub other cobweb2
+[20:32:30] [Render thread/INFO] (Testo Styles) autotest: shot l2_cobweb
+[20:32:30] [Render thread/INFO] (Testo Styles) autotest: hub other durability2
+[20:32:32] [Render thread/INFO] (Testo Styles) autotest: shot l2_durability
+[20:32:32] [Render thread/INFO] (Testo Styles) autotest: hub other packmixer2
+[20:32:34] [Render thread/INFO] (Testo Styles) autotest: shot l2_packmixer
+[20:32:34] [Render thread/INFO] (Testo Styles) autotest: hub other live_sky2
+[20:32:36] [Render thread/INFO] (Testo Styles) autotest: shot l2_live_sky
+[20:32:36] [Render thread/INFO] (Testo Styles) autotest: hub other scale 4
+[20:32:38] [Render thread/INFO] (Testo Styles) autotest: shot l4_textures
+[20:32:38] [Render thread/INFO] (Testo Styles) autotest: hub other hit_effects4
+[20:32:40] [Render thread/INFO] (Testo Styles) autotest: shot l4_hit_effects
+[20:32:40] [Render thread/INFO] (Testo Styles) autotest: hub other cobweb4
+[20:32:41] [Render thread/INFO] (Testo Styles) autotest: shot l4_cobweb
+[20:32:42] [Render thread/INFO] (Testo Styles) autotest: hub other durability4
+[20:32:43] [Render thread/INFO] (Testo Styles) autotest: shot l4_durability
+[20:32:43] [Render thread/INFO] (Testo Styles) autotest: hub other packmixer4
+[20:32:45] [Render thread/INFO] (Testo Styles) autotest: shot l4_packmixer
+[20:32:45] [Render thread/INFO] (Testo Styles) autotest: hub other live_sky4
+[20:32:47] [Render thread/INFO] (Testo Styles) autotest: shot l4_live_sky
+[20:32:47] [Render thread/INFO] (Testo Styles) autotest: hub scale back
+[20:32:47] [Render thread/INFO] (Testo Styles) autotest: hub fps old open
+[20:32:50] [Render thread/INFO] (Testo Styles) autotest: hub fps old
+[20:32:50] [Render thread/INFO] (Testo Styles) autotest: HUB fps old menu 18
+[20:32:50] [Render thread/INFO] (Testo Styles) autotest: hub fps new
+[20:32:55] [Render thread/INFO] (Testo Styles) autotest: hub fps new log
+[20:32:55] [Render thread/INFO] (Testo Styles) autotest: HUB fps new menu 13, own code 1.074579425925926 ms per picture (54 pictures)
+[20:32:55] [Render thread/INFO] (Testo Styles) autotest: hub fps none
+[20:32:58] [Render thread/INFO] (Testo Styles) autotest: hub end
+[20:32:58] [Render thread/INFO] (Testo Styles) autotest: HUB finished, fps without menu 9
+[20:32:58] [Render thread/INFO] (Testo Styles) autotest: hub quit
+[20:32:58] [Render thread/INFO] (Minecraft) Stopping!
+[20:32:58] [Server thread/INFO] (Minecraft) Stopping server
+[20:32:58] [Server thread/INFO] (Minecraft) Saving players
+[20:32:58] [Server thread/INFO] (Minecraft) Player288 lost connection: Verbindung getrennt
+[20:32:58] [Server thread/INFO] (Minecraft) Player288 hat das Spiel verlassen
+[20:32:58] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[20:32:58] [Server thread/INFO] (Minecraft) Saving worlds
+[20:32:58] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:32:59] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:32:59] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:32:59] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (world): All chunks are saved
+[20:32:59] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[20:32:59] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[20:32:59] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
