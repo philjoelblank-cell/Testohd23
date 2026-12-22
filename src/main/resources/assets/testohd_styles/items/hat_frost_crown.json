@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "testohd_styles:item/hat_frost_crown"
- }
-}
+{"model":{"type":"minecraft:model","model":"testohd_styles:item/hat_frost_crown"}}

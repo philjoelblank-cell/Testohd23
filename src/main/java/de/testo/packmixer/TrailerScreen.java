@@ -60,6 +60,9 @@ public final class TrailerScreen extends Screen {
 			kind[2 + i] = kindFor(news.get(i));
 			number[2 + i] = i + 1;
 			t += switch (kind[2 + i]) {
+				case "skies", "looks" -> 7.2f;
+				case "menu12" -> 6.4f;
+				case "colorpacks", "v5", "cards" -> 5.2f;
 				case "effects", "fx3d" -> 4.8f;
 				case "doomsky" -> 4.4f;
 				case "phone" -> 4.8f;
@@ -73,11 +76,17 @@ public final class TrailerScreen extends Screen {
 		LENGTH = t;
 	}
 
+	/** Is there a scene of this kind? */
+	boolean shows(String k) {
+		return java.util.Arrays.asList(kind).contains(k);
+	}
+
 	/** The changelog lines ("• ...") of this version and of all versions after {@code since}, newest first, at most 6. */
 	static java.util.List<String> news(String version, String since) {
 		java.util.List<String> out = new java.util.ArrayList<>();
 		int[] top = parse(version);
 		if (since != null && cmp(parse(since), top) >= 0) since = null; // from the old 1.x.y series (before the 1.1 restart)
+		if (since == null && changelogKey(top) == null) top[2] = 0; // a small version without notes of its own
 		int[] from = since == null ? top : parse(since);
 		java.util.List<int[]> versions = new java.util.ArrayList<>();
 		for (int minor = 40; minor >= 0; minor--)
@@ -91,7 +100,9 @@ public final class TrailerScreen extends Screen {
 			String all = Component.translatable(changelogKey(v)).getString();
 			for (String line : all.split("\n")) {
 				line = line.trim();
-				if (line.startsWith("•") && out.size() < 14) out.add(line.substring(1).trim());
+				if (!line.startsWith("•") || out.size() >= 14) continue;
+				line = line.substring(1).trim();
+				if (!kindFor(line).equals("listonly")) out.add(line); // nothing to look at: only in the list of news
 			}
 		}
 		return out;
@@ -121,6 +132,15 @@ public final class TrailerScreen extends Screen {
 	/** Which picture fits a changelog line (German and English words). */
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
+		if (l.startsWith("leistung:") || l.startsWith("performance:") || l.startsWith("kleinere datei") || l.startsWith("smaller file") || l.startsWith("crystal glow:") || l.startsWith("farbpalette") || l.startsWith("colour palette") || l.startsWith("weniger partikel") || l.startsWith("fewer particles") || l.startsWith("explosionen aus") || l.startsWith("hide explosions") || l.startsWith("packs gehen") || l.startsWith("packs go in") || l.startsWith("behoben:") || l.startsWith("fixed:")) return "listonly";
+		// 1.2
+		if (l.startsWith("neues menü") || l.startsWith("new menu")) return "menu12";
+		if (l.contains("lebende himmel") || l.contains("living skies")) return "skies";
+		if (l.contains("farb-packs") || l.contains("colour packs")) return "colorpacks";
+		if (l.startsWith("v5 packs")) return "v5";
+		if (l.startsWith("neue cosmetics") || l.startsWith("new cosmetics")) return "looks";
+		if (l.startsWith("emotes")) return "cards";
+		if (l.contains("abzeichen") || l.contains("badge")) return "badge";
 		if (l.startsWith("trailer")) return "music";
 		if (l.contains("handy") || l.startsWith("new: phone") || l.startsWith("phone")) return "phone";
 		if (l.contains("doom-kapuze") || l.contains("doom hood")) return "doom";
@@ -242,6 +262,13 @@ public final class TrailerScreen extends Screen {
 			case "fx3d" -> sceneFx3d(g, t, p, f, W, H);
 			case "doomsky" -> sceneDoomSky(g, t, p, f, W, H);
 			case "phone" -> scenePhone(g, t, p, f, W, H);
+			case "menu12" -> sceneMenu12(g, t, p, f, W, H);
+			case "skies" -> sceneCovers(g, t, p, f, W, H, "sky", 8, 0.9f);
+			case "looks" -> sceneCovers(g, t, p, f, W, H, "look", 6, 1.2f);
+			case "colorpacks" -> sceneColorPacks(g, t, p, f, W, H);
+			case "v5" -> sceneV5(g, t, p, f, W, H);
+			case "cards" -> sceneCards(g, t, p, f, W, H);
+			case "badge" -> sceneBadge(g, t, p, f, W, H);
 			default -> sceneOutro(g, t, p, f, W, H);
 		}
 	}
@@ -338,17 +365,14 @@ public final class TrailerScreen extends Screen {
 	private void nextButton(GuiGraphicsExtractor g, float real, int W, int H, int bar, int mx, int my, boolean last) {
 		float e = ease((real - readyAt) / 0.5f);
 		String label = tr(last ? "packmixer.trailer.done" : "packmixer.trailer.next");
-		int bw = this.font.width(label) + 34, bh = 18;
+		int bw = UiKit.width(UiKit.F.B, label) + 36, bh = 18;
 		int bx = W - bw - 14 + Math.round((1 - e) * 30), by = bar >= bh + 4 ? H - bar / 2 - bh / 2 : H - bh - 10;
 		boolean hover = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
 		float pulse = 0.5f + 0.5f * (float) Math.sin(real * 4.2f);
 		int a = Math.round(e * 255);
 		tex(g, GLOW, bx + bw / 2f, by + bh / 2f, bw * 2.0f, bh * 3.4f, 0xB98CFF, (0.3f + 0.3f * pulse + (hover ? 0.25f : 0)) * e);
-		g.fill(bx, by, bx + bw, by + bh, a << 24 | (hover ? 0x3C2672 : 0x26174C));
-		g.fill(bx, by, bx + bw, by + 1, a << 24 | 0xFF9BEA);
-		g.fill(bx, by + bh - 1, bx + bw, by + bh, a << 24 | 0xB98CFF);
-		g.fill(bx, by, bx + 1, by + bh, a << 24 | 0xD9A8FF);
-		g.fill(bx + bw - 1, by, bx + bw, by + bh, a << 24 | 0xD9A8FF);
+		UiKit.round(g, bx, by, bw, bh, 7, a << 24 | (hover ? 0xA96CFF : 0x7F3FE6));
+		UiKit.ring(g, bx, by, bw, bh, 7, UiKit.alpha(0xFFD9BCFF, e * 0.7f));
 		// a shine running over it now and then
 		float sp = (real * 0.55f) % 1.6f;
 		if (sp < 1) {
@@ -356,7 +380,7 @@ public final class TrailerScreen extends Screen {
 			tex(g, GLOW, bx + bw * sp, by + bh / 2f, 18, bh * 2.4f, 0xFFFFFF, 0.55f * e);
 			g.disableScissor();
 		}
-		g.text(this.font, label, bx + 10, by + 5, a << 24 | 0xFFFFFF, true);
+		UiKit.text(g, UiKit.F.B, label, bx + 11, by + bh / 2f, a << 24 | 0xFFFFFF);
 		// arrow (a check mark style on the last one), nudging to the right
 		int ax = bx + bw - 17 + Math.round((float) Math.sin(real * 5) * 1.5f), ay = by + 5;
 		for (int i = 0; i < 4; i++) {
@@ -405,6 +429,7 @@ public final class TrailerScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		UiKit.frame();
 		if (testTime < 0 && wantFrame < 0) {
 			renderSteps(g, mouseX, mouseY, delta);
 			return;
@@ -505,21 +530,32 @@ public final class TrailerScreen extends Screen {
 		g.fillGradient(0, H * 3 / 4, W, H, 0x00000000, 0xA0000000);
 	}
 
+	/** The letters of the menu, as large as text of Minecraft's font at this size (y = top). */
+	private static final float BIG = 0.36f;
+
+	private static float width(String text, float scale) {
+		return UiKit.width(UiKit.F.H, text) * BIG * scale;
+	}
+
+	private static void letters(GuiGraphicsExtractor g, String text, float x, float y, float scale, int color) {
+		if ((color >>> 24) < 4) return;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y + 3.5f * scale);
+		g.pose().scale(scale * BIG, scale * BIG);
+		UiKit.text(g, UiKit.F.H, text, 0, 0, color);
+		g.pose().popMatrix();
+	}
+
 	private void bigText(GuiGraphicsExtractor g, String text, float cx, float y, float scale, int color, float alpha, boolean brand) {
 		if (alpha <= 0.02f) return;
 		int a = (int) (alpha * 255);
-		g.pose().pushMatrix();
-		g.pose().translate(cx - this.font.width(text) * scale / 2f, y);
-		g.pose().scale(scale, scale);
+		float x = cx - width(text, scale) / 2f;
+		letters(g, text, x + scale * 0.4f, y + scale * 0.6f, scale, (int) (alpha * 110) << 24);
 		if (brand) {
 			String first = "Testo", rest = text.substring(Math.min(text.length(), 5));
-			if (alpha > 0.6f) Ui.gradientText(g, first, 0, 0);
-			else g.text(this.font, first, 0, 0, a << 24 | 0xFF9BEA, true);
-			g.text(this.font, rest, this.font.width(first), 0, a << 24 | (color & 0xFFFFFF), true);
-		} else {
-			g.text(this.font, text, 0, 0, a << 24 | (color & 0xFFFFFF), true);
-		}
-		g.pose().popMatrix();
+			letters(g, first, x, y, scale, a << 24 | 0xB98CFF);
+			letters(g, rest.stripLeading(), x + width(text, scale) - width(rest.stripLeading(), scale), y, scale, a << 24 | (color & 0xFFFFFF));
+		} else letters(g, text, x, y, scale, a << 24 | (color & 0xFFFFFF));
 	}
 
 	/** The changelog line of this scene, and when the scene started. */
@@ -539,15 +575,13 @@ public final class TrailerScreen extends Screen {
 		float y = H * 0.1f - (1 - e) * 10;
 		if (sceneNumber > 0) {
 			String badge = tr("packmixer.trailer.new") + "  " + sceneNumber + " / " + total;
-			int bw = this.font.width(badge) + 14;
+			int bw = UiKit.width(UiKit.F.B, badge) + 18;
 			int bx = W / 2 - bw / 2, by = (int) y;
-			int a = (int) (f * e * 255);
-			tex(g, GLOW, W / 2f, by + 6, bw * 2.2f, 34, 0xFF6FD8, 0.45f * f * e);
-			g.fill(bx, by, bx + bw, by + 13, a << 24 | 0x2A1550);
-			g.fill(bx, by, bx + bw, by + 1, a << 24 | 0xFF9BEA);
-			g.fill(bx, by + 12, bx + bw, by + 13, a << 24 | 0xB98CFF);
-			g.text(this.font, badge, bx + 7, by + 3, a << 24 | 0xFFFFFF, false);
-			y += 19;
+			tex(g, GLOW, W / 2f, by + 7, bw * 2.2f, 34, 0x9855FF, 0.5f * f * e);
+			UiKit.round(g, bx, by, bw, 15, 7, UiKit.alpha(0xFF2A1550, f * e));
+			UiKit.ring(g, bx, by, bw, 15, 7, UiKit.alpha(0xFFB98CFF, f * e));
+			UiKit.text(g, UiKit.F.B, badge, bx + 9, by + 7.5f, UiKit.alpha(0xFFFFFFFF, f * e));
+			y += 21;
 		}
 		// shorter: the part before ":" is the name of the feature (big), the rest goes small under it
 		String name = text, rest = "";
@@ -557,36 +591,31 @@ public final class TrailerScreen extends Screen {
 			rest = text.substring(colon + 1).trim();
 			if (!rest.isEmpty()) rest = Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
 		}
-		float scale = this.font.width(name) * 2.2f < W * 0.9f ? 2.2f : 1.6f;
-		java.util.List<net.minecraft.util.FormattedCharSequence> lines = this.font.split(Component.literal(name), (int) (W * 0.88f / scale));
-		int widest = 0;
+		float scale = width(name, 2.6f) < W * 0.9f ? 2.6f : 1.7f;
+		java.util.List<String> lines = UiKit.wrap(UiKit.F.H, name, (int) (W * 0.88f / scale / BIG));
+		float widest = 0;
 		for (int i = 0; i < Math.min(2, lines.size()); i++) {
-			var line = lines.get(i);
-			int lw = this.font.width(line);
+			String line = lines.get(i);
+			float lw = width(line, scale);
 			widest = Math.max(widest, lw);
-			g.pose().pushMatrix();
-			g.pose().translate(W / 2f - lw * scale / 2f, y + i * 10 * scale);
-			g.pose().scale(scale, scale);
-			g.text(this.font, line, 0, 0, (int) (f * 255) << 24 | 0xFFFFFF, true);
-			g.pose().popMatrix();
+			letters(g, line, W / 2f - lw / 2f + 1, y + i * 10 * scale + 1.5f, scale, (int) (f * 120) << 24);
+			letters(g, line, W / 2f - lw / 2f, y + i * 10 * scale, scale, (int) (f * 255) << 24 | 0xFFFFFF);
 		}
 		float ly = y + Math.min(2, lines.size()) * 10 * scale + 3;
 		top = (int) ly + 8;
 		bottom = (int) (H - H * 0.075f - 12);
-		tex(g, GLOW, W / 2f, ly, widest * scale * 1.3f * e, 7, 0xB98CFF, f);
-		g.fill((int) (W / 2f - widest * scale / 2 * e), (int) ly, (int) (W / 2f + widest * scale / 2 * e), (int) ly + 1, (int) (f * 0xE0) << 24 | 0xE8DCFF);
+		tex(g, GLOW, W / 2f, ly, widest * 1.3f * e, 7, 0xB98CFF, f);
+		g.fill((int) (W / 2f - widest / 2 * e), (int) ly, (int) (W / 2f + widest / 2 * e), (int) ly + 1, (int) (f * 0xE0) << 24 | 0xE8DCFF);
 		if (!rest.isEmpty()) {
 			float e2 = ease((p - 0.08f) * 4);
-			java.util.List<net.minecraft.util.FormattedCharSequence> sub = this.font.split(Component.literal(rest), (int) (W * 0.8f / 1.1f));
-			top = (int) ly + 12 + Math.min(2, sub.size()) * 11;
-			for (int i = 0; i < Math.min(2, sub.size()); i++) {
-				var line = sub.get(i);
-				int lw = this.font.width(line);
-				g.pose().pushMatrix();
-				g.pose().translate(W / 2f - lw * 1.1f / 2f, ly + 7 + i * 11 + (1 - e2) * 6);
-				g.pose().scale(1.1f, 1.1f);
-				g.text(this.font, line, 0, 0, (int) (f * e2 * 255) << 24 | 0xC9D4E6, true);
-				g.pose().popMatrix();
+			java.util.List<String> sub = UiKit.wrap(UiKit.F.M, rest, (int) (W * 0.74f));
+			int n = Math.min(3, sub.size());
+			top = (int) ly + 12 + n * 12;
+			for (int i = 0; i < n; i++) {
+				String line = sub.get(i);
+				float lx = W / 2f - UiKit.width(UiKit.F.M, line) / 2f, cy = ly + 12 + i * 12 + (1 - e2) * 6;
+				UiKit.text(g, UiKit.F.M, line, lx + 0.7f, cy + 0.7f, (int) (f * e2 * 170) << 24);
+				UiKit.text(g, UiKit.F.M, line, lx, cy, (int) (f * e2 * 255) << 24 | 0xE4DFF2);
 			}
 		}
 	}
@@ -786,7 +815,7 @@ public final class TrailerScreen extends Screen {
 		float sc = 2.6f + 0.4f * p;
 		bigText(g, s.substring(0, shown), W / 2f, H / 2f - 4.5f * sc, sc, 0xFFFFFF, f, false);
 		if (shown < s.length() && (int) (t * 3) % 2 == 0) { // the typing line
-			float x = W / 2f + this.font.width(s.substring(0, shown)) * sc / 2f + 2;
+			float x = W / 2f + width(s.substring(0, shown), sc) / 2f + 2;
 			g.fill((int) x, (int) (H / 2f - 4.5f * sc), (int) x + 2, (int) (H / 2f + 4.5f * sc), (int) (f * 255) << 24 | 0xFFFFFF);
 		}
 	}
@@ -805,7 +834,7 @@ public final class TrailerScreen extends Screen {
 		tex(g, GLOW, W / 2f, y + 14, W * 0.5f * e, H * 0.22f, 0xFF7BD8, 0.45f * f);
 		bigText(g, "Testo Styles", W / 2f, y, sc, 0xFFFFFF, f, true);
 		// shine running over the logo
-		float tw = this.font.width("Testo Styles") * sc;
+		float tw = width("Testo Styles", sc);
 		float sp = clamp((p - 0.25f) / 0.45f);
 		if (sp > 0 && sp < 1) {
 			int bx = (int) (W / 2f - tw / 2 - 20 + (tw + 40) * sp);
@@ -817,7 +846,7 @@ public final class TrailerScreen extends Screen {
 		float e2 = ease((p - 0.35f) * 3);
 		String upd = Component.translatable("packmixer.trailer.update", version).getString();
 		bigText(g, upd, W / 2f, y + 9 * sc + 14 - (1 - e2) * 8, 1.6f, 0xE8DCFF, f * e2, false);
-		Ice.icicles(g, (int) (W / 2f - W * 0.3f * e), (int) (W / 2f + W * 0.3f * e), (int) (y - 26), 12, 7, f);
+		UiKit.emblem(g, W / 2, (int) (y - 34 + (1 - e) * 14), Math.max(2, (int) (46 * e)));
 	}
 
 	// ------------------------------------------------------------------ the newest features
@@ -1101,7 +1130,7 @@ public final class TrailerScreen extends Screen {
 			int b = Math.round(255 * (1 - 0.5f * Math.min(1, ad)));
 			g.nextStratum();
 			g.fill(x0 - 3, y0 - 3, x0 + w + 3, y0 + h + 3, (int) (f * 255) << 24 | (ad < 0.5f ? 0xD9A8FF : 0x3A2A5A));
-			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/trailer/fx_" + FX_SHOTS[(int) o[1]] + ".png"),
+			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot("fx_" + FX_SHOTS[(int) o[1]]),
 					x0, y0, 0f, 0f, w, h, 256, 192, 256, 192, (int) (f * 255) << 24 | b << 16 | b << 8 | b);
 		}
 		int cur = Math.round(pos) % n;
@@ -1138,15 +1167,15 @@ public final class TrailerScreen extends Screen {
 			String s = pops[i][0];
 			boolean left = pops[i][1].equals("L");
 			int col = Integer.parseInt(pops[i][2], 16);
-			int bw = this.font.width(s) + 18, bh = 16;
+			int bw = UiKit.width(UiKit.F.B, s) + 20, bh = 17;
 			float bx = left ? cx - lw * sc / 2f - 16 - bw + (1 - ease(q * 5)) * 20 : cx + lw * sc / 2f + 16 - (1 - ease(q * 5)) * 20;
 			float by = top + stage * (0.22f + 0.17f * i);
 			int al = (int) (a * 255);
 			g.nextStratum();
 			tex(g, GLOW, bx + bw / 2f, by + bh / 2f, bw * 1.6f, bh * 3, col, 0.35f * a);
-			g.fill(Math.round(bx), Math.round(by), Math.round(bx + bw), Math.round(by + bh), al << 24 | 0x1C1C1E);
-			g.fill(Math.round(bx), Math.round(by), Math.round(bx + 3), Math.round(by + bh), al << 24 | col);
-			g.text(this.font, s, Math.round(bx + 10), Math.round(by + 4), al << 24 | 0xFFFFFF, false);
+			UiKit.round(g, Math.round(bx), Math.round(by), bw, bh, 5, al << 24 | 0x1C1C1E);
+			UiKit.round(g, Math.round(bx) + 4, Math.round(by) + 4, 3, bh - 8, 1, al << 24 | col);
+			UiKit.text(g, UiKit.F.B, s, Math.round(bx + 12), by + bh / 2f, al << 24 | 0xFFFFFF);
 		}
 	}
 
@@ -1239,7 +1268,7 @@ public final class TrailerScreen extends Screen {
 			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, xmasTex.get(i), cx - s2 / 2, cy - s2 / 2, 0f, 0f, s2, s2, 16, 16, 16, 16,
 					(int) (f * e * 255) << 24 | 0xFFFFFF);
 			String nm = BuiltinPacks.XMAS_TOTEM_NAMES[i];
-			g.text(this.font, nm, cx - this.font.width(nm) / 2, cy + s2 / 2 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF, true);
+			UiKit.center(g, UiKit.F.B, nm, cx, cy + s2 / 2 + 4 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF);
 		}
 	}
 
@@ -1306,7 +1335,7 @@ public final class TrailerScreen extends Screen {
 			Ui.item(g, icons[i], cx + cw / 2 - icon / 2, cy + 8, icon);
 			String name = tr("packmixer.feature." + CARDS[i]);
 			if (this.font.width(name) > cw - 6) name = this.font.plainSubstrByWidth(name, cw - 12) + "...";
-			g.text(this.font, name, cx + cw / 2 - this.font.width(name) / 2, cy + ch - 14, (int) (ci * 255) << 24 | 0xFFFFFF, true);
+			UiKit.center(g, UiKit.F.B, name, cx + cw / 2, cy + ch - 10, (int) (ci * 255) << 24 | 0xFFFFFF);
 		}
 	}
 
@@ -1404,7 +1433,7 @@ public final class TrailerScreen extends Screen {
 			int s2 = Math.round(size * 0.92f * (0.85f + 0.15f * e));
 			Ui.cosmetic(g, null, ids.get(i), cx - s2 / 2, cy - s2 / 2, s2);
 			String nm = tr("packmixer.hat." + ids.get(i));
-			g.text(this.font, nm, cx - this.font.width(nm) / 2, cy - s2 / 2 - 6, (int) (f * e * 255) << 24 | 0xFFFFFF, true);
+			UiKit.center(g, UiKit.F.B, nm, cx, cy - s2 / 2 - 6 + 4, (int) (f * e * 255) << 24 | 0xFFFFFF);
 		}
 	}
 
@@ -1451,7 +1480,7 @@ public final class TrailerScreen extends Screen {
 		tex(g, RAYS, 0, 0, stage * 1.5f, stage * 1.5f, 0x9BFFB8, 0.16f * f);
 		g.pose().popMatrix();
 		tex(g, GLOW, cx, cy, stage * 1.8f, stage * 1.3f, 0x1FD45A, 0.35f * f);
-		String[] ids = {"doom_hood", "doom_mantle"};
+		String[] ids = {"hd_hood", "doom_mantle"};
 		for (int i = 0; i < 2; i++) {
 			float e = ease((p - 0.12f * i) * 3.5f);
 			if (e <= 0) continue;
@@ -1474,7 +1503,7 @@ public final class TrailerScreen extends Screen {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		java.util.List<String> ids = new java.util.ArrayList<>();
-		for (String s : Cosmetics.Slot.HEAD.items) if (s.startsWith("hat_") && ids.size() < 6) ids.add(s);
+		for (String s : Cosmetics.Slot.HEAD.items) if (ids.size() < 6) ids.add(s);
 		for (String s : Cosmetics.Slot.FACE.items) if ((s.startsWith("face_") || s.startsWith("eyes_")) && ids.size() < 12) ids.add(s);
 		for (String s : Cosmetics.Slot.LEG.items) if (ids.size() < 18) ids.add(s);
 		int cols = 6, rows = (ids.size() + cols - 1) / cols, stage = bottom - top;
@@ -1543,7 +1572,7 @@ public final class TrailerScreen extends Screen {
 			}
 			g.pose().popMatrix();
 			String nm = v.name().replace("Testo ", "").replace("Weihnachten ", "").replace("V4 ", "");
-			g.text(this.font, nm, cx - this.font.width(nm) / 2, cy + s / 2 + 2, (int) (f * e * 255) << 24 | 0xE8DCFF, true);
+			UiKit.center(g, UiKit.F.B, nm, cx, cy + s / 2 + 2 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF);
 		}
 	}
 
@@ -1616,7 +1645,138 @@ public final class TrailerScreen extends Screen {
 		bigText(g, "Testo Styles", W / 2f, y, 4f + 0.4f * e, 0xFFFFFF, f, true);
 		bigText(g, PackMixerClient.CREDIT, W / 2f, H / 2f + 4, 1.6f, 0xE8EEF8, f * e, false);
 		bigText(g, tr("packmixer.trailer.outro"), W / 2f, H / 2f + 28, 1.3f, 0xC9D4E6, f * ease((p - 0.3f) * 3), false);
-		Ice.icicles(g, W / 2 - (int) (W * 0.28f * e), W / 2 + (int) (W * 0.28f * e), (int) (H / 2f - 66), 12, 9, f);
+		UiKit.emblem(g, W / 2, (int) (y - 30 + (1 - e) * 14), Math.max(2, (int) (42 * e)));
+	}
+
+	// ------------------------------------------------------------------ 1.2: real pictures of the game
+
+	private static net.minecraft.resources.Identifier shot(String name) {
+		return JpgTexture.of("trailer/" + name);
+	}
+
+	/** A 16:9 picture that fills the screen; zoom 1 = just filled, dx / dy move it inside (-1..1). */
+	private static void cover(GuiGraphicsExtractor g, net.minecraft.resources.Identifier id, int W, int H, float zoom, float dx, float dy, float alpha) {
+		if (alpha < 0.01f) return;
+		float s = Math.max(W / 16f, H / 9f) * zoom, w = 16 * s, h = 9 * s;
+		float x = (W - w) / 2f * (1 + dx), y = (H - h) / 2f * (1 + dy);
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(w / 1600f, h / 900f);
+		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, 1600, 900, 1600, 900, Math.min(255, (int) (alpha * 255)) << 24 | 0xFFFFFF);
+		g.pose().popMatrix();
+	}
+
+	/** One picture after the other over the whole screen, slowly moving, the next one fades in over it. */
+	private void sceneCovers(GuiGraphicsExtractor g, float t, float p, float f, int W, int H, String name, int n, float each) {
+		float pos = Math.max(0, t - sceneStart) / each;
+		int i = (int) pos;
+		float in = pos - i, mix = clamp(in / 0.28f);
+		for (int k = i == 0 ? 0 : -1; k <= 0; k++) {
+			int at = i + k;
+			float life = (in - k) / 1.28f, side = at % 2 == 0 ? 1 : -1;
+			cover(g, shot(name + at % n), W, H, 1.06f + 0.10f * life, side * (life - 0.5f) * 1.2f, -0.4f + 0.5f * life, f * (k == 0 && i > 0 ? mix : 1));
+		}
+		if (i > 0 && in < 0.3f) tex(g, GLOW, W / 2f, H / 2f, W * 1.5f, H * 1.2f, 0xFFFFFF, 0.25f * f * (1 - in / 0.3f));
+		g.fillGradient(0, 0, W, (int) (H * 0.66f), (int) (f * 0xE4) << 24 | 0x08040F, 0x00080410);
+		g.fillGradient(0, (int) (H * 0.8f), W, H, 0x00080410, (int) (f * 0x90) << 24 | 0x08040F);
+		title(g, heading, p, f, W, H);
+	}
+
+	/** Framed pictures one behind the other, the middle one in front; they move on by themselves. */
+	private void carousel(GuiGraphicsExtractor g, String name, int n, float t, float p, float f, int W, float each) {
+		int stage = bottom - top - 4, ch = stage, cw = ch * 16 / 9;
+		if (cw > W * 0.62f) {
+			cw = (int) (W * 0.62f);
+			ch = cw * 9 / 16;
+		}
+		float lt = Math.max(0, t - sceneStart), step = lt / each, in = step - (int) step;
+		float pos = (int) step + ease((in - 0.55f) / 0.45f), e = ease(p * 4), cy = top + stage / 2f;
+		java.util.List<float[]> order = new java.util.ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			float d = ((i - pos) % n + n + n / 2f) % n - n / 2f;
+			if (Math.abs(d) < 1.9f) order.add(new float[]{d, i});
+		}
+		order.sort((a, b) -> Float.compare(Math.abs(b[0]), Math.abs(a[0])));
+		tex(g, GLOW, W / 2f, cy, cw * 1.7f, ch * 1.5f, 0x9855FF, 0.45f * f);
+		for (float[] o : order) {
+			float ad = Math.min(Math.abs(o[0]), 1.9f), sc = (1 - 0.26f * ad) * (0.7f + 0.3f * e);
+			int w = Math.round(cw * sc), h = Math.round(ch * sc);
+			int x = Math.round(W / 2f + o[0] * cw * 0.58f - w / 2f), y = Math.round(cy - h / 2f + (1 - e) * 30);
+			int b = Math.round(255 * (1 - 0.6f * Math.min(1, ad)));
+			float a = f * clamp((1.9f - ad) * 2);
+			g.nextStratum();
+			UiKit.shadow(g, x, y, w, h, 0.8f * a);
+			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot(name + (int) o[1]), x, y, 0f, 0f, w, h, w, h, w, h, (int) (a * 255) << 24 | b << 16 | b << 8 | b);
+			UiKit.ring(g, x - 1, y - 1, w + 2, h + 2, 3, UiKit.alpha(0xFFB98CFF, a * (ad < 0.5f ? 0.9f : 0.3f)));
+		}
+		g.nextStratum();
+	}
+
+	private void sceneMenu12(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f > 0.05f) carousel(g, "menu", 6, t, p, f, W, 1.05f);
+	}
+
+	private void sceneCards(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f > 0.05f) carousel(g, "cards", 3, t, p, f, W, 1.6f);
+	}
+
+	/** Two rows of worlds in the colours of the new packs, moving in opposite directions. */
+	private void sceneColorPacks(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		int h = Math.min((bottom - top - 8) / 2, (int) (W * 0.2f)), w = h * 16 / 9, y0 = top + (bottom - top - 2 * h - 6) / 2;
+		float e = ease(p * 4), move = Math.max(0, t - sceneStart) * 34;
+		for (int r = 0; r < 2; r++) {
+			int step = w + 6, len = step * 6;
+			for (int i = 0; i < 6; i++) for (int copy = 0; copy < 3; copy++) {
+				float x = (r == 0 ? -move : move) % len + i * step + (copy - 1) * len + (1 - e) * (r == 0 ? 120 : -120);
+				if (x > W || x + w < 0) continue;
+				int y = y0 + r * (h + 6);
+				g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot("pack" + (r * 6 + i)), Math.round(x), y, 0f, 0f, w, h, w, h, w, h, (int) (f * e * 255) << 24 | 0xFFFFFF);
+				UiKit.ring(g, Math.round(x), y, w, h, 3, UiKit.alpha(0x60FFFFFF, f * e));
+			}
+		}
+	}
+
+	/** The six V5 skies as tall slices next to each other, each with its name. */
+	private void sceneV5(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		String[] names = {"Nebula", "Magma", "Polar", "Hanami", "Abyss", "Singularität"};
+		int n = names.length;
+		for (int i = 0; i < n; i++) {
+			float e = ease((p - 0.05f * i) * 4);
+			int x0 = W * i / n, x1 = W * (i + 1) / n, off = Math.round((1 - e) * H * (i % 2 == 0 ? -1 : 1));
+			g.enableScissor(x0, 0, x1, H);
+			g.pose().pushMatrix();
+			g.pose().translate((x0 + x1) / 2f - W / 2f + (float) Math.sin(t * 0.5 + i) * 8, off);
+			cover(g, shot("v5_" + i), W, H, 1.08f, 0, 0, f * e);
+			g.pose().popMatrix();
+			g.disableScissor();
+			g.fill(x1 - 1, 0, x1, H, (int) (f * e * 0x50) << 24 | 0xFFFFFF);
+		}
+		g.nextStratum();
+		g.fillGradient(0, 0, W, (int) (H * 0.62f), (int) (f * 0xE4) << 24 | 0x08040F, 0x00080410);
+		title(g, heading, p, f, W, H);
+		for (int i = 0; i < n; i++) bigText(g, names[i], W * (i + 0.5f) / n, H * 0.8f, 1.5f, 0xFFFFFF, f * ease((p - 0.1f - 0.05f * i) * 4), false);
+	}
+
+	/** The new badge, large. */
+	private void sceneBadge(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
+		title(g, heading, p, f, W, H);
+		if (f < 0.05f) return;
+		float e = ease(p * 3), cy = (top + bottom) / 2f - 6;
+		int size = (int) (Math.min(bottom - top, 150) * 0.72f * e);
+		g.pose().pushMatrix();
+		g.pose().translate(W / 2f, cy);
+		g.pose().rotate(t * 0.3f);
+		tex(g, RAYS, 0, 0, size * 3.4f, size * 3.4f, 0xB98CFF, 0.35f * f);
+		g.pose().popMatrix();
+		if (size > 4) UiKit.emblem(g, W / 2, Math.round(cy + (float) Math.sin(t * 2) * 3), size);
+		for (int i = 0; i < 10; i++) {
+			double a = i * Math.PI / 5 + t * 0.5;
+			tex(g, TWINKLE, W / 2f + (float) Math.cos(a) * size, cy + (float) Math.sin(a) * size * 0.6f, 12, 12, 0xFFFFFF, f * e * (0.5f + 0.5f * (float) Math.sin(t * 4 + i * 2)));
+		}
 	}
 
 	@Override

@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "testohd_styles:item/hat_thunder_wings"
- }
-}
+{"model":{"type":"minecraft:model","model":"testohd_styles:item/hat_thunder_wings"}}
