@@ -37,7 +37,7 @@ final class AutoTest {
 	}
 
 	private static void when(String name, BooleanSupplier ready, Runnable action) {
-		steps.add(new Step(name, ready, action, 5));
+		steps.add(new Step(name, () -> !PackBuilder.busy() && ready.getAsBoolean(), action, 5));
 	}
 
 	private static void shot(String name) {
@@ -1626,6 +1626,68 @@ final class AutoTest {
 		Files.writeString(f, text);
 	}
 
+	private static void time(String what, java.util.concurrent.Callable<Object> c) {
+		long t = System.nanoTime();
+		Object r;
+		try {
+			r = c.call();
+		} catch (Exception e) {
+			r = e;
+		}
+		PackMixerClient.LOGGER.info("autotest: SPEED {}: {} ms ({})", what, (System.nanoTime() - t) / 1_000_000, r);
+	}
+
+	private static long sum(Path dir) throws java.io.IOException {
+		java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+		try (var walk = Files.walk(dir)) {
+			for (Path p : walk.filter(Files::isRegularFile).sorted().toList()) {
+				crc.update(dir.relativize(p).toString().getBytes());
+				crc.update(Files.readAllBytes(p));
+			}
+		}
+		return crc.getValue();
+	}
+
+	/** How long it takes to add a pack and to put packs into the game (the parts of this mod, not Minecraft's own reload). */
+	private static void speedTest(Minecraft mc) {
+		when("speed packs there", () -> !BuiltinPacks.generating, () -> { });
+		step("speed", 20, () -> {
+			var cats = PackMixerConfig.loadCategories();
+			Path zip = mc.gameDirectory.toPath().resolve("Speed Zip.zip"), dir = PackMixerConfig.packsDir().resolve("Testo Onyx"), out = mc.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME);
+			time("make zip", () -> {
+				try (var z = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip)); var walk = Files.walk(dir)) {
+					for (Path p : walk.filter(Files::isRegularFile).toList()) {
+						z.putNextEntry(new java.util.zip.ZipEntry(dir.relativize(p).toString().replace('\\', '/')));
+						z.write(Files.readAllBytes(p));
+					}
+				}
+				return Files.size(zip);
+			});
+			for (Category c : cats) PackLibrary.scan().packsFor(c);
+			time("import a zip", () -> PackImporter.importPacks(java.util.List.of(zip)));
+			time("menu after import, all categories", () -> {
+				int n = 0;
+				for (Category c : cats) n += PackLibrary.scan().packsFor(c).size();
+				return n;
+			});
+			Map<String, String> onyx = new LinkedHashMap<>(), zipped = new LinkedHashMap<>();
+			for (Category c : cats) {
+				onyx.put(c.id, "Testo Onyx");
+				zipped.put(c.id, "Speed Zip");
+			}
+			PackLibrary lib = PackLibrary.scan();
+			time("build folder pack", () -> PackBuilder.build(cats, onyx, lib));
+			time("sum", () -> sum(out));
+			time("build zip pack", () -> PackBuilder.build(cats, zipped, lib));
+			time("sum", () -> sum(out));
+			zipped.put("totem", "Testo Onyx");
+			time("build zip pack, one thing changed", () -> PackBuilder.build(cats, zipped, lib));
+			time("sum", () -> sum(out));
+			time("build empty", () -> PackBuilder.build(cats, new LinkedHashMap<>(), lib));
+			time("sum", () -> sum(out));
+		});
+	}
+
 	/** Crystal and TNT with the switch off and on: with it on nothing of the explosion may be seen. */
 	private static void explosionTest(Minecraft mc) {
 		for (boolean on : new boolean[]{false, true}) {
@@ -1718,6 +1780,7 @@ final class AutoTest {
 		step("opt area", 100, () -> { });
 		command("fill -8 199 -6 8 199 58 stone");
 		command("tp @p 0.5 200 0.5 0 5");
+		speedTest(mc);
 		mixTest(mc);
 		explosionTest(mc);
 		optLog("empty", 700, "no models, no capes");

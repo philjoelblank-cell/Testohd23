@@ -62,7 +62,7 @@ public final class PackLibrary {
 	private static void sig(StringBuilder sb, Path dir) {
 		if (!Files.isDirectory(dir)) return;
 		try (Stream<Path> s = Files.list(dir)) {
-			s.sorted().forEach(p -> {
+			s.sorted().filter(p -> !p.getFileName().toString().equals(PackMixerConfig.OUTPUT_PACK_NAME)).forEach(p -> { // our own output changes all the time
 				try {
 					var a = Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class);
 					sb.append(p.getFileName()).append(':').append(a.size()).append(':').append(a.lastModifiedTime().toMillis()).append(';');

@@ -39,7 +39,82 @@ public final class PackBuilder {
 		if (!PackMixerConfig.loadSelection().isEmpty()) rebuildAndApply();
 	}
 
-	public static int build(List<Category> categories, Map<String, String> selection, PackLibrary library) throws IOException {
+	/** What the running build has written; everything else in the output pack is old and goes away at the end. */
+	private static final Set<Path> written = new HashSet<>();
+	private static final Set<Path> folders = new HashSet<>();
+
+	/** Writes a file of the output pack, but only if it isn't already there like this (that is much faster). */
+	private static void save(Path target, byte[] data) throws IOException {
+		target = target.normalize();
+		written.add(target);
+		if (Files.isRegularFile(target) && Files.size(target) == data.length && java.util.Arrays.equals(Files.readAllBytes(target), data)) return;
+		if (folders.add(target.getParent())) Files.createDirectories(target.getParent());
+		Files.write(target, data);
+	}
+
+	private static void save(Path target, String text) throws IOException {
+		save(target, text.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private static void save(Path target, com.mojang.blaze3d.platform.NativeImage img) throws IOException {
+		Files.createDirectories(target.getParent());
+		img.writeToFile(target);
+		written.add(target.normalize());
+	}
+
+	private static void removeOld(Path out) throws IOException {
+		try (Stream<Path> walk = Files.walk(out)) {
+			for (Path p : walk.sorted(Comparator.reverseOrder()).toList()) {
+				if (Files.isDirectory(p)) {
+					if (p.equals(out)) continue;
+					try (Stream<Path> inside = Files.list(p)) {
+						if (inside.findAny().isPresent()) continue;
+					}
+					Files.deleteIfExists(p);
+				} else if (!written.contains(p.normalize())) Files.deleteIfExists(p);
+			}
+		}
+	}
+
+	private static final java.util.concurrent.atomic.AtomicInteger newest = new java.util.concurrent.atomic.AtomicInteger();
+	private static final java.util.concurrent.ExecutorService WORKER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "Testo pack builder");
+		t.setDaemon(true);
+		return t;
+	});
+
+	/** True while a pack is being put together in the background. */
+	static boolean busy() {
+		return running.get() > 0;
+	}
+
+	private static final java.util.concurrent.atomic.AtomicInteger running = new java.util.concurrent.atomic.AtomicInteger();
+
+	/** Puts the chosen textures together in the background (the game goes on) and then reloads them. */
+	static void buildAndApply(List<Category> categories, Map<String, String> selection, PackLibrary library) {
+		Map<String, String> sel = new LinkedHashMap<>(selection);
+		int mine = newest.incrementAndGet();
+		running.incrementAndGet();
+		WORKER.execute(() -> {
+			boolean apply = mine == newest.get(); // something newer was chosen in the meantime: only that one counts
+			if (apply) try {
+				long t = System.nanoTime();
+				int files = build(categories, sel, library != null ? library : PackLibrary.scan());
+				PackMixerClient.LOGGER.info("Testo Styles: {} files put together in {} ms", files, (System.nanoTime() - t) / 1_000_000);
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.error("Testo Styles: building the pack failed", e);
+			}
+			Minecraft.getInstance().execute(() -> {
+				try {
+					if (apply && mine == newest.get()) applyInGame(!sel.isEmpty());
+				} finally {
+					running.decrementAndGet();
+				}
+			});
+		});
+	}
+
+	public static synchronized int build(List<Category> categories, Map<String, String> selection, PackLibrary library) throws IOException {
 		Path out = Minecraft.getInstance().getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME);
 		Path oldOut = Minecraft.getInstance().getResourcePackDirectory().resolve(PackMixerConfig.OLD_OUTPUT_PACK_NAME);
 		if (Files.isDirectory(oldOut)) { // the pack was renamed: the old folder goes away
@@ -48,14 +123,32 @@ public final class PackBuilder {
 			} catch (Exception ignored) {
 			}
 		}
-		deleteRecursively(out);
+		written.clear();
+		folders.clear();
 		Path assets = out.resolve("assets").resolve("minecraft");
 		Files.createDirectories(assets);
 
 		int copied = 0;
+		Map<String, java.io.Closeable> open = new java.util.HashMap<>();
+		try {
+			for (String name : new HashSet<>(selection.values())) {
+				SourcePack p = name == null ? null : library.get(name);
+				if (p != null) open.put(name, p.keepOpen());
+			}
+			copied = write(out, assets, categories, selection, library);
+		} finally {
+			for (java.io.Closeable c : open.values()) c.close();
+		}
+		removeOld(out);
+		return copied;
+	}
+
+	private static int write(Path out, Path assets, List<Category> categories, Map<String, String> selection, PackLibrary library) throws IOException {
+		int copied = 0;
 		// Later categories overwrite earlier ones if patterns overlap.
 		CrystalPacks.selectionChanged(selection);
 		CrystalAnim.markDirty();
+		Map<Path, byte[]> result = new LinkedHashMap<>();
 		for (Category category : categories) {
 			String packName = selection.get(category.id);
 			// nothing chosen for explosions: they come with the animated crystal pack
@@ -72,11 +165,12 @@ public final class PackBuilder {
 			for (Map.Entry<String, byte[]> e : ownParts(category.id, files, withDependencies(pack, files)).entrySet()) {
 				Path target = assets.resolve(e.getKey()).normalize();
 				if (!target.startsWith(assets)) continue; // never write outside the pack
-				Files.createDirectories(target.getParent());
-				Files.write(target, e.getValue());
+				result.put(target, e.getValue()); // a later category may still replace it
 				copied++;
 			}
 		}
+
+		for (Map.Entry<Path, byte[]> e : result.entrySet()) save(e.getKey(), e.getValue());
 
 		studioExtras = studioExtras(assets, categories, library);
 		copied += studioExtras;
@@ -90,7 +184,7 @@ public final class PackBuilder {
 			copied += cobwebOutline(assets);
 		}
 
-		Files.writeString(out.resolve("pack.mcmeta"), """
+		save(out.resolve("pack.mcmeta"), """
 				{
 				  "pack": {
 				    "description": {"translate": "packmixer.pack.desc.output", "fallback": "Testo Styles"},
@@ -98,7 +192,7 @@ public final class PackBuilder {
 				    "max_format": %d
 				  }
 				}
-				""".formatted(PACK_FORMAT, PACK_FORMAT), StandardCharsets.UTF_8);
+				""".formatted(PACK_FORMAT, PACK_FORMAT));
 		return copied;
 	}
 
@@ -132,12 +226,12 @@ public final class PackBuilder {
 		Files.createDirectories(dir);
 		StringBuilder list = new StringBuilder();
 		for (int i = 0; i < found.size(); i++) {
-			Files.write(dir.resolve("explode" + (i + 1) + ".ogg"), pack.read(found.get(i)));
+			save(dir.resolve("explode" + (i + 1) + ".ogg"), pack.read(found.get(i)));
 			if (i > 0) list.append(", ");
 			list.append("\"").append(PackMixerClient.MOD_ID).append(":crystal/explode").append(i + 1).append("\"");
 		}
-		Files.writeString(out.resolve("assets").resolve(PackMixerClient.MOD_ID).resolve("sounds.json"),
-				"{\n  \"crystal_explode\": {\"sounds\": [" + list + "]}\n}\n", StandardCharsets.UTF_8);
+		save(out.resolve("assets").resolve(PackMixerClient.MOD_ID).resolve("sounds.json"),
+				"{\n  \"crystal_explode\": {\"sounds\": [" + list + "]}\n}\n");
 		CrystalSound.packHasSound = true;
 		return found.size();
 	}
@@ -158,7 +252,7 @@ public final class PackBuilder {
 		for (String name : new String[]{"ancient_debris_side", "ancient_debris_top"}) {
 			Path target = blockDir.resolve(name + ".png");
 			com.mojang.blaze3d.platform.NativeImage img = null;
-			if (Files.exists(target)) { // a selected pack already provides it -> highlight that one
+			if (written.contains(target.normalize())) { // a selected pack already provides it -> highlight that one
 				try (java.io.InputStream in = Files.newInputStream(target)) {
 					img = com.mojang.blaze3d.platform.NativeImage.read(in);
 				}
@@ -182,7 +276,7 @@ public final class PackBuilder {
 				}
 			}
 			Files.createDirectories(blockDir);
-			img.writeToFile(target);
+			save(target, img);
 			img.close();
 			n++;
 		}
@@ -265,11 +359,11 @@ public final class PackBuilder {
 		Files.createDirectories(tex.getParent());
 		com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(16, 16, true);
 		for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) img.setPixel(x, y, 0xFF000000 | s.cobwebColor);
-		img.writeToFile(tex);
+		save(tex, img);
 		img.close();
 		Path model = assets.resolve("models/block/cobweb.json");
 		Files.createDirectories(model.getParent());
-		Files.writeString(model, cobwebModel(s.cobwebWidth, s.cobwebShowWeb), StandardCharsets.UTF_8);
+		save(model, cobwebModel(s.cobwebWidth, s.cobwebShowWeb));
 		return 2;
 	}
 
@@ -298,7 +392,7 @@ public final class PackBuilder {
 			Path target = assets.resolve(path).normalize();
 			if (!target.startsWith(assets)) continue;
 			Files.createDirectories(target.getParent());
-			Files.write(target, pack.read(path));
+			save(target, pack.read(path));
 			n++;
 		}
 		return n;
@@ -306,13 +400,7 @@ public final class PackBuilder {
 
 	/** Rebuilds the output pack from the saved selection and reloads (used by settings toggles). */
 	public static void rebuildAndApply() {
-		java.util.Map<String, String> sel = PackMixerConfig.loadSelection();
-		try {
-			build(PackMixerConfig.loadCategories(), sel, PackLibrary.scan());
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.error("Rebuilding the pack failed", e);
-		}
-		applyInGame(!sel.isEmpty());
+		buildAndApply(PackMixerConfig.loadCategories(), PackMixerConfig.loadSelection(), null);
 	}
 
 	public static void applyInGame(boolean enabled) {
@@ -345,6 +433,9 @@ public final class PackBuilder {
 	 * vanilla apple when only normal gaps were changed. A purple glint shine is drawn into that texture, so OP gaps
 	 * are always easy to tell apart (even with a very weak glint from a pack) – normal gaps stay without.
 	 */
+	private static String appleOf, appleMeta;
+	private static byte[] applePng;
+
 	private static int enchantedApple(Path assets, Map<String, String> selection, PackLibrary library) throws IOException {
 		String opName = selection.get(DefaultCategories.ENCHANTED_APPLE);
 		SourcePack op = opName == null ? null : library.get(opName);
@@ -380,7 +471,11 @@ public final class PackBuilder {
 			Matcher ft = Pattern.compile("\"frametime\"\\s*:\\s*(\\d+)").matcher(new String(meta, StandardCharsets.UTF_8));
 			if (ft.find()) frametime = Math.max(1, Integer.parseInt(ft.group(1)));
 		}
-		try (com.mojang.blaze3d.platform.NativeImage img = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(png))) {
+		String same = java.util.Arrays.hashCode(png) + "|" + png.length + "|" + java.util.Arrays.hashCode(meta);
+		if (same.equals(appleOf)) { // the same apple as last time: its shine doesn't have to be drawn again
+			save(texture, applePng);
+			save(assets.resolve(OP_TEXTURE + ".mcmeta"), appleMeta);
+		} else try (com.mojang.blaze3d.platform.NativeImage img = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(png))) {
 			int w = img.getWidth();
 			int srcFrames = meta != null && img.getHeight() >= 2 * w && img.getHeight() % w == 0 ? img.getHeight() / w : 1;
 			int h = srcFrames > 1 ? w : img.getHeight();
@@ -413,14 +508,17 @@ public final class PackBuilder {
 							strip.setPixel(x, f * h + y, (p & 0xFF000000) | (r << 16) | (g << 8) | b);
 						}
 				}
-				strip.writeToFile(texture);
+				save(texture, strip);
 			}
-			Files.writeString(assets.resolve(OP_TEXTURE + ".mcmeta"), ticks > 1
-					? "{\"animation\": {\"frametime\": 1, \"width\": " + w + ", \"height\": " + h + "}}\n" : "{}\n", StandardCharsets.UTF_8);
+			save(assets.resolve(OP_TEXTURE + ".mcmeta"), ticks > 1
+					? "{\"animation\": {\"frametime\": 1, \"width\": " + w + ", \"height\": " + h + "}}\n" : "{}\n");
+			applePng = Files.readAllBytes(texture);
+			appleMeta = Files.readString(assets.resolve(OP_TEXTURE + ".mcmeta"));
+			appleOf = same;
 		} catch (IOException e) {
 			PackMixerClient.LOGGER.warn("OP gap texture failed, using it without shine", e);
-			Files.write(texture, png);
-			if (meta != null) Files.write(assets.resolve(OP_TEXTURE + ".mcmeta"), meta);
+			save(texture, png);
+			if (meta != null) save(assets.resolve(OP_TEXTURE + ".mcmeta"), meta);
 		}
 		Map<String, byte[]> files = new LinkedHashMap<>();
 		files.put("models/item/enchanted_golden_apple.json", """
@@ -437,8 +535,7 @@ public final class PackBuilder {
 		for (Map.Entry<String, byte[]> e : files.entrySet()) {
 			Path target = assets.resolve(e.getKey()).normalize();
 			if (!target.startsWith(assets)) continue;
-			Files.createDirectories(target.getParent());
-			Files.write(target, e.getValue());
+			save(target, e.getValue());
 			n++;
 		}
 		return n;
@@ -553,13 +650,6 @@ public final class PackBuilder {
 		return changed;
 	}
 
-	private static void deleteRecursively(Path dir) throws IOException {
-		if (!Files.exists(dir)) return;
-		try (Stream<Path> walk = Files.walk(dir)) {
-			List<Path> all = walk.sorted(Comparator.reverseOrder()).toList();
-			for (Path p : all) Files.deleteIfExists(p);
-		}
-	}
 
 	private PackBuilder() {
 	}
