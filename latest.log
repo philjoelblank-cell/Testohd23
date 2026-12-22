@@ -1,0 +1,618 @@
+[03:13:18] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 26.3 with Fabric Loader 0.20.1
+[03:13:18] [main/INFO] (FabricLoader/Mappings) Mappings not present!
+[03:13:18] [main/INFO] (FabricLoader) Loading 52 mods:
+	- fabric-advancement-api-v1 1.0.1+38c7a2d55d
+	- fabric-api 0.165.0+26.3
+	- fabric-api-base 2.0.6+fcdff87f5d
+	- fabric-api-lookup-api-v1 2.0.24+3434d6d95d
+	- fabric-biome-api-v1 20.1.1+85210bca5d
+	- fabric-block-api-v1 3.1.0+0ae6f9115d
+	- fabric-block-getter-api-v2 2.0.9+3434d6d95d
+	- fabric-client-gametest-api-v1 6.0.11+131f8d475d
+	- fabric-command-api-v2 3.1.2+fcdff87f5d
+	- fabric-content-registries-v0 15.0.6+74ed1ea55d
+	- fabric-convention-tags-v2 4.10.5+187b64905d
+	- fabric-crash-report-info-v1 1.0.7+fcdff87f5d
+	- fabric-creative-tab-api-v1 5.0.22+fcdff87f5d
+	- fabric-data-attachment-api-v1 2.2.33+b9b88df45d
+	- fabric-data-generation-api-v1 27.4.2+187b64905d
+	- fabric-debug-api-v1 1.0.5+5af7744b5d
+	- fabric-dimensions-v1 5.1.20+5af7744b5d
+	- fabric-entity-events-v1 6.0.4+3434d6d95d
+	- fabric-events-interaction-v0 5.3.9+b9b88df45d
+	- fabric-game-rule-api-v1 4.0.10+3434d6d95d
+	- fabric-gametest-api-v1 4.0.35+3434d6d95d
+	- fabric-item-api-v1 14.8.0+d1c0d72b5d
+	- fabric-key-mapping-api-v1 2.0.8+3434d6d95d
+	- fabric-lifecycle-events-v1 4.1.9+ffef5f675d
+	- fabric-loot-api-v3 4.0.9+4068fd645d
+	- fabric-menu-api-v1 2.0.30+ed66f0a35d
+	- fabric-message-api-v1 7.0.10+3434d6d95d
+	- fabric-model-loading-api-v1 8.0.37+fcdff87f5d
+	- fabric-networking-api-v1 6.4.0+a21c9eb65d
+	- fabric-object-builder-api-v1 24.1.12+e2f63d3e5d
+	- fabric-particles-v1 5.0.27+3434d6d95d
+	- fabric-permission-api-v1 1.0.8+fcdff87f5d
+	- fabric-recipe-api-v1 10.0.11+b9b88df45d
+	- fabric-registry-sync-v0 8.0.4+1ca9f6365d
+	- fabric-renderer-api-v1 17.0.17+79385d0b5d
+	- fabric-renderer-indigo 9.1.25+b9d63e335d
+	- fabric-rendering-fluids-v1 6.0.6+3434d6d95d
+	- fabric-rendering-v1 27.2.0+eb9fe70b5d
+	- fabric-resource-conditions-api-v1 6.2.0+0d124ae85d
+	- fabric-resource-loader-v0 3.3.27+4fc5413f5d
+	- fabric-resource-loader-v1 3.1.0+5af7744b5d
+	- fabric-screen-api-v1 5.2.4+48607d035d
+	- fabric-serialization-api-v1 2.0.7+74ed1ea55d
+	- fabric-sound-api-v1 2.0.7+3434d6d95d
+	- fabric-tag-api-v1 2.1.11+fcdff87f5d
+	- fabric-transfer-api-v1 8.0.25+fcdff87f5d
+	- fabric-transitive-access-wideners-v1 8.1.17+e2f63d3e5d
+	- fabricloader 0.20.1
+	- java 25
+	- minecraft 26.3
+	- mixinextras 0.5.5
+	- testohd_styles 1.1.10
+[03:13:18] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[03:13:20] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[03:13:21] [Datafixer Bootstrap #0/INFO] (Minecraft) 307 Datafixer optimizations took 630 milliseconds
+[03:13:27] [Render thread/INFO] (Minecraft) Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[03:13:27] [Render thread/INFO] (Minecraft) Setting user: Player762
+[03:13:28] [Download-2/ERROR] (Minecraft) Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:70)
+	at knot//com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:168)
+	at knot//net.minecraft.client.Minecraft.lambda$new$1(Minecraft.java:451)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:170)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readServiceResponse(MinecraftClient.java:147)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.getWithEtag(MinecraftClient.java:81)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:65)
+	at knot//com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:118)
+	... 5 more
+[03:13:28] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
+[03:13:28] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.4.3-snapshot
+[03:13:28] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: App name: Minecraft
+[03:13:28] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: App version: 26.3
+[03:13:28] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: App ID: com.mojang.minecraft
+[03:13:28] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: SDL revision: SDL-3.4.14--128-NOTFOUND
+[03:13:28] [Render thread/ERROR] (Minecraft) Failed to create backend OpenGL
+com.mojang.renderpearl.api.device.BackendCreationException: Failed to create window for OpenGL context: Couldn't find matching GLX visual
+	at knot//com.mojang.renderpearl.backend.opengl.GlDevice.<init>(GlDevice.java:83)
+	at knot//com.mojang.renderpearl.backend.opengl.GlBackend.createDevice(GlBackend.java:68)
+	at knot//net.minecraft.client.Minecraft.<init>(Minecraft.java:533)
+	at knot//net.minecraft.client.main.Main.main(Main.java:278)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[03:13:28] [Render thread/INFO] (Minecraft) Optional FeatureSet [NV Diagnostic Checkpoint] not supported
+[03:13:28] [Render thread/INFO] (Minecraft) Optional FeatureSet [AMD Buffer Marker] not supported
+[03:13:28] [Render thread/INFO] (Minecraft) Enabling optional FeatureSet [Calibrated Timestamps]
+[03:13:28] [Render thread/INFO] (Minecraft) Enabling optional FeatureSet [Wireframe]
+[03:13:28] [Render thread/INFO] (Minecraft) Enabling optional FeatureSet [EXT MultiDraw]
+[03:13:28] [Render thread/INFO] (Minecraft) Using graphics backend Vulkan, using drivers: 1.4.318 llvmpipe Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)
+[03:13:28] [Render thread/INFO] (Minecraft) Using graphics device: llvmpipe (LLVM 20.1.2, 256 bits) (0x10005)
+[03:13:28] [Render thread/INFO] (Minecraft) Using graphics device extensions: VK_EXT_calibrated_timestamps (D), VK_KHR_synchronization2 (D), VK_EXT_multi_draw (D), VK_EXT_vertex_attribute_divisor (D), VK_KHR_swapchain (D), VK_KHR_surface (I), VK_KHR_push_descriptor (D), VK_KHR_xlib_surface (I), VK_EXT_debug_utils (I), VK_KHR_dynamic_rendering (D)
+[03:13:28] [Render thread/INFO] (Minecraft) Created window using SDL video driver: x11
+[03:13:29] [Download-2/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[03:13:29] [Download-2/ERROR] (Minecraft) Failed to fetch Realms feature flags
+com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:625)
+	at knot//com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:204)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[03:13:29] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, vanilla, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[03:13:30] [Worker-Main-3/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[03:13:30] [Worker-Main-1/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[03:13:30] [Worker-Main-3/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[03:13:31] [PackMixer pack generator/INFO] (Testo Styles) Generating 81 of 81 built-in packs (2 at a time)
+[03:13:32] [Render thread/INFO] (Testo Styles) autotest: 310 steps
+[03:13:35] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:274)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:149)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:121)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:110)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1240)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:967)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[03:13:35] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[03:15:42] [PackMixer pack generator/INFO] (Testo Styles) Built-in packs: 81 written in 130 s
+[03:15:42] [Render thread/INFO] (Testo Styles) autotest: game ready
+[03:15:43] [Render thread/INFO] (Testo Styles) autotest: steps open
+[03:15:43] [Render thread/INFO] (Testo Styles) autotest: steps esc
+[03:15:44] [Render thread/INFO] (Testo Styles) autotest: steps after esc
+[03:15:44] [Render thread/INFO] (Testo Styles) autotest: STEPS esc screen=TrailerScreen ready=false button=0
+[03:15:44] [Render thread/INFO] (Testo Styles) autotest: shot steps_early
+[03:15:46] [Render thread/INFO] (Testo Styles) autotest: steps ready 0
+[03:15:46] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 0 scene=1/16 button=417,242 56x18
+[03:15:46] [Render thread/INFO] (Testo Styles) autotest: steps wait 0
+[03:15:46] [Render thread/INFO] (Testo Styles) autotest: shot steps_00
+[03:15:46] [Render thread/INFO] (Testo Styles) autotest: steps click 0
+[03:15:47] [Render thread/INFO] (Testo Styles) autotest: steps next 0
+[03:15:47] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 0 scene=2 ready=false
+[03:15:50] [Render thread/INFO] (Testo Styles) autotest: steps ready 1
+[03:15:50] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 1 scene=2/16 button=416,242 56x18
+[03:15:50] [Render thread/INFO] (Testo Styles) autotest: steps wait 1
+[03:15:51] [Render thread/INFO] (Testo Styles) autotest: shot steps_01
+[03:15:51] [Render thread/INFO] (Testo Styles) autotest: steps click 1
+[03:15:52] [Render thread/INFO] (Testo Styles) autotest: steps next 1
+[03:15:52] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 1 scene=3 ready=false
+[03:15:56] [Render thread/INFO] (Testo Styles) autotest: steps ready 2
+[03:15:56] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 2 scene=3/16 button=416,242 56x18
+[03:15:57] [Render thread/INFO] (Testo Styles) autotest: steps wait 2
+[03:15:57] [Render thread/INFO] (Testo Styles) autotest: shot steps_02
+[03:15:57] [Render thread/INFO] (Testo Styles) autotest: steps click 2
+[03:15:58] [Render thread/INFO] (Testo Styles) autotest: steps next 2
+[03:15:58] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 2 scene=4 ready=false
+[03:16:02] [Render thread/INFO] (Testo Styles) autotest: steps ready 3
+[03:16:02] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 3 scene=4/16 button=417,242 56x18
+[03:16:02] [Render thread/INFO] (Testo Styles) autotest: steps wait 3
+[03:16:02] [Render thread/INFO] (Testo Styles) autotest: shot steps_03
+[03:16:02] [Render thread/INFO] (Testo Styles) autotest: steps click 3
+[03:16:03] [Render thread/INFO] (Testo Styles) autotest: steps next 3
+[03:16:03] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 3 scene=5 ready=false
+[03:16:07] [Render thread/INFO] (Testo Styles) autotest: steps ready 4
+[03:16:07] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 4 scene=5/16 button=417,242 56x18
+[03:16:07] [Render thread/INFO] (Testo Styles) autotest: steps wait 4
+[03:16:08] [Render thread/INFO] (Testo Styles) autotest: shot steps_04
+[03:16:08] [Render thread/INFO] (Testo Styles) autotest: steps click 4
+[03:16:08] [Render thread/INFO] (Testo Styles) autotest: steps next 4
+[03:16:08] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 4 scene=6 ready=false
+[03:16:12] [Render thread/INFO] (Testo Styles) autotest: steps ready 5
+[03:16:12] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 5 scene=6/16 button=417,242 56x18
+[03:16:12] [Render thread/INFO] (Testo Styles) autotest: steps wait 5
+[03:16:13] [Render thread/INFO] (Testo Styles) autotest: shot steps_05
+[03:16:13] [Render thread/INFO] (Testo Styles) autotest: steps click 5
+[03:16:13] [Render thread/INFO] (Testo Styles) autotest: steps next 5
+[03:16:13] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 5 scene=7 ready=false
+[03:16:18] [Render thread/INFO] (Testo Styles) autotest: steps ready 6
+[03:16:18] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 6 scene=7/16 button=416,242 56x18
+[03:16:18] [Render thread/INFO] (Testo Styles) autotest: steps wait 6
+[03:16:18] [Render thread/INFO] (Testo Styles) autotest: shot steps_06
+[03:16:19] [Render thread/INFO] (Testo Styles) autotest: steps click 6
+[03:16:19] [Render thread/INFO] (Testo Styles) autotest: steps next 6
+[03:16:19] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 6 scene=8 ready=false
+[03:16:24] [Render thread/INFO] (Testo Styles) autotest: steps ready 7
+[03:16:24] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 7 scene=8/16 button=416,242 56x18
+[03:16:24] [Render thread/INFO] (Testo Styles) autotest: steps wait 7
+[03:16:24] [Render thread/INFO] (Testo Styles) autotest: shot steps_07
+[03:16:24] [Render thread/INFO] (Testo Styles) autotest: steps click 7
+[03:16:25] [Render thread/INFO] (Testo Styles) autotest: steps next 7
+[03:16:25] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 7 scene=9 ready=false
+[03:16:29] [Render thread/INFO] (Testo Styles) autotest: steps ready 8
+[03:16:29] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 8 scene=9/16 button=416,242 56x18
+[03:16:29] [Render thread/INFO] (Testo Styles) autotest: steps wait 8
+[03:16:30] [Render thread/INFO] (Testo Styles) autotest: shot steps_08
+[03:16:30] [Render thread/INFO] (Testo Styles) autotest: steps click 8
+[03:16:31] [Render thread/INFO] (Testo Styles) autotest: steps next 8
+[03:16:31] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 8 scene=10 ready=false
+[03:16:35] [Render thread/INFO] (Testo Styles) autotest: steps ready 9
+[03:16:35] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 9 scene=10/16 button=417,242 56x18
+[03:16:35] [Render thread/INFO] (Testo Styles) autotest: steps wait 9
+[03:16:35] [Render thread/INFO] (Testo Styles) autotest: shot steps_09
+[03:16:35] [Render thread/INFO] (Testo Styles) autotest: steps click 9
+[03:16:36] [Render thread/INFO] (Testo Styles) autotest: steps next 9
+[03:16:36] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 9 scene=11 ready=false
+[03:16:40] [Render thread/INFO] (Testo Styles) autotest: steps ready 10
+[03:16:40] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 10 scene=11/16 button=416,242 56x18
+[03:16:40] [Render thread/INFO] (Testo Styles) autotest: steps wait 10
+[03:16:41] [Render thread/INFO] (Testo Styles) autotest: shot steps_10
+[03:16:41] [Render thread/INFO] (Testo Styles) autotest: steps click 10
+[03:16:42] [Render thread/INFO] (Testo Styles) autotest: steps next 10
+[03:16:42] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 10 scene=12 ready=false
+[03:16:46] [Render thread/INFO] (Testo Styles) autotest: steps ready 11
+[03:16:46] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 11 scene=12/16 button=416,242 56x18
+[03:16:47] [Render thread/INFO] (Testo Styles) autotest: steps wait 11
+[03:16:47] [Render thread/INFO] (Testo Styles) autotest: shot steps_11
+[03:16:47] [Render thread/INFO] (Testo Styles) autotest: steps click 11
+[03:16:48] [Render thread/INFO] (Testo Styles) autotest: steps next 11
+[03:16:48] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 11 scene=13 ready=false
+[03:16:52] [Render thread/INFO] (Testo Styles) autotest: steps ready 12
+[03:16:52] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 12 scene=13/16 button=416,242 56x18
+[03:16:53] [Render thread/INFO] (Testo Styles) autotest: steps wait 12
+[03:16:53] [Render thread/INFO] (Testo Styles) autotest: shot steps_12
+[03:16:53] [Render thread/INFO] (Testo Styles) autotest: steps click 12
+[03:16:54] [Render thread/INFO] (Testo Styles) autotest: steps next 12
+[03:16:54] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 12 scene=14 ready=false
+[03:16:57] [Render thread/INFO] (Testo Styles) autotest: steps ready 13
+[03:16:57] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 13 scene=14/16 button=416,242 56x18
+[03:16:58] [Render thread/INFO] (Testo Styles) autotest: steps wait 13
+[03:16:58] [Render thread/INFO] (Testo Styles) autotest: shot steps_13
+[03:16:58] [Render thread/INFO] (Testo Styles) autotest: steps click 13
+[03:16:59] [Render thread/INFO] (Testo Styles) autotest: steps next 13
+[03:16:59] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 13 scene=15 ready=false
+[03:17:04] [Render thread/INFO] (Testo Styles) autotest: steps ready 14
+[03:17:04] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 14 scene=15/16 button=415,242 56x18
+[03:17:04] [Render thread/INFO] (Testo Styles) autotest: steps wait 14
+[03:17:04] [Render thread/INFO] (Testo Styles) autotest: shot steps_14
+[03:17:05] [Render thread/INFO] (Testo Styles) autotest: steps click 14
+[03:17:05] [Render thread/INFO] (Testo Styles) autotest: steps next 14
+[03:17:05] [Render thread/INFO] (Testo Styles) autotest: STEPS after click 14 scene=16 ready=false
+[03:17:08] [Render thread/INFO] (Testo Styles) autotest: steps ready 15
+[03:17:08] [Render thread/INFO] (Testo Styles) autotest: STEPS ready 15 scene=16/16 button=398,242 74x18
+[03:17:09] [Render thread/INFO] (Testo Styles) autotest: steps wait 15
+[03:17:09] [Render thread/INFO] (Testo Styles) autotest: shot steps_15
+[03:17:09] [Render thread/INFO] (Testo Styles) autotest: steps click 15
+[03:17:10] [Render thread/INFO] (Testo Styles) autotest: steps next 15
+[03:17:10] [Render thread/INFO] (Testo Styles) autotest: steps ready 16
+[03:17:11] [Render thread/INFO] (Testo Styles) autotest: steps wait 16
+[03:17:11] [Render thread/INFO] (Testo Styles) autotest: steps click 16
+[03:17:11] [Render thread/INFO] (Testo Styles) autotest: steps next 16
+[03:17:12] [Render thread/INFO] (Testo Styles) autotest: steps ready 17
+[03:17:12] [Render thread/INFO] (Testo Styles) autotest: steps wait 17
+[03:17:12] [Render thread/INFO] (Testo Styles) autotest: steps click 17
+[03:17:13] [Render thread/INFO] (Testo Styles) autotest: steps next 17
+[03:17:13] [Render thread/INFO] (Testo Styles) autotest: steps end
+[03:17:13] [Render thread/INFO] (Testo Styles) autotest: STEPS end screen=ChangelogScreen
+[03:17:14] [Render thread/INFO] (Testo Styles) autotest: shot steps_end
+[03:17:14] [Render thread/INFO] (Testo Styles) autotest: steps close
+[03:17:14] [Download-3/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[03:17:14] [Download-3/ERROR] (Minecraft) Couldn't connect to realms
+com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:625)
+	at knot//com.mojang.realmsclient.client.RealmsClient.clientCompatible(RealmsClient.java:354)
+	at knot//com.mojang.realmsclient.RealmsAvailability.lambda$check$0(RealmsAvailability.java:48)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[03:17:15] [Render thread/INFO] (Testo Styles) autotest: steps back
+[03:17:15] [Render thread/INFO] (Testo Styles) autotest: STEPS back screen=TitleScreen
+[03:17:16] [Render thread/INFO] (Testo Styles) autotest: mods grid items
+[03:17:17] [Render thread/INFO] (Testo Styles) autotest: shot mods_grid_items
+[03:17:17] [Render thread/INFO] (Testo Styles) autotest: mods grid pvp
+[03:17:18] [Render thread/INFO] (Testo Styles) autotest: shot mods_grid_pvp
+[03:17:18] [Render thread/INFO] (Testo Styles) autotest: mods grid screen
+[03:17:19] [Render thread/INFO] (Testo Styles) autotest: shot mods_grid_screen
+[03:17:19] [Render thread/INFO] (Testo Styles) autotest: mods grid menu
+[03:17:20] [Render thread/INFO] (Testo Styles) autotest: shot mods_grid_menu
+[03:17:21] [Render thread/INFO] (Testo Styles) autotest: trailer open
+[03:17:21] [Render thread/INFO] (Testo Styles) autotest: trailer 1.6
+[03:17:22] [Render thread/INFO] (Testo Styles) autotest: shot trailer_01.6
+[03:17:22] [Render thread/INFO] (Testo Styles) autotest: trailer 4.4
+[03:17:22] [Render thread/INFO] (Testo Styles) autotest: shot trailer_04.4
+[03:17:23] [Render thread/INFO] (Testo Styles) autotest: trailer 8.6
+[03:17:23] [Render thread/INFO] (Testo Styles) autotest: shot trailer_08.6
+[03:17:23] [Render thread/INFO] (Testo Styles) autotest: trailer 12.0
+[03:17:24] [Render thread/INFO] (Testo Styles) autotest: shot trailer_12.0
+[03:17:24] [Render thread/INFO] (Testo Styles) autotest: trailer 16.4
+[03:17:24] [Render thread/INFO] (Testo Styles) autotest: shot trailer_16.4
+[03:17:24] [Render thread/INFO] (Testo Styles) autotest: trailer 18.6
+[03:17:25] [Render thread/INFO] (Testo Styles) autotest: shot trailer_18.6
+[03:17:25] [Render thread/INFO] (Testo Styles) autotest: trailer 21.0
+[03:17:26] [Render thread/INFO] (Testo Styles) autotest: shot trailer_21.0
+[03:17:26] [Render thread/INFO] (Testo Styles) autotest: trailer 24.8
+[03:17:26] [Render thread/INFO] (Testo Styles) autotest: shot trailer_24.8
+[03:17:26] [Render thread/INFO] (Testo Styles) autotest: trailer 32.0
+[03:17:27] [Render thread/INFO] (Testo Styles) autotest: shot trailer_32.0
+[03:17:27] [Render thread/INFO] (Testo Styles) autotest: trailer music
+[03:17:27] [Render thread/INFO] (Testo Styles) autotest: shot trailer_music
+[03:17:28] [Render thread/INFO] (Testo Styles) autotest: trailer done
+[03:17:28] [Render thread/INFO] (Testo Styles) autotest: mods grid done
+[03:17:28] [Render thread/INFO] (Testo Styles) autotest: gui scale 2
+[03:17:28] [Render thread/INFO] (Testo Styles) autotest: open menu
+[03:17:30] [Render thread/INFO] (Testo Styles) autotest: category 0
+[03:17:31] [Render thread/INFO] (Testo Styles) autotest: shot menu_s2_00
+[03:17:31] [Render thread/INFO] (Testo Styles) autotest: settings item_position
+[03:17:32] [Render thread/INFO] (Testo Styles) autotest: shot settings_s2_item_position
+[03:17:33] [Render thread/INFO] (Testo Styles) autotest: cosmetics HEAD
+[03:17:34] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s2_head
+[03:17:34] [Render thread/INFO] (Testo Styles) autotest: gui scale 3
+[03:17:34] [Render thread/INFO] (Testo Styles) autotest: open menu
+[03:17:36] [Render thread/INFO] (Testo Styles) autotest: category 0
+[03:17:37] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_00
+[03:17:37] [Render thread/INFO] (Testo Styles) autotest: category 1
+[03:17:38] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_01
+[03:17:39] [Render thread/INFO] (Testo Styles) autotest: category 2
+[03:17:40] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_02
+[03:17:40] [Render thread/INFO] (Testo Styles) autotest: category 3
+[03:17:42] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_03
+[03:17:42] [Render thread/INFO] (Testo Styles) autotest: category 4
+[03:17:43] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_04
+[03:17:43] [Render thread/INFO] (Testo Styles) autotest: category 5
+[03:17:44] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_05
+[03:17:45] [Render thread/INFO] (Testo Styles) autotest: category 6
+[03:17:46] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_06
+[03:17:46] [Render thread/INFO] (Testo Styles) autotest: category 7
+[03:17:47] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_07
+[03:17:48] [Render thread/INFO] (Testo Styles) autotest: category 8
+[03:17:49] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_08
+[03:17:49] [Render thread/INFO] (Testo Styles) autotest: category 9
+[03:17:50] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_09
+[03:17:51] [Render thread/INFO] (Testo Styles) autotest: category 10
+[03:17:52] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_10
+[03:17:52] [Render thread/INFO] (Testo Styles) autotest: category 11
+[03:17:53] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_11
+[03:17:54] [Render thread/INFO] (Testo Styles) autotest: category 12
+[03:17:55] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_12
+[03:17:55] [Render thread/INFO] (Testo Styles) autotest: category 13
+[03:17:56] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_13
+[03:17:57] [Render thread/INFO] (Testo Styles) autotest: category 14
+[03:17:58] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_14
+[03:17:58] [Render thread/INFO] (Testo Styles) autotest: category 15
+[03:18:00] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_15
+[03:18:00] [Render thread/INFO] (Testo Styles) autotest: category 16
+[03:18:01] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_16
+[03:18:01] [Render thread/INFO] (Testo Styles) autotest: category 17
+[03:18:02] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_17
+[03:18:03] [Render thread/INFO] (Testo Styles) autotest: category 18
+[03:18:04] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_18
+[03:18:04] [Render thread/INFO] (Testo Styles) autotest: category 19
+[03:18:05] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_19
+[03:18:06] [Render thread/INFO] (Testo Styles) autotest: category 20
+[03:18:07] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_20
+[03:18:07] [Render thread/INFO] (Testo Styles) autotest: category 21
+[03:18:08] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_21
+[03:18:09] [Render thread/INFO] (Testo Styles) autotest: category 22
+[03:18:10] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_22
+[03:18:10] [Render thread/INFO] (Testo Styles) autotest: category 23
+[03:18:11] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_23
+[03:18:12] [Render thread/INFO] (Testo Styles) autotest: category 24
+[03:18:13] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_24
+[03:18:13] [Render thread/INFO] (Testo Styles) autotest: category 25
+[03:18:14] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_25
+[03:18:15] [Render thread/INFO] (Testo Styles) autotest: category 26
+[03:18:16] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_26
+[03:18:16] [Render thread/INFO] (Testo Styles) autotest: category 27
+[03:18:17] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_27
+[03:18:18] [Render thread/INFO] (Testo Styles) autotest: category 28
+[03:18:19] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_28
+[03:18:19] [Render thread/INFO] (Testo Styles) autotest: category 29
+[03:18:20] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_29
+[03:18:21] [Render thread/INFO] (Testo Styles) autotest: category 30
+[03:18:22] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_30
+[03:18:22] [Render thread/INFO] (Testo Styles) autotest: category 31
+[03:18:23] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_31
+[03:18:24] [Render thread/INFO] (Testo Styles) autotest: category 32
+[03:18:25] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_32
+[03:18:25] [Render thread/INFO] (Testo Styles) autotest: category 33
+[03:18:26] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_33
+[03:18:27] [Render thread/INFO] (Testo Styles) autotest: category 34
+[03:18:28] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_34
+[03:18:28] [Render thread/INFO] (Testo Styles) autotest: category 35
+[03:18:29] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_35
+[03:18:30] [Render thread/INFO] (Testo Styles) autotest: category 36
+[03:18:31] [Render thread/INFO] (Testo Styles) autotest: shot menu_s3_36
+[03:18:31] [Render thread/INFO] (Testo Styles) autotest: settings item_position
+[03:18:32] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_item_position
+[03:18:32] [Render thread/INFO] (Testo Styles) autotest: settings durability
+[03:18:33] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_durability
+[03:18:34] [Render thread/INFO] (Testo Styles) autotest: settings dropped_loot
+[03:18:35] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_dropped_loot
+[03:18:35] [Render thread/INFO] (Testo Styles) autotest: settings drop_protection
+[03:18:36] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_drop_protection
+[03:18:36] [Render thread/INFO] (Testo Styles) autotest: settings hit_effects
+[03:18:37] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_hit_effects
+[03:18:37] [Render thread/INFO] (Testo Styles) autotest: settings totem_pop
+[03:18:38] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_totem_pop
+[03:18:39] [Render thread/INFO] (Testo Styles) autotest: settings low_shield
+[03:18:40] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_low_shield
+[03:18:40] [Render thread/INFO] (Testo Styles) autotest: settings zoom
+[03:18:41] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_zoom
+[03:18:41] [Render thread/INFO] (Testo Styles) autotest: settings packmixer
+[03:18:42] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_packmixer
+[03:18:42] [Render thread/INFO] (Testo Styles) autotest: settings background
+[03:18:43] [Render thread/INFO] (Testo Styles) autotest: shot settings_s3_background
+[03:18:44] [Render thread/INFO] (Testo Styles) autotest: bg sunset
+[03:18:44] [Render thread/INFO] (Testo Styles) autotest: shot bg_aurora_menu
+[03:18:45] [Render thread/INFO] (Testo Styles) autotest: bg back
+[03:18:45] [Render thread/INFO] (Testo Styles) autotest: changelog
+[03:18:46] [Render thread/INFO] (Testo Styles) autotest: shot changelog_s3
+[03:18:46] [Render thread/INFO] (Testo Styles) autotest: cosmetics HEAD
+[03:18:47] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_head
+[03:18:47] [Render thread/INFO] (Testo Styles) autotest: cosmetics FACE
+[03:18:48] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_face
+[03:18:48] [Render thread/INFO] (Testo Styles) autotest: cosmetics BACK
+[03:18:49] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_back
+[03:18:50] [Render thread/INFO] (Testo Styles) autotest: cosmetics EFFECT
+[03:18:51] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_effect
+[03:18:51] [Render thread/INFO] (Testo Styles) autotest: cosmetics CAPE
+[03:18:52] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_cape
+[03:18:52] [Render thread/INFO] (Testo Styles) autotest: cosmetics MANTLE
+[03:18:53] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_mantle
+[03:18:53] [Render thread/INFO] (Testo Styles) autotest: cosmetics LEG
+[03:18:54] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_leg
+[03:18:55] [Render thread/INFO] (Testo Styles) autotest: cosmetics PET
+[03:18:56] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s3_pet
+[03:18:56] [Render thread/INFO] (Testo Styles) autotest: gui scale 4
+[03:18:56] [Render thread/INFO] (Testo Styles) autotest: open menu
+[03:18:58] [Render thread/INFO] (Testo Styles) autotest: category 0
+[03:18:59] [Render thread/INFO] (Testo Styles) autotest: shot menu_s4_00
+[03:18:59] [Render thread/INFO] (Testo Styles) autotest: settings item_position
+[03:19:00] [Render thread/INFO] (Testo Styles) autotest: shot settings_s4_item_position
+[03:19:00] [Render thread/INFO] (Testo Styles) autotest: cosmetics HEAD
+[03:19:02] [Render thread/INFO] (Testo Styles) autotest: shot cosmetics_s4_head
+[03:19:02] [Render thread/INFO] (Testo Styles) autotest: gui scale back
+[03:19:02] [Render thread/INFO] (Testo Styles) autotest: select pack
+[03:19:02] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, vanilla, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles, file/Testo Styles Output
+[03:19:02] [Worker-Main-5/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[03:19:02] [Worker-Main-6/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[03:19:03] [Worker-Main-5/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[03:19:05] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:274)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:149)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:121)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:110)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1240)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:967)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/celestials.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[03:19:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[03:19:07] [Render thread/INFO] (Testo Styles) autotest: reload done
+[03:19:07] [Render thread/INFO] (Testo Styles) Custom sky: 4 overworld / 0 end layers (minecraft:optifine/sky/world0/sky1.png)
+[03:19:07] [Render thread/INFO] (Testo Styles) autotest: create world
+[03:19:09] [Worker-Main-5/INFO] (Minecraft) Loaded 1866 advancements
+[03:19:11] [Render thread/INFO] (Testo Styles) autotest: create screen
+[03:19:12] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 67 new biomes in 1.366 ms
+[03:19:12] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 26.3
+[03:19:12] [Server thread/INFO] (Minecraft) Generating keypair
+[03:19:12] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[03:19:18] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[03:19:18] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
+[03:19:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
+[03:19:18] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
+[03:19:19] [Server thread/INFO] (Minecraft) Loading 47 chunks for player spawn...
+[03:19:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:19] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:20] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[03:19:21] [Server thread/INFO] (Minecraft) Preparing spawn area: 18%
+[03:19:21] [Server thread/INFO] (Minecraft) Preparing spawn area: 29%
+[03:19:22] [Server thread/INFO] (Minecraft) Preparing spawn area: 29%
+[03:19:22] [Server thread/INFO] (Minecraft) Preparing spawn area: 57%
+[03:19:23] [Server thread/INFO] (Minecraft) Preparing spawn area: 57%
+[03:19:23] [Server thread/INFO] (Minecraft) Preparing spawn area: 57%
+[03:19:23] [Server thread/INFO] (Minecraft) Time elapsed: 11225 ms
+[03:19:24] [Server thread/INFO] (Minecraft) Player762[local:E:7bc46758] logged in with entity id 12 at (6.5, 79.0, 286.5)
+[03:19:24] [Server thread/INFO] (Minecraft) System chat: Player762 joined the game
+[03:19:24] [Server thread/INFO] (Minecraft) Changing view distance to 16, from 10
+[03:19:24] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
+[03:19:24] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[03:19:25] [Render thread/WARN] (Minecraft) Requested post effect does not exist: minecraft:end_of_frame
+[03:19:25] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[03:19:26] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[03:19:27] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[03:19:28] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 2 reached during a single frame. New capacity will be 16.
+[03:19:28] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 2 reached during a single frame. New capacity will be 8.
+[03:19:30] [Render thread/INFO] (Testo Styles) autotest: in world
+[03:19:30] [Server thread/INFO] (Minecraft) Changing view distance to 4, from 16
+[03:19:30] [Render thread/INFO] (Testo Styles) autotest: settle
+[03:19:31] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[03:19:31] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[03:19:32] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[03:19:32] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[03:19:32] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[03:19:32] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[03:19:34] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 128 reached during a single frame. New capacity will be 256.
+[03:19:34] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[03:19:40] [Render thread/INFO] (Testo Styles) autotest: fps free
+[03:19:41] [Render thread/INFO] (Testo Styles) autotest: cmd time set 6000
+[03:19:41] [Server thread/INFO] (Minecraft) System chat: Set minecraft:overworld to 6000 tick(s)
+[03:19:41] [Render thread/INFO] (Testo Styles) autotest: cmd gamerule advance_time false
+[03:19:41] [Server thread/INFO] (Minecraft) System chat: Game rule advance_time is now set to false
+[03:19:41] [Render thread/INFO] (Testo Styles) autotest: fps world
+[03:19:47] [Render thread/INFO] (Testo Styles) autotest: shot f_world
+[03:19:47] [Render thread/INFO] (Testo Styles) autotest: fps open textures
+[03:19:50] [Render thread/INFO] (Testo Styles) autotest: fps start textures
+[03:19:55] [Render thread/INFO] (Testo Styles) autotest: fps stop textures
+[03:19:55] [Render thread/INFO] (Testo Styles) autotest: PERF textures frames=11 avg=413.8ms (2.4 fps) p95=440ms max=440ms hitches>100ms=11
+[03:19:55] [Render thread/INFO] (Testo Styles) autotest: shot f_textures
+[03:19:56] [Render thread/INFO] (Testo Styles) autotest: fps open cosmetics
+[03:19:59] [Render thread/INFO] (Testo Styles) autotest: fps start cosmetics
+[03:20:04] [Render thread/INFO] (Testo Styles) autotest: fps stop cosmetics
+[03:20:04] [Render thread/INFO] (Testo Styles) autotest: PERF cosmetics frames=10 avg=431.7ms (2.3 fps) p95=458ms max=458ms hitches>100ms=10
+[03:20:04] [Render thread/INFO] (Testo Styles) autotest: shot f_cosmetics
+[03:20:04] [Render thread/INFO] (Testo Styles) autotest: fps open mods
+[03:20:07] [Render thread/INFO] (Testo Styles) autotest: fps start mods
+[03:20:12] [Render thread/INFO] (Testo Styles) autotest: fps stop mods
+[03:20:12] [Render thread/INFO] (Testo Styles) autotest: PERF mods frames=12 avg=398.3ms (2.5 fps) p95=438ms max=438ms hitches>100ms=12
+[03:20:12] [Render thread/INFO] (Testo Styles) autotest: shot f_mods
+[03:20:13] [Render thread/INFO] (Testo Styles) autotest: fps open page hit_effects
+[03:20:15] [Render thread/INFO] (Testo Styles) autotest: fps start page hit_effects
+[03:20:21] [Render thread/INFO] (Testo Styles) autotest: fps stop page hit_effects
+[03:20:21] [Render thread/INFO] (Testo Styles) autotest: PERF page hit_effects frames=12 avg=400.2ms (2.5 fps) p95=412ms max=412ms hitches>100ms=12
+[03:20:21] [Render thread/INFO] (Testo Styles) autotest: shot f_page_hit_effects
+[03:20:21] [Render thread/INFO] (Testo Styles) autotest: fps open page packmixer
+[03:20:24] [Render thread/INFO] (Testo Styles) autotest: fps start page packmixer
+[03:20:29] [Render thread/INFO] (Testo Styles) autotest: fps stop page packmixer
+[03:20:29] [Render thread/INFO] (Testo Styles) autotest: PERF page packmixer frames=12 avg=394.9ms (2.5 fps) p95=423ms max=423ms hitches>100ms=12
+[03:20:29] [Render thread/INFO] (Testo Styles) autotest: shot f_page_packmixer
+[03:20:29] [Render thread/INFO] (Testo Styles) autotest: fps switch
+[03:20:29] [Render thread/INFO] (Testo Styles) autotest: fps to textures
+[03:20:30] [Render thread/INFO] (Testo Styles) autotest: fps to cosmetics
+[03:20:30] [Render thread/INFO] (Testo Styles) autotest: fps to mods
+[03:20:30] [Render thread/INFO] (Testo Styles) autotest: fps to textures
+[03:20:31] [Render thread/INFO] (Testo Styles) autotest: fps to cosmetics
+[03:20:31] [Render thread/INFO] (Testo Styles) autotest: fps to mods
+[03:20:32] [Render thread/INFO] (Testo Styles) autotest: fps to textures
+[03:20:32] [Render thread/INFO] (Testo Styles) autotest: fps to cosmetics
+[03:20:32] [Render thread/INFO] (Testo Styles) autotest: fps to mods
+[03:20:33] [Render thread/INFO] (Testo Styles) autotest: fps to textures
+[03:20:33] [Render thread/INFO] (Testo Styles) autotest: fps to cosmetics
+[03:20:33] [Render thread/INFO] (Testo Styles) autotest: fps to mods
+[03:20:34] [Render thread/INFO] (Testo Styles) autotest: fps switch end
+[03:20:34] [Render thread/INFO] (Testo Styles) autotest: PERF switching pages frames=8 avg=471.9ms (2.1 fps) p95=591ms max=591ms hitches>100ms=8
+[03:20:34] [Render thread/INFO] (Testo Styles) autotest: fps close
+[03:20:35] [Render thread/INFO] (Testo Styles) autotest: shot f_closed
+[03:20:35] [Render thread/INFO] (Testo Styles) autotest: fps quit
+[03:20:35] [Render thread/INFO] (Minecraft) Stopping!
+[03:20:35] [Server thread/INFO] (Minecraft) Player762 lost connection: Disconnected
+[03:20:35] [Server thread/INFO] (Minecraft) System chat: Player762 left the game
+[03:20:35] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[03:20:35] [Server thread/INFO] (Minecraft) Stopping server
+[03:20:35] [Server thread/INFO] (Minecraft) Saving players
+[03:20:35] [Server thread/INFO] (Minecraft) Saving worlds
+[03:20:36] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
+[03:20:36] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
+[03:20:36] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
