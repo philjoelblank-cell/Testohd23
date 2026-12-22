@@ -1865,7 +1865,24 @@ final class AutoTest {
 			});
 			shot("glow_page_" + view);
 		}
-		step("glow pages end", 2, () -> mc.gui.setScreen(null));
+		for (int scale : new int[]{4, 2}) {
+			step("glow scale " + scale, 20, () -> {
+				mc.gui.setScreen(null);
+				mc.options.guiScale().set(scale);
+				mc.resizeGui();
+				PackMixerConfig.settings().crystalGlowMode = "BLEND";
+				PackMixerSettingsScreen.testGlow("colors");
+				mc.gui.setScreen(PackMixerSettingsScreen.page(null, "crystal_glow"));
+			});
+			shot("glow_scale" + scale);
+			step("glow scale pop " + scale, 20, () -> mc.gui.setScreen(PackMixerSettingsScreen.page(null, "pop_chams")));
+			shot("pop_scale" + scale);
+		}
+		step("glow pages end", 10, () -> {
+			mc.gui.setScreen(null);
+			mc.options.guiScale().set(3);
+			mc.resizeGui();
+		});
 		command("kill @e[type=end_crystal]");
 		step("colour back", 2, () -> {
 			PackMixerConfig.Settings s = PackMixerConfig.settings();
