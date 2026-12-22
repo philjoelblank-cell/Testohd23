@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Search texture packs on Modrinth and download them with one click. */
-public class OnlinePacksScreen extends Screen {
+public class OnlinePacksScreen extends Screen implements Backdrop.Still {
 	private record Preset(String key, String query, String sort) {
 	}
 
