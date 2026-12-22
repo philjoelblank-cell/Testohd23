@@ -1831,10 +1831,52 @@ final class AutoTest {
 		command("summon end_crystal 0.5 200 5.5");
 		step("colour world wait", 30, () -> { });
 		shot("colour_world");
+		for (String look : new String[]{"mix", "blend0", "blend1", "blend2", "rainbow", "pulse0", "pulse1", "small", "big"}) {
+			step("glow " + look, 12, () -> {
+				PackMixerConfig.Settings s = PackMixerConfig.settings();
+				s.crystalGlowMode = look.startsWith("blend") ? "BLEND" : look.equals("rainbow") ? "RAINBOW" : "SOLID";
+				s.crystalGlowColor = 0xFF2020;
+				s.crystalGlowColor2 = 0x2040FF;
+				s.crystalBloomColor = look.equals("mix") ? 0xFFE000 : -1;
+				s.crystalGlassColor = look.equals("mix") ? 0x40FF80 : -1;
+				s.crystalBloomStrength = look.equals("big") ? 200 : 100;
+				s.crystalGlowSpread = 70;
+				s.crystalPulse = look.startsWith("pulse") ? 90 : 0;
+				s.crystalColorSpeed = s.crystalPulseSpeed = 0; // one turn in 12 s
+				s.crystalCoreSize = look.equals("small") ? 60 : look.equals("big") ? 130 : 100;
+				CrystalGlow.testTime = look.endsWith("1") ? 3f : look.endsWith("2") ? 6f : look.equals("rainbow") ? 4f : 0f;
+				if (look.equals("pulse1")) CrystalGlow.testTime = 6f;
+				PackMixerClient.LOGGER.info("autotest: GLOW {} core colour {}", look, String.format("%06X", CrystalGlow.color()));
+			});
+			shot("glow_" + look);
+		}
+		for (String view : new String[]{"SOLID", "BLEND", "RAINBOW", "light"}) {
+			step("glow page " + view, 20, () -> {
+				PackMixerConfig.Settings s = PackMixerConfig.settings();
+				CrystalGlow.testTime = -1;
+				if (!view.equals("light")) s.crystalGlowMode = view;
+				PackMixerSettingsScreen.testGlow(view.equals("light") ? "light" : "colors");
+				mc.gui.setScreen(PackMixerSettingsScreen.page(null, "crystal_glow"));
+			});
+			step("glow page log " + view, 1, () -> {
+				int low = 0;
+				for (var w : mc.gui.screen().children()) if (w instanceof net.minecraft.client.gui.components.AbstractWidget a && a.getHeight() < 15 && !a.getMessage().getString().equals("")) low = Math.max(low, a.getY() + a.getHeight());
+				PackMixerClient.LOGGER.info("autotest: GLOW page {} lowest control ends at {} of {}", view, low, mc.gui.screen().height);
+			});
+			shot("glow_page_" + view);
+		}
+		step("glow pages end", 2, () -> mc.gui.setScreen(null));
 		command("kill @e[type=end_crystal]");
 		step("colour back", 2, () -> {
 			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			PackMixerConfig.Settings d = new PackMixerConfig.Settings();
 			s.crystalGlow = s.popChams = false;
+			s.crystalGlowMode = d.crystalGlowMode;
+			s.crystalBloomColor = s.crystalGlassColor = -1;
+			s.crystalBloomStrength = s.crystalCoreSize = 100;
+			s.crystalGlowSpread = d.crystalGlowSpread;
+			s.crystalPulse = 0;
+			s.crystalColorSpeed = s.crystalPulseSpeed = d.crystalPulseSpeed;
 			s.crystalGlowColor = oldColors[0];
 			s.popChamsColor = oldColors[1];
 			s.cobwebColor = oldColors[2];

@@ -95,7 +95,7 @@ public final class CrystalGlow {
 			this.innerGlass.skipDraw = !glassOnly;
 			this.cube.visible = !glassOnly;
 			if (mode != 0) this.base.visible = false;
-			float sc = layer > 0 ? 1f + bloomReach() * layer / 4f : scale;
+			float sc = (glassOnly ? 1f : coreSize()) * (layer > 0 ? 1f + bloomReach() * layer / 4f : scale);
 			if (sc != 1f) {
 				this.cube.xScale *= sc;
 				this.cube.yScale *= sc;
@@ -128,7 +128,64 @@ public final class CrystalGlow {
 	static int trailerColor = -1;
 
 	static int color() {
-		return trailerColor >= 0 ? trailerColor : PackMixerConfig.settings().crystalGlowColor & 0xFFFFFF;
+		return coreColor(0);
+	}
+
+	/** Autotest: stands still at this second; -1 = the clock. */
+	static float testTime = -1;
+
+	private static float seconds() {
+		return testTime >= 0 ? testTime : (System.nanoTime() / 1_000_000L % 3_600_000L) / 1000f;
+	}
+
+	/** How far a movement with this speed setting (0..100) is: whole turns, 12 s to 1 s each. */
+	private static float turns(int speed) {
+		return seconds() * (1f / 12f + (1f - 1f / 12f) * (float) Math.pow(Math.max(0, Math.min(100, speed)) / 100f, 1.6));
+	}
+
+	/** The colour of the core right now; ahead = this part of a turn earlier (the light around it follows the core). */
+	private static int coreColor(float ahead) {
+		if (trailerColor >= 0) return trailerColor;
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		float t = turns(s.crystalColorSpeed) - ahead;
+		return switch (s.crystalGlowMode) {
+			case "BLEND" -> mix(s.crystalGlowColor, s.crystalGlowColor2, 0.5f - 0.5f * (float) Math.cos(t * Math.PI * 2));
+			case "RAINBOW" -> HitEffects.fromHsv(t, 0.85f, 1f);
+			default -> s.crystalGlowColor & 0xFFFFFF;
+		};
+	}
+
+	/** Mixes two colours as light (so red and green become a bright yellow and not mud). */
+	static int mix(int a, int b, float k) {
+		int out = 0;
+		for (int sh = 16; sh >= 0; sh -= 8) {
+			float x = ((a >> sh) & 255) / 255f, y = ((b >> sh) & 255) / 255f;
+			out |= Math.round(255 * (float) Math.sqrt(x * x + (y * y - x * x) * k)) << sh;
+		}
+		return out;
+	}
+
+	/** The light of layer 1..4 around the core: from the colour of the core to its own colour further out. */
+	private static int bloomColor(int layer) {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		if (trailerColor >= 0 || s.crystalBloomColor < 0) return coreColor(layer * 0.06f);
+		return mix(coreColor(0), s.crystalBloomColor, layer / 4f);
+	}
+
+	private static int glassColor() {
+		int c = PackMixerConfig.settings().crystalGlassColor;
+		return trailerColor >= 0 || c < 0 ? 0xFFFFFF : c;
+	}
+
+	static float coreSize() {
+		return trailerColor >= 0 ? 1f : Math.max(60, Math.min(130, PackMixerConfig.settings().crystalCoreSize)) / 100f;
+	}
+
+	/** 1 = full light; with "pulse" it swells and fades. */
+	private static float pulse() {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		if (trailerColor >= 0 || s.crystalPulse <= 0) return 1f;
+		return 1f - Math.min(100, s.crystalPulse) / 100f * (0.5f - 0.5f * (float) Math.cos(turns(s.crystalPulseSpeed) * Math.PI * 2));
 	}
 
 	private static int argb(float a, int rgb) {
@@ -141,19 +198,21 @@ public final class CrystalGlow {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		c.submitModel(core, st, pose, normal, light, overlay, -1, null, outline, null);
 		float glassA = trailerColor >= 0 ? 0.55f : Math.max(0, Math.min(100, s.crystalGlassOpacity)) / 100f;
-		if (glassA > 0.97f) c.submitModel(glass, st, pose, normal, light, overlay, -1, null, outline, null);
-		else if (glassA > 0.02f) c.submitModel(glass, st, pose, RenderTypes.entityTranslucent(TEX), light, overlay, argb(glassA, 0xFFFFFF), null, outline, null);
-		float k = trailerColor >= 0 ? 1f : Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f);
+		if (glassA > 0.97f) c.submitModel(glass, st, pose, normal, light, overlay, 0xFF000000 | glassColor(), null, outline, null);
+		else if (glassA > 0.02f) c.submitModel(glass, st, pose, RenderTypes.entityTranslucent(TEX), light, overlay, argb(glassA, glassColor()), null, outline, null);
+		float k = trailerColor >= 0 ? 1f : Math.min(1f, Math.max(0, Math.min(100, s.crystalGlowStrength)) / 100f * 1.3f) * pulse();
 		if (k > 0.01f) {
 			int rgb = color();
 			// only the inner core lights up in the colour (no glow around the crystal, the glass stays as it is)
 			c.submitModel(glowCore, st, pose, RenderTypes.entityTranslucentEmissive(coreTexture()), BRIGHT, overlay, argb(0.45f + 0.55f * k, rgb), null, 0, null);
 			// the light shines out of the core: soft layers, each a bit bigger and fainter (added on top, like real light)
 			float reach = bloomReach();
-			if (reach > 0.13f) {
+			float far = trailerColor >= 0 ? 1f : Math.max(0, Math.min(200, s.crystalBloomStrength)) / 100f;
+			if (reach > 0.13f && far > 0.01f) {
 				for (int i = 0; i < bloom.length; i++) {
-					float l = BLOOM_LIGHT[i] * k;
-					int tint = 0xFF000000 | Math.round(((rgb >> 16) & 255) * l) << 16 | Math.round(((rgb >> 8) & 255) * l) << 8 | Math.round((rgb & 255) * l);
+					float l = Math.min(1f, BLOOM_LIGHT[i] * k * far);
+					int around = bloomColor(i + 1);
+					int tint = 0xFF000000 | Math.round(((around >> 16) & 255) * l) << 16 | Math.round(((around >> 8) & 255) * l) << 8 | Math.round((around & 255) * l);
 					c.submitModel(bloom[i], st, pose, RenderTypes.energySwirl(BLOOM, 0f, 0f), BRIGHT, overlay, tint, null, 0, null);
 				}
 			}
