@@ -1677,6 +1677,15 @@ final class AutoTest {
 			Cosmetics.Slot.HEAD.set("");
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 		});
+		step("opt cape menu", 1, () -> {
+			CosmeticsScreen.lastSlot = Cosmetics.Slot.CAPE;
+			mc.gui.setScreen(new CosmeticsScreen(null));
+		});
+		for (int i = 1; i <= 15; i++) {
+			int n = i;
+			step("opt cape cards " + n, 1, () -> PackMixerClient.LOGGER.info("autotest: OPT cards tick {}: {} of {} capes shown", n,
+					Capes.loaded().stream().filter(c -> Capes.frame(c, 0) != null).count(), Capes.loaded().size()));
+		}
 		for (Cosmetics.Slot slot : new Cosmetics.Slot[]{Cosmetics.Slot.CAPE, Cosmetics.Slot.HEAD, Cosmetics.Slot.BACK, Cosmetics.Slot.PET}) {
 			step("opt menu " + slot, 80, () -> {
 				CosmeticsScreen.lastSlot = slot;

@@ -21,8 +21,10 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class Capes {
 	private static final class Cape {
-		CompletableFuture<NativeImage[]> job;
-		NativeImage[] frames;
+		CompletableFuture<Void> job;
+		final NativeImage[] frames = new NativeImage[Cosmetics.CAPE_FRAMES];
+		/** Frames the background thread has finished; the first one can be shown before the last one is ready. */
+		volatile int unpacked;
 		int uploaded;
 		long used;
 	}
@@ -59,7 +61,7 @@ public final class Capes {
 	private static Cape want(String id) {
 		Cape c = CAPES.computeIfAbsent(id, k -> {
 			Cape n = new Cape();
-			n.job = CompletableFuture.supplyAsync(() -> unpack(k), CosModels.LOADER);
+			n.job = CompletableFuture.runAsync(() -> unpack(k, n), CosModels.LOADER);
 			return n;
 		});
 		c.used = System.nanoTime();
@@ -67,18 +69,17 @@ public final class Capes {
 	}
 
 	/** The packed picture only holds the used part of the 64x32 cape layout (46x22). */
-	private static NativeImage[] unpack(String id) {
-		NativeImage[] out = new NativeImage[Cosmetics.CAPE_FRAMES];
+	private static void unpack(String id, Cape c) {
+		NativeImage[] out = c.frames;
 		try (Frames p = Frames.load("textures/cape/" + id.substring(5), out.length)) {
 			int k = p.width / 46;
 			for (int f = 0; f < out.length; f++) {
 				out[f] = new NativeImage(64 * k, 32 * k, true);
 				for (int y = 0; y < p.height; y++) for (int x = 0; x < p.width; x++) out[f].setPixel(x, y, p.pixel(f, x, y));
+				c.unpacked = f + 1;
 			}
-			return out;
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("Cape {} could not be loaded", id, e);
-			return null;
 		}
 	}
 
@@ -90,29 +91,27 @@ public final class Capes {
 				String id = Cosmetics.of(p.getUUID()).cape();
 				if (id != null && !id.isEmpty()) want(id);
 			}
-		int budget = PER_TICK;
 		long now = System.nanoTime();
 		for (Iterator<Map.Entry<String, Cape>> it = CAPES.entrySet().iterator(); it.hasNext(); ) {
 			Map.Entry<String, Cape> e = it.next();
 			Cape c = e.getValue();
-			if (c.job != null) {
-				if (!c.job.isDone()) continue;
-				c.frames = c.job.join();
-				c.job = null;
-			}
-			if (now - c.used > CosModels.KEEP) {
-				for (int f = 0; f < c.uploaded; f++) mc.getTextureManager().release(name(e.getKey(), f));
-				if (c.frames != null) for (int f = c.uploaded; f < c.frames.length; f++) c.frames[f].close();
-				it.remove();
-				continue;
-			}
-			while (c.frames != null && budget > 0) {
-				Identifier id = name(e.getKey(), c.uploaded);
-				mc.getTextureManager().register(id, new DynamicTexture(id::toString, c.frames[c.uploaded]));
-				budget--;
-				if (++c.uploaded == c.frames.length) c.frames = null;
-			}
+			if (now - c.used <= CosModels.KEEP || !c.job.isDone()) continue;
+			for (int f = 0; f < c.uploaded; f++) mc.getTextureManager().release(name(e.getKey(), f));
+			for (int f = c.uploaded; f < c.unpacked; f++) c.frames[f].close();
+			it.remove();
 		}
+		// first one frame of every cape, so all cards of a menu fill at once, then the rest
+		int budget = PER_TICK;
+		for (Map.Entry<String, Cape> e : CAPES.entrySet()) if (e.getValue().uploaded == 0 && upload(mc, e.getKey(), e.getValue())) budget--;
+		for (Map.Entry<String, Cape> e : CAPES.entrySet()) while (budget > 0 && upload(mc, e.getKey(), e.getValue())) budget--;
+	}
+
+	private static boolean upload(Minecraft mc, String cape, Cape c) {
+		if (c.uploaded >= c.unpacked) return false;
+		Identifier id = name(cape, c.uploaded);
+		mc.getTextureManager().register(id, new DynamicTexture(id::toString, c.frames[c.uploaded]));
+		c.frames[c.uploaded++] = null; // the texture owns it now
+		return true;
 	}
 
 	/** Test: capes that are in memory right now. */

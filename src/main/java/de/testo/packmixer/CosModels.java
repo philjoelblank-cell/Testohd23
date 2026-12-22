@@ -126,7 +126,7 @@ final class CosModels {
 	/** What nobody needed for this long (nanoseconds) is let go again. */
 	static final long KEEP = 30_000_000_000L;
 	/** Reads and unpacks models, capes and pets in the background. */
-	static final java.util.concurrent.Executor LOADER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+	static final java.util.concurrent.Executor LOADER = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
 		Thread t = new Thread(r, "Testo cosmetics loader");
 		t.setDaemon(true);
 		t.setPriority(Thread.NORM_PRIORITY - 1);
