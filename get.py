@@ -23,3 +23,8 @@ for h in r['hits']:
 f('https://cdn.hugosmp.net/ec8f28d006cc00acd2e32d2e0d1be72b95d2a630.zip','packs/s1.zip')
 f('https://cdn.hugosmp.net/lumiere/fc188c77a30621ffaf4be4505effc9b4a5258cb6/be01b4d434719cea7a57459860f06bd1ba7ae185.zip','packs/s2.zip')
 print({p:os.path.getsize('packs/'+p) for p in os.listdir('packs')})
+
+for mc in ('26.2','26.3'):
+    os.makedirs('mods-'+mc,exist_ok=True)
+    L=j('https://api.modrinth.com/v2/project/fabric-api/version?%s'%urllib.parse.urlencode({'loaders':'["fabric"]','game_versions':'["%s"]'%mc}))
+    a=L[0]['files'][0]; f(a['url'],'mods-%s/'%mc+a['filename']); print('ok',mc,L[0]['version_number'])
