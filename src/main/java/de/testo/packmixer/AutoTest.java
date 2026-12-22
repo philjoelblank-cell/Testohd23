@@ -528,7 +528,7 @@ final class AutoTest {
 		step("cos menu scrolled", 12, () -> { });
 		shot("cos_menu_effect_scrolled");
 		// effects in the preview: the real pieces around the figure (a few kinds)
-		for (String fx : new String[]{"fx_fire_aura", "fx_ice_aura", "fx_dragon_aura", "fx_thunder", "orb_ghosts"}) {
+		for (String fx : new String[]{"fx_fire_aura", "fx_ice_aura", "fx_dragon_aura", "fx_star_aura", "orb_ghosts"}) {
 			step("cos prev " + fx, 45, () -> {
 				Cosmetics.Slot.EFFECT.set(fx);
 				CosmeticsScreen.lastSlot = Cosmetics.Slot.EFFECT;
@@ -1588,6 +1588,8 @@ final class AutoTest {
 	}
 
 	/** The new look: every new cosmetic, the live skies and the V5 packs (commit message with [look]). */
+	private static int fpsSum, fpsCount;
+
 	private static void hub(Minecraft mc, String name, int wait, java.util.function.Consumer<HubScreen> act) {
 		step("hub " + name, wait, () -> {
 			if (mc.screen instanceof HubScreen h) act.accept(h);
@@ -1632,6 +1634,45 @@ final class AutoTest {
 					h.testTurn(-20, 1.0f);
 				});
 				shot("e_" + id);
+			}
+			step("old effects", 5, () -> {
+				String[] old = {"fx_" + "domain", "fx_" + "thunder_aura", "fx_" + "thunder", "fx_" + "lightning_burst", "fx_" + "flame_pillars", "fx_" + "demon", "fx_" + "cursed_aura", "fx_" + "void_aura", "fx_" + "orbit_rings", "fx_" + "paper"};
+				StringBuilder b = new StringBuilder();
+				for (String o : old) {
+					Cosmetics.Slot.EFFECT.set(o);
+					b.append(o).append("->").append(Cosmetics.Slot.EFFECT.get()).append(' ');
+				}
+				PackMixerClient.LOGGER.info("autotest: HUB {} effects left, replaced: {}", Cosmetics.Slot.EFFECT.items.size(), b);
+				Cosmetics.Slot.EFFECT.set("");
+				mc.setScreen(null);
+				mc.options.framerateLimit().set(260);
+				mc.options.enableVsync().set(false);
+				LiveSky.select("Testo V4 Meer");
+				LiveSky.testSeconds = 17.2; // always the full picture size of the setting
+			});
+			command("gamemode creative");
+			command("gamerule advance_time false");
+			command("tp @p 0.5 220 0.5 0 0");
+			command("fill -12 199 -12 12 199 12 smooth_quartz");
+			command("tp @p 0.5 200 0.5 0 0");
+			for (String time : new String[]{"6000", "18000"}) {
+				command("time set " + time);
+				for (int pitch : new int[]{-60, -10, 80})
+					for (int quality : new int[]{60, 0, 60, 0}) { // 0 = live sky off (still pictures)
+						step("sky cost set", 40, () -> {
+							mc.player.setXRot(pitch);
+							PackMixerConfig.settings().liveSky = quality > 0;
+							if (quality > 0) PackMixerConfig.settings().liveSkyQuality = quality;
+							SkyboxRenderer.markDirty();
+							fpsSum = fpsCount = 0;
+						});
+						for (int i = 0; i < 8; i++) step("sky cost sample", 20, () -> {
+							fpsSum += mc.getFps();
+							fpsCount++;
+						});
+						step("sky cost", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB SKY time {} pitch {} {}: {} fps, active {}", time, pitch,
+								quality > 0 ? "live" : "off", fpsSum / (double) fpsCount, LiveSky.active()));
+					}
 			}
 			step("effect quit", 5, mc::stop);
 			return;
@@ -2498,7 +2539,7 @@ final class AutoTest {
 
 	/** The anime-inspired effects: standing (from behind and in front) and sprinting, so they stay around you. */
 	private static void animeFxTest(Minecraft mc) {
-		for (String fx : new String[]{"fx_cursed_aura", "fx_domain", "fx_orbit_rings", "fx_red_rings", "fx_heavenly", "fx_thunder_aura", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_void_aura", "fx_star_aura", "fx_waves", "fx_flame_pillars", "fx_sakura", "fx_paper", "fx_chains", "fx_cursed_chains", "fx_demon", "fx_spirit", "fx_shadow", "fx_lightning_burst", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes"}) {
+		for (String fx : new String[]{"fx_red_rings", "fx_heavenly", "fx_fire_aura", "fx_ice_aura", "fx_wind_aura", "fx_blood_aura", "fx_gravity", "fx_star_aura", "fx_waves", "fx_sakura", "fx_chains", "fx_cursed_chains", "fx_spirit", "fx_shadow", "fx_energy_rings", "fx_dragon_aura", "fx_rising_cubes"}) {
 			command("tp @p 50.5 200 5.5 0 15");
 			step("afx " + fx, 40, () -> {
 				mc.setScreen(null);
@@ -2883,7 +2924,7 @@ final class AutoTest {
 		command("tp @p ~ 200 ~");
 		step("aura void", 60, () -> {
 			mc.setScreen(null);
-			Cosmetics.Slot.EFFECT.set("fx_void_aura");
+			Cosmetics.Slot.EFFECT.set("fx_shadow");
 			Cosmetics.Slot.CAPE.set("");
 			mc.player.setXRot(15);
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -2891,7 +2932,7 @@ final class AutoTest {
 		shot("aura_void");
 		// every effect (custom glowing pieces, never inside the body)
 		for (String fx : Cosmetics.Slot.EFFECT.items) {
-			if (fx.equals("fx_void_aura")) continue;
+			if (fx.equals("fx_shadow")) continue;
 			step("aura " + fx, 50, () -> Cosmetics.Slot.EFFECT.set(fx));
 			shot("aura_" + fx);
 		}
@@ -3159,11 +3200,11 @@ final class AutoTest {
 		shot("world_wings_back");
 		step("wings front", 40, () -> {
 			Cosmetics.Slot.BACK.set("phoenix_wings");
-			Cosmetics.Slot.EFFECT.set("fx_thunder_aura");
+			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		});
 		shot("world_wings_front");
-		step("pillars", 40, () -> Cosmetics.Slot.EFFECT.set("fx_flame_pillars"));
+		step("pillars", 40, () -> Cosmetics.Slot.EFFECT.set("fx_fire_aura"));
 		shot("world_fx_pillars");
 		for (String hat : new String[]{"inferno_crown", "plasma_crown", "frost_crown", "void_crown", "energy_halo", "void_halo", "divine_halo"}) {
 			step("hat " + hat, 20, () -> {
