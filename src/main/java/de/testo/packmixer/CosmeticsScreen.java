@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
 /** Cosmetics (layout as in the reference video): player left, Head/Face/Back tabs and cards right. */
-public class CosmeticsScreen extends Screen {
+public class CosmeticsScreen extends Screen implements Backdrop.Still {
 	static Cosmetics.Slot lastSlot = Cosmetics.Slot.HEAD;
 
 	private final Screen parent;
