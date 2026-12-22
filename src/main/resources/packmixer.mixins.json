@@ -13,6 +13,8 @@
     "ClientPacketListenerMixin",
     "SkyRendererMixin",
     "ExplosionSoundMixin",
+    "ExplosionParticleMixin",
+    "ExplosionCloudMixin",
     "ItemStackFoilMixin",
     "ParticleSizeMixin",
     "AvatarCapeMixin",
