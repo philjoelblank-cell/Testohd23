@@ -68,8 +68,10 @@ public class PackMixerClient implements ClientModInitializer {
 			JpgTexture.tick(client);
 			HitEffects.tick(client);
 			Features.tick(client);
+			Sight.tick(client);
 			CosmeticEffects.tick(client);
 			Pets.tick(client);
+			CosModels.tick(client);
 			Capes.tick(client);
 			Emotes.tick(client);
 			Updater.tick(client);

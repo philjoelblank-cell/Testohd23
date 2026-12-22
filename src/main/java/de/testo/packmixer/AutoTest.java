@@ -973,7 +973,7 @@ final class AutoTest {
 			Cosmetics.Slot.FACE.set("");
 		});
 		for (String id : Cosmetics.Slot.HEAD.items) {
-			if (CosModels.get(id) == null) continue;
+			if (!CosModels.has(id)) continue;
 			step("c3 " + id, 6, () -> {
 				Cosmetics.Slot.HEAD.set(id);
 				mc.gui.setScreen(new TestViewScreen(true, 0, 40, 90, 180));
@@ -982,7 +982,7 @@ final class AutoTest {
 		}
 		step("c3 head off", 2, () -> Cosmetics.Slot.HEAD.set(""));
 		for (String id : Cosmetics.Slot.FACE.items) {
-			if (CosModels.get(id) == null) continue;
+			if (!CosModels.has(id)) continue;
 			step("c3 " + id, 6, () -> {
 				Cosmetics.Slot.FACE.set(id);
 				mc.gui.setScreen(new TestViewScreen(true, 0, 35, 90, 145));
@@ -991,7 +991,7 @@ final class AutoTest {
 		}
 		step("c3 face off", 2, () -> Cosmetics.Slot.FACE.set(""));
 		for (String id : Cosmetics.Slot.BACK.items) {
-			if (CosModels.get(id) == null) continue;
+			if (!CosModels.has(id)) continue;
 			step("c3 " + id, 6, () -> {
 				Cosmetics.Slot.BACK.set(id);
 				mc.gui.setScreen(new TestViewScreen(0, 100, 150, 180));
@@ -1019,7 +1019,7 @@ final class AutoTest {
 		step("c3 world", 20, () -> {
 			mc.gui.setScreen(null);
 			Cosmetics.Slot.HEAD.set("crown");
-			Cosmetics.Slot.BACK.set(Cosmetics.Slot.BACK.items.stream().filter(i -> i.endsWith("wings") && CosModels.get(i) != null).findFirst().orElse("angel_wings"));
+			Cosmetics.Slot.BACK.set(Cosmetics.Slot.BACK.items.stream().filter(i -> i.endsWith("wings") && CosModels.has(i)).findFirst().orElse("angel_wings"));
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
 		shot("c3w_stand_back");
@@ -1153,7 +1153,7 @@ final class AutoTest {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
 		});
 		for (String id : Cosmetics.Slot.MANTLE.items) {
-			if (CosModels.get(id) == null) continue;
+			if (!CosModels.has(id)) continue;
 			step("mantle " + id, 12, () -> {
 				Cosmetics.Slot.MANTLE.set(id);
 				mc.gui.setScreen(new TestViewScreen(30, 120, 180, 250));
@@ -1599,6 +1599,94 @@ final class AutoTest {
 	}
 
 	/** The new menu: every page at every GUI scale, and the things you can click. */
+	private static net.minecraft.client.player.RemotePlayer friend;
+
+	/** What the last ticks did with the friend: drawn or left out, effect pieces, what is loaded. */
+	private static void optLog(String name, int wait, String want) {
+		step("opt " + name + " settle", 40, () -> { });
+		step("opt " + name + " reset", 1, () -> Cosmetics.drawn = Cosmetics.skipped = FxParticle.shown = FxParticle.thinned = 0);
+		step("opt " + name + " wait", wait, () -> { });
+		step("opt " + name, 1, () -> PackMixerClient.LOGGER.info("autotest: OPT {}: drawn={} skipped={} pieces={} thinned={} hidden={} models={} capes={} | {} (want {})", name, Cosmetics.drawn,
+				Cosmetics.skipped, FxParticle.shown, FxParticle.thinned, friend != null && Sight.hidden(friend.getUUID()), CosModels.loaded(), Capes.loaded(), Pets.debug(), want));
+		shot("opt_" + name);
+	}
+
+	private static void friendAt(double z) {
+		step("opt friend at " + z, 5, () -> {
+			friend.setPos(0.5, 200, z);
+			friend.setOldPosAndRot();
+		});
+	}
+
+	private static void optTest(Minecraft mc) {
+		step("opt clean", 5, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+		});
+		command("time set noon");
+		command("gamemode creative @p");
+		command("fill -8 199 -6 8 199 58 stone");
+		command("tp @p 0.5 200 0.5 0 5");
+		optLog("empty", 700, "no models, no capes");
+		step("opt friend", 1, () -> {
+			friend = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(23, 23), "Freund"));
+			friend.setId(-8_000_000);
+			friend.setPos(0.5, 200, 8.5);
+			friend.setOldPosAndRot();
+			mc.level.addEntity(friend);
+			CosmeticSync.testWear(friend.getUUID(), new Cosmetics.Loadout("hd_ironcrown", "", "crystal_wings", "fx_star_aura", "cape_galaxy", "", "", "pet_fox"), "pet_fox");
+		});
+		for (int i = 1; i <= 12; i++) {
+			int n = i;
+			step("opt load " + n, 1, () -> PackMixerClient.LOGGER.info("autotest: OPT load tick {}: models={} capes={} ready={}", n, CosModels.loaded(), Capes.loaded(), Capes.frame("cape_galaxy", 0) != null));
+		}
+		optLog("near", 40, "drawn, nothing thinned");
+		command("fill -8 200 5 8 209 5 glass");
+		optLog("glass", 40, "drawn");
+		command("fill -8 200 5 8 209 5 stone");
+		optLog("wall", 40, "skipped, no pieces, hidden");
+		command("fill 0 201 5 0 201 5 air");
+		optLog("hole", 40, "drawn");
+		command("fill -8 200 5 8 209 5 air");
+		optLog("free", 40, "drawn");
+		for (int z : new int[]{20, 32, 48}) {
+			friendAt(z + 0.5);
+			optLog("distance" + z, 40, "fewer pieces");
+		}
+		friendAt(8.5);
+		step("opt invisible", 1, () -> friend.setInvisible(true));
+		optLog("invisible", 40, "not drawn, no pieces, no pet");
+		step("opt visible", 1, () -> friend.setInvisible(false));
+		optLog("again", 40, "drawn");
+		step("opt undress", 1, () -> CosmeticSync.testWear(friend.getUUID(), null, null));
+		optLog("undressed", 40, "still loaded");
+		step("opt wait", 640, () -> { });
+		optLog("unloaded", 5, "no models, no capes");
+		// back again after it was let go
+		step("opt dress", 1, () -> CosmeticSync.testWear(friend.getUUID(), new Cosmetics.Loadout("hd_ironcrown", "", "crystal_wings", "fx_star_aura", "cape_testo", "", "", "pet_dragon"), "pet_dragon"));
+		optLog("reloaded", 40, "drawn, loaded again");
+		step("opt you", 5, () -> {
+			CosmeticSync.testWear(friend.getUUID(), null, null);
+			friend.setPos(0.5, 200, 40.5);
+			Cosmetics.Slot.CAPE.set("cape_plasma");
+			Cosmetics.Slot.HEAD.set("hd_ironcrown");
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		optLog("you", 20, "your own: drawn");
+		step("opt capes", 5, () -> {
+			Cosmetics.Slot.HEAD.set("");
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		for (Cosmetics.Slot slot : new Cosmetics.Slot[]{Cosmetics.Slot.CAPE, Cosmetics.Slot.HEAD, Cosmetics.Slot.BACK, Cosmetics.Slot.PET}) {
+			step("opt menu " + slot, 80, () -> {
+				CosmeticsScreen.lastSlot = slot;
+				mc.gui.setScreen(new CosmeticsScreen(null));
+			});
+			shot("opt_menu_" + slot);
+		}
+		step("opt quit", 5, mc::stop);
+	}
+
 	private static void hubTest(Minecraft mc) {
 		step("hub language", 10, () -> {
 			mc.options.guiScale().set(3);
@@ -1627,6 +1715,10 @@ final class AutoTest {
 		});
 		if ("promo".equals(System.getProperty("testohd.look"))) { // pictures for the trailer
 			promo(mc);
+			return;
+		}
+		if ("opt".equals(System.getProperty("testohd.look"))) { // loading, unloading, walls and distance
+			optTest(mc);
 			return;
 		}
 		if ("effects".equals(System.getProperty("testohd.look"))) { // only a big picture of every effect
@@ -1937,7 +2029,7 @@ final class AutoTest {
 		for (Cosmetics.Slot slot : new Cosmetics.Slot[]{Cosmetics.Slot.HEAD, Cosmetics.Slot.FACE, Cosmetics.Slot.BACK, Cosmetics.Slot.CAPE, Cosmetics.Slot.MANTLE, Cosmetics.Slot.LEG, Cosmetics.Slot.EFFECT}) {
 			for (String id : slot.items) {
 				step("look " + id, 7, () -> {
-					if (slot != Cosmetics.Slot.CAPE && CosModels.get(id) == null) PackMixerClient.LOGGER.warn("autotest: LOOK no model for {}", id);
+					if (slot != Cosmetics.Slot.CAPE && !CosModels.has(id)) PackMixerClient.LOGGER.warn("autotest: LOOK no model for {}", id);
 					slot.set(id);
 					mc.gui.setScreen(switch (slot) {
 						case HEAD, FACE -> new TestViewScreen(true, 0, 40, 180);
@@ -2524,7 +2616,7 @@ final class AutoTest {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
 		});
 		for (String id : Cosmetics.Slot.LEG.items) {
-			if (CosModels.get(id) == null) continue;
+			if (!CosModels.has(id)) continue;
 			step("leg " + id, 12, () -> {
 				Cosmetics.Slot.LEG.set(id);
 				mc.gui.setScreen(new TestViewScreen(0, 90, 180, 270));
@@ -2686,7 +2778,7 @@ final class AutoTest {
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
-		if ("promo".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
 			hubTest(mc);
 			return;
 		}

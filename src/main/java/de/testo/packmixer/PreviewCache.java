@@ -90,7 +90,15 @@ public final class PreviewCache {
 	private long totalBytes;
 	private int epoch;
 
+	/** Pictures not shown for this long are let go even if there is room (0 = only when it gets full). */
+	private final long keep;
+
 	public PreviewCache() {
+		this(0);
+	}
+
+	PreviewCache(long keep) {
+		this.keep = keep;
 		synchronized (LIVE) {
 			LIVE.add(this);
 		}
@@ -137,22 +145,36 @@ public final class PreviewCache {
 
 	/** Lets go of the pictures that were not shown for a while once the budget is used up. */
 	private void evict() {
+		if (keep > 0) {
+			long gone = System.nanoTime() - keep;
+			for (String key : new ArrayList<>(lastUsed.keySet())) if (lastUsed.get(key) < gone) drop(key);
+		}
 		if (totalBytes <= BUDGET) return;
 		long old = System.nanoTime() - 2_000_000_000L;
 		List<Map.Entry<String, Long>> byAge = new ArrayList<>(lastUsed.entrySet());
 		byAge.sort(Map.Entry.comparingByValue());
 		for (Map.Entry<String, Long> e : byAge) {
 			if (totalBytes <= BUDGET * 3 / 4 || e.getValue() > old) break;
-			Preview p = cache.get(e.getKey());
-			if (p == null || p == PENDING || p == MISSING || p.id() == null) continue;
-			later(p.id());
-			registered.remove(p.id());
-			Long b = bytes.remove(p.id());
-			if (b != null) { totalBytes -= b; liveBytes -= b; liveTextures--; }
-			cache.remove(e.getKey());
-			lastUsed.remove(e.getKey());
+			drop(e.getKey());
 		}
 	}
+
+	private void drop(String key) {
+		Preview p = cache.get(key);
+		if (p == null || p == PENDING || p == MISSING || p.id() == null) return;
+		later(p.id());
+		registered.remove(p.id());
+		Long b = bytes.remove(p.id());
+		if (b != null) { totalBytes -= b; liveBytes -= b; liveTextures--; }
+		cache.remove(key);
+		lastUsed.remove(key);
+	}
+
+	/** Test: pictures of this cache on the graphics card. */
+	int size() {
+		return registered.size();
+	}
+
 	private static int counter; // shared by all caches, so two caches never use the same texture id
 
 	/** Flat icon of a category. @param pack null = vanilla */
@@ -207,6 +229,11 @@ public final class PreviewCache {
 				return in == null ? null : new Object[]{NativeImage.read(new ByteArrayInputStream(in.readAllBytes())), path};
 			}
 		});
+	}
+
+	/** An animation shipped inside this mod (see {@link Frames}), its frames below each other. */
+	Preview modFrames(String base, int count) {
+		return get("<mod>|" + base, () -> new Object[]{Frames.load(base, count).strip(), base});
 	}
 
 	private static NativeImage readImage(SourcePack pack, String path) throws Exception {

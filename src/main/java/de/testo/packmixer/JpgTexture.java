@@ -3,8 +3,8 @@ package de.testo.packmixer;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -23,7 +23,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * so the picture is unpacked here. Everything else (smooth scaling from the .mcmeta, reloading) works as usual.
  */
 final class JpgTexture extends ReloadableTexture {
-	private static final Set<Identifier> KNOWN = new HashSet<>();
+	/** The pictures in memory and when they were last shown. */
+	private static final Map<Identifier, Long> KNOWN = new HashMap<>();
 
 	private JpgTexture(Identifier id) {
 		super(id);
@@ -32,7 +33,7 @@ final class JpgTexture extends ReloadableTexture {
 	/** The picture textures/&lt;path&gt;.jpg, ready to be drawn. */
 	static Identifier of(String path) {
 		Identifier id = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/" + path + ".jpg");
-		if (KNOWN.add(id)) Minecraft.getInstance().getTextureManager().registerAndLoad(id, new JpgTexture(id));
+		if (KNOWN.put(id, System.nanoTime()) == null) Minecraft.getInstance().getTextureManager().registerAndLoad(id, new JpgTexture(id));
 		return id;
 	}
 
@@ -60,11 +61,18 @@ final class JpgTexture extends ReloadableTexture {
 			lastTrailer = 0;
 			next = 0;
 		}
+		if (KNOWN.isEmpty() || mc.gui.screen() instanceof TrailerScreen) return;
+		long gone = System.nanoTime() - CosModels.KEEP; // sky pictures no menu showed for a while
+		KNOWN.entrySet().removeIf(e -> {
+			if (e.getValue() > gone) return false;
+			mc.getTextureManager().release(e.getKey());
+			return true;
+		});
 	}
 
 	/** Gives the graphics memory of all pictures in this folder back. */
 	static void release(String folder) {
-		KNOWN.removeIf(id -> {
+		KNOWN.keySet().removeIf(id -> {
 			if (!id.getPath().startsWith("textures/" + folder + "/")) return false;
 			Minecraft.getInstance().getTextureManager().release(id);
 			return true;

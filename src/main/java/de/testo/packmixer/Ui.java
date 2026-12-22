@@ -194,6 +194,8 @@ public final class Ui {
 	}
 
 	private static final PreviewCache ICONS = new PreviewCache();
+	/** The turning pictures of the 3D cosmetics: loaded when shown, gone again half a minute later. */
+	private static final PreviewCache TURNING = new PreviewCache(CosModels.KEEP);
 
 	private static final java.util.Map<String, PreviewCache.Preview> PRELOADED = new java.util.HashMap<>();
 
@@ -210,7 +212,7 @@ public final class Ui {
 	private static String cosmeticTexture(String id) {
 		if (Cosmetics.WINGS.contains(id)) return "textures/item/wing_" + id.replace("_wings", "") + ".png";
 		if (Cosmetics.TEXTURED.contains(id)) return "textures/item/hat_" + id + ".png";
-		if (id.startsWith("fx_") || id.startsWith("cape_") || CosModels.get(id) != null) return null; // drawn another way
+		if (id.startsWith("fx_") || id.startsWith("cape_") || CosModels.has(id)) return null; // drawn another way
 		return "textures/gui/cosmetic/" + id + ".png";
 	}
 
@@ -222,12 +224,14 @@ public final class Ui {
 	public static void cosmetic(GuiGraphicsExtractor g, net.minecraft.world.item.ItemStack stack, String id, int x, int y, int size) {
 		if (id.startsWith("cape_")) { // capes: the outside of the animated cape itself
 			int h = size, w = size * 10 / 16;
-			g.blit(RenderPipelines.GUI_TEXTURED, Cosmetics.capeTexture(id, (long) (time() * 20)), x + (size - w) / 2, y, 1f, 1f, w, h, 10, 16, 64, 32, 0xFFFFFFFF);
+			net.minecraft.resources.Identifier cape = Capes.frame(id, (long) (time() * 20));
+			if (cape != null) g.blit(RenderPipelines.GUI_TEXTURED, cape, x + (size - w) / 2, y, 1f, 1f, w, h, 10, 16, 64, 32, 0xFFFFFFFF);
 			return;
 		}
-		if (CosModels.get(id) != null) { // the 3D cosmetics: a picture of the model turning around
+		if (CosModels.has(id)) { // the 3D cosmetics: a picture of the model turning around
 			int frames = 24, f = (int) (time() * 9) % frames;
-			g.blit(RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/cosmetic/icon/" + id + ".png"),
+			PreviewCache.Preview pic = TURNING.modFrames("textures/cosmetic/icon/" + id, frames);
+			if (pic != null) g.blit(RenderPipelines.GUI_TEXTURED, pic.id(),
 					x, y, 0f, (float) (f * 128), size, size, 128, 128, 128, 128 * frames, 0xFFFFFFFF);
 			return;
 		}

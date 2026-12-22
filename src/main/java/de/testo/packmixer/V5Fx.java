@@ -1,8 +1,6 @@
 package de.testo.packmixer;
 
-import com.mojang.blaze3d.platform.NativeImage;
 
-import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -27,9 +25,8 @@ final class V5Fx {
 
 	private static int[] load(String key) {
 		int[] px = new int[96 * 16 * FRAMES];
-		try (InputStream in = V5Fx.class.getResourceAsStream("/assets/" + PackMixerClient.MOD_ID + "/textures/crystalfx/" + key + ".png");
-				NativeImage img = NativeImage.read(in)) {
-			for (int y = 0; y < 16 * FRAMES; y++) for (int x = 0; x < 96; x++) px[y * 96 + x] = img.getPixel(x, y);
+		try (Frames p = Frames.load("textures/crystalfx/" + key, FRAMES)) {
+			for (int y = 0; y < 16 * FRAMES; y++) for (int x = 0; x < 96; x++) px[y * 96 + x] = p.pixel(y / 16, x, y % 16);
 		} catch (Exception e) {
 			PackMixerClient.LOGGER.warn("Crystal effect {} missing: {}", key, e.toString());
 		}
