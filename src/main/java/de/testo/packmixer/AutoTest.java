@@ -1836,6 +1836,7 @@ final class AutoTest {
 		step("fps free", 20, () -> {
 			mc.options.framerateLimit().set(260);
 			mc.options.enableVsync().set(false);
+			mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED); // nobody moves the mouse here
 		});
 		command("time set 6000");
 		command("gamerule advance_time false");
