@@ -18,6 +18,7 @@
     "ExplosionSoundMixin",
     "ExplosionParticleMixin",
     "ExplosionCloudMixin",
+    "HitCrosshairMixin",
     "ItemStackFoilMixin",
     "ParticleSizeMixin",
     "AvatarCapeMixin",

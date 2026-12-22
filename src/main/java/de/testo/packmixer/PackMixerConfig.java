@@ -193,6 +193,9 @@ public final class PackMixerConfig {
 		public boolean lowFire = false;
 		/** No explosion particles (crystals, TNT, anchors ...). */
 		public boolean noExplosions = false;
+		/** Crosshair in red while an enemy is in reach; only for players or for monsters too. */
+		public boolean hitCrosshair = false;
+		public boolean hitCrosshairPlayers = false;
 		public double fireOffset = 0.3;                // 0 .. 0.5
 		// Cobweb outline: cobwebs shown as a clean frame around the block (width in pixels of 16, colour, web inside or not)
 		public boolean cobwebOutline = false;

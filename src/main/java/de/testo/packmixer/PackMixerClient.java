@@ -83,6 +83,7 @@ public class PackMixerClient implements ClientModInitializer {
 			AutoTest.tick(client);
 			CrystalSound.tick(client);
 			CrystalAnim.tick(client);
+			HitCrosshair.tick(client);
 			while (Emotes.key.consumeClick()) {
 				if (client.screen == null && client.player != null) client.setScreen(new EmoteWheelScreen());
 			}
