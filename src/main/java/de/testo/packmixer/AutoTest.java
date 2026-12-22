@@ -1618,6 +1618,61 @@ final class AutoTest {
 		});
 	}
 
+	private static void put(Path root, String path, String text) throws java.io.IOException {
+		Path f = root.resolve("assets/minecraft").resolve(path);
+		Files.createDirectories(f.getParent());
+		Files.writeString(f, text);
+	}
+
+	/** A low totem whose pack also shrinks the base model of all items: only the totem may get small. */
+	private static void mixTest(Minecraft mc) {
+		String[] bar = {"diamond", "totem_of_undying", "ender_pearl", "golden_apple", "experience_bottle", "netherite_sword", "apple", "gold_ingot", "bow"};
+		for (int k = 0; k < bar.length; k++) command("item replace entity @p hotbar." + k + " with " + bar[k]);
+		step("mix hold", 30, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, false);
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+		});
+		shot("mix_before");
+		step("mix pack", 10, () -> {
+			try {
+				Path root = PackMixerConfig.packsDir().resolve("Low Totem Test");
+				Files.createDirectories(root);
+				Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"test\",\"min_format\":75,\"max_format\":75}}");
+				String small = "{\"rotation\":[0,0,0],\"translation\":[0,-4,0],\"scale\":[0.4,0.4,0.4]}";
+				put(root, "models/item/generated.json", "{\"parent\":\"builtin/generated\",\"gui_light\":\"front\",\"display\":{\"gui\":" + small + ",\"firstperson_righthand\":" + small + "}}");
+				put(root, "models/item/totem_of_undying.json", "{\"parent\":\"item/generated\",\"textures\":{\"layer0\":\"minecraft:item/totem_of_undying\",\"layer1\":\"item/gold_ingot\"}}");
+				Files.createDirectories(root.resolve("assets/minecraft/textures/item"));
+				Files.write(root.resolve("assets/minecraft/textures/item/totem_of_undying.png"), PreviewCache.readVanilla("textures/item/totem_of_undying.png"));
+				Files.write(root.resolve("assets/minecraft/textures/item/gold_ingot.png"), PreviewCache.readVanilla("textures/item/emerald.png"));
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.error("autotest: MIX test pack failed", e);
+			}
+			PackMixerConfig.saveSelection(new LinkedHashMap<>(Map.of("totem", "Low Totem Test")));
+			PackBuilder.rebuildAndApply();
+		});
+		when("mix reload", () -> mc.gui.overlay() == null, () -> { });
+		step("mix check", 40, () -> {
+			Path out = mc.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME).resolve("assets/minecraft");
+			String model = "?";
+			try {
+				model = Files.readString(out.resolve("models/item/totem_of_undying.json"));
+			} catch (Exception ignored) {
+			}
+			PackMixerClient.LOGGER.info("autotest: MIX shared model {} (want false), shared texture {} (want false), own model {} (want true), own texture {} (want true), totem {}",
+					Files.exists(out.resolve("models/item/generated.json")), Files.exists(out.resolve("textures/item/gold_ingot.png")),
+					Files.exists(out.resolve("models/item/testo_totem/generated.json")), Files.exists(out.resolve("textures/item/testo_totem/gold_ingot.png")), model);
+		});
+		shot("mix_after");
+		step("mix end", 2, () -> {
+			mc.gui.setScreen(null);
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			PackMixerConfig.saveSelection(new LinkedHashMap<>());
+			PackBuilder.rebuildAndApply();
+		});
+		when("mix end reload", () -> mc.gui.overlay() == null, () -> { });
+		command("clear @p");
+	}
+
 	private static void optTest(Minecraft mc) {
 		step("opt clean", 5, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
@@ -1629,6 +1684,7 @@ final class AutoTest {
 		step("opt area", 100, () -> { });
 		command("fill -8 199 -6 8 199 58 stone");
 		command("tp @p 0.5 200 0.5 0 5");
+		mixTest(mc);
 		optLog("empty", 700, "no models, no capes");
 		step("opt friend", 1, () -> {
 			friend = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(23, 23), "Freund"));

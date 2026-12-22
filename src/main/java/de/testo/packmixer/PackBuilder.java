@@ -28,6 +28,17 @@ public final class PackBuilder {
 	/** Resource pack format of Minecraft 1.21.11. */
 	private static final int PACK_FORMAT = 75;
 
+	/** Goes up when mixing itself was fixed: then the saved choices are built once again after the update. */
+	static final int MIX_VERSION = 1;
+
+	static void rebuildAfterUpdate() {
+		PackMixerConfig.Settings s = PackMixerConfig.settings();
+		if (s.mixVersion >= MIX_VERSION) return;
+		s.mixVersion = MIX_VERSION;
+		PackMixerConfig.saveSettings();
+		if (!PackMixerConfig.loadSelection().isEmpty()) rebuildAndApply();
+	}
+
 	public static int build(List<Category> categories, Map<String, String> selection, PackLibrary library) throws IOException {
 		Path out = Minecraft.getInstance().getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME);
 		Path oldOut = Minecraft.getInstance().getResourcePackDirectory().resolve(PackMixerConfig.OLD_OUTPUT_PACK_NAME);
@@ -58,7 +69,7 @@ public final class PackBuilder {
 				continue;
 			}
 			List<String> files = pack.matching(category);
-			for (Map.Entry<String, byte[]> e : withDependencies(pack, files).entrySet()) {
+			for (Map.Entry<String, byte[]> e : ownParts(category.id, files, withDependencies(pack, files)).entrySet()) {
 				Path target = assets.resolve(e.getKey()).normalize();
 				if (!target.startsWith(assets)) continue; // never write outside the pack
 				Files.createDirectories(target.getParent());
@@ -477,6 +488,70 @@ public final class PackBuilder {
 			}
 		}
 		return result;
+	}
+
+	/**
+	 * Many items share the same parts of Minecraft, above all the base model item/generated. If a pack changed such a
+	 * part (a low totem often comes with a smaller item/generated), only the chosen category may get it: the part is
+	 * stored under a name of its own and the models of this category point there. Otherwise every other item would
+	 * change with it.
+	 */
+	static Map<String, byte[]> ownParts(String categoryId, List<String> chosen, Map<String, byte[]> files) {
+		String own = "testo_" + categoryId.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+		Set<String> direct = new HashSet<>(chosen);
+		Map<String, String> moved = new java.util.HashMap<>(); // old path -> new path
+		for (String path : files.keySet()) {
+			String file = path.endsWith(".mcmeta") ? path.substring(0, path.length() - 7) : path;
+			if (direct.contains(file) || !isShared(file)) continue;
+			int a = file.indexOf('/', file.indexOf('/') + 1); // textures/item/ | models/block/ stay in front (texture atlas)
+			moved.put(path, path.substring(0, a + 1) + own + path.substring(a));
+		}
+		if (moved.isEmpty()) return files;
+		Map<String, byte[]> result = new LinkedHashMap<>();
+		for (Map.Entry<String, byte[]> e : files.entrySet()) {
+			byte[] data = e.getValue();
+			if (e.getKey().endsWith(".json")) {
+				try {
+					com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(new String(data, StandardCharsets.UTF_8));
+					if (repoint(json, false, moved)) data = json.toString().getBytes(StandardCharsets.UTF_8);
+				} catch (RuntimeException broken) { // the game can't read it either
+					PackMixerClient.LOGGER.warn("Model {} is not valid", e.getKey());
+				}
+			}
+			result.put(moved.getOrDefault(e.getKey(), e.getKey()), data);
+		}
+		return result;
+	}
+
+	/** A model or an item/block texture that Minecraft itself has too. */
+	private static boolean isShared(String path) {
+		if (!path.startsWith("models/item/") && !path.startsWith("models/block/") && !path.startsWith("textures/item/") && !path.startsWith("textures/block/")) return false;
+		return Minecraft.getInstance().getVanillaPackResources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
+				net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", path)) != null;
+	}
+
+	/** Lets every reference to a moved file point to its new place; true if something changed. */
+	private static boolean repoint(com.google.gson.JsonElement el, boolean textures, Map<String, String> moved) {
+		boolean changed = false;
+		if (el.isJsonArray()) {
+			for (com.google.gson.JsonElement x : el.getAsJsonArray()) changed |= repoint(x, textures, moved);
+		} else if (el.isJsonObject()) {
+			for (Map.Entry<String, com.google.gson.JsonElement> e : el.getAsJsonObject().entrySet()) {
+				com.google.gson.JsonElement v = e.getValue();
+				boolean tex = textures || e.getKey().equals("textures");
+				if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) {
+					changed |= repoint(v, tex, moved);
+					continue;
+				}
+				String ref = v.getAsString();
+				if (ref.startsWith("minecraft:")) ref = ref.substring(10);
+				String to = tex ? moved.get("textures/" + ref + ".png") : moved.get("models/" + ref + ".json");
+				if (to == null) continue;
+				e.setValue(new com.google.gson.JsonPrimitive("minecraft:" + to.substring(to.indexOf('/') + 1, to.lastIndexOf('.'))));
+				changed = true;
+			}
+		}
+		return changed;
 	}
 
 	private static void deleteRecursively(Path dir) throws IOException {
