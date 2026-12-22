@@ -2752,7 +2752,7 @@ final class AutoTest {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
 			return;
 		}
-		if ("hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look"))) {
 			hubTest(mc);
 			return;
 		}
