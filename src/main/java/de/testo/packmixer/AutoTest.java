@@ -1734,6 +1734,22 @@ final class AutoTest {
 		shot("i_friend");
 		step("hub old menu", 60, () -> mc.setScreen(new CosmeticsScreen(null)));
 		shot("i_old");
+		String[] shots = {"textures", "mypacks", "preview", "studio", "zoom", "hit_effects", "crystal_glow", "news"};
+		for (int i = 0; i < shots.length; i++) {
+			int k = i;
+			step("hub other " + shots[i], 45, () -> {
+				PackMixerScreen m = new PackMixerScreen(null);
+				mc.setScreen(m);
+				if (k == 0) m.testSelect(2);
+				if (k == 1) mc.setScreen(new MyPacksScreen(m, new java.util.LinkedHashMap<>(PackMixerConfig.loadSelection()), PackLibrary.scan()));
+				if (k == 2) m.testPreview();
+				if (k == 3) mc.setScreen(new StudioScreen(m));
+				if (k >= 4 && k < 7) mc.setScreen(PackMixerSettingsScreen.page(m, shots[k]));
+				if (k == 7) mc.setScreen(new ChangelogScreen(null, ChangelogScreen.modVersion()));
+			});
+			shot("k_" + shots[i]);
+		}
+		step("hub fps old open", 60, () -> mc.setScreen(new CosmeticsScreen(null)));
 		step("hub fps old", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB fps old menu {}", mc.getFps()));
 		step("hub fps new", 80, () -> {
 			HubScreen.testNanos = HubScreen.testFrames = 0;

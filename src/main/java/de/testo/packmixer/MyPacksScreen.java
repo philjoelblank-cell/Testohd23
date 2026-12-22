@@ -42,7 +42,7 @@ public class MyPacksScreen extends Screen {
 		px1 = px0 + w;
 		py0 = Math.max(10, (this.height - 300) / 2);
 		py1 = Math.min(this.height - 6, py0 + 300);
-		int backW = this.font.width(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
+		int backW = UiKit.w(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
 		addRenderableWidget(new Ui.TextButton(px0 + 10, py0 + 4, backW, 12,
 				Component.literal("< ").append(Component.translatable("packmixer.settings.back")), false, Ui.TEXT, this::onClose));
 
@@ -153,7 +153,7 @@ public class MyPacksScreen extends Screen {
 		g.pose().translate(0, (1 - in) * 6);
 		Ui.window(g, px0, py0, px1, py1);
 		Ui.headerBar(g, px0, py0, px1);
-		int bw = this.font.width(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 16;
+		int bw = UiKit.w(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 16;
 		Ui.brand(g, px0 + 10 + bw, py0 + 6, Component.translatable("packmixer.mypacks").getString());
 		Ui.section(g, Component.translatable("packmixer.mypacks.save_title").getString(), "", px0 + 12, py0 + 28);
 		Ui.section(g, Component.translatable("packmixer.mypacks.import_title").getString(), "", px0 + 12, py0 + 68);
@@ -169,7 +169,7 @@ public class MyPacksScreen extends Screen {
 			int ry = listY + i * rowH + gy;
 			g.fill(px0 + 10, ry, px1 - 10, ry + rowH - 2, Ui.CARD);
 			int textW = px1 - px0 - 24 - 3 * 64 - 22;
-			g.drawString(this.font, this.font.plainSubstrByWidth(m.name, textW), px0 + 16, ry + 3, Ui.TEXT, false);
+			UiKit.str(g, this.font.plainSubstrByWidth(m.name, textW), px0 + 16, ry + 3, Ui.TEXT, false);
 			long miss = Mixes.missing(m, library).size();
 			String info = Component.translatable("packmixer.mypacks.count", m.selection.size()).getString()
 					+ (miss > 0 ? " · " + Component.translatable("packmixer.mypacks.missing_short", miss).getString() : "");

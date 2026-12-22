@@ -57,6 +57,7 @@ final class UiKit {
 		if (s != scale) {
 			scale = Math.max(1, s);
 			TEXTS.clear();
+			OLD.clear();
 		}
 	}
 
@@ -162,6 +163,55 @@ final class UiKit {
 		g.pose().translate(snap(x), y);
 		g.drawString(Minecraft.getInstance().font, of(f, s).line, 0, 0, color, false);
 		g.pose().popMatrix();
+	}
+
+	// ---- the same letters for the screens that were laid out for Minecraft's font (y = top of a line)
+	private static final Map<Object, Text> OLD = new HashMap<>();
+
+	private static Text old(Object text) {
+		if (text instanceof FormattedCharSequence q) return new Text(q, Minecraft.getInstance().font.width(q));
+		if (text instanceof String s) return of(F.M, s);
+		Text t = OLD.get(text);
+		if (t == null) {
+			if (OLD.size() > 600) OLD.clear();
+			int g = Math.max(2, Math.min(6, scale));
+			FontDescription font = new FontDescription.Resource(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_m" + g));
+			Component c = ((Component) text).copy().withStyle(st -> st.withFont(font));
+			OLD.put(((Component) text).copy(), t = new Text(c.getVisualOrderText(), Minecraft.getInstance().font.width(c)));
+		}
+		return t;
+	}
+
+	private static void checkScale() {
+		int s = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+		if (s == scale) return;
+		scale = s;
+		TEXTS.clear();
+		OLD.clear();
+	}
+
+	static int w(Object text) {
+		checkScale();
+		return old(text).width;
+	}
+
+	static void str(GuiGraphics g, Object text, int x, int y, int color, boolean shadow) {
+		if ((color >>> 24) < 4) return;
+		checkScale();
+		g.drawString(Minecraft.getInstance().font, old(text).line, x, y, color, false);
+	}
+
+	/** Window of the other screens: the same night sky and glass as the main menu. */
+	static void window(GuiGraphics g, int x0, int y0, int x1, int y1) {
+		frame();
+		int w = x1 - x0, h = y1 - y0;
+		shadow(g, x0, y0, w, h, 0.85f);
+		halo(g, x0, y0, w, h, alpha(accent(), 0.40f));
+		round(g, x0, y0, w, h, 11, alpha(0xFF08080D, (float) PackMixerConfig.settings().uiOpacity));
+		sky(g, x0, y0, w, h, 11, 0.6f, 0);
+		round(g, x0, y0, w, h, 11, 0xB20B0B13);
+		ring(g, x0, y0, w, h, 11, alpha(accent2(), 0.30f));
+		plate(g, x0, y0, w, h, 11, RIM, 0x55FFFFFF);
 	}
 
 	static void center(GuiGraphics g, F f, String s, float cx, float cy, int color) {
@@ -284,7 +334,8 @@ final class UiKit {
 						t = 1 - px / (float) (W - 1);
 						a *= t * t * (3 - 2 * t);
 					} else a *= Math.max(0, Math.min(1, d + line + 0.5f)) * (1 - 0.8f * py / (H - 1));
-					float noise = ((px * 73 + py * 179) % 17) / 17f - 0.5f; // no visible steps in the run
+					double q = 0.06711056 * px + 0.00583715 * py, r2 = 52.9829189 * (q - Math.floor(q));
+					float noise = (float) (r2 - Math.floor(r2)) - 0.5f; // no visible steps in the run
 					img.setPixel(px, py, Math.max(0, Math.min(255, Math.round(a * 255 + (a > 0 && kind != RIM ? noise : 0)))) << 24 | 0xFFFFFF);
 				}
 			id = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_plate/" + key);
@@ -312,9 +363,11 @@ final class UiKit {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(1f / scale, 1f / scale);
-		for (int layer = 0; layer < 2; layer++) {
-			Identifier id = layer == 0 ? HERO_A : HERO_B;
-			int c = layer == 0 ? alpha(accent(), strength) : alpha(Ui.mix(accent2(), 0xFFFFFFFF, 0.45f), strength);
+		String own = PackMixerConfig.settings().menuBackground;
+		boolean picture = own != null && !own.equals("purple") && Ui.BACKGROUNDS.contains(own); // the picture chosen in the settings
+		for (int layer = 0; layer < (picture ? 1 : 2); layer++) {
+			Identifier id = picture ? Ui.background(own) : layer == 0 ? HERO_A : HERO_B;
+			int c = picture ? alpha(0xFFFFFFFF, strength) : layer == 0 ? alpha(accent(), strength) : alpha(Ui.mix(accent2(), 0xFFFFFFFF, 0.45f), strength);
 			g.blit(RenderPipelines.GUI_TEXTURED, id, 0, R, u, v + R, W, H - 2 * R, W, H - 2 * R, tw, th, c);
 			for (int i = 0; i < R; i++) {
 				double k = R - i - 0.5;
@@ -370,7 +423,7 @@ final class UiKit {
 
 	/** Light around something chosen. */
 	static void halo(GuiGraphics g, int x, int y, int w, int h, int color) {
-		shadowIn(g, x, y, w, h, color, 10);
+		around(g, HALO, x, y, w, h, color, Math.min(w, h) < 26 ? 6 : 12);
 	}
 
 	/** A strip of light that runs over a surface while the mouse is on it. */
@@ -391,7 +444,7 @@ final class UiKit {
 		return Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/gui/ui/" + name + ".png");
 	}
 
-	private static final Identifier GLOW = tex("glow"), SHADOW = tex("shadow");
+	private static final Identifier GLOW = tex("glow"), SHADOW = tex("shadow"), HALO = tex("halo");
 	private static final Map<String, Identifier> ICONS = new HashMap<>();
 
 	/** Soft light, w x h around its centre. */
@@ -402,16 +455,17 @@ final class UiKit {
 
 	/** Shadow around a window. */
 	static void shadow(GuiGraphics g, int x, int y, int w, int h, float strength) {
-		shadowIn(g, x, y, w, h, alpha(0xFF000000, strength), 20);
+		around(g, SHADOW, x, y, w, h, alpha(0xFF000000, strength), 24);
 	}
 
-	private static void shadowIn(GuiGraphics g, int x, int y, int w, int h, int color, int o) {
+	/** Border light or shadow, o units wide (6, 12 or 24). */
+	private static void around(GuiGraphics g, Identifier id, int x, int y, int w, int h, int color, int o) {
 		if ((color >>> 24) == 0 || PackMixerConfig.settings().uiPerformance) return;
-		int c = Math.min(o * 17 / 10, Math.min(w, h) / 2 + o), X = x - o, Y = y - o, W = w + 2 * o, H = h + 2 * o;
-		int[] px = {X, X + c, X + W - c}, py = {Y, Y + c, Y + H - c}, pw = {c, W - 2 * c, c}, ph = {c, H - 2 * c, c}, u = {0, 88, 104}, uw = {88, 16, 88};
+		int k = 48 / o, W = w + 2 * o, H = h + 2 * o, c = Math.min(88 / k, Math.min(W, H) / 2), X = x - o, Y = y - o;
+		int[] px = {X, X + c, X + W - c}, py = {Y, Y + c, Y + H - c}, pw = {c, W - 2 * c, c}, ph = {c, H - 2 * c, c}, u = {0, 94, 192 - c * k}, uw = {c * k, 4, c * k};
 		for (int i = 0; i < 3; i++)
 			for (int j = 0; j < 3; j++)
-				if (i != 1 || j != 1) g.blit(RenderPipelines.GUI_TEXTURED, SHADOW, px[i], py[j], u[i], u[j], pw[i], ph[j], uw[i], uw[j], 192, 192, color);
+				if ((i != 1 || j != 1) && pw[i] > 0 && ph[j] > 0) g.blit(RenderPipelines.GUI_TEXTURED, id, px[i], py[j], u[i], u[j], pw[i], ph[j], uw[i], uw[j], 192, 192, color);
 	}
 
 	static void icon(GuiGraphics g, String name, int cx, int cy, int size, int color) {

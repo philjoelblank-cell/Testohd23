@@ -503,7 +503,7 @@ public class StudioScreen extends Screen {
 		for (int i = 0; i < tools.length; i++) {
 			final Tool tl = Tool.values()[i];
 			Component label = Component.translatable("packmixer.studio.tool." + tools[i]);
-			int bw = this.font.width(label) + 8;
+			int bw = UiKit.w(label) + 8;
 			addRenderableWidget(new Ui.TextButton(tx, ty, bw, 13, label, tool == tl, Ui.TEXT, () -> {
 				tool = tl;
 				rebuildWidgets();
@@ -511,7 +511,7 @@ public class StudioScreen extends Screen {
 			tx += bw + 2;
 		}
 		Component mirrorLabel = Component.translatable("packmixer.studio.mirror"), gridLabel = Component.translatable("packmixer.studio.grid");
-		int mw = this.font.width(mirrorLabel) + 8, gw = this.font.width(gridLabel) + 8;
+		int mw = UiKit.w(mirrorLabel) + 8, gw = UiKit.w(gridLabel) + 8;
 		int rest = 4 + mw + 2 + gw + 6 + 30;
 		if (tx + rest > ax1) { // second row
 			tx = ax0;
@@ -657,14 +657,14 @@ public class StudioScreen extends Screen {
 		Ice.on = true;
 		try {
 			Ice.window(g, x0, y0, x1, y1);
-			g.drawString(this.font, Component.translatable("packmixer.studio"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
-			Ui.small(g, Component.translatable("packmixer.studio.sub").getString(), x0 + 18 + this.font.width(Component.translatable("packmixer.studio")),
+			UiKit.str(g, Component.translatable("packmixer.studio"), x0 + 12, y0 + 9, 0xFFFFFFFF, true);
+			Ui.small(g, Component.translatable("packmixer.studio.sub").getString(), x0 + 18 + UiKit.w(Component.translatable("packmixer.studio")),
 					y0 + 10, 0xFFC9D4E6);
 			Target shownTarget = hoveredTarget != null ? hoveredTarget : t();
 			hoveredTarget = null;
 			String nm = targetName(shownTarget).getString() + (shownTarget.path().contains("entity/")
 					? " · " + Component.translatable("packmixer.studio.placed").getString() : "");
-			g.drawString(this.font, nm, x1 - 12 - this.font.width(nm), y0 + 9, 0xFFDCE8FA, true);
+			UiKit.str(g, nm, x1 - 12 - UiKit.w(nm), y0 + 9, 0xFFDCE8FA, true);
 			drawCanvas(g, mouseX, mouseY);
 			drawColors(g);
 			drawPreview(g);

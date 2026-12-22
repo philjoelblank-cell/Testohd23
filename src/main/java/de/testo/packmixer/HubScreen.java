@@ -90,6 +90,12 @@ public class HubScreen extends Screen {
 		return new HubScreen(null);
 	}
 
+	/** A page on top of another screen; closing leads back to it. */
+	static HubScreen open(Screen parent, Page p) {
+		at(p);
+		return new HubScreen(parent);
+	}
+
 	/** The cosmetics page with one kind chosen (null = all). */
 	static HubScreen cosmetics(Cosmetics.Slot s) {
 		HubScreen h = at(Page.COSMETICS);
@@ -652,8 +658,8 @@ public class HubScreen extends Screen {
 	// ------------------------------------------------------------------ home
 	private void home() {
 		int L = cx0 + 16, W = cx1 - cx0, R = cx0 + W * 57 / 100;
-		px0 = cx0 + W * 50 / 100;
-		px1 = cx1 - 2;
+		px1 = cx1 + 2;
+		px0 = px1 - W * 54 / 100;
 		py0 = cy0 + 2;
 		py1 = cy1 - 6;
 		String user = this.minecraft.getUser().getName();
@@ -662,7 +668,7 @@ public class HubScreen extends Screen {
 		add(new Deco(L, cy0, 0, 0, (g, mx, my) -> {
 			UiKit.text(g, F.T, hello, L + 1, cy0 + 19, UiKit.accent2());
 			UiKit.text(g, big, name, L, cy0 + 40, UiKit.TEXT);
-			UiKit.text(g, F.M, line, L + 1, cy0 + 60, 0xFFB9B9CC);
+			UiKit.text(g, F.M, line, L + 1, cy0 + 63, 0xFFB9B9CC);
 		}));
 		add(new Btn("news", cx1 - 44, cy0 + 8, 16, 16, "star", null, 0, () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion())))).tip = UiKit.t("home.news");
 		// what is on right now
@@ -679,7 +685,7 @@ public class HubScreen extends Screen {
 		}
 		String[][] stats = {{worn + " / " + Cosmetics.Slot.values().length, UiKit.t("home.worn")}, {String.valueOf(all), UiKit.t("home.all")},
 				{online + " / " + friends, UiKit.t("home.online")}};
-		int gap = 6, sw = (R - L - 2 * gap) / 3, y = cy0 + 72;
+		int gap = 6, sw = (R - L - 2 * gap) / 3, y = cy0 + 74;
 		for (int i = 0; i < 3; i++) {
 			int x = L + i * (sw + gap), yy = y;
 			String v = stats[i][0], t = UiKit.fit(F.S, stats[i][1], sw - 12);
@@ -1417,7 +1423,7 @@ public class HubScreen extends Screen {
 			UiKit.plate(g, x0, y0 + h / 2, w, h - h / 2, 12, UiKit.UP, 0xB007070C);
 			UiKit.dust(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 26, UiKit.accent2());
 		} else {
-			UiKit.round(g, x0, y0, cx0 - x0 + 14, h, 12, 0x8008080D);
+			UiKit.plate(g, x0, y0, w / 2, h, 12, UiKit.SIDE, 0xD808080D);
 			UiKit.round(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 9, 0xBE0D0D15);
 			UiKit.plate(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 9, UiKit.RIM, 0x2CFFFFFF);
 		}
@@ -1470,8 +1476,9 @@ public class HubScreen extends Screen {
 			UiKit.plate(g, px0, py0, w, bottom - py0, 10, UiKit.UP, UiKit.alpha(UiKit.accent(), 0.30f));
 			UiKit.plate(g, px0, py0, w, bottom - py0, 10, UiKit.RIM, 0x3CFFFFFF);
 		}
-		int size = Math.max(14, Math.round(Math.min(h * 0.37f, w * (home ? 0.42f : 0.35f)) * zoom));
-		g.enableScissor(px0 + 1, py0 + 1, px1 - 1, bottom - 1);
+		int size = Math.max(14, Math.round(Math.min(h * 0.37f, w * (home ? 0.33f : 0.35f)) * zoom));
+		if (home) g.enableScissor(x0 + 2, y0 + 2, x1 - 2, y1 - 2);
+		else g.enableScissor(px0 + 1, py0 + 1, px1 - 1, bottom - 1);
 		UiKit.stage(g, cx, (py0 + py1) / 2 + Math.round(size * 0.95f), py0 - 4, Math.round(size * 2.1f));
 		if (!home) UiKit.dust(g, px0, py0, w, h, 12, UiKit.accent2());
 		g.disableScissor();

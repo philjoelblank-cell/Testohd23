@@ -57,7 +57,7 @@ public class OnlinePacksScreen extends Screen {
 		py0 = 18;
 		py1 = this.height - 6;
 
-		backW = this.font.width(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
+		backW = UiKit.w(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
 		addRenderableWidget(new Ui.TextButton(px0 + 10, py0 + 4, backW, 12,
 				Component.literal("< ").append(Component.translatable("packmixer.settings.back")), false, Ui.TEXT, this::onClose));
 
@@ -78,7 +78,7 @@ public class OnlinePacksScreen extends Screen {
 		int cy = y + 24;
 		for (Preset p : PRESETS) {
 			Component label = Component.translatable(p.key);
-			int w = this.font.width(label) + 14;
+			int w = UiKit.w(label) + 14;
 			if (cx + w > px1 - 8) break;
 			boolean on = p.query.equals(lastQuery) && p.sort.equals(lastSort);
 			addRenderableWidget(new Ui.TextButton(cx, cy, w, 16, label, on, Ui.TEXT, () -> {
@@ -219,10 +219,10 @@ public class OnlinePacksScreen extends Screen {
 		for (int i = 0; i < visible && offset + i < results.size(); i++) {
 			Modrinth.Hit hit = results.get(offset + i);
 			int ry = listY0 + i * rowH + gy;
-			g.drawString(this.font, Component.literal(this.font.plainSubstrByWidth(hit.title(), textW)).withStyle(ChatFormatting.BOLD),
+			UiKit.str(g, Component.literal(this.font.plainSubstrByWidth(hit.title(), textW)).withStyle(ChatFormatting.BOLD),
 					px0 + 14, ry + 4, Ui.TEXT);
 			String meta = Component.translatable("packmixer.online.meta", hit.author(), formatCount(hit.downloads()), hit.lastVersion()).getString();
-			g.drawString(this.font, this.font.plainSubstrByWidth(meta, textW), px0 + 14, ry + 16, Ui.DIM);
+			UiKit.str(g, this.font.plainSubstrByWidth(meta, textW), px0 + 14, ry + 16, Ui.DIM);
 		}
 		g.disableScissor();
 		if (maxOffset > 0) {
@@ -232,9 +232,9 @@ public class OnlinePacksScreen extends Screen {
 			g.fill(px1 - 5, listY0, px1 - 3, listY0 + h, 0x30FFFFFF);
 			g.fill(px1 - 5, ty, px1 - 3, ty + thumb, 0xC0FFFFFF);
 		}
-		g.drawString(this.font, status, px0 + 8, py1 - 13, loading ? Ui.DIM : Ui.GOOD);
+		UiKit.str(g, status, px0 + 8, py1 - 13, loading ? Ui.DIM : Ui.GOOD);
 		String note = Component.translatable("packmixer.online.note").getString();
-		g.drawString(this.font, note, px1 - 8 - this.font.width(note), py1 - 13, 0x80FFFFFF);
+		UiKit.str(g, note, px1 - 8 - UiKit.w(note), py1 - 13, 0x80FFFFFF);
 	}
 
 	private static String formatCount(long n) {
