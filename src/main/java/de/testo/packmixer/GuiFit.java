@@ -13,10 +13,15 @@ public final class GuiFit {
 
 	/** Call first thing in init(). */
 	public static void fit(Screen screen) {
+		fit(screen, MIN_H);
+	}
+
+	/** For pages that need more height than usual. */
+	static void fit(Screen screen, int minH) {
 		Minecraft mc = Minecraft.getInstance();
 		Window w = mc.getWindow();
 		int scale = w.getGuiScale();
-		while (scale > 1 && (w.getWidth() / scale < MIN_W || w.getHeight() / scale < MIN_H)) scale--;
+		while (scale > 1 && (w.getWidth() / scale < MIN_W || w.getHeight() / scale < minH)) scale--;
 		if (scale != w.getGuiScale()) {
 			w.setGuiScale(scale);
 			screen.width = w.getGuiScaledWidth();

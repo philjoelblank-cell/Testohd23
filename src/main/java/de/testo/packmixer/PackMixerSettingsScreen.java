@@ -236,7 +236,7 @@ public class PackMixerSettingsScreen extends Screen {
 		durabilityItemsY = -1;
 		for (Entry e : settingsEntries) if (e.icon() != null) e.icon().preload();
 		for (Entry e : soundEntries) if (e.icon() != null) e.icon().preload();
-		GuiFit.fit(this);
+		GuiFit.fit(this, !grid && selected.equals("crystal_glow") ? 300 : 250); // the page with the most controls
 		boolean invPreview = !grid && selected.equals("invsee");
 		shell.embed(HubScreen.Page.MODS);
 		x0 = shell.cx0;
