@@ -8,7 +8,7 @@ import java.lang.reflect.Field;
  * Hides the HUD for a photo (like F1). Found by name at run time, because the field is called differently in the
  * Minecraft versions; if it cannot be found the photo simply keeps the HUD.
  */
-final class HudHide {
+public final class HudHide {
     private static Field field;
     private static Object owner;
     private static boolean searched;
@@ -46,7 +46,7 @@ final class HudHide {
         }
     }
 
-    static void set(Minecraft mc, boolean v) {
+    public static void set(Minecraft mc, boolean v) {
         find(mc);
         try {
             if (field != null) field.setBoolean(owner, v);
