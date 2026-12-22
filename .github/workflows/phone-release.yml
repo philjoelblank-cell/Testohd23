@@ -1,0 +1,62 @@
+name: Publish Testo Styles 1.2.3
+on:
+  push:
+    branches: ['release/1.2.3']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check tested files and publish together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.2
+          get() {
+            test "$(gh run view $1 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "$2 success"
+            gh run download $1 -n testohd-styles -D jars
+          }
+          get 51161617984 279e9d2ff1af020e03601d08b52a6ec8eb236051
+          get 51161623605 c532c747af9da88a3fe5bb1b52d33400193920db
+          get 51161631704 67cc3146a0be518be234dbcb6c10518286baa26d
+          rm -f jars/*-sources.jar; ls -la jars; sha256sum jars/*
+          printf '%s\n' testohd-styles-1.2.3{,+mc26.2,+mc26.3}.jar | sort > expected
+          ls jars | sort | diff -u expected -
+          for f in jars/*.jar; do
+            unzip -p "$f" fabric.mod.json > m.json
+            test "$(jq -r .version m.json | sed 's/+.*//')" = 1.2.3
+            jq -r '"\(.version) minecraft \(.depends.minecraft)"' m.json
+          done
+          unzip -p jars/testohd-styles-1.2.3.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("1.21.11")'
+          unzip -p jars/testohd-styles-1.2.3+mc26.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.2")'
+          unzip -p jars/testohd-styles-1.2.3+mc26.3.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.3")'
+          cat > notes.md <<'END'
+          ## Testo Styles 1.2.3 für Fabric
+
+          - **Behoben:** Server mit großem Texturpaket, zum Beispiel HugoSMP, laden wieder deutlich schneller. Die Schriften des Menüs haben Minecraft dabei ausgebremst.
+          - **Spielstart:** Auch ohne Server-Paket lädt das Spiel etwas schneller.
+
+          Alles aus 1.2, 1.2.1 und 1.2.2 ist weiterhin dabei.
+
+          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation die alte JAR durch die passende Datei ersetzen:
+
+          - Minecraft 1.21.11: `testohd-styles-1.2.3.jar`
+          - Minecraft 26.2: `testohd-styles-1.2.3+mc26.2.jar`
+          - Minecraft 26.3: `testohd-styles-1.2.3+mc26.3.jar`
+          END
+          gh release create v1.2.3 --target 279e9d2ff1af020e03601d08b52a6ec8eb236051 --draft --title "Testo Styles 1.2.3 · Server-Pakete laden wieder schnell" --notes-file notes.md jars/testohd-styles-1.2.3{,+mc26.2,+mc26.3}.jar
+          gh release view v1.2.3 --json assets --jq '.assets[].name' | sort | diff -u expected -
+          gh release download v1.2.3 -D staged
+          for file in staged/*.jar; do cmp "$file" "jars/$(basename "$file")"; done
+          gh release edit v1.2.3 --draft=false --latest
+          for i in {1..10}; do
+            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.2.3" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
+            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.3; then cat live; exit 0; fi
+            sleep 5
+          done
+          exit 1
