@@ -27,4 +27,5 @@ print({p:os.path.getsize('packs/'+p) for p in os.listdir('packs')})
 for mc in ('26.2','26.3'):
     os.makedirs('mods-'+mc,exist_ok=True)
     L=j('https://api.modrinth.com/v2/project/fabric-api/version?%s'%urllib.parse.urlencode({'loaders':'["fabric"]','game_versions':'["%s"]'%mc}))
+    L=[x for x in L if x['version_number'] in ('0.161.0+26.2','0.165.0+26.3')] or L
     a=L[0]['files'][0]; f(a['url'],'mods-%s/'%mc+a['filename']); print('ok',mc,L[0]['version_number'])

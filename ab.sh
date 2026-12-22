@@ -16,22 +16,13 @@ one(){ # name, mod version or -, packs
   sleep 12;  pkill -TERM -x java ; sleep 6; pkill -9 -x java; cp $g/logs/latest.log out/$n.log 2>/dev/null
   [ -s out/$n.log ] || { echo "--- $n"; tr "\r" "\n" < out/$n.txt | grep -v "MB/s" | tail -25; ls $g; }
   grep -iE "missing font|Failed to load font|Unable to load font|ERROR.*testohd" out/$n.log | head -3
+  grep -q "blocks.png-atlas" out/$n.log || { echo "--- LOG $n"; tail -30 out/$n.log | cut -c1-300; tr "\r" "\n" < out/$n.txt | grep -v "B/s" | tail -30 | cut -c1-300; }
   echo "RESULT $n: $(grep -m1 'Reloading ResourceManager' out/$n.log | cut -c1-10) -> $(grep 'blocks.png-atlas' out/$n.log | head -1 | cut -c1-10)"
 }
-one warm - ""
-[ -s out/warm.log ] || exit 1
-for r in 1 2; do
-one none$r - ""
-one s-none$r - "s2 s1"
-one 122-$r v1.2.2 ""
-one s-122-$r v1.2.2 "s2 s1"
-one fix-$r fix ""
-one s-fix-$r fix "s2 s1"
-done
-J=$JAVA_HOME_25_X64/bin/java
-for MC in 26.2 26.3; do M=mods-$MC; LD=0.20.1
-one w-$MC - ""
-one s-none-$MC - "s2 s1"
-one s-122-$MC v1.2.2 "s2 s1"
-one s-fix-$MC fix "s2 s1"
-done
+J=$JAVA_HOME_25_X64/bin/java; MC=26.3; M=mods-26.3
+one w - ""
+one s-none - "s2 s1"
+one s-122 v1.2.2 "s2 s1"
+one s-fix fix "s2 s1"
+one s-122b v1.2.2 "s2 s1"
+one s-fixb fix "s2 s1"
