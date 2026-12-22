@@ -262,6 +262,26 @@ final class SettingsPreviews {
 		}
 	}
 
+	/** No explosion particles: a crystal that explodes again and again, with its clouds or without anything. */
+	static void explosion(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hidden, float t) {
+		float p = t % 2.6f;
+		if (p < 1.1f) {
+			backdrop(g, x, y, w, h, 0xFF100A22, 0xFF2A1A44);
+			crystal3d(g, x, y, w, h);
+			return;
+		}
+		backdrop(g, x, y, w, h, 0xFF100A22, 0xFF2A1A44);
+		float e = (p - 1.1f) / 1.1f;
+		if (hidden || e >= 1) return;
+		float cx = x + w / 2f, cy = y + h / 2f, S = Math.min(w, h) * 0.5f;
+		for (int i = 0; i < 22; i++) {
+			double a = i * 2.399, d = S * Math.sqrt((i + 1) / 22.0) * (0.35 + 0.65 * Math.sqrt(e));
+			float grey = 0.55f + 0.45f * ((i * 7) % 10) / 10f;
+			int c = Math.round(255 * grey);
+			softLight(g, cx + (float) (Math.cos(a) * d), cy + (float) (Math.sin(a) * d), S * (0.3f + 0.35f * e), c << 16 | c << 8 | c, (1 - e) * 0.9f);
+		}
+	}
+
 	/** Pop Chams: a neon outline of a player that appears (the pop) and slowly fades, again and again. */
 	static void popChams(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, int rgb, int seconds, float t) {
 		backdrop(g, x, y, w, h, 0xFF0C0718, 0xFF231140);

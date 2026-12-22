@@ -20,7 +20,9 @@ public final class Category {
 	/** Optional colour for the cube top, e.g. "#7CBD6B" for the grey grass top. */
 	public String topTint;
 
-	private transient List<Pattern> compiled;
+	private transient volatile List<Pattern> compiled;
+	/** What stands before the first wildcard of each pattern: a quick check before the slow one. */
+	private transient List<String> starts;
 
 	public Category cube(String top, String side, String tint) {
 		this.cube = List.of(top, side);
@@ -60,15 +62,18 @@ public final class Category {
 	public boolean matches(String path) {
 		if (compiled == null) {
 			List<Pattern> list = new ArrayList<>();
+			List<String> first = new ArrayList<>();
 			for (String glob : files) {
 				list.add(globToRegex(glob));
+				int star = glob.indexOf('*');
+				first.add(star < 0 ? glob : glob.substring(0, star));
 			}
+			starts = first;
 			compiled = list;
 		}
-		for (Pattern p : compiled) {
-			if (p.matcher(path).matches()) {
-				return true;
-			}
+		List<Pattern> all = compiled;
+		for (int i = 0; i < all.size(); i++) {
+			if (path.startsWith(starts.get(i)) && all.get(i).matcher(path).matches()) return true;
 		}
 		return false;
 	}

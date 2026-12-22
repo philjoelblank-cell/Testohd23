@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "testohd_styles:item/ball_basketball"
- }
-}
+{"model":{"type":"minecraft:model","model":"testohd_styles:item/ball_basketball"}}

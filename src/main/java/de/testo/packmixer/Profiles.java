@@ -27,7 +27,9 @@ public final class Profiles {
 	public static Map<String, String> read(int slot) {
 		try (Reader r = Files.newBufferedReader(file(slot), StandardCharsets.UTF_8)) {
 			Map<String, String> m = GSON.fromJson(r, new TypeToken<LinkedHashMap<String, String>>() {}.getType());
-			return m == null ? new LinkedHashMap<>() : m;
+			if (m == null) return new LinkedHashMap<>();
+			m.replaceAll((k, v) -> PackMixerConfig.newName(v));
+			return m;
 		} catch (Exception e) {
 			return new LinkedHashMap<>();
 		}
@@ -48,12 +50,7 @@ public final class Profiles {
 	public static void load(int slot) {
 		Map<String, String> sel = read(slot);
 		PackMixerConfig.saveSelection(sel);
-		try {
-			PackBuilder.build(PackMixerConfig.loadCategories(), sel, PackLibrary.scan());
-			PackBuilder.applyInGame(!sel.isEmpty());
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.error("Could not load profile {}", slot, e);
-		}
+		PackBuilder.buildAndApply(PackMixerConfig.loadCategories(), sel, null);
 	}
 
 	private Profiles() {
