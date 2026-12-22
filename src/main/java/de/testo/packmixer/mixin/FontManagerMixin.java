@@ -17,6 +17,6 @@ public abstract class FontManagerMixin {
 	@Inject(method = "reload", at = @At("HEAD"), cancellable = true)
 	private void testohd$keepFonts(PreparableReloadListener.SharedState state, Executor prepare, PreparableReloadListener.PreparationBarrier barrier, Executor apply,
 			CallbackInfoReturnable<CompletableFuture<Void>> cir) {
-		if (QuickReload.keepFonts()) cir.setReturnValue(barrier.wait((Object) null).thenRun(() -> { }));
+		if (QuickReload.keepFonts()) cir.setReturnValue(barrier.wait((Object) null).thenRunAsync(QuickReload::fontsKept, apply));
 	}
 }

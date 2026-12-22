@@ -262,6 +262,35 @@ final class SettingsPreviews {
 		}
 	}
 
+	/** Fewer particles: totem pop and wind charge in turn, each with as many particles as are left. */
+	static void lowParticles(GuiGraphicsExtractor g, int x, int y, int w, int h, PackMixerConfig.Settings s, float t) {
+		backdrop(g, x, y, w, h, 0xFF100A22, 0xFF2A1A44);
+		boolean wind = (int) (t / 2.4f) % 2 == 1;
+		float p = t % 2.4f / 2.4f, cx = x + w / 2f, cy = y + h / 2f, S = Math.min(w, h) * 0.5f;
+		int share = s.lowParticles ? wind ? s.lowWindParticles : s.lowTotemParticles : 100;
+		ItemStack item = new ItemStack(wind ? Items.WIND_CHARGE : Items.TOTEM_OF_UNDYING);
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		float k = S / 16f * 0.8f;
+		g.pose().scale(k, k);
+		g.item(item, -8, -8);
+		g.pose().popMatrix();
+		int all = wind ? 14 : 90;
+		float turn = 0;
+		for (int i = 0; i < all; i++) {
+			turn += share / 100f;
+			if (turn < 0.9999f) continue;
+			turn = Math.max(0, turn - 1);
+			double a = i * 2.399, far = 0.35 + 0.65 * ((i * 37) % 100) / 100.0, e = 1 - (1 - p) * (1 - p);
+			float px = cx + (float) (Math.cos(a) * far * e) * S * 1.05f, py = cy + (float) (Math.sin(a) * far * e) * S * 0.95f + (wind ? 0 : p * p * S * 0.45f);
+			if (wind) softLight(g, px, py, S * (0.16f + 0.2f * p), 0xDCEBFF, (1 - p) * 0.9f);
+			else {
+				int c = i % 4 == 0 ? 0x9BE03A : i % 3 == 0 ? 0xE8F27A : 0xD9C62E, q = Math.max(1, Math.round(S / 26f));
+				g.fill(Math.round(px) - q, Math.round(py) - q, Math.round(px) + q, Math.round(py) + q, (int) (255 * Math.min(1, (1 - p) * 2.5f)) << 24 | c);
+			}
+		}
+	}
+
 	/** No explosion particles: a crystal that explodes again and again, with its clouds or without anything. */
 	static void explosion(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hidden, float t) {
 		float p = t % 2.6f;

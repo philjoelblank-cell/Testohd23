@@ -191,6 +191,12 @@ public final class PackMixerConfig {
 
 		// Low fire
 		public boolean lowFire = false;
+		/** Fewer particles: how many per cent of each kind are left. */
+		public boolean lowParticles = false;
+		public int lowTotemParticles = 15;
+		public int lowWindParticles = 20;
+		public int lowCritParticles = 100;
+		public int lowPotionParticles = 100;
 		/** No explosion particles (crystals, TNT, anchors ...). */
 		public boolean noExplosions = false;
 		public double fireOffset = 0.3;                // 0 .. 0.5
