@@ -1793,6 +1793,53 @@ final class AutoTest {
 			shot("few_page2_" + tag);
 			step("few close " + tag, 2, () -> mc.gui.setScreen(null));
 		}
+		int[] oldColors = {PackMixerConfig.settings().crystalGlowColor, PackMixerConfig.settings().popChamsColor, PackMixerConfig.settings().cobwebColor};
+		for (String page : new String[]{"crystal_glow", "pop_chams", "cobweb"}) {
+			step("colour page " + page, 25, () -> {
+				PackMixerConfig.settings().crystalGlow = PackMixerConfig.settings().popChams = true;
+				mc.gui.setScreen(PackMixerSettingsScreen.page(null, page));
+			});
+			shot("colour_" + page);
+			step("colour type " + page, 25, () -> {
+				for (var w : mc.gui.screen().children()) if (w instanceof net.minecraft.client.gui.components.EditBox b) b.setValue("#12ABCD");
+			});
+			step("colour log " + page, 1, () -> {
+				PackMixerConfig.Settings s = PackMixerConfig.settings();
+				int c = page.equals("crystal_glow") ? s.crystalGlowColor : page.equals("pop_chams") ? s.popChamsColor : s.cobwebColor;
+				int cells = 0, over = 0;
+				for (var w : mc.gui.screen().children()) if (w instanceof net.minecraft.client.gui.components.AbstractWidget a) {
+					if (a.getMessage().getString().startsWith("#")) cells++;
+					if (a.getY() + a.getHeight() > mc.gui.screen().height) over++;
+				}
+				PackMixerClient.LOGGER.info("autotest: COLOUR {}: typed code gives {} (want 12ABCD), {} colours in the palette, {} below the edge", page, String.format("%06X", c), cells, over);
+			});
+			shot("colour_typed_" + page);
+			step("colour click " + page, 25, () -> {
+				for (var w : new java.util.ArrayList<>(mc.gui.screen().children()))
+					if (w instanceof net.minecraft.client.gui.components.AbstractWidget a && a.getMessage().getString().equals("#8CFF8C")) {
+						a.onClick(new net.minecraft.client.input.MouseButtonEvent(a.getX() + 2, a.getY() + 2, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+						break;
+					}
+			});
+			step("colour clicked " + page, 1, () -> PackMixerClient.LOGGER.info("autotest: COLOUR {} after a click in the palette: {}", page, String.format("%06X",
+					page.equals("crystal_glow") ? PackMixerConfig.settings().crystalGlowColor : page.equals("pop_chams") ? PackMixerConfig.settings().popChamsColor : PackMixerConfig.settings().cobwebColor)));
+		}
+		step("colour in the world", 2, () -> {
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().crystalGlowColor = 0x12ABCD;
+		});
+		command("summon end_crystal 0.5 200 5.5");
+		step("colour world wait", 30, () -> { });
+		shot("colour_world");
+		command("kill @e[type=end_crystal]");
+		step("colour back", 2, () -> {
+			PackMixerConfig.Settings s = PackMixerConfig.settings();
+			s.crystalGlow = s.popChams = false;
+			s.crystalGlowColor = oldColors[0];
+			s.popChamsColor = oldColors[1];
+			s.cobwebColor = oldColors[2];
+		});
+		when("colour ready", () -> mc.gui.overlay() == null, () -> { });
 		step("few end", 2, () -> PackMixerConfig.settings().lowParticles = false);
 		step("boom end", 2, () -> PackMixerConfig.settings().noExplosions = false);
 	}
