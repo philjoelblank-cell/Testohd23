@@ -25,7 +25,7 @@ import java.util.function.DoubleFunction;
 import java.util.function.Supplier;
 
 /** Settings (layout as in the reference video): list on the left, details on the right. */
-public class PackMixerSettingsScreen extends Screen {
+public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	/** A row in the list. toggle == null -> no switch; value == null -> no value text. */
 	private record Entry(String id, String section, Ui.Icon icon, BooleanSupplier toggle, Consumer<Boolean> setToggle,
 			Supplier<String> value) {
@@ -128,6 +128,7 @@ public class PackMixerSettingsScreen extends Screen {
 			PackMixerConfig.saveSettings();
 			PackBuilder.rebuildAndApply();
 		}, null));
+		settingsEntries.add(new Entry("hit_crosshair", "pvp", Ui.icon(Items.TARGET), () -> s.hitCrosshair, v -> s.hitCrosshair = v, null));
 		settingsEntries.add(new Entry("low_particles", "pvp", Ui.icon(Items.WIND_CHARGE), () -> s.lowParticles, v -> s.lowParticles = v, null));
 		settingsEntries.add(new Entry("no_explosions", "pvp", Ui.icon(Items.TNT), () -> s.noExplosions, v -> s.noExplosions = v, null));
 		settingsEntries.add(new Entry("crystal_glow", "pvp", Ui.icon(Items.END_CRYSTAL), () -> s.crystalGlow, v -> s.crystalGlow = v,
@@ -257,7 +258,7 @@ public class PackMixerSettingsScreen extends Screen {
 		}
 		// a mod's own page: settings on the left, preview (if it has one) on the right
 		boolean hasPreview = invPreview || selected.equals("hit_effects") || selected.equals("totem_pop") || selected.equals("dropped_loot") || selected.equals("low_shield")
-				|| selected.equals("cobweb") || selected.equals("crystal_glow") || selected.equals("pop_chams") || selected.equals("no_explosions") || selected.equals("low_particles");
+				|| selected.equals("cobweb") || selected.equals("crystal_glow") || selected.equals("pop_chams") || selected.equals("no_explosions") || selected.equals("low_particles") || selected.equals("hit_crosshair");
 		int innerW = x1 - x0 - 28;
 		// Leave the preview as much room as the panel has beside a normal inventory.
 		int controls = invPreview ? Math.clamp(innerW - this.width / 2 + 72, 152, 340) : (int)(innerW * 0.56);
@@ -555,6 +556,9 @@ public class PackMixerSettingsScreen extends Screen {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.low_particles.wind"), s.lowWindParticles, 0, 100, v -> s.lowWindParticles = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.low_particles.crit"), s.lowCritParticles, 0, 100, v -> s.lowCritParticles = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.low_particles.potion"), s.lowPotionParticles, 0, 100, v -> s.lowPotionParticles = (int) Math.round(v), v -> Math.round(v) + "%")); y += 18;
+			}
+			case "hit_crosshair" -> {
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.hit_crosshair.players", () -> s.hitCrosshairPlayers, v -> s.hitCrosshairPlayers = v)); y += 18;
 			}
 			case "low_shield" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.shield_height"), s.shieldOffset, 0, 0.5, v -> s.shieldOffset = v,
@@ -904,6 +908,7 @@ public class PackMixerSettingsScreen extends Screen {
 				}
 			}
 			case "crystal_fx" -> { s.crystalFx = false; PackBuilder.rebuildAndApply(); }
+			case "hit_crosshair" -> { s.hitCrosshair = false; s.hitCrosshairPlayers = false; }
 			case "low_particles" -> {
 				PackMixerConfig.Settings d = new PackMixerConfig.Settings();
 				s.lowParticles = false;
@@ -1139,6 +1144,7 @@ public class PackMixerSettingsScreen extends Screen {
 			case "dropped_loot" -> SettingsPreviews.loot(g, px, py, pw, ph, s.lootMode, (float) s.lootScale, t);
 			case "totem_pop" -> SettingsPreviews.totem(g, px, py, pw, ph, (float) s.totemPopScale, t);
 			case "low_shield" -> SettingsPreviews.shield(g, px, py, pw, ph, s.lowShield ? (float) s.shieldOffset : 0f, t);
+			case "hit_crosshair" -> SettingsPreviews.crosshair(g, px, py, pw, ph, s.hitCrosshair, t);
 			case "low_particles" -> SettingsPreviews.lowParticles(g, px, py, pw, ph, s, t);
 			case "no_explosions" -> SettingsPreviews.explosion(g, px, py, pw, ph, s.noExplosions, t);
 			case "pop_chams" -> SettingsPreviews.popChams(g, px, py, pw, ph, s.popChams, s.popChamsColor, s.popChamsSeconds, t);

@@ -4,6 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "GameRendererMixin",
+    "ScreenBackdropMixin",
+    "MenuFigureMixin",
+    "MenuFramerateMixin",
     "PhoneMouseMixin",
     "PhoneKeyboardMixin",
     "LightTextureMixin",
@@ -15,6 +18,7 @@
     "ExplosionSoundMixin",
     "ExplosionParticleMixin",
     "ExplosionCloudMixin",
+    "HitCrosshairMixin",
     "ItemStackFoilMixin",
     "ParticleSizeMixin",
     "AvatarCapeMixin",

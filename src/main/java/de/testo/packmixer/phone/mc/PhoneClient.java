@@ -239,6 +239,14 @@ public final class PhoneClient {
         }
     }
 
+    /** Something of the phone moves on the game screen: a call, a banner, or the phone going in or out of the hand. */
+    public boolean busyOnScreen() {
+        if (service != null && service.callState() != FaceTimeService.CallState.IDLE) return true;
+        if (!enabled() || HudHide.hidden(Minecraft.getInstance())) return false;
+        long now = System.currentTimeMillis();
+        return holder.moving(now) || notifications != null && notifications.showing(now);
+    }
+
     /** Tests: a message banner like a real one. */
     public void testBanner() {
         notifications.message(Minecraft.getInstance().getUser().getProfileId(), Minecraft.getInstance().getUser().getName(), "Bist du online?");
