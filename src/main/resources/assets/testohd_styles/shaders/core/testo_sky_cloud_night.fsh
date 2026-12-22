@@ -3,8 +3,8 @@
 #moj_import <minecraft:dynamictransforms.glsl>
 
 // Testo live sky (made by work/sky). Dome picture: the clouds.
-vec3 C0, C1, C2;
-vec4 A, B, C, D;
+vec3 C0 = vec3(0.0), C1 = vec3(0.0), C2 = vec3(0.0);
+vec4 A = vec4(0.0), B = vec4(0.0), C = vec4(0.0), D = vec4(0.0);
 
 out vec4 fragColor;
 
@@ -26,7 +26,7 @@ vec3 tang(vec3 d,vec3 c){vec3 u=normalize(cross(vec3(0,1,0),c)),v=cross(c,u);flo
 vec4 cell(vec3 d,float N,vec2 mv,float seed){float az=atan(d.z,d.x)/(2.*PI);float el=asin(clamp(d.y,-1.,1.))/(2.*PI);
  vec2 p=vec2(az,el)*N+mv;vec2 i=floor(p);vec2 w=vec2(mod(i.x,N),i.y);vec3 r=h3(vec3(w,seed));return vec4(p-i-.5,r.xy);}
 
-float DET=1.;vec3 WI;mat2 WR;
+float DET=1.;vec3 WI=vec3(0.);mat2 WR=mat2(1.);
 vec3 dir(float az,float el){return vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));}
 /* cloud layer: flat base, billowy tops. h = 0..1 through the layer. Size, stretch and thickness make every sky its own */
 vec3 wq(vec3 p,float h){vec2 u=WR*(p.xz*A.y);u.y*=A.z;u.x/=sqrt(A.z);return vec3(u.x+WI.x,u.y+WI.y,h*1.1);}

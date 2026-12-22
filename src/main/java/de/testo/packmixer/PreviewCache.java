@@ -64,6 +64,7 @@ public final class PreviewCache {
 	 * @param budgetNanos stop after this much time, the rest comes next tick
 	 */
 	public static void pump(long budgetNanos) {
+		while (!OLD.isEmpty() && System.nanoTime() - OLD.peek().since > 1_000_000_000L) Minecraft.getInstance().getTextureManager().release(OLD.poll().id);
 		long end = System.nanoTime() + budgetNanos;
 		Done d;
 		while ((d = READY.poll()) != null) {
@@ -140,12 +141,11 @@ public final class PreviewCache {
 		long old = System.nanoTime() - 2_000_000_000L;
 		List<Map.Entry<String, Long>> byAge = new ArrayList<>(lastUsed.entrySet());
 		byAge.sort(Map.Entry.comparingByValue());
-		var tm = Minecraft.getInstance().getTextureManager();
 		for (Map.Entry<String, Long> e : byAge) {
 			if (totalBytes <= BUDGET * 3 / 4 || e.getValue() > old) break;
 			Preview p = cache.get(e.getKey());
 			if (p == null || p == PENDING || p == MISSING || p.id() == null) continue;
-			tm.release(p.id());
+			later(p.id());
 			registered.remove(p.id());
 			Long b = bytes.remove(p.id());
 			if (b != null) { totalBytes -= b; liveBytes -= b; liveTextures--; }
@@ -380,10 +380,19 @@ public final class PreviewCache {
 		return small;
 	}
 
+	private record Old(Identifier id, long since) {
+	}
+
+	private static final java.util.ArrayDeque<Old> OLD = new java.util.ArrayDeque<>();
+
+	/** The picture may still be part of the menu that is being drawn right now: it is deleted a second later. */
+	private static void later(Identifier id) {
+		OLD.add(new Old(id, System.nanoTime()));
+	}
+
 	/** Lets go of every picture; pictures still being made are thrown away when they arrive. */
 	public void clear() {
-		var tm = Minecraft.getInstance().getTextureManager();
-		for (Identifier id : registered) tm.release(id);
+		for (Identifier id : registered) later(id);
 		registered.clear();
 		liveTextures -= bytes.size();
 		for (long b : bytes.values()) liveBytes -= b;
