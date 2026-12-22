@@ -37,6 +37,7 @@ float bo(vec2 p,float s){float x=0.,a=.17,y=p.y*3.;for(int i=0;i<4;i++){x+=a*(n3
 void flash(inout vec3 c,vec3 d,float t,vec3 li,float ca){for(int k=0;k<3;k++){float K=float(k),per=2.6+K*1.7,id=floor(t/per+K*.37),f=fract(t/per+K*.37)*per;vec3 r=h3(vec3(id,K,9.+A.x));float fl=exp(-f*5.)+.75*exp(-pow((f-.18)*13.,2.))+.5*exp(-pow((f-.38)*13.,2.));if(fl<.01)continue;vec3 q=tang(d,dir((r.x-.5)*2.3+(k==2?3.14:0.),.36));if(q.z<=0.)continue;vec2 p=q.xy;float top=smoothstep(.44,.26,p.y)*smoothstep(-.46,-.36,p.y);float b=bo(p,id*3.1+K);if(r.z>.35){c+=mix(li,vec3(1.),.6)*(smoothstep(.007,.0,b)*1.6+exp(-b*28.)*.42)*top*fl;vec2 v2=rot(.55*(r.y>.5?1.:-1.))*(p-vec2(0.,.02));float b2=bo(v2,id*5.7+K+2.);c+=li*(smoothstep(.0045,.0,b2)+exp(-b2*40.)*.22)*smoothstep(.10,.0,v2.y)*smoothstep(-.30,-.22,v2.y)*fl;}c+=li*fl*exp(-length((p-vec2(0.,.22))*vec2(.7,1.))*3.4)*(.18+.75*ca);}}
 void setup(float t){WR=rot(A.z>1.4?sin(A.x*9.)*.32:A.x*2.4);float w=t*.055*B.y;WI=vec3(w,w*.22,t*.016);}
 float shafts(vec3 d,vec3 sd,float t){vec3 m=tang(d,sd);if(m.z<=0.)return 0.;float r=length(m.xy),a=atan(m.y,m.x);float s=n3(vec3(cos(a+t*.03)*7.,sin(a+t*.03)*7.,t*.12+A.x))*n3(vec3(cos(a-t*.02)*17.,sin(a-t*.02)*17.,3.+t*.1));return pow(s,1.5)*exp(-r*1.25)*smoothstep(.02,.22,r);}
+vec3 glow(vec3 d,float t,vec3 sd,vec3 warm){vec3 c=vec3(0.);float a=acos(clamp(dot(d,sd),-1.,1.)),S=C.x;c+=warm*(exp(-a/S*.95)*.60+exp(-a*3.4)*.17+exp(-a*1.2)*.07);c+=warm*shafts(d,sd,t)*(.25+.55*fract(A.x*.61));return c;}
 
 vec3 unpack(float v) {
     return vec3(floor(v / 65536.0), mod(floor(v / 256.0), 256.0), mod(v, 256.0)) / 255.0;
@@ -64,9 +65,10 @@ void main() {
     d.x = -d.x;
     vec3 o = normalize(vec3(d.x, max(d.y, 0.0), d.z));
     vec2 at = domeUv(o);
-    vec3 c = mix(texture(Sampler0, at).rgb, texture(Sampler2, at).rgb, mixAB) / 0.85;
+    vec4 s0 = texture(Sampler0, at), s1 = texture(Sampler2, at);
+    vec3 c = mix(s0.rgb / max(s0.a, 0.05), s1.rgb / max(s1.a, 0.05), mixAB);
     vec3 sd = dir(B.z, B.w);
-    float y=max(d.y,0.);vec3 zen=C0*.80+C1*.12,mid=mix(C1,C2,.12),hor=mix(C2,vec3(1.,.97,.92),.34),warm=mix(C2,vec3(1.,.93,.78),.72);float a=acos(clamp(dot(d,sd),-1.,1.)),S=C.x;c+=vec3(1.,.98,.92)*smoothstep(S*1.06,S*.90,a)*1.6+warm*(exp(-a/S*.95)*.60+exp(-a*3.4)*.17+exp(-a*1.2)*.07);c+=warm*shafts(d,sd,t)*(.25+.55*fract(A.x*.61));
+    vec3 warm=mix(C2,vec3(1.,.93,.78),.72);float S=C.x,al=dot(d,sd);if(d.y<0.&&al>0.)c=max(c+glow(d,t,sd,warm)-glow(o,t,sd,warm),0.);if(al>.9){float a=acos(min(al,1.));c+=vec3(1.,.98,.92)*smoothstep(S*1.06,S*.90,a)*1.6;}
     vec4 k = mix(texture(Sampler1, domeUv(moved(o, dA))), texture(Sampler3, domeUv(moved(o, dB))), mixAB);
     k *= smoothstep(0.004, 0.024, d.y);
     c = c * (1.0 - k.a) + k.rgb / 0.5;

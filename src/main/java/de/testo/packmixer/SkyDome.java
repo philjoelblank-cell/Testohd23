@@ -38,7 +38,7 @@ final class SkyDome {
 	private TextureTarget raw;
 	private int a, b, c; // older and newer picture on the screen (b = -1: only one yet), picture in work
 	private int rows; // finished rows of the picture in work
-	private boolean done;
+	private boolean done, odd;
 	private double last;
 	private double frame = 1 / 60.0;
 	long used;
@@ -96,6 +96,7 @@ final class SkyDome {
 	private void begin(int slot, double at) {
 		c = slot;
 		time[slot] = at;
+		odd = !odd; // every other picture has the opposite grain, together they are smooth
 		rows = 0;
 		done = false;
 	}
@@ -125,7 +126,7 @@ final class SkyDome {
 	/** Draws the rows from..to of a picture. The smoothing needs the row above, so it follows one row behind. */
 	private void strip(int slot, double at, int from, int to) {
 		float px = 1f / size;
-		Vector4f mod = new Vector4f((float) at, px, 0, 0);
+		Vector4f mod = new Vector4f((float) at, px, odd ? 0.5f : 0, 0);
 		Matrix4f m = LiveSky.numbers(spec.colors(), numbers());
 		Vector3f rest = LiveSky.rest(numbers());
 		flat("base_" + kind, sky[slot], null, mod, rest, m, from, to);

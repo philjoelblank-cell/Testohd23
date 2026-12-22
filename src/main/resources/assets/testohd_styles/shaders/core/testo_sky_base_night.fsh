@@ -68,7 +68,7 @@ vec3 sky(vec3 d,float t){setup(t);float y=max(d.y,0.);float dith=fract(52.982918
  planets(c,d,t,sd,mix(C0,MI,.72),mix(MI,LI,.60),LI,.07);
  if(C.x>.001){vec3 q=tang(d,sd);if(q.z>0.){float r=length(q.xy)/C.x;float ph=D.w;vec3 l=vec3(sin(ph)*cos(.45),sin(ph)*sin(.45),cos(ph));vec4 g=globe(q.xy/C.x,l,mix(LI,vec3(1.),.55),mix(LI,vec3(.62),.35),vec3(1.),0.,A.x+2.,0.,.05);g.rgb*=1.12;c=mix(c,max(g.rgb,c*.90),g.a);c+=LI*(exp(-max(0.,r-1.)*2.2)*.20+exp(-max(0.,r-1.)*.55)*.12)*step(1.,r)*(.35+.65*(.5+.5*cos(ph)));}}
  float ci=cirrus(d,t);c=mix(c,mix(MI,LI,.45)*(.30+.9*pow(gl,6.)),ci*.38);
- return max(c,0.);}
+ return clamp(c,0.,1.);}
 
 // dome picture: straight up is the middle, the horizon the edge of the circle
 vec3 domeDir(vec2 uv, out float r) {
@@ -98,6 +98,6 @@ void main() {
     vec3 d = domeDir(gl_FragCoord.xy * ColorModulator.y, r);
     if (r > 1.03) discard;
     vec3 c = max(sky(d, ColorModulator.x), 0.0);
-    c += (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0;
-    fragColor = vec4(c * 1.0, 1.0);
+    float m = max(1.0, max(c.r, max(c.g, c.b))); // brighter than white: kept in the alpha channel
+    fragColor = vec4(c / m + (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0, 1.0 / m);
 }

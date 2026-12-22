@@ -63,7 +63,8 @@ void main() {
     d.x = -d.x;
     vec3 o = normalize(vec3(d.x, max(d.y, 0.0), d.z));
     vec2 at = domeUv(o);
-    vec3 c = mix(texture(Sampler0, at).rgb, texture(Sampler2, at).rgb, mixAB) / 1.0;
+    vec4 s0 = texture(Sampler0, at), s1 = texture(Sampler2, at);
+    vec3 c = mix(s0.rgb / max(s0.a, 0.05), s1.rgb / max(s1.a, 0.05), mixAB);
     vec3 sd = dir(B.z, B.w);
     vec3 LI=mix(C2,vec3(1.),.35),MI=C1*(.85/max(.30,max(C1.r,max(C1.g,C1.b))));
     vec4 k = mix(texture(Sampler1, domeUv(moved(o, dA))), texture(Sampler3, domeUv(moved(o, dB))), mixAB);

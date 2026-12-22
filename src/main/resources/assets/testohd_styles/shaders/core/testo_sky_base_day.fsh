@@ -62,11 +62,13 @@ float bo(vec2 p,float s){float x=0.,a=.17,y=p.y*3.;for(int i=0;i<4;i++){x+=a*(n3
 /* lightning: bolts and light inside the clouds */
 void flash(inout vec3 c,vec3 d,float t,vec3 li,float ca){for(int k=0;k<3;k++){float K=float(k),per=2.6+K*1.7,id=floor(t/per+K*.37),f=fract(t/per+K*.37)*per;vec3 r=h3(vec3(id,K,9.+A.x));float fl=exp(-f*5.)+.75*exp(-pow((f-.18)*13.,2.))+.5*exp(-pow((f-.38)*13.,2.));if(fl<.01)continue;vec3 q=tang(d,dir((r.x-.5)*2.3+(k==2?3.14:0.),.36));if(q.z<=0.)continue;vec2 p=q.xy;float top=smoothstep(.44,.26,p.y)*smoothstep(-.46,-.36,p.y);float b=bo(p,id*3.1+K);if(r.z>.35){c+=mix(li,vec3(1.),.6)*(smoothstep(.007,.0,b)*1.6+exp(-b*28.)*.42)*top*fl;vec2 v2=rot(.55*(r.y>.5?1.:-1.))*(p-vec2(0.,.02));float b2=bo(v2,id*5.7+K+2.);c+=li*(smoothstep(.0045,.0,b2)+exp(-b2*40.)*.22)*smoothstep(.10,.0,v2.y)*smoothstep(-.30,-.22,v2.y)*fl;}c+=li*fl*exp(-length((p-vec2(0.,.22))*vec2(.7,1.))*3.4)*(.18+.75*ca);}}
 void setup(float t){WR=rot(A.z>1.4?sin(A.x*9.)*.32:A.x*2.4);float w=t*.055*B.y;WI=vec3(w,w*.22,t*.016);}
+float shafts(vec3 d,vec3 sd,float t){vec3 m=tang(d,sd);if(m.z<=0.)return 0.;float r=length(m.xy),a=atan(m.y,m.x);float s=n3(vec3(cos(a+t*.03)*7.,sin(a+t*.03)*7.,t*.12+A.x))*n3(vec3(cos(a-t*.02)*17.,sin(a-t*.02)*17.,3.+t*.1));return pow(s,1.5)*exp(-r*1.25)*smoothstep(.02,.22,r);}
 vec3 sky(vec3 d,float t){setup(t);float y=max(d.y,0.);float dith=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 sd=dir(B.z,B.w);
  vec3 zen=C0*.80+C1*.12,mid=mix(C1,C2,.12),hor=mix(C2,vec3(1.,.97,.92),.34),warm=mix(C2,vec3(1.,.93,.78),.72);
  vec3 c=mix(hor,mid,1.-exp(-y*6.5));c=mix(c,zen,smoothstep(.16,1.,y));c+=hor*pow(max(0.,dot(d,sd)),5.)*.09*(1.-y);c*=mix(1.,.62,D.z);
  planets(c,d,t,sd,mix(C0,C1,.60),mix(C1,C2,.62),mix(C2,vec3(1.),.45),.34);
  float ci=cirrus(d,t);c=mix(c,mix(vec3(1.),C2,.25),ci*(.22+.30*fract(A.x*.37)));
+float a=acos(clamp(dot(d,sd),-1.,1.)),S=C.x;c+=warm*(exp(-a/S*.95)*.60+exp(-a*3.4)*.17+exp(-a*1.2)*.07);c+=warm*shafts(d,sd,t)*(.25+.55*fract(A.x*.61));
  return max(c,0.);}
 
 // dome picture: straight up is the middle, the horizon the edge of the circle
@@ -97,6 +99,6 @@ void main() {
     vec3 d = domeDir(gl_FragCoord.xy * ColorModulator.y, r);
     if (r > 1.03) discard;
     vec3 c = max(sky(d, ColorModulator.x), 0.0);
-    c += (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0;
-    fragColor = vec4(c * 0.85, 1.0);
+    float m = max(1.0, max(c.r, max(c.g, c.b))); // brighter than white: kept in the alpha channel
+    fragColor = vec4(c / m + (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0, 1.0 / m);
 }
