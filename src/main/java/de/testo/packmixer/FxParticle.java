@@ -116,7 +116,11 @@ final class FxParticle extends SingleQuadParticle {
 
 	/** Moves the preview pieces on by one tick (same rules as in the world). */
 	static void tickPreview() {
-		for (java.util.Iterator<FxParticle> it = PREVIEW_LIST.iterator(); it.hasNext(); ) {
+		tickPreview(PREVIEW_LIST);
+	}
+
+	static void tickPreview(java.util.List<FxParticle> list) {
+		for (java.util.Iterator<FxParticle> it = list.iterator(); it.hasNext(); ) {
 			FxParticle p = it.next();
 			try {
 				p.tick();
@@ -125,7 +129,7 @@ final class FxParticle extends SingleQuadParticle {
 			}
 			if (!p.isAlive() || (p.parent != null && !p.parent.isAlive())) it.remove();
 		}
-		if (PREVIEW_LIST.size() > 4000) PREVIEW_LIST.subList(0, PREVIEW_LIST.size() - 4000).clear();
+		if (list.size() > 4000) list.subList(0, list.size() - 4000).clear();
 	}
 
 	/** Position (relative to the preview origin) between the last and this tick. */

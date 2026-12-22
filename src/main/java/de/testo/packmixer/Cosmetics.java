@@ -274,6 +274,13 @@ public final class Cosmetics {
 		((LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper) helper).register(layer);
 	}
 
+	/** Small figures in the menu cards: which effect they show ("" = none). */
+	private static final Map<Object, String> CARDS = new java.util.WeakHashMap<>();
+
+	static void markCard(Object state, String effect) {
+		CARDS.put(state, effect);
+	}
+
 	static final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		private final PlayerCapeModel capeModel;
 
@@ -328,7 +335,8 @@ public final class Cosmetics {
 					pose.popPose();
 				}
 			}
-			Loadout loadout = of(uuid);
+			String card = CARDS.get(state); // small figure in a menu card: only this effect ("" = nothing), nothing else you wear
+			Loadout loadout = card == null ? of(uuid) : new Loadout("", "", "", card, "", "", "", "");
 			if (Pets.isGui(state)) Pets.renderPreview(pose, collector, light, state.outlineColor, state.ageInTicks); // your pet next to the menu figure
 			if (loadout.isEmpty()) return;
 			float t = state.ageInTicks;

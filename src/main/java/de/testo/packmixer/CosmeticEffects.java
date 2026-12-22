@@ -85,6 +85,30 @@ public final class CosmeticEffects {
 		}
 	}
 
+	/** One tick of a single effect for its card in the menu; its pieces go into the card's own list. */
+	static void previewEffect(Minecraft mc, int tick, double bodyYawDeg, String id, java.util.List<FxParticle> into) {
+		if (mc.player == null || FxParticle.sprite("glow") == null) return;
+		P = mc.player;
+		X = Y = Z = 0;
+		H = 1.8;
+		YAW = HYAW = Math.toRadians(bodyYawDeg);
+		T = tick;
+		RND = PREVIEW_RND;
+		FxParticle.PREVIEW = true;
+		int before = FxParticle.PREVIEW_LIST.size();
+		try {
+			aura(id);
+		} catch (Exception ignored) {
+		} finally {
+			FxParticle.PREVIEW = false;
+			P = null;
+			var made = FxParticle.PREVIEW_LIST.subList(before, FxParticle.PREVIEW_LIST.size());
+			into.addAll(made);
+			made.clear();
+		}
+		FxParticle.tickPreview(into);
+	}
+
 	// ---------------------------------------------------------------- distance from the body
 
 	/**

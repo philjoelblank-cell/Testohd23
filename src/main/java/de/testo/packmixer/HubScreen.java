@@ -477,12 +477,12 @@ public class HubScreen extends Screen {
 			int size = h - 30, cx = x + w / 2, cy = y + 4 + size / 2;
 			UiKit.glow(g, cx, cy, w, size * 5 / 4, UiKit.alpha(rc, 0.26f + 0.24f * hv));
 			if (rarity == Cosmetics.Rarity.LEGENDARY) UiKit.dust(g, x + 4, y + 6, w - 8, h - 14, 7, 0xFFFFE2A0);
+			if (slot == Cosmetics.Slot.EFFECT) effectPicture(g, id, x + 2, y + 3 - Math.round(scrolls ? scroll : 0) + Math.round((1 - in) * 14), w - 4, h - 26, hv > 0.4f);
 			g.pose().pushMatrix();
 			float s = 1 + 0.06f * hv;
 			g.pose().translate(cx, cy);
 			g.pose().scale(s, s);
-			if (slot == Cosmetics.Slot.EFFECT) effect(g, size);
-			else Ui.cosmetic(g, stack, id, -size / 2, -size / 2, size);
+			if (slot != Cosmetics.Slot.EFFECT) Ui.cosmetic(g, stack, id, -size / 2, -size / 2, size);
 			g.pose().popMatrix();
 			UiKit.center(g, nameFont, name, cx, y + h - 18, UiKit.TEXT);
 			UiKit.center(g, F.T, rarityName, cx, y + h - 8, Ui.mix(rc, 0xFFFFFFFF, 0.25f));
@@ -496,22 +496,69 @@ public class HubScreen extends Screen {
 			UiKit.plate(g, x, y, w, h, 8, UiKit.RIM, 0x3CFFFFFF);
 			g.pose().popMatrix();
 		}
+	}
 
-		private void effect(GuiGraphics g, int size) {
-			String glyph = CosmeticsScreen.EFFECT_GLYPH.getOrDefault(id, "✦");
-			int col = CosmeticsScreen.EFFECT_COLOR.getOrDefault(id, 0xFFFFFFFF);
-			float t = UiKit.still() ? 0 : Ui.time();
-			UiKit.glow(g, 0, 0, size, size, UiKit.alpha(col, 0.45f + 0.12f * (float) Math.sin(t * 2.2)));
-			for (int k = 0; k < 5; k++) {
-				double a = t * 1.3 + k * Math.PI * 2 / 5;
-				int gx = (int) Math.round(Math.cos(a) * size * 0.4), gy = (int) Math.round(Math.sin(a) * size * 0.4);
-				UiKit.glow(g, gx, gy, 9, 9, UiKit.alpha(Ui.mix(col, 0xFFFFFFFF, 0.4f), 0.9f));
-			}
-			g.pose().pushMatrix();
-			g.pose().scale(2f, 2f);
-			g.drawString(font, glyph, -font.width(glyph) / 2, -4, Ui.mix(col, 0xFFFFFFFF, 0.25f), false);
-			g.pose().popMatrix();
+	// ------------------------------------------------------------------ real effects and emotes on the cards
+	private static final class Fx {
+		final List<FxParticle> parts = new ArrayList<>();
+		int tick, seen;
+		boolean fast;
+	}
+
+	private final Map<String, Fx> effects = new HashMap<>();
+	private static final float CARD_TILT = (float) Math.toRadians(-12), CARD_YAW = -20;
+
+	/** The effect itself, exactly as in the world, around a small figure of you. Screen coordinates. */
+	private void effectPicture(GuiGraphics g, String id, int x, int y, int w, int h, boolean hover) {
+		if (this.minecraft.player == null || y + h < sy0 || y > sy1) return;
+		Fx fx = effects.get(id);
+		if (fx == null) {
+			effects.put(id, fx = new Fx());
+			for (int i = 0; i < 30; i++) CosmeticEffects.previewEffect(this.minecraft, ++fx.tick, 180 + CARD_YAW, id, fx.parts); // already running when it appears
 		}
+		fx.seen = ticks;
+		fx.fast = hover;
+		float partial = UiKit.still() && !hover ? 0 : this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		int size = Math.max(8, Math.round(Math.min(h / 2.65f, w / 2.9f)));
+		float cx = x + w / 2f, cy = y + h / 2f + size * 0.12f;
+		g.pose().pushMatrix();
+		g.pose().identity();
+		g.enableScissor(x, y, x + w, y + h);
+		CosmeticsScreen.drawPreviewFx(g, fx.parts, true, cx, cy, size, CARD_TILT, partial);
+		miniFigure(g, x, y, w, h, size, 0.12f, 0, id, partial);
+		CosmeticsScreen.drawPreviewFx(g, fx.parts, false, cx, cy, size, CARD_TILT, partial);
+		g.disableScissor();
+		g.pose().popMatrix();
+	}
+
+	/** You, small and without your cosmetics: with one effect or doing one emote. */
+	private void miniFigure(GuiGraphics g, int x, int y, int w, int h, int size, float down, int stateId, String effect, float partial) {
+		var player = this.minecraft.player;
+		var state = this.minecraft.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, partial);
+		state.lightCoords = 15728880;
+		state.shadowPieces.clear();
+		state.outlineColor = 0;
+		state.nameTag = null;
+		if (state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState ls) {
+			ls.bodyRot = 180 + CARD_YAW;
+			ls.yRot = ls.xRot = 0;
+			ls.boundingBoxWidth /= ls.scale;
+			ls.boundingBoxHeight /= ls.scale;
+			ls.scale = 1;
+		}
+		if (state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState a) {
+			a.rightHandItemState.clear();
+			a.leftHandItemState.clear();
+			a.showCape = false;
+			if (stateId != 0) {
+				a.id = stateId;
+				Emotes.fixCape(a, null);
+			}
+		}
+		Cosmetics.markCard(state, effect);
+		var tilt = new org.joml.Quaternionf().rotateX(CARD_TILT);
+		var rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt);
+		g.submitEntityRenderState(state, size, new org.joml.Vector3f(0, 1.8f / 2 + 0.0625f + down, 0), rot, tilt, x, y, x + w, y + h);
 	}
 
 	/** Big tile with icon, title and one line (Home, links). */
@@ -1006,7 +1053,7 @@ public class HubScreen extends Screen {
 
 	/** Emotes: the figure shows the one under the mouse, a click plays it in the world. */
 	private void emotes(int L, int R, int y) {
-		int gap = 6, cols = Math.max(2, (R - L + gap) / (82 + gap)), w = (R - L - gap * (cols - 1)) / cols, h = 52;
+		int gap = 6, cols = Math.max(2, (R - L + gap) / (82 + gap)), w = (R - L - gap * (cols - 1)) / cols, h = Math.min(88, w * 9 / 10 + 8);
 		for (int i = 0; i < Emotes.ALL.size(); i++) {
 			Emotes.Emote e = Emotes.ALL.get(i);
 			int index = i;
@@ -1024,12 +1071,14 @@ public class HubScreen extends Screen {
 					UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(UiKit.accent(), 0.35f + 0.3f * hv));
 					if (hv > 0) UiKit.ring(g, x, y, w, h, 8, UiKit.alpha(UiKit.accent2(), hv));
 					UiKit.plate(g, x, y, w, h, 8, UiKit.RIM, 0x3CFFFFFF);
-					UiKit.glow(g, x + w / 2, y + 20, 44, 44, UiKit.alpha(UiKit.accent2(), 0.3f));
-					g.pose().pushMatrix();
-					g.pose().translate(x + w / 2f, y + 20);
-					g.pose().scale(2, 2);
-					g.drawString(font, e.glyph(), -font.width(e.glyph()) / 2, -4, UiKit.TEXT, false);
-					g.pose().popMatrix();
+					UiKit.glow(g, x + w / 2, y + (h - 18) / 2, w, h, UiKit.alpha(UiKit.accent2(), 0.22f + 0.15f * hv));
+					int ay = y + 3 - Math.round(scroll) + Math.round((1 - enter(y)) * 14), ah = h - 20;
+					if (minecraft.player != null && ay + ah > sy0 && ay < sy1) {
+						g.pose().pushMatrix();
+						g.pose().identity();
+						miniFigure(g, x + 2, ay, w - 4, ah, Math.round(ah / 2.35f), 0.02f, -(Emotes.PREVIEW + index), "", 0);
+						g.pose().popMatrix();
+					}
 					UiKit.center(g, f, name, x + w / 2f, y + h - 10, UiKit.TEXT);
 					g.pose().popMatrix();
 				}
@@ -1190,8 +1239,8 @@ public class HubScreen extends Screen {
 					for (int k = 0; k < pics.size(); k++) {
 						int ix = x + 7 + k * s;
 						String id = (String) pics.get(k)[0];
-						if (pics.get(k)[1] != null) Ui.cosmetic(g, (ItemStack) pics.get(k)[1], id, ix, yy + 21, s - 1);
-						else UiKit.glow(g, ix + s / 2, yy + 21 + s / 2, s, s, CosmeticsScreen.EFFECT_COLOR.getOrDefault(id, 0xFFFFFFFF));
+						if (pics.get(k)[1] == null) effectPicture(g, id, ix - 2, yy + 17 - Math.round(scroll), s + 3, 33, false);
+						else Ui.cosmetic(g, (ItemStack) pics.get(k)[1], id, ix, yy + 21, s - 1);
 					}
 				}
 			};
@@ -1595,6 +1644,11 @@ public class HubScreen extends Screen {
 		if (px1 > px0 && !pets()) {
 			CosmeticEffects.previewTick(this.minecraft, ticks, 180 + yaw);
 			FxParticle.tickPreview();
+		}
+		effects.values().removeIf(fx -> ticks - fx.seen > 60);
+		for (var e : effects.entrySet()) {
+			Fx fx = e.getValue();
+			if (ticks - fx.seen < 4 && (fx.fast || !UiKit.still())) CosmeticEffects.previewEffect(this.minecraft, ++fx.tick, 180 + CARD_YAW, e.getKey(), fx.parts);
 		}
 		if (page == Page.FRIENDS && ticks % 20 == 0 && !friendsNow().equals(friendsState)) rebuild();
 	}

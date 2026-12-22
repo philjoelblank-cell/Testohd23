@@ -1687,6 +1687,18 @@ final class AutoTest {
 		}
 		hub(mc, "emotes", 25, h -> h.testPress("chipEmotes"));
 		shot("j_emotes");
+		hub(mc, "emotes scroll", 25, h -> h.testScroll(260));
+		shot("j_emotes2");
+		for (int part = 0; part < 4; part++) {
+			int px = part * 270;
+			step("hub effects " + part, 5, () -> mc.setScreen(HubScreen.cosmetics(Cosmetics.Slot.EFFECT)));
+			hub(mc, "effects scroll " + part, 40, h -> h.testScroll(px));
+			shot("m_effects" + part);
+		}
+		step("hub effects time", 60, () -> {
+			HubScreen.testNanos = HubScreen.testFrames = 0;
+		});
+		step("hub effects time log", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB effect page fps {}, own code {} ms per picture", mc.getFps(), HubScreen.testNanos / 1e6 / Math.max(1, HubScreen.testFrames)));
 		step("hub mods", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.MODS)));
 		hub(mc, "mods pvp", 25, h -> h.testPress("modtabpvp"));
 		shot("j_mods_pvp");

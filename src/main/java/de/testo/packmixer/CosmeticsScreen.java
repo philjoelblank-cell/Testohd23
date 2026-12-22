@@ -468,10 +468,14 @@ public class CosmeticsScreen extends Screen {
 	 * like the figure: first the ones behind it, then the ones in front.
 	 */
 	static void drawPreviewFx(GuiGraphics g, boolean behind, float cx, float cy, int size, float tilt, float partial) {
-		if (FxParticle.PREVIEW_LIST.isEmpty()) return;
+		drawPreviewFx(g, FxParticle.PREVIEW_LIST, behind, cx, cy, size, tilt, partial);
+	}
+
+	static void drawPreviewFx(GuiGraphics g, java.util.List<FxParticle> list, boolean behind, float cx, float cy, int size, float tilt, float partial) {
+		if (list.isEmpty()) return;
 		double cos = Math.cos(tilt), sin = Math.sin(tilt), mid = 1.8 / 2 + 0.0625;
 		float flat = (float) Math.max(0.12, Math.abs(sin));
-		for (FxParticle p : FxParticle.PREVIEW_LIST) {
+		for (FxParticle p : list) {
 			double[] pos = p.previewPos(partial);
 			double y = pos[1] - mid, z = pos[2];
 			double y2 = y * cos - z * sin, z2 = y * sin + z * cos;
