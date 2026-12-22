@@ -72,7 +72,7 @@ final class FxParticle extends SingleQuadParticle {
 		if (sp == null) return null;
 		boolean drop = false;
 		if (!PREVIEW && face != Face.LINE && mc.player != null) {
-			double d = Math.sqrt(mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z));
+			double d = Math.sqrt(mc.gameRenderer.mainCamera().position().distanceToSqr(x, y, z));
 			if (halo) drop = d > 24; // the faint light around a piece can't be told apart any more
 			else if (Math.max(size0, size1) < 0.6F) { // rings and other big shapes always stay whole
 				float keep = keep(d);

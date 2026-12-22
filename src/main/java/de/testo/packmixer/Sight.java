@@ -50,7 +50,7 @@ final class Sight {
 		boolean first = e.seen == 0;
 		e.seen = tick;
 		if (!first && Math.floorMod(tick + spread, e.hidden ? 2 : 4) != 0) return;
-		if (visible(mc.level, mc.gameRenderer.getMainCamera().position(), feet, half, height)) {
+		if (visible(mc.level, mc.gameRenderer.mainCamera().position(), feet, half, height)) {
 			e.blocked = 0;
 			e.hidden = false;
 		} else if (++e.blocked >= 3) {
