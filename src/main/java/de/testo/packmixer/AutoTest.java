@@ -1597,6 +1597,100 @@ final class AutoTest {
 		});
 	}
 
+	private static final String[][] PROMO = { // head, face, back, cape, mantle, effect, pet, accent colour, sky, time, turn
+			{"hd_dragonhelm", "", "crystal_wings", "", "", "fx_star_aura", "pet_fox", "9855FF", "V5 Nebula", "18000"},
+			{"hd_ironcrown", "", "phoenix_wings", "", "", "fx_fire_aura", "pet_dog", "FF5A3C", "V5 Magma", "6000"},
+			{"hd_hood", "", "", "", "doom_mantle", "fx_spirit", "pet_dragon", "2FD08A", "V5 Polar", "18000"},
+			{"hd_sunhalo", "", "angel_wings", "", "", "fx_heavenly", "pet_rabbit", "FFB23C", "Royal", "6000"},
+			{"hd_crescent", "face_kitsune", "frost_wings", "", "", "fx_ice_aura", "pet_wolf", "2EA8FF", "Frostbite", "6000"},
+			{"hc_straw", "", "", "", "mantle_royal", "fx_sakura", "pet_cat", "FF5FA8", "Sakura", "6000"}};
+
+	private static void wear(String[] p) {
+		Cosmetics.Slot[] slots = {Cosmetics.Slot.HEAD, Cosmetics.Slot.FACE, Cosmetics.Slot.BACK, Cosmetics.Slot.CAPE, Cosmetics.Slot.MANTLE, Cosmetics.Slot.EFFECT, Cosmetics.Slot.PET};
+		for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+		for (int i = 0; i < slots.length; i++) slots[i].set(p[i]);
+		PackMixerConfig.settings().uiAccent = Integer.parseInt(p[7], 16);
+	}
+
+	/** Pictures for the trailer: the menu in several colours, and the player under the skies. */
+	private static void promo(Minecraft mc) {
+		for (int i = 0; i < PROMO.length; i++) {
+			String[] p = PROMO[i];
+			step("promo home " + i, 45, () -> {
+				wear(p);
+				mc.setScreen(HubScreen.at(HubScreen.Page.HOME));
+			});
+			shot("home" + i);
+		}
+		step("promo purple", 5, () -> wear(PROMO[0]));
+		String[] chips = {"EFFECT", "HEAD", "FACE", "PET", "BACK", "MANTLE"};
+		for (String c : chips) {
+			step("promo " + c, 40, () -> mc.setScreen(HubScreen.cosmetics(Cosmetics.Slot.valueOf(c))));
+			shot("cos_" + c.toLowerCase());
+		}
+		hub(mc, "promo emotes", 30, h -> h.testPress("chipEmotes"));
+		shot("cos_emotes");
+		step("promo outfits open", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
+		hub(mc, "promo outfits", 5, h -> {
+			h.testPress("chipOutfits");
+			for (String[] p : PROMO) {
+				wear(p);
+				h.testPress("saveOutfit");
+			}
+			wear(PROMO[0]);
+		});
+		step("promo wait", 40, () -> { });
+		shot("cos_outfits");
+		step("promo mods", 30, () -> mc.setScreen(HubScreen.at(HubScreen.Page.MODS)));
+		shot("mods");
+		step("promo settings", 30, () -> mc.setScreen(HubScreen.at(HubScreen.Page.SETTINGS)));
+		shot("settings");
+		step("promo textures", 60, () -> {
+			PackMixerScreen m = new PackMixerScreen(null);
+			mc.setScreen(m);
+			m.testSelect(2);
+		});
+		shot("textures");
+		command("gamerule advance_time false");
+		command("gamemode creative");
+		command("tp @p 0.5 230 0.5 0 0");
+		step("promo world", 200, () -> {
+			mc.setScreen(null);
+			mc.player.getAbilities().flying = true;
+		});
+		command("fill -14 199 -14 14 199 14 smooth_quartz");
+		command("fill -14 199 -14 14 199 -14 quartz_block");
+		command("tp @p 0.5 200 0.5 0 0");
+		for (int i = 0; i < PROMO.length; i++) {
+			String[] p = PROMO[i];
+			command("time set " + p[9]);
+			step("promo look " + i, 60, () -> {
+				wear(p);
+				mc.options.hideGui = true;
+				LiveSky.Spec s = LiveSky.of("Testo " + p[8]);
+				LiveSky.testSeconds = 17.2;
+				LiveSky.select("Testo " + p[8]);
+				float[] v = p[9].equals("6000") ? s.day() : s.night();
+				float yaw = (float) -Math.toDegrees(v[6]);
+				mc.player.setYRot(yaw + 14);
+				mc.player.setYHeadRot(yaw + 14);
+				mc.player.setYBodyRot(yaw + 14);
+				mc.player.setXRot(-7);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			});
+			shot("w_back" + i);
+			step("promo front " + i, 30, () -> {
+				mc.player.setYRot(mc.player.getYRot() + 180);
+				mc.player.setYHeadRot(mc.player.getYRot());
+				mc.player.setYBodyRot(mc.player.getYRot() - 25);
+				mc.player.setXRot(4);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			shot("w_front" + i);
+		}
+		step("promo quit", 5, mc::stop);
+	}
+
 	/** The new menu: every page at every GUI scale, and the things you can click. */
 	private static void hubTest(Minecraft mc) {
 		step("hub language", 10, () -> {
@@ -1624,6 +1718,10 @@ final class AutoTest {
 			Cosmetics.Slot.PET.set("pet_fox");
 			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 		});
+		if ("promo".equals(System.getProperty("testohd.look"))) { // pictures for the trailer
+			promo(mc);
+			return;
+		}
 		if ("effects".equals(System.getProperty("testohd.look"))) { // only a big picture of every effect
 			if (!Boolean.getBoolean("testohd.skyonly")) for (String id : java.util.List.of("fx_fire_aura")) {
 				step("effect " + id, 45, () -> {
