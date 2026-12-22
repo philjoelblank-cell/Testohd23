@@ -1622,6 +1622,20 @@ final class AutoTest {
 			Cosmetics.Slot.PET.set("pet_fox");
 			Cosmetics.Slot.EFFECT.set("fx_star_aura");
 		});
+		if ("effects".equals(System.getProperty("testohd.look"))) { // only a big picture of every effect
+			for (String id : Cosmetics.Slot.EFFECT.items) {
+				step("effect " + id, 45, () -> {
+					for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+					Cosmetics.Slot.EFFECT.set(id);
+					HubScreen h = HubScreen.at(HubScreen.Page.COSMETICS);
+					mc.setScreen(h);
+					h.testTurn(-20, 1.0f);
+				});
+				shot("e_" + id);
+			}
+			step("effect quit", 5, mc::stop);
+			return;
+		}
 		for (int scale : new int[]{3, 2, 4}) {
 			step("hub scale " + scale, 10, () -> {
 				mc.setScreen(null);
@@ -2575,7 +2589,7 @@ final class AutoTest {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
 			return;
 		}
-		if ("hub".equals(System.getProperty("testohd.look"))) {
+		if ("hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look"))) {
 			hubTest(mc);
 			return;
 		}
