@@ -48,7 +48,7 @@ public class PackPreviewScreen extends Screen {
 		px1 = px0 + w;
 		py0 = (this.height - h) / 2;
 		py1 = py0 + h;
-		int backW = this.font.width(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
+		int backW = UiKit.w(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 10;
 		addRenderableWidget(new Ui.TextButton(px0 + 10, py0 + 4, backW, 12,
 				Component.literal("< ").append(Component.translatable("packmixer.settings.back")), false, Ui.TEXT, this::onClose));
 		Ui.preloadCosmetics();
@@ -61,7 +61,7 @@ public class PackPreviewScreen extends Screen {
 		g.pose().translate(0, (1 - in) * 6);
 		Ui.window(g, px0, py0, px1, py1);
 		Ui.headerBar(g, px0, py0, px1);
-		int bw = this.font.width(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 16;
+		int bw = UiKit.w(Component.literal("< ").append(Component.translatable("packmixer.settings.back"))) + 16;
 		Ui.brand(g, px0 + 10 + bw, py0 + 6, Component.translatable("packmixer.preview").getString());
 
 		// ---- your character, turning around

@@ -62,7 +62,7 @@ public final class PackLibrary {
 	private static void sig(StringBuilder sb, Path dir) {
 		if (!Files.isDirectory(dir)) return;
 		try (Stream<Path> s = Files.list(dir)) {
-			s.sorted().forEach(p -> {
+			s.sorted().filter(p -> !p.getFileName().toString().equals(PackMixerConfig.OUTPUT_PACK_NAME)).forEach(p -> { // our own output changes all the time
 				try {
 					var a = Files.readAttributes(p, java.nio.file.attribute.BasicFileAttributes.class);
 					sb.append(p.getFileName()).append(':').append(a.size()).append(':').append(a.lastModifiedTime().toMillis()).append(';');
@@ -125,11 +125,11 @@ public final class PackLibrary {
 		List<SourcePack> list = new ArrayList<>();
 		boolean full = category.id.equals(DefaultCategories.FULL_PACK);
 		for (SourcePack p : packs.values()) {
-			if (full ? V1Packs.isV1(p.name) : p.contains(category)) list.add(p);
+			if (full ? BuiltinPacks.isComplete(p.name) : p.contains(category)) list.add(p);
 		}
 		// the Testohd V1 packs always come first (in their own order), everything else stays alphabetical
 		list.sort(java.util.Comparator.comparingInt(p -> {
-			int i = V1Packs.index(p.name);
+			int i = V1Packs.place(p.name);
 			return i < 0 ? Integer.MAX_VALUE : i;
 		}));
 		List<SourcePack> result = java.util.Collections.unmodifiableList(list);

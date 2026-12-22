@@ -47,7 +47,10 @@ public final class Mixes {
 			if (Files.exists(file())) {
 				try (Reader r = Files.newBufferedReader(file(), StandardCharsets.UTF_8)) {
 					List<Mix> l = GSON.fromJson(r, new TypeToken<List<Mix>>() {}.getType());
-					if (l != null) for (Mix m : l) if (m != null && m.name != null && m.selection != null) mixes.add(m);
+					if (l != null) for (Mix m : l) if (m != null && m.name != null && m.selection != null) {
+						m.selection.replaceAll((k, v) -> PackMixerConfig.newName(v)); // packs that were replaced
+						mixes.add(m);
+					}
 				} catch (Exception e) {
 					PackMixerClient.LOGGER.error("mixes.json is broken", e);
 				}
@@ -117,6 +120,7 @@ public final class Mixes {
 			inf.end();
 			Mix m = new Gson().fromJson(out.toString(StandardCharsets.UTF_8), Mix.class);
 			if (m == null || m.selection == null) return null;
+			m.selection.replaceAll((k, v) -> PackMixerConfig.newName(v)); // codes made with an older version
 			if (m.name == null || m.name.isBlank()) m.name = "Pack";
 			m.name = m.name.length() > 32 ? m.name.substring(0, 32) : m.name;
 			return m;
