@@ -141,6 +141,37 @@ final class UiKit {
 	private static final Map<TextKey, Text> TEXTS = new HashMap<>();
 	private static final FontDescription[][] FONTS = new FontDescription[F.values().length][7];
 
+	/** The characters that are in the menu's font files. */
+	static boolean hasLetter(int c) {
+		if (c < 0x100) return c >= 0x20 && c <= 0x7E || c >= 0xA0;
+		return "\u0102\u0131\u0152\u0153\u02C6\u02DA\u02DC\u2013\u2014\u2018\u2019\u201A\u201C\u201D\u201E\u2022\u2026\u2039\u203A\u2044\u20AC\u2122\u2191\u2193\u2212\u2215".indexOf(c) >= 0;
+	}
+
+	/**
+	 * The text in the menu's letters; characters that they do not have stay in Minecraft's font. (The fonts must not refer to
+	 * Minecraft's font themselves: it would be worked through again for each of them, and servers add hundreds of pictures to it.)
+	 */
+	static Component letters(Component text, FontDescription font) {
+		net.minecraft.network.chat.MutableComponent out = Component.empty();
+		StringBuilder run = new StringBuilder();
+		net.minecraft.network.chat.Style[] now = {null};
+		Runnable end = () -> {
+			if (run.length() > 0) out.append(Component.literal(run.toString()).setStyle(now[0]));
+			run.setLength(0);
+		};
+		net.minecraft.util.StringDecomposer.iterateFormatted(text, net.minecraft.network.chat.Style.EMPTY, (at, style, c) -> {
+			net.minecraft.network.chat.Style st = hasLetter(c) && FontDescription.DEFAULT.equals(style.getFont()) ? style.withFont(font) : style;
+			if (!st.equals(now[0])) {
+				end.run();
+				now[0] = st;
+			}
+			run.appendCodePoint(c);
+			return true;
+		});
+		end.run();
+		return out;
+	}
+
 	private static Text of(F f, String s) {
 		TextKey k = new TextKey(f, s);
 		Text t = TEXTS.get(k);
@@ -150,7 +181,7 @@ final class UiKit {
 			FontDescription d = FONTS[f.ordinal()][g];
 			if (d == null) FONTS[f.ordinal()][g] = d = new FontDescription.Resource(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_" + f.key + g));
 			FontDescription font = d;
-			Component c = Component.literal(s).withStyle(st -> st.withFont(font));
+			Component c = letters(Component.literal(s), font);
 			Font mc = Minecraft.getInstance().font;
 			TEXTS.put(k, t = new Text(c.getVisualOrderText(), mc.width(c)));
 		}
@@ -182,7 +213,7 @@ final class UiKit {
 			if (OLD.size() > 600) OLD.clear();
 			int g = Math.max(2, Math.min(6, scale));
 			FontDescription font = new FontDescription.Resource(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_m" + g));
-			Component c = ((Component) text).copy().withStyle(st -> st.withFont(font));
+			Component c = letters((Component) text, font);
 			OLD.put(((Component) text).copy(), t = new Text(c.getVisualOrderText(), Minecraft.getInstance().font.width(c)));
 		}
 		return t;
@@ -192,7 +223,7 @@ final class UiKit {
 	static Component styled(Component c) {
 		checkScale();
 		FontDescription font = new FontDescription.Resource(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_m" + Math.max(2, Math.min(6, scale))));
-		return c.copy().withStyle(st -> st.withFont(font));
+		return letters(c, font);
 	}
 
 	private static void checkScale() {
