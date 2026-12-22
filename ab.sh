@@ -7,9 +7,10 @@ one(){ # name, mod version or -, packs
   [ "$2" != - ] && cp $(ls rel/$2/*.jar | grep -v 'mc26') $g/mods/
   l='"vanilla"'; i=''; for p in $3; do [ -f packs/$p.zip ] && cp packs/$p.zip $g/resourcepacks/ && l="$l,\"file/$p.zip\"" && i="$i,\"file/$p.zip\""; done
   printf 'version:4671\nonboardAccessibility:false\nresourcePacks:[%s]\nincompatibleResourcePacks:[%s]\nmaxFps:30\nmipmapLevels:4\n' "$l" "${i#,}" > $g/options.txt
-  timeout 150 portablemc --main-dir $PWD/mc --work-dir $g start --jvm $(which java) --jvm-args "-Xmx4G -XX:StartFlightRecording=filename=$PWD/out/$n.jfr,settings=profile" -u Tester fabric:1.21.11:0.20.1 > out/$n.txt 2>&1 &
-  w=$!; for k in $(seq 1 140); do sleep 1; grep -q "blocks.png-atlas" $g/logs/latest.log 2>/dev/null && break; kill -0 $w 2>/dev/null || break; done
-  sleep 12; pkill -TERM -f "work-dir $g" ; pkill -TERM -f net.fabricmc ; sleep 6; pkill -9 -f net.fabricmc; cp $g/logs/latest.log out/$n.log 2>/dev/null
+  timeout 150 portablemc --main-dir $PWD/mc --mc-dir $g start --jvm $(which java) --jvm-arg=-Xmx4G "--jvm-arg=-XX:StartFlightRecording=filename=$PWD/out/$n.jfr,settings=profile" -u Tester fabric:1.21.11:0.20.1 > out/$n.txt 2>&1 &
+  w=$!; for k in $(seq 1 140); do sleep 1; grep -q "items.png-atlas" $g/logs/latest.log 2>/dev/null && break; kill -0 $w 2>/dev/null || break; done
+  sleep 12;  pkill -TERM -x java ; sleep 6; pkill -9 -x java; cp $g/logs/latest.log out/$n.log 2>/dev/null
+  [ -s out/$n.log ] || { echo "--- $n"; tail -25 out/$n.txt; ls $g; }
   echo "RESULT $n: $(grep -m1 'Reloading ResourceManager' out/$n.log | cut -c1-10) -> $(grep 'blocks.png-atlas' out/$n.log | head -1 | cut -c1-10)"
 }
 one warm - ""

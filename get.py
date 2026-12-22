@@ -12,7 +12,7 @@ for s,v in want.items():
         c=[x for x in L if v in x['version_number']] or L[:1]
         a=c[0]['files'][0]; f(a['url'],'mods/'+a['filename']); print('ok',s,c[0]['version_number'])
     except Exception as e: print('NOT',s,e)
-r=j('https://api.modrinth.com/v2/search?query=unique%20dark&facets=[["project_type:resourcepack"]]')
+r=j('https://api.modrinth.com/v2/search?'+urllib.parse.urlencode({'query':'unique dark','facets':'[["project_type:resourcepack"]]'}))
 print([(h['slug'],h['title']) for h in r['hits'][:8]])
 for h in r['hits']:
     if h['title'].lower().startswith('unique dark'):
