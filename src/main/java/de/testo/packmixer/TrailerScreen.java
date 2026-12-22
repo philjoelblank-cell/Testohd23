@@ -545,7 +545,7 @@ public final class TrailerScreen extends Screen {
 		if (brand) {
 			String first = "Testo", rest = text.substring(Math.min(text.length(), 5));
 			letters(g, first, x, y, scale, a << 24 | 0xB98CFF);
-			letters(g, rest, x + width(text, scale) - width(rest.stripLeading(), scale), y, scale, a << 24 | (color & 0xFFFFFF));
+			letters(g, rest.stripLeading(), x + width(text, scale) - width(rest.stripLeading(), scale), y, scale, a << 24 | (color & 0xFFFFFF));
 		} else letters(g, text, x, y, scale, a << 24 | (color & 0xFFFFFF));
 	}
 
@@ -1259,7 +1259,7 @@ public final class TrailerScreen extends Screen {
 			g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, xmasTex.get(i), cx - s2 / 2, cy - s2 / 2, 0f, 0f, s2, s2, 16, 16, 16, 16,
 					(int) (f * e * 255) << 24 | 0xFFFFFF);
 			String nm = BuiltinPacks.XMAS_TOTEM_NAMES[i];
-			g.drawString(this.font, nm, cx - this.font.width(nm) / 2, cy + s2 / 2 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF, true);
+			UiKit.center(g, UiKit.F.B, nm, cx, cy + s2 / 2 + 4 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF);
 		}
 	}
 
@@ -1326,7 +1326,7 @@ public final class TrailerScreen extends Screen {
 			Ui.item(g, icons[i], cx + cw / 2 - icon / 2, cy + 8, icon);
 			String name = tr("packmixer.feature." + CARDS[i]);
 			if (this.font.width(name) > cw - 6) name = this.font.plainSubstrByWidth(name, cw - 12) + "...";
-			g.drawString(this.font, name, cx + cw / 2 - this.font.width(name) / 2, cy + ch - 14, (int) (ci * 255) << 24 | 0xFFFFFF, true);
+			UiKit.center(g, UiKit.F.B, name, cx + cw / 2, cy + ch - 10, (int) (ci * 255) << 24 | 0xFFFFFF);
 		}
 	}
 
@@ -1424,7 +1424,7 @@ public final class TrailerScreen extends Screen {
 			int s2 = Math.round(size * 0.92f * (0.85f + 0.15f * e));
 			Ui.cosmetic(g, null, ids.get(i), cx - s2 / 2, cy - s2 / 2, s2);
 			String nm = tr("packmixer.hat." + ids.get(i));
-			g.drawString(this.font, nm, cx - this.font.width(nm) / 2, cy - s2 / 2 - 6, (int) (f * e * 255) << 24 | 0xFFFFFF, true);
+			UiKit.center(g, UiKit.F.B, nm, cx, cy - s2 / 2 - 6 + 4, (int) (f * e * 255) << 24 | 0xFFFFFF);
 		}
 	}
 
@@ -1563,7 +1563,7 @@ public final class TrailerScreen extends Screen {
 			}
 			g.pose().popMatrix();
 			String nm = v.name().replace("Testo ", "").replace("Weihnachten ", "").replace("V4 ", "");
-			g.drawString(this.font, nm, cx - this.font.width(nm) / 2, cy + s / 2 + 2, (int) (f * e * 255) << 24 | 0xE8DCFF, true);
+			UiKit.center(g, UiKit.F.B, nm, cx, cy + s / 2 + 2 + 4, (int) (f * e * 255) << 24 | 0xE8DCFF);
 		}
 	}
 

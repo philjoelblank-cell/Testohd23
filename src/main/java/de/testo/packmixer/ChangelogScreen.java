@@ -16,7 +16,7 @@ public final class ChangelogScreen extends Screen {
 	private final Screen parent;
 	private final String version;
 	private final List<String> raw = new ArrayList<>();
-	private final List<String> lines = new ArrayList<>();
+	private final List<Line> lines = new ArrayList<>();
 	private final long openedAt = System.currentTimeMillis();
 	private int px0, py0, px1, py1;
 
@@ -53,37 +53,66 @@ public final class ChangelogScreen extends Screen {
 		mc.execute(() -> mc.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
 	}
 
+	/** One line on the screen: the name of a news item is bold, the rest normal. */
+	private record Line(String bold, String text, int indent, int color, int gap) {
+	}
+
+	private double scroll;
+	private int textH;
+
 	@Override
 	protected void init() {
-		int w = Math.min(380, this.width - 20);
-		// long lines are wrapped to the window (continuation lines indented under the bullet)
+		UiKit.frame();
+		int w = Math.min(420, this.width - 20), maxW = w - 48;
 		lines.clear();
-		int maxW = w - 28;
+		textH = 0;
 		for (String l : raw) {
-			boolean bullet = l.startsWith("•");
-			String rest = l;
-			boolean first = true;
-			while (!rest.isEmpty()) {
-				String prefix = first ? "" : (bullet ? "   " : "");
-				String fit = this.font.plainSubstrByWidth(prefix + rest, maxW);
-				if (fit.length() <= prefix.length()) fit = prefix + rest.substring(0, 1);
-				int cut = fit.length() - prefix.length();
-				if (cut < rest.length()) { // break at the last space
-					int sp = rest.lastIndexOf(' ', cut);
-					if (sp > 0) cut = sp;
-				}
-				lines.add(prefix + rest.substring(0, cut).trim());
-				rest = rest.substring(cut).trim();
-				first = false;
+			if (l.isBlank()) continue;
+			boolean item = l.startsWith("•");
+			String s = item ? l.substring(1).trim() : l.trim();
+			if (!item) {
+				for (String t : UiKit.wrap(UiKit.F.B, s, maxW)) add(new Line(t, "", 0, 0xFFC9A6FF, 0));
+				continue;
 			}
+			int colon = s.indexOf(':');
+			String name = colon > 0 && colon < 34 ? s.substring(0, colon + 1) : "", rest = s.substring(name.length()).trim();
+			// the first line has less room, because the name stands in front of it
+			int lead = name.isEmpty() ? 0 : UiKit.width(UiKit.F.B, name + " ");
+			String first = "";
+			String[] words = rest.split(" ");
+			int i = 0;
+			while (i < words.length && UiKit.width(UiKit.F.M, first + " " + words[i]) + lead <= maxW - 9) first = (first + " " + words[i++]).trim();
+			add(new Line(name, first, 9, 0xFFE2DEEC, 4));
+			for (String t : UiKit.wrap(UiKit.F.M, String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length)), maxW - 9)) add(new Line("", t, 9, 0xFFE2DEEC, 0));
 		}
-		int h = Math.min(40 + lines.size() * 12 + 34, this.height - 20);
+		int h = Math.min(30 + textH + 42, this.height - 16);
 		px0 = (this.width - w) / 2;
 		px1 = px0 + w;
 		py0 = (this.height - h) / 2;
 		py1 = py0 + h;
+		scroll = Math.min(scroll, maxScroll());
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.changelog.ok"), b -> onClose())
-				.bounds((this.width - 80) / 2, py1 - 26, 80, 18).light().build());
+				.bounds((this.width - 80) / 2, py1 - 25, 80, 18).light().build());
+	}
+
+	private void add(Line l) {
+		lines.add(l);
+		textH += 12 + l.gap;
+	}
+
+	private int maxScroll() {
+		return Math.max(0, textH - (py1 - 32 - (py0 + 28)));
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+		scroll = Math.max(0, Math.min(maxScroll(), scroll - dy * 24));
+		return true;
+	}
+
+	/** Autotest: all the way down. */
+	void testScroll() {
+		scroll = maxScroll();
 	}
 
 	@Override
@@ -94,12 +123,25 @@ public final class ChangelogScreen extends Screen {
 		Ui.window(g, px0, py0, px1, py1);
 		Ui.headerBar(g, px0, py0, px1);
 		Ui.brand(g, px0 + 10, py0 + 6, Component.translatable("packmixer.changelog.title", version).getString());
-		int y = py0 + 28;
-		for (String l : lines) {
-			if (y > py1 - 34) break;
-			boolean head = !l.startsWith("•") && !l.startsWith("   ");
-			UiKit.str(g, l, px0 + 14, y, head ? 0xFFFFD86B : 0xFFE6E6F0, false);
+		int y0 = py0 + 25, y1 = py1 - 31;
+		g.enableScissor(px0, y0, px1, y1);
+		float y = y0 + 9 - (float) scroll;
+		for (Line l : lines) {
+			y += l.gap;
+			if (y > y0 - 10 && y < y1 + 10) {
+				int x = px0 + 18 + l.indent;
+				if (l.gap > 0) UiKit.round(g, px0 + 18, Math.round(y) - 1, 3, 3, 1, UiKit.accent());
+				if (!l.bold.isEmpty()) UiKit.text(g, UiKit.F.B, l.bold, x, y, l.indent == 0 ? l.color : 0xFFFFFFFF);
+				UiKit.text(g, UiKit.F.M, l.text, l.bold.isEmpty() ? x : x + UiKit.width(UiKit.F.B, l.bold + " "), y, l.color);
+			}
 			y += 12;
+		}
+		g.disableScissor();
+		int max = maxScroll();
+		if (max > 0) { // more below: the bar on the right shows where you are
+			int h = y1 - y0 - 6, bar = Math.max(14, h * h / (h + max));
+			UiKit.round(g, px1 - 9, y0 + 3, 3, h, 1, 0x22FFFFFF);
+			UiKit.round(g, px1 - 9, y0 + 3 + (int) Math.round((h - bar) * scroll / max), 3, bar, 1, UiKit.accent());
 		}
 		super.render(g, mouseX, mouseY, delta);
 		g.pose().popMatrix();
