@@ -526,8 +526,7 @@ public final class PackBuilder {
 	/** A model or an item/block texture that Minecraft itself has too. */
 	private static boolean isShared(String path) {
 		if (!path.startsWith("models/item/") && !path.startsWith("models/block/") && !path.startsWith("textures/item/") && !path.startsWith("textures/block/")) return false;
-		return Minecraft.getInstance().getVanillaPackResources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
-				net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", path)) != null;
+		return BuiltinPacks.vanillaText(path) != null;
 	}
 
 	/** Lets every reference to a moved file point to its new place; true if something changed. */
