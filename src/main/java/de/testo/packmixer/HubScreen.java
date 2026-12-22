@@ -722,7 +722,7 @@ public class HubScreen extends Screen {
 			int x = L + i * (sw + gap), yy = y;
 			String v = stats[i][0], t = UiKit.fit(F.S, stats[i][1], sw - 12);
 			add(new Deco(x, y, sw, 30, (g, mx, my) -> {
-				UiKit.glass(g, x, yy, sw, 30, 8, 0xA8161620);
+				UiKit.glass(g, x, yy, sw, 30, 8, 0xEE161620);
 				UiKit.text(g, F.L, v, x + 8, yy + 11, UiKit.TEXT);
 				UiKit.text(g, F.S, t, x + 8, yy + 22, 0xFFB9B9CC);
 			}));
