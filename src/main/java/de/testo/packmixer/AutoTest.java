@@ -1726,6 +1726,8 @@ final class AutoTest {
 		});
 		command("time set noon");
 		command("gamemode creative @p");
+		command("tp @p 0.5 200 0.5 0 5"); // the ground can only be built once the area is loaded
+		step("opt area", 100, () -> { });
 		command("fill -8 199 -6 8 199 58 stone");
 		command("tp @p 0.5 200 0.5 0 5");
 		optLog("empty", 700, "no models, no capes");
