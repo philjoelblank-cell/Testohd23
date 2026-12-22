@@ -1658,12 +1658,12 @@ final class AutoTest {
 			for (String time : new String[]{"6000", "18000"}) {
 				command("time set " + time);
 				for (int pitch : new int[]{-60, -10, 80})
-					for (int quality : new int[]{60, 0, 60, 0}) { // 0 = live sky off (still pictures)
+					for (int quality : new int[]{60, 0, 30, 60, 0}) { // 0 = live sky off (still pictures)
 						step("sky cost set", 40, () -> {
 							mc.player.setXRot(pitch);
 							PackMixerConfig.settings().liveSky = quality > 0;
 							if (quality > 0) PackMixerConfig.settings().liveSkyQuality = quality;
-							SkyboxRenderer.markDirty();
+							LiveSky.select("Testo V4 Meer");
 							fpsSum = fpsCount = 0;
 						});
 						for (int i = 0; i < 8; i++) step("sky cost sample", 20, () -> {
@@ -1671,7 +1671,7 @@ final class AutoTest {
 							fpsCount++;
 						});
 						step("sky cost", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB SKY time {} pitch {} {}: {} fps, active {}", time, pitch,
-								quality > 0 ? "live" : "off", fpsSum / (double) fpsCount, LiveSky.active()));
+								quality > 0 ? "live " + quality : "off", fpsSum / (double) fpsCount, LiveSky.active()));
 					}
 			}
 			step("effect quit", 5, mc::stop);
