@@ -1792,6 +1792,11 @@ final class AutoTest {
 	/** The whole way until you can play on, with Minecraft's own loading screen and with the short one; which part of the reload takes how long. */
 	private static void reloadTest(Minecraft mc) {
 		org.apache.logging.log4j.core.config.Configurator.setLevel("net.minecraft.server.packs.resources.ReloadableResourceManager", org.apache.logging.log4j.Level.DEBUG);
+		String glyphs = "title @p actionbar [\"Schrift ÄÖÜ 123 \",{\"object\":\"atlas\",\"atlas\":\"minecraft:items\",\"sprite\":\"minecraft:item/totem_of_undying\"},{\"object\":\"atlas\",\"atlas\":\"minecraft:blocks\",\"sprite\":\"minecraft:block/obsidian\"}]";
+		step("reload hud", 2, () -> mc.options.hideGui = false);
+		command(glyphs);
+		step("reload glyphs", 10, () -> { });
+		shot("reload_text_before");
 		for (boolean quick : new boolean[]{false, true, false, true}) {
 			step("reload quick " + quick, 5, () -> {
 				PackMixerClient.LOGGER.info("autotest: RELOAD quick {}", quick);
@@ -1804,7 +1809,15 @@ final class AutoTest {
 			when("reload quick done " + quick, () -> mc.getOverlay() == null, () -> { });
 			step("reload rest", 30, () -> { });
 		}
+		command(glyphs);
+		step("reload glyphs", 10, () -> { });
 		shot("reload_onyx");
+		step("reload chat", 10, () -> mc.setScreen(new HubScreen(null)));
+		shot("reload_hub");
+		step("reload hud", 2, () -> {
+			mc.setScreen(null);
+			mc.options.hideGui = true;
+		});
 		step("reload end", 2, () -> {
 			PackMixerConfig.saveSelection(new LinkedHashMap<>());
 			PackBuilder.rebuildAndApply();
