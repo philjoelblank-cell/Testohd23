@@ -332,6 +332,24 @@ final class SettingsPreviews {
 		}
 	}
 
+	/** An opponent who comes closer and goes away again; within reach the crosshair is red. */
+	static void crosshair(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, float t) {
+		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
+		int horizon = y + h * 3 / 5;
+		g.fillGradient(x + 1, horizon, x + w - 1, y + h - 1, 0xFF5FA545, 0xFF3B6B2A);
+		float near = Math.clamp(0.5f + 0.9f * (float) Math.sin(t * 1.5f), 0f, 1f);
+		float u = Math.min(w / 14f, h / 34f) * (0.35f + 0.65f * near); // one pixel of the figure
+		int cx = x + w / 2, cy = y + h / 2;
+		int top = Math.round(cy - 12 * u);
+		int[][] parts = {{-4, 0, 4, 8, 0xFFC9A27E}, {-4, 0, 4, 2, 0xFF4A3222}, {-4, 8, 4, 20, 0xFF3FA7A2}, {-4, 20, 4, 32, 0xFF3E5B8C},
+				{-8, 8, -4, 20, 0xFFB8936F}, {4, 8, 8, 20, 0xFFB8936F}};
+		for (int[] p : parts) g.fill(Math.round(cx + p[0] * u), Math.round(top + p[1] * u), Math.round(cx + p[2] * u), Math.round(top + p[3] * u), p[4]);
+		int col = on && near > 0.75f ? HitCrosshair.RED : 0xFFFFFFFF;
+		g.fill(cx - 4, cy, cx + 5, cy + 1, col);
+		g.fill(cx, cy - 4, cx + 1, cy, col);
+		g.fill(cx, cy + 1, cx + 1, cy + 5, col);
+	}
+
 	static void shield(GuiGraphicsExtractor g, int x, int y, int w, int h, float offset, float t) {
 		boolean ready = items();
 		backdrop(g, x, y, w, h, 0xFF6C8FD0, 0xFFB8CCEE);
