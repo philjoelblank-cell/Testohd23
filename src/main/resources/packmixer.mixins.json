@@ -5,6 +5,10 @@
   "client": [
     "GameRendererMixin",
     "PhoneWorldMixin",
+    "ScreenBackdropMixin",
+    "MenuFigureMixin",
+    "MenuFramerateMixin",
+    "StillWorldMixin",
     "PhoneMouseMixin",
     "PhoneKeyboardMixin",
     "LightTextureMixin",
