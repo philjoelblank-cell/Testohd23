@@ -418,6 +418,7 @@ public final class PackBuilder {
 			repo.addPack(id); // added last = highest priority
 		}
 		SkyboxRenderer.markDirty();
+		QuickReload.start();
 		mc.options.updateResourcePacks(repo); // saves options.txt and reloads if the list changed
 		if (before.equals(mc.options.resourcePacks)) {
 			mc.reloadResourcePacks(); // list unchanged, but the files inside changed

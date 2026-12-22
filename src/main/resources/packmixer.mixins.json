@@ -22,6 +22,7 @@
     "TabBadgeMixin",
     "ItemEntityRendererMixin",
     "KeyMappingAccessor",
+    "LoadingOverlayAccessor",
     "ContainerScreenAccessor",
     "ItemClusterStateMixin",
     "ItemLockMixin",
