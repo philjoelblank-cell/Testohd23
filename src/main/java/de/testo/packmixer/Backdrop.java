@@ -10,7 +10,8 @@ import net.minecraft.client.gui.screens.Screen;
 /**
  * The world behind the mod's menus is drawn (and blurred) once and then shown as a still picture, so all of the
  * graphics card belongs to the menu. The game itself goes on. A new picture is taken when a setting changes, the
- * window gets another size or textures were reloaded; while you are being hit the world is shown live.
+ * window gets another size or textures were reloaded; while you are being hit, during a call and while the phone or a
+ * message moves on the screen the world is shown live.
  */
 public final class Backdrop {
 	/** A menu whose background may stand still. */
@@ -22,6 +23,7 @@ public final class Backdrop {
 	private static boolean shown;         // this frame uses the picture instead of the world
 	private static boolean armed, blur;   // this frame's background is about to be drawn: keep it, blurred or not
 	private static long liveUntil;
+	private static boolean wasBusy;
 	private static boolean hooked;       // paint() is really called by the game
 	/** For the test: frames with the still picture / with the world. */
 	static long testStill, testLive;
@@ -29,11 +31,6 @@ public final class Backdrop {
 	private static boolean wanted(Minecraft mc) {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		return (s.uiFreeze || s.uiPerformance) && mc.gui.screen() instanceof Still && mc.level != null && mc.player != null;
-	}
-
-	private static boolean inCall() {
-		var phone = de.testo.packmixer.phone.mc.PhoneClient.get().service();
-		return phone != null && phone.callState() != de.testo.packmixer.phone.FaceTimeService.CallState.IDLE;
 	}
 
 	/** Something that can be seen in the world has changed. */
@@ -52,10 +49,11 @@ public final class Backdrop {
 		}
 		long now = System.nanoTime();
 		if (mc.gui.overlay() != null) liveUntil = now + 3_000_000_000L; // the chunks are built again after a reload
-		else if (inCall()) liveUntil = now + 100_000_000L;
-		else if (mc.player.hurtTime > 0) liveUntil = Math.max(liveUntil, now + 500_000_000L);
+		boolean busy = de.testo.packmixer.phone.mc.PhoneClient.get().busyOnScreen() || mc.player.hurtTime > 0;
+		if (wasBusy && !busy) stale = true; // it is over: one more picture without it
+		wasBusy = busy;
 		int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
-		if (!hooked || picture == null || stale || now < liveUntil || picture.getWidth(0) != w || picture.getHeight(0) != h) {
+		if (!hooked || picture == null || stale || busy || now < liveUntil || picture.getWidth(0) != w || picture.getHeight(0) != h) {
 			testLive++;
 			return true;
 		}
