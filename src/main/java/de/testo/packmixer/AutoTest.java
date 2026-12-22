@@ -1556,7 +1556,7 @@ final class AutoTest {
 			java.util.Set<String> seen = new java.util.HashSet<>();
 			for (LiveSky.Spec k : LiveSky.all()) {
 				if (!LiveSky.works(k)) PackMixerClient.LOGGER.error("autotest: PACKS sky broken {}", k.name());
-				if (!seen.add(k.night() + k.nightVariant()) || !seen.add(k.day() + k.dayVariant())) PackMixerClient.LOGGER.error("autotest: PACKS sky used twice {}", k.name());
+				if (!seen.add("n" + java.util.Arrays.toString(k.night())) || !seen.add("d" + java.util.Arrays.toString(k.day()))) PackMixerClient.LOGGER.error("autotest: PACKS sky used twice {}", k.name());
 			}
 			PackMixerClient.LOGGER.info("autotest: PACKS {} different skies", seen.size());
 		});
@@ -1568,6 +1568,13 @@ final class AutoTest {
 				step("sky " + tag, 6, () -> LiveSky.select("Testo " + k.name()));
 				shot("s_" + tag);
 			}
+		}
+		for (double at : new double[]{17.2, 21.2, 25.2, 29.2}) { // the clouds have to move
+			step("skies move " + at, 6, () -> {
+				LiveSky.select("Testo V4 Meer");
+				LiveSky.testSeconds = at;
+			});
+			shot("t_bewegung_" + (int) at);
 		}
 		step("skies fps", 160, () -> LiveSky.testSeconds = -1);
 		step("skies done", 2, () -> {
