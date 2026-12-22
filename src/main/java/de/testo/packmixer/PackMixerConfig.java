@@ -269,6 +269,8 @@ public final class PackMixerConfig {
 
 		// Design
 		public boolean menuSnow = false;
+		/** The world behind the mod's menus stands still while they are open (many more fps). */
+		public boolean uiFreeze = true;
 
 		// Cosmetics of other players
 		public boolean shareCosmetics = true;      // let other mod users see yours
@@ -323,6 +325,7 @@ public final class PackMixerConfig {
 
 	public static void saveSettings() {
 		write(rootDir().resolve("settings.json"), settings());
+		Backdrop.refresh();
 	}
 
 	private static void write(Path file, Object value) {

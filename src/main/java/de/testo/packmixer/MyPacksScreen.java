@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /** "Meine Packs": save the current mix under a name, use / delete saved ones, share them with a code. */
-public class MyPacksScreen extends Screen {
+public class MyPacksScreen extends Screen implements Backdrop.Still {
 	private final PackMixerScreen parent;
 	private final Map<String, String> current;
 	private final PackLibrary library;

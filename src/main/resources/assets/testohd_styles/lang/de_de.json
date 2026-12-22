@@ -134,6 +134,7 @@
   "packmixer.builtin.regenerate": "Eingebaute Packs neu erzeugen",
   "packmixer.subtitle.textures": "Texture Styles",
   "packmixer.settings.snow": "Schneefall im Menü",
+  "packmixer.settings.freeze": "Welt im Menü anhalten (mehr FPS)",
   "packmixer.glint_strength": "Glanz-Stärke",
   "packmixer.glint_speed": "Glanz-Tempo",
   "packmixer.search": "Suche...",

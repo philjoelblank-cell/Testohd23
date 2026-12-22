@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Shown once after an (auto-)update: what is new in this version ("packmixer.changelog.<version>" in the lang files). */
-public final class ChangelogScreen extends Screen {
+public final class ChangelogScreen extends Screen implements Backdrop.Still {
 	private final Screen parent;
 	private final String version;
 	private final List<String> raw = new ArrayList<>();

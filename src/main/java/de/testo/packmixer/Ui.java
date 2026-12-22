@@ -105,10 +105,11 @@ public final class Ui {
 	/** Dark header band at the top of a window (height 18) + separator. */
 	public static void headerBar(GuiGraphicsExtractor g, int x0, int y0, int x1) {
 		g.fill(x0 + CHAMFER, y0 + 1, x1 - 1, y0 + 2, 0x30000000);
-		for (int r = 1; r < 19; r++) {
-			int l = r < CHAMFER ? CHAMFER - r : 1;
+		for (int r = 1; r < CHAMFER; r++) { // only the cut corner row by row
+			int l = CHAMFER - r;
 			g.fill(x0 + l, y0 + r, x1 - 1, y0 + r + 1, 0x40000000);
 		}
+		g.fill(x0 + 1, y0 + CHAMFER, x1 - 1, y0 + 19, 0x40000000);
 		g.fill(x0 + 1, y0 + 19, x1 - 1, y0 + 20, LINE);
 	}
 
