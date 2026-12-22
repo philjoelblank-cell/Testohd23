@@ -199,6 +199,9 @@ public final class PackMixerConfig {
 		public int lowPotionParticles = 100;
 		/** No explosion particles (crystals, TNT, anchors ...). */
 		public boolean noExplosions = false;
+		/** Crosshair in red while an enemy is in reach; only for players or for monsters too. */
+		public boolean hitCrosshair = false;
+		public boolean hitCrosshairPlayers = false;
 		public double fireOffset = 0.3;                // 0 .. 0.5
 		// Cobweb outline: cobwebs shown as a clean frame around the block (width in pixels of 16, colour, web inside or not)
 		public boolean cobwebOutline = false;
@@ -293,6 +296,7 @@ public final class PackMixerConfig {
 		public double uiOpacity = 0.96;            // 0.5 .. 1, the window
 		public double uiAnimSpeed = 1.0;           // 0.5 .. 2
 		public boolean uiAnimations = true;
+		public boolean uiFreeze = true;            // the world behind the menus is a still picture (much more fps)
 		public boolean uiPerformance = false;      // no blur, no glow, no movement in the menus
 		/** Favourite cosmetics (ids) and saved outfits. */
 		public java.util.List<String> cosmeticFavorites = new java.util.ArrayList<>();
@@ -363,6 +367,7 @@ public final class PackMixerConfig {
 
 	public static void saveSettings() {
 		write(rootDir().resolve("settings.json"), settings());
+		Backdrop.refresh();
 	}
 
 	private static void write(Path file, Object value) {
