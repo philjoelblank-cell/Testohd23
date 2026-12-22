@@ -1,0 +1,614 @@
+[13:32:50] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 1.21.11 with Fabric Loader 0.20.1
+[13:32:50] [main/INFO] (FabricLoader) Loading 51 mods:
+	- fabric-api 0.141.6+1.21.11
+	- fabric-api-base 1.0.5+4ebb5c083e
+	- fabric-api-lookup-api-v1 1.6.114+20dc27073e
+	- fabric-biome-api-v1 17.1.1+4fc5413f3e
+	- fabric-block-api-v1 1.1.10+4ebb5c083e
+	- fabric-block-view-api-v2 1.0.39+4ebb5c083e
+	- fabric-client-gametest-api-v1 4.3.5+bfe9fcf43e
+	- fabric-command-api-v2 2.4.7+6b42a6003e
+	- fabric-content-registries-v0 10.2.14+4fc5413f3e
+	- fabric-convention-tags-v1 2.1.55+7f945d5b3e
+	- fabric-convention-tags-v2 2.17.3+8ef948ba3e
+	- fabric-crash-report-info-v1 0.3.23+4ebb5c083e
+	- fabric-data-attachment-api-v1 1.8.48+eed0806f3e
+	- fabric-data-generation-api-v1 23.5.0+88d7da613e
+	- fabric-dimensions-v1 4.0.28+4fc5413f3e
+	- fabric-entity-events-v1 3.1.1+1d0ab4303e
+	- fabric-events-interaction-v0 4.1.1+3b89ecf63e
+	- fabric-game-rule-api-v1 2.0.3+4fc5413f3e
+	- fabric-gametest-api-v1 3.1.27+4fc5413f3e
+	- fabric-item-api-v1 11.6.0+67f17bb43e
+	- fabric-item-group-api-v1 4.2.36+4fc5413f3e
+	- fabric-key-binding-api-v1 1.1.7+4fc5413f3e
+	- fabric-lifecycle-events-v1 2.6.15+4ebb5c083e
+	- fabric-loot-api-v2 3.0.73+3f89f5a53e
+	- fabric-loot-api-v3 2.0.20+78c8b4663e
+	- fabric-message-api-v1 6.1.12+4ebb5c083e
+	- fabric-model-loading-api-v1 6.0.15+4fc5413f3e
+	- fabric-networking-api-v1 5.1.6+6b6d71a53e
+	- fabric-object-builder-api-v1 21.1.40+4fc5413f3e
+	- fabric-particles-v1 4.2.12+4fc5413f3e
+	- fabric-recipe-api-v1 8.2.4+4ebb5c083e
+	- fabric-registry-sync-v0 6.2.6+1718722b3e
+	- fabric-renderer-api-v1 8.0.3+f4ffd2e53e
+	- fabric-renderer-indigo 5.0.3+f4ffd2e53e
+	- fabric-rendering-fluids-v1 3.1.43+4ebb5c083e
+	- fabric-rendering-v1 16.2.10+0290ad933e
+	- fabric-resource-conditions-api-v1 5.0.35+4fc5413f3e
+	- fabric-resource-loader-v0 3.3.4+4fc5413f3e
+	- fabric-resource-loader-v1 1.0.10+78c8b4663e
+	- fabric-screen-api-v1 3.1.7+4ebb5c083e
+	- fabric-screen-handler-api-v1 1.3.162+4fc5413f3e
+	- fabric-serialization-api-v1 1.0.5+4ebb5c083e
+	- fabric-sound-api-v1 1.0.51+4fc5413f3e
+	- fabric-tag-api-v1 1.3.0+88d7da613e
+	- fabric-transfer-api-v1 6.0.25+4fc5413f3e
+	- fabric-transitive-access-wideners-v1 7.1.0+014c8cec3e
+	- fabricloader 0.20.1
+	- java 25
+	- minecraft 1.21.11
+	- mixinextras 0.5.5
+	- testohd_styles 1.2.1
+[13:32:50] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[13:32:50] [main/INFO] (FabricLoader/Mixin) Loaded Fabric development mappings for mixin remapper!
+[13:32:51] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[13:32:52] [Datafixer Bootstrap/INFO] (Minecraft) 287 Datafixer optimizations took 477 milliseconds
+[13:32:57] [Render thread/INFO] (Minecraft) Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[13:32:57] [Render thread/INFO] (Minecraft) Setting user: Player247
+[13:32:57] [Download-2/ERROR] (Minecraft) Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150)
+	at knot//net.minecraft.client.Minecraft.method_55608(Minecraft.java:457)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:56)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:121)
+	... 5 more
+[13:32:57] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
+[13:32:58] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.3.3-snapshot
+[13:32:59] [Render thread/INFO] (Minecraft) [STDERR]: [LWJGL] [ThreadLocalUtil] Unsupported JNI version detected, this may result in a crash. Please inform LWJGL developers.
+[13:32:59] [Render thread/INFO] (Minecraft) Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[13:33:00] [Download-1/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[13:33:00] [Download-1/ERROR] (Minecraft) Failed to fetch Realms feature flags
+com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:526)
+	at knot//com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:186)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[13:33:00] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[13:33:00] [PackMixer pack generator/INFO] (Testo Styles) Generating 67 of 67 built-in packs (2 at a time)
+[13:33:00] [Render thread/INFO] (Testo Styles) autotest: 199 steps
+[13:33:01] [Worker-Main-1/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[13:33:01] [Worker-Main-3/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[13:33:01] [Worker-Main-1/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[13:33:05] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:292)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:150)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:119)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.method_18790(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.method_67574(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:169)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:143)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:124)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1339)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:966)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[13:33:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[13:33:05] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[13:33:05] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[13:33:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[13:33:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[13:33:05] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[13:33:06] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[13:34:23] [PackMixer pack generator/INFO] (Testo Styles) Built-in packs: 67 written in 82 s
+[13:34:23] [Render thread/INFO] (Testo Styles) autotest: game ready
+[13:34:23] [Render thread/INFO] (Testo Styles) autotest: hub language
+[13:34:23] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[13:34:24] [Worker-Main-6/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[13:34:24] [Worker-Main-4/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[13:34:24] [Worker-Main-6/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[13:34:25] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:292)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:150)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:119)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.method_18790(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.method_67574(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:169)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:143)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:124)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1339)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:966)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[13:34:25] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[13:34:29] [Render thread/INFO] (Testo Styles) autotest: hub ready
+[13:34:29] [Render thread/INFO] (Testo Styles) autotest: hub world
+[13:34:31] [Render thread/INFO] (Minecraft) Loaded 1470 recipes
+[13:34:31] [Render thread/INFO] (Minecraft) Loaded 1584 advancements
+[13:34:32] [Render thread/INFO] (Testo Styles) autotest: hub create
+[13:34:32] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 65 new biomes in 1.069 ms
+[13:34:32] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 1.21.11
+[13:34:32] [Server thread/INFO] (Minecraft) Generating keypair
+[13:34:33] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[13:34:39] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[13:34:39] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Loading 47 chunks for player spawn...
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:40] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[13:34:41] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 29 %
+[13:34:42] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 29 %
+[13:34:42] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 34 %
+[13:34:43] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[13:34:43] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[13:34:44] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 57 %
+[13:34:44] [Server thread/INFO] (Minecraft) Time elapsed: 11424 ms
+[13:34:45] [Server thread/INFO] (Minecraft) Player247[local:E:fa2741cd] logged in with entity id 21 at (17.5, 66.0, -2.5)
+[13:34:45] [Server thread/INFO] (Minecraft) Player247 hat das Spiel betreten
+[13:34:45] [Server thread/INFO] (Minecraft) Changing view distance to 16, from 10
+[13:34:45] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
+[13:34:45] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[13:34:46] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[13:34:46] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[13:34:47] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[13:34:48] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[13:34:48] [Render thread/INFO] (Testo Styles) autotest: hub in world
+[13:34:48] [Render thread/INFO] (Testo Styles) autotest: hub settle
+[13:34:48] [Server thread/INFO] (Minecraft) Changing view distance to 6, from 16
+[13:34:49] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[13:34:50] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[13:34:52] [Render thread/INFO] (Testo Styles) autotest: opt clean
+[13:34:52] [Render thread/INFO] (Testo Styles) autotest: cmd time set noon
+[13:34:53] [Server thread/INFO] (Minecraft) Zeit wurde auf 6000 gesetzt
+[13:34:53] [Render thread/INFO] (Testo Styles) autotest: cmd gamemode creative @p
+[13:34:53] [Server thread/INFO] (Minecraft) Dein Spielmodus wurde auf Kreativmodus gesetzt
+[13:34:53] [Render thread/INFO] (Testo Styles) autotest: cmd tp @p 0.5 200 0.5 0 5
+[13:34:53] [Render thread/INFO] (Testo Styles) autotest: opt area
+[13:34:53] [Server thread/INFO] (Minecraft) Player247 wurde zu (0.500000, 200.000000, 0.500000) teleportiert
+[13:34:56] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[13:34:57] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[13:34:58] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 199 -6 8 199 58 stone
+[13:34:58] [Server thread/INFO] (Minecraft) 1105 Block/Blöcke wurde(n) erfolgreich platziert
+[13:34:58] [Render thread/INFO] (Testo Styles) autotest: cmd tp @p 0.5 200 0.5 0 5
+[13:34:58] [Server thread/INFO] (Minecraft) Player247 wurde zu (0.500000, 200.000000, 0.500000) teleportiert
+[13:34:58] [Render thread/INFO] (Testo Styles) autotest: speed packs there
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: speed
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED make zip: 307 ms (4005393)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED import a zip: 4 ms (Result[added=1, skipped=0])
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED menu after import, all categories: 128 ms (2306)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED build folder pack: 53 ms (249)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED sum: 18 ms (3636849594)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED build zip pack: 80 ms (249)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED sum: 7 ms (3636849594)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED build zip pack, one thing changed: 107 ms (249)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED sum: 12 ms (3636849594)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED build empty: 10 ms (0)
+[13:34:59] [Render thread/INFO] (Testo Styles) autotest: SPEED sum: 0 ms (3346346420)
+[13:35:00] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.0 with diamond
+[13:35:00] [Server thread/INFO] (Minecraft) Player247 hat den Fortschritt [Diamanten!] erzielt
+[13:35:00] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Diamant] ersetzt
+[13:35:00] [Render thread/INFO] (Minecraft) [System] [CHAT] Player247 hat den Fortschritt [Diamanten!] erzielt
+[13:35:00] [Render thread/INFO] (Minecraft) Loaded 22 advancements
+[13:35:00] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.1 with totem_of_undying
+[13:35:00] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Totem der Unsterblichkeit] ersetzt
+[13:35:00] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.2 with ender_pearl
+[13:35:00] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Enderperle] ersetzt
+[13:35:00] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.3 with golden_apple
+[13:35:00] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Goldener Apfel] ersetzt
+[13:35:00] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.4 with experience_bottle
+[13:35:00] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Erfahrungsfläschchen] ersetzt
+[13:35:01] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.5 with netherite_sword
+[13:35:01] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Netheritschwert] ersetzt
+[13:35:01] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.6 with apple
+[13:35:01] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Apfel] ersetzt
+[13:35:01] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.7 with gold_ingot
+[13:35:01] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Goldbarren] ersetzt
+[13:35:01] [Render thread/INFO] (Minecraft) Loaded 36 advancements
+[13:35:01] [Render thread/INFO] (Testo Styles) autotest: cmd item replace entity @p hotbar.8 with bow
+[13:35:01] [Server thread/INFO] (Minecraft) Inhalt eines Inventarplatzes von Player247 wurde durch [Bogen] ersetzt
+[13:35:01] [Render thread/INFO] (Minecraft) Loaded 37 advancements
+[13:35:01] [Render thread/INFO] (Testo Styles) autotest: mix hold
+[13:35:03] [Render thread/INFO] (Testo Styles) autotest: shot mix_before
+[13:35:03] [Render thread/INFO] (Testo Styles) autotest: mix pack
+[13:35:03] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles, file/Testo Styles Output
+[13:35:03] [Server thread/INFO] (Minecraft) Saving and pausing game...
+[13:35:03] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[13:35:03] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[13:35:03] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[13:35:03] [Worker-Main-5/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[13:35:03] [Worker-Main-6/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[13:35:04] [Worker-Main-5/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[13:35:04] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:292)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:150)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:119)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.method_18790(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.method_67574(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:169)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:143)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:124)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1339)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:966)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[13:35:04] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[13:35:04] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[13:35:04] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[13:35:04] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[13:35:04] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[13:35:04] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[13:35:05] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[13:35:08] [Render thread/INFO] (Testo Styles) autotest: mix reload
+[13:35:08] [Render thread/INFO] (Testo Styles) autotest: mix check
+[13:35:08] [Render thread/INFO] (Testo Styles) autotest: MIX shared model false (want false), shared texture false (want false), own model true (want true), own texture true (want true), totem {"parent":"minecraft:item/testo_totem/generated","textures":{"layer0":"minecraft:item/totem_of_undying","layer1":"minecraft:item/testo_totem/gold_ingot"}}
+[13:35:10] [Render thread/INFO] (Testo Styles) autotest: shot mix_after
+[13:35:10] [Render thread/INFO] (Testo Styles) autotest: mix end
+[13:35:10] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[13:35:10] [Server thread/INFO] (Minecraft) Saving and pausing game...
+[13:35:10] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[13:35:10] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[13:35:10] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[13:35:11] [Worker-Main-4/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[13:35:11] [Worker-Main-6/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[13:35:11] [Worker-Main-4/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[13:35:12] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:292)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:150)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:119)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:109)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.method_18790(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.method_67574(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:169)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:143)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:124)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1339)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:966)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[13:35:12] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[13:35:15] [Render thread/INFO] (Testo Styles) autotest: mix end reload
+[13:35:15] [Render thread/INFO] (Testo Styles) autotest: cmd clear @p
+[13:35:15] [Server thread/INFO] (Minecraft) 9 Gegenstand/‐stände wurde(n) von Player247 entfernt
+[13:35:15] [Render thread/INFO] (Testo Styles) autotest: boom set off
+[13:35:18] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 199 -6 8 199 58 obsidian
+[13:35:18] [Server thread/INFO] (Minecraft) 1105 Block/Blöcke wurde(n) erfolgreich platziert
+[13:35:18] [Render thread/INFO] (Testo Styles) autotest: cmd summon end_crystal 0.5 200 8.5
+[13:35:18] [Server thread/INFO] (Minecraft) Enderkristall wurde erzeugt
+[13:35:19] [Render thread/INFO] (Testo Styles) autotest: boom look off
+[13:35:20] [Render thread/INFO] (Testo Styles) autotest: cmd damage @e[type=end_crystal,limit=1,sort=nearest] 5 minecraft:player_attack by @p
+[13:35:20] [Server thread/INFO] (Minecraft) 5.0 Schaden wurde auf Enderkristall angewandt
+[13:35:20] [Render thread/INFO] (Testo Styles) autotest: boom wait crystaloff
+[13:35:20] [Render thread/INFO] (Testo Styles) autotest: shot boom_crystal_off
+[13:35:20] [Render thread/INFO] (Testo Styles) autotest: boom rest crystaloff
+[13:35:23] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 199 -6 8 199 58 obsidian
+[13:35:23] [Render thread/INFO] (Testo Styles) autotest: cmd summon tnt 0.5 200 8.5 {fuse:2}
+[13:35:23] [Server thread/INFO] (Minecraft) Gezündetes TNT wurde erzeugt
+[13:35:24] [Render thread/INFO] (Testo Styles) autotest: boom wait tntoff
+[13:35:24] [Render thread/INFO] (Testo Styles) autotest: shot boom_tnt_off
+[13:35:24] [Render thread/INFO] (Testo Styles) autotest: boom rest tntoff
+[13:35:27] [Render thread/INFO] (Testo Styles) autotest: boom log off
+[13:35:27] [Render thread/INFO] (Testo Styles) autotest: BOOM switch off: flashes 98 hidden 0, clouds 2 hidden 0 (want some, none hidden)
+[13:35:27] [Render thread/INFO] (Testo Styles) autotest: boom page off
+[13:35:27] [Render thread/ERROR] (Minecraft) ########## GL ERROR ##########
+[13:35:27] [Render thread/ERROR] (Minecraft) @ Render
+[13:35:27] [Render thread/ERROR] (Minecraft) 65547: X11: Standard cursor shape unavailable
+[13:35:30] [Render thread/INFO] (Testo Styles) autotest: boom page time off
+[13:35:30] [Render thread/INFO] (Testo Styles) autotest: shot boom_page_off
+[13:35:30] [Render thread/INFO] (Testo Styles) autotest: boom close off
+[13:35:30] [Render thread/INFO] (Testo Styles) autotest: boom set on
+[13:35:33] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 199 -6 8 199 58 obsidian
+[13:35:33] [Render thread/INFO] (Testo Styles) autotest: cmd summon end_crystal 0.5 200 8.5
+[13:35:33] [Server thread/INFO] (Minecraft) Enderkristall wurde erzeugt
+[13:35:33] [Render thread/INFO] (Testo Styles) autotest: boom look on
+[13:35:34] [Render thread/INFO] (Testo Styles) autotest: cmd damage @e[type=end_crystal,limit=1,sort=nearest] 5 minecraft:player_attack by @p
+[13:35:34] [Server thread/INFO] (Minecraft) 5.0 Schaden wurde auf Enderkristall angewandt
+[13:35:35] [Render thread/INFO] (Testo Styles) autotest: boom wait crystalon
+[13:35:35] [Render thread/INFO] (Testo Styles) autotest: shot boom_crystal_on
+[13:35:35] [Render thread/INFO] (Testo Styles) autotest: boom rest crystalon
+[13:35:38] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 199 -6 8 199 58 obsidian
+[13:35:38] [Render thread/INFO] (Testo Styles) autotest: cmd summon tnt 0.5 200 8.5 {fuse:2}
+[13:35:38] [Server thread/INFO] (Minecraft) Gezündetes TNT wurde erzeugt
+[13:35:38] [Render thread/INFO] (Testo Styles) autotest: boom wait tnton
+[13:35:38] [Render thread/INFO] (Testo Styles) autotest: shot boom_tnt_on
+[13:35:39] [Render thread/INFO] (Testo Styles) autotest: boom rest tnton
+[13:35:42] [Render thread/INFO] (Testo Styles) autotest: boom log on
+[13:35:42] [Render thread/INFO] (Testo Styles) autotest: BOOM switch on: flashes 2 hidden 2, clouds 2 hidden 2 (want all hidden)
+[13:35:42] [Render thread/INFO] (Testo Styles) autotest: boom page on
+[13:35:43] [Render thread/INFO] (Testo Styles) autotest: boom page time on
+[13:35:43] [Render thread/INFO] (Testo Styles) autotest: shot boom_page_on
+[13:35:43] [Render thread/INFO] (Testo Styles) autotest: boom close on
+[13:35:43] [Render thread/INFO] (Testo Styles) autotest: boom end
+[13:35:43] [Render thread/INFO] (Testo Styles) autotest: opt empty settle
+[13:35:45] [Render thread/INFO] (Testo Styles) autotest: opt empty reset
+[13:35:45] [Render thread/INFO] (Testo Styles) autotest: opt empty wait
+[13:36:20] [Render thread/INFO] (Testo Styles) autotest: opt empty
+[13:36:20] [Render thread/INFO] (Testo Styles) autotest: OPT empty: drawn=0 skipped=0 pieces=0 thinned=0 hidden=false models=[] capes=[] | no pets (want no models, no capes)
+[13:36:20] [Render thread/INFO] (Testo Styles) autotest: shot opt_empty
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt friend
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 1
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 1: models=[crystal_wings, fx_star_aura] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 2
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 2: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 3
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 3: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 4
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 4: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 5
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 5: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 6
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 6: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 7
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 7: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: opt load 8
+[13:36:21] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 8: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: opt load 9
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 9: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: opt load 10
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 10: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: opt load 11
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 11: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: opt load 12
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: OPT load tick 12: models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] ready=true
+[13:36:22] [Render thread/INFO] (Testo Styles) autotest: opt near settle
+[13:36:24] [Render thread/INFO] (Testo Styles) autotest: opt near reset
+[13:36:24] [Render thread/INFO] (Testo Styles) autotest: opt near wait
+[13:36:26] [Render thread/INFO] (Testo Styles) autotest: opt near
+[13:36:26] [Render thread/INFO] (Testo Styles) autotest: OPT near: drawn=38 skipped=0 pieces=32 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want drawn, nothing thinned)
+[13:36:26] [Render thread/INFO] (Testo Styles) autotest: shot opt_near
+[13:36:26] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 200 5 8 209 5 glass
+[13:36:26] [Server thread/INFO] (Minecraft) 170 Block/Blöcke wurde(n) erfolgreich platziert
+[13:36:27] [Render thread/INFO] (Testo Styles) autotest: opt glass settle
+[13:36:29] [Render thread/INFO] (Testo Styles) autotest: opt glass reset
+[13:36:29] [Render thread/INFO] (Testo Styles) autotest: opt glass wait
+[13:36:31] [Render thread/INFO] (Testo Styles) autotest: opt glass
+[13:36:31] [Render thread/INFO] (Testo Styles) autotest: OPT glass: drawn=26 skipped=0 pieces=31 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want drawn)
+[13:36:31] [Render thread/INFO] (Testo Styles) autotest: shot opt_glass
+[13:36:31] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 200 5 8 209 5 stone
+[13:36:31] [Server thread/INFO] (Minecraft) 170 Block/Blöcke wurde(n) erfolgreich platziert
+[13:36:31] [Render thread/INFO] (Testo Styles) autotest: opt wall settle
+[13:36:33] [Render thread/INFO] (Testo Styles) autotest: opt wall reset
+[13:36:33] [Render thread/INFO] (Testo Styles) autotest: opt wall wait
+[13:36:35] [Render thread/INFO] (Testo Styles) autotest: opt wall
+[13:36:35] [Render thread/INFO] (Testo Styles) autotest: OPT wall: drawn=0 skipped=32 pieces=0 thinned=0 hidden=true models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want skipped, no pieces, hidden)
+[13:36:36] [Render thread/INFO] (Testo Styles) autotest: shot opt_wall
+[13:36:36] [Render thread/INFO] (Testo Styles) autotest: cmd fill 0 201 5 0 201 5 air
+[13:36:36] [Server thread/INFO] (Minecraft) 1 Block/Blöcke wurde(n) erfolgreich platziert
+[13:36:36] [Render thread/INFO] (Testo Styles) autotest: opt hole settle
+[13:36:38] [Render thread/INFO] (Testo Styles) autotest: opt hole reset
+[13:36:38] [Render thread/INFO] (Testo Styles) autotest: opt hole wait
+[13:36:40] [Render thread/INFO] (Testo Styles) autotest: opt hole
+[13:36:40] [Render thread/INFO] (Testo Styles) autotest: OPT hole: drawn=28 skipped=0 pieces=31 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want drawn)
+[13:36:40] [Render thread/INFO] (Testo Styles) autotest: shot opt_hole
+[13:36:40] [Render thread/INFO] (Testo Styles) autotest: cmd fill -8 200 5 8 209 5 air
+[13:36:40] [Server thread/INFO] (Minecraft) 169 Block/Blöcke wurde(n) erfolgreich platziert
+[13:36:41] [Render thread/INFO] (Testo Styles) autotest: opt free settle
+[13:36:43] [Render thread/INFO] (Testo Styles) autotest: opt free reset
+[13:36:43] [Render thread/INFO] (Testo Styles) autotest: opt free wait
+[13:36:45] [Render thread/INFO] (Testo Styles) autotest: opt free
+[13:36:45] [Render thread/INFO] (Testo Styles) autotest: OPT free: drawn=37 skipped=0 pieces=32 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want drawn)
+[13:36:45] [Render thread/INFO] (Testo Styles) autotest: shot opt_free
+[13:36:45] [Render thread/INFO] (Testo Styles) autotest: opt friend at 20.5
+[13:36:45] [Render thread/INFO] (Testo Styles) autotest: opt distance20 settle
+[13:36:47] [Render thread/INFO] (Testo Styles) autotest: opt distance20 reset
+[13:36:47] [Render thread/INFO] (Testo Styles) autotest: opt distance20 wait
+[13:36:50] [Render thread/INFO] (Testo Styles) autotest: opt distance20
+[13:36:50] [Render thread/INFO] (Testo Styles) autotest: OPT distance20: drawn=44 skipped=0 pieces=28 thinned=4 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want fewer pieces)
+[13:36:50] [Render thread/INFO] (Testo Styles) autotest: shot opt_distance20
+[13:36:50] [Render thread/INFO] (Testo Styles) autotest: opt friend at 32.5
+[13:36:50] [Render thread/INFO] (Testo Styles) autotest: opt distance32 settle
+[13:36:52] [Render thread/INFO] (Testo Styles) autotest: opt distance32 reset
+[13:36:52] [Render thread/INFO] (Testo Styles) autotest: opt distance32 wait
+[13:36:54] [Render thread/INFO] (Testo Styles) autotest: opt distance32
+[13:36:54] [Render thread/INFO] (Testo Styles) autotest: OPT distance32: drawn=40 skipped=0 pieces=16 thinned=12 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want fewer pieces)
+[13:36:54] [Render thread/INFO] (Testo Styles) autotest: shot opt_distance32
+[13:36:55] [Render thread/INFO] (Testo Styles) autotest: opt friend at 48.5
+[13:36:55] [Render thread/INFO] (Testo Styles) autotest: opt distance48 settle
+[13:36:57] [Render thread/INFO] (Testo Styles) autotest: opt distance48 reset
+[13:36:57] [Render thread/INFO] (Testo Styles) autotest: opt distance48 wait
+[13:36:59] [Render thread/INFO] (Testo Styles) autotest: opt distance48
+[13:36:59] [Render thread/INFO] (Testo Styles) autotest: OPT distance48: drawn=41 skipped=0 pieces=0 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300001 in level] (want fewer pieces)
+[13:36:59] [Render thread/INFO] (Testo Styles) autotest: shot opt_distance48
+[13:36:59] [Render thread/INFO] (Testo Styles) autotest: opt friend at 8.5
+[13:37:00] [Render thread/INFO] (Testo Styles) autotest: opt invisible
+[13:37:00] [Render thread/INFO] (Testo Styles) autotest: opt invisible settle
+[13:37:02] [Render thread/INFO] (Testo Styles) autotest: opt invisible reset
+[13:37:02] [Render thread/INFO] (Testo Styles) autotest: opt invisible wait
+[13:37:04] [Render thread/INFO] (Testo Styles) autotest: opt invisible
+[13:37:04] [Render thread/INFO] (Testo Styles) autotest: OPT invisible: drawn=0 skipped=0 pieces=0 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | no pets (want not drawn, no pieces, no pet)
+[13:37:04] [Render thread/INFO] (Testo Styles) autotest: shot opt_invisible
+[13:37:04] [Render thread/INFO] (Testo Styles) autotest: opt visible
+[13:37:04] [Render thread/INFO] (Testo Styles) autotest: opt again settle
+[13:37:07] [Render thread/INFO] (Testo Styles) autotest: opt again reset
+[13:37:07] [Render thread/INFO] (Testo Styles) autotest: opt again wait
+[13:37:09] [Render thread/INFO] (Testo Styles) autotest: opt again
+[13:37:09] [Render thread/INFO] (Testo Styles) autotest: OPT again: drawn=38 skipped=0 pieces=32 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | [pet_fox 'Rusty' at 1.64 200.00 7.15 yaw 4 speed 0.00 sit 1.00 stand -7300002 in level] (want drawn)
+[13:37:09] [Render thread/INFO] (Testo Styles) autotest: shot opt_again
+[13:37:09] [Render thread/INFO] (Testo Styles) autotest: opt undress
+[13:37:09] [Render thread/INFO] (Testo Styles) autotest: opt undressed settle
+[13:37:11] [Render thread/INFO] (Testo Styles) autotest: opt undressed reset
+[13:37:11] [Render thread/INFO] (Testo Styles) autotest: opt undressed wait
+[13:37:13] [Render thread/INFO] (Testo Styles) autotest: opt undressed
+[13:37:13] [Render thread/INFO] (Testo Styles) autotest: OPT undressed: drawn=47 skipped=0 pieces=0 thinned=0 hidden=false models=[crystal_wings, fx_star_aura, hd_ironcrown, pet_fox] capes=[cape_galaxy] | no pets (want still loaded)
+[13:37:13] [Render thread/INFO] (Testo Styles) autotest: shot opt_undressed
+[13:37:14] [Render thread/INFO] (Testo Styles) autotest: opt wait
+[13:37:46] [Render thread/INFO] (Testo Styles) autotest: opt unloaded settle
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: opt unloaded reset
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: opt unloaded wait
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: opt unloaded
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: OPT unloaded: drawn=9 skipped=0 pieces=0 thinned=0 hidden=false models=[] capes=[] | no pets (want no models, no capes)
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: shot opt_unloaded
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: opt dress
+[13:37:48] [Render thread/INFO] (Testo Styles) autotest: opt reloaded settle
+[13:37:50] [Render thread/INFO] (Testo Styles) autotest: opt reloaded reset
+[13:37:51] [Render thread/INFO] (Testo Styles) autotest: opt reloaded wait
+[13:37:53] [Render thread/INFO] (Testo Styles) autotest: opt reloaded
+[13:37:53] [Render thread/INFO] (Testo Styles) autotest: OPT reloaded: drawn=41 skipped=0 pieces=32 thinned=0 hidden=false models=[pet_dragon, crystal_wings, fx_star_aura, hd_ironcrown] capes=[cape_testo] | [pet_dragon 'Rusty' at 1.64 201.05 7.15 yaw 40 speed 0.00 sit 0.00 stand -7300003 in level] (want drawn, loaded again)
+[13:37:53] [Render thread/INFO] (Testo Styles) autotest: shot opt_reloaded
+[13:37:53] [Render thread/INFO] (Testo Styles) autotest: opt you
+[13:37:53] [Render thread/INFO] (Testo Styles) autotest: opt you settle
+[13:37:55] [Render thread/INFO] (Testo Styles) autotest: opt you reset
+[13:37:55] [Render thread/INFO] (Testo Styles) autotest: opt you wait
+[13:37:56] [Render thread/INFO] (Testo Styles) autotest: opt you
+[13:37:56] [Render thread/INFO] (Testo Styles) autotest: OPT you: drawn=50 skipped=0 pieces=4 thinned=0 hidden=false models=[pet_dragon, crystal_wings, fx_star_aura, hd_ironcrown] capes=[cape_plasma, cape_testo] | no pets (want your own: drawn)
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: shot opt_you
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: opt capes
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: opt cape menu
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 1
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 1: 13 of 13 capes shown
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 2
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 2: 13 of 13 capes shown
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 3
+[13:37:57] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 3: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 4
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 4: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 5
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 5: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 6
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 6: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 7
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 7: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 8
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 8: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 9
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 9: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 10
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 10: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 11
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 11: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 12
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 12: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 13
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 13: 13 of 13 capes shown
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 14
+[13:37:58] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 14: 13 of 13 capes shown
+[13:37:59] [Render thread/INFO] (Testo Styles) autotest: opt cape cards 15
+[13:37:59] [Render thread/INFO] (Testo Styles) autotest: OPT cards tick 15: 13 of 13 capes shown
+[13:37:59] [Render thread/INFO] (Testo Styles) autotest: opt menu CAPE
+[13:38:03] [Render thread/INFO] (Testo Styles) autotest: shot opt_menu_CAPE
+[13:38:03] [Render thread/INFO] (Testo Styles) autotest: opt menu HEAD
+[13:38:07] [Render thread/INFO] (Testo Styles) autotest: shot opt_menu_HEAD
+[13:38:07] [Render thread/INFO] (Testo Styles) autotest: opt menu BACK
+[13:38:11] [Render thread/INFO] (Testo Styles) autotest: shot opt_menu_BACK
+[13:38:12] [Render thread/INFO] (Testo Styles) autotest: opt menu PET
+[13:38:15] [Render thread/INFO] (Testo Styles) autotest: shot opt_menu_PET
+[13:38:16] [Render thread/INFO] (Testo Styles) autotest: opt quit
+[13:38:16] [Render thread/INFO] (Minecraft) Stopping!
+[13:38:16] [Server thread/INFO] (Minecraft) Player247 lost connection: Verbindung getrennt
+[13:38:16] [Server thread/INFO] (Minecraft) Player247 hat das Spiel verlassen
+[13:38:16] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[13:38:16] [Server thread/INFO] (Minecraft) Stopping server
+[13:38:16] [Server thread/INFO] (Minecraft) Saving players
+[13:38:16] [Server thread/INFO] (Minecraft) Saving worlds
+[13:38:16] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[13:38:17] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[13:38:17] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[13:38:17] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (Neue Welt): All chunks are saved
+[13:38:17] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[13:38:17] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[13:38:17] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
