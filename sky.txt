@@ -1,0 +1,584 @@
+  private static final net.minecraft.resources.Identifier SUN_SPRITE;
+  private static final net.minecraft.resources.Identifier END_FLASH_SPRITE;
+  private static final net.minecraft.resources.Identifier END_SKY_LOCATION;
+  private static final float SKY_DISC_RADIUS;
+  private static final int SKY_VERTICES;
+  private static final int STAR_COUNT;
+  private static final float SUN_SIZE;
+  private static final float SUN_HEIGHT;
+  private static final float MOON_SIZE;
+  private static final float MOON_HEIGHT;
+  private static final int SUNRISE_STEPS;
+  private static final int END_SKY_QUAD_COUNT;
+  private static final float END_FLASH_HEIGHT;
+  private static final float END_FLASH_SCALE;
+  private final net.minecraft.client.renderer.texture.TextureAtlas celestialsAtlas;
+  private final com.mojang.blaze3d.pipeline.RenderTarget renderTarget;
+  private final com.mojang.blaze3d.buffers.GpuBuffer starBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer topSkyBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer bottomSkyBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer endSkyBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer sunBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer moonBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer sunriseBuffer;
+  private final com.mojang.blaze3d.buffers.GpuBuffer endFlashBuffer;
+  private final com.mojang.blaze3d.systems.RenderSystem$AutoStorageIndexBuffer quadIndices;
+  private final net.minecraft.client.renderer.texture.AbstractTexture endSkyTexture;
+  private int starIndexCount;
+  public net.minecraft.client.renderer.SkyRenderer(net.minecraft.client.renderer.texture.TextureManager, net.minecraft.client.resources.model.sprite.AtlasManager, com.mojang.blaze3d.pipeline.RenderTarget);
+         1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+         8: invokestatic  #13                 // Method com/mojang/blaze3d/systems/RenderSystem.getSequentialBuffer:(Lcom/mojang/blaze3d/PrimitiveTopology;)Lcom/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer;
+        19: invokevirtual #31                 // Method net/minecraft/client/resources/model/sprite/AtlasManager.getAtlasOrThrow:(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/TextureAtlas;
+        32: invokevirtual #45                 // Method buildStars:()Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        39: invokestatic  #53                 // Method buildEndSky:()Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        51: invokevirtual #62                 // Method getTexture:(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/AbstractTexture;
+        62: invokestatic  #70                 // Method buildEndFlashQuad:(Lnet/minecraft/client/renderer/texture/TextureAtlas;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        73: invokestatic  #77                 // Method buildSunQuad:(Lnet/minecraft/client/renderer/texture/TextureAtlas;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        84: invokestatic  #83                 // Method buildMoonPhases:(Lnet/minecraft/client/renderer/texture/TextureAtlas;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        92: invokevirtual #89                 // Method buildSunriseFan:()Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       103: invokevirtual #101                // Method com/mojang/blaze3d/vertex/VertexFormat.getVertexSize:()I
+       107: invokestatic  #107                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.exactlySized:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+       124: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+       134: invokevirtual #122                // Method buildSkyDisc:(Lcom/mojang/blaze3d/vertex/VertexConsumer;F)V
+       139: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       145: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       148: invokedynamic #134,  0            // InvokeDynamic #0:get:()Ljava/util/function/Supplier;
+       157: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       160: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       173: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       188: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       200: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       218: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+       228: invokevirtual #122                // Method buildSkyDisc:(Lcom/mojang/blaze3d/vertex/VertexConsumer;F)V
+       233: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       239: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       242: invokedynamic #165,  0            // InvokeDynamic #1:get:()Ljava/util/function/Supplier;
+       251: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       254: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       267: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       282: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       294: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       307: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       322: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       334: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  private net.minecraft.client.renderer.texture.AbstractTexture getTexture(net.minecraft.client.renderer.texture.TextureManager, net.minecraft.resources.Identifier);
+         2: invokevirtual #170                // Method net/minecraft/client/renderer/texture/TextureManager.getTexture:(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/AbstractTexture;
+  private com.mojang.blaze3d.buffers.GpuBuffer buildSunriseFan();
+         6: invokevirtual #101                // Method com/mojang/blaze3d/vertex/VertexFormat.getVertexSize:()I
+        14: invokestatic  #107                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.exactlySized:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+        29: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+        35: invokestatic  #178                // Method net/minecraft/util/ARGB.white:(F)I
+        41: invokestatic  #178                // Method net/minecraft/util/ARGB.white:(F)I
+        52: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        57: invokeinterface #189,  2          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setColor:(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        87: invokestatic  #198                // Method net/minecraft/util/Mth.sin:(D)F
+        95: invokestatic  #202                // Method net/minecraft/util/Mth.cos:(D)F
+       118: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       123: invokeinterface #189,  2          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setColor:(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       137: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       142: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       145: invokedynamic #207,  0            // InvokeDynamic #2:get:()Ljava/util/function/Supplier;
+       154: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       157: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       169: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       177: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       192: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       204: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       217: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       229: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  private static com.mojang.blaze3d.buffers.GpuBuffer buildSunQuad(net.minecraft.client.renderer.texture.TextureAtlas);
+         6: invokevirtual #213                // Method net/minecraft/client/renderer/texture/TextureAtlas.getSprite:(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;
+         9: invokestatic  #219                // Method buildCelestialQuad:(Ljava/lang/String;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+  private static com.mojang.blaze3d.buffers.GpuBuffer buildEndFlashQuad(net.minecraft.client.renderer.texture.TextureAtlas);
+         6: invokevirtual #213                // Method net/minecraft/client/renderer/texture/TextureAtlas.getSprite:(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;
+         9: invokestatic  #219                // Method buildCelestialQuad:(Ljava/lang/String;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+  private static com.mojang.blaze3d.buffers.GpuBuffer buildCelestialQuad(java.lang.String, net.minecraft.client.renderer.texture.TextureAtlasSprite);
+         6: invokevirtual #101                // Method com/mojang/blaze3d/vertex/VertexFormat.getVertexSize:()I
+        10: invokestatic  #107                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.exactlySized:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+        23: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+        35: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        39: invokevirtual #232                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU0:()F
+        43: invokevirtual #238                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV0:()F
+        46: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        58: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        62: invokevirtual #245                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU1:()F
+        66: invokevirtual #238                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV0:()F
+        69: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        80: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        84: invokevirtual #245                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU1:()F
+        88: invokevirtual #248                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV1:()F
+        91: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       103: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       107: invokevirtual #232                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU0:()F
+       111: invokevirtual #248                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV1:()F
+       114: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       122: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       127: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       131: invokedynamic #251,  0            // InvokeDynamic #3:get:(Ljava/lang/String;)Ljava/util/function/Supplier;
+       140: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       143: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       155: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       163: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       178: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       190: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       203: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       215: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  private static com.mojang.blaze3d.buffers.GpuBuffer buildMoonPhases(net.minecraft.client.renderer.texture.TextureAtlas);
+         0: invokestatic  #254                // Method net/minecraft/world/level/MoonPhase.values:()[Lnet/minecraft/world/level/MoonPhase;
+        13: invokevirtual #101                // Method com/mojang/blaze3d/vertex/VertexFormat.getVertexSize:()I
+        17: invokestatic  #107                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.exactlySized:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+        30: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+        63: invokevirtual #260                // Method net/minecraft/world/level/MoonPhase.getSerializedName:()Ljava/lang/String;
+        66: invokedynamic #264,  0            // InvokeDynamic #4:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+        71: invokestatic  #268                // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+        74: invokevirtual #213                // Method net/minecraft/client/renderer/texture/TextureAtlas.getSprite:(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;
+        86: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        91: invokevirtual #245                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU1:()F
+        96: invokevirtual #248                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV1:()F
+        99: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       111: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       116: invokevirtual #232                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU0:()F
+       121: invokevirtual #248                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV1:()F
+       124: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       135: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       140: invokevirtual #232                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU0:()F
+       145: invokevirtual #238                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV0:()F
+       148: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       160: invokevirtual #185                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       165: invokevirtual #245                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getU1:()F
+       170: invokevirtual #238                // Method net/minecraft/client/renderer/texture/TextureAtlasSprite.getV0:()F
+       173: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       187: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       192: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       195: invokedynamic #274,  0            // InvokeDynamic #5:get:()Ljava/util/function/Supplier;
+       204: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       207: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       219: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       227: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       242: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       254: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       267: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       279: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  private com.mojang.blaze3d.buffers.GpuBuffer buildStars();
+         3: invokestatic  #277                // InterfaceMethod net/minecraft/util/RandomSource.createThreadLocalInstance:(J)Lnet/minecraft/util/RandomSource;
+        13: invokevirtual #101                // Method com/mojang/blaze3d/vertex/VertexFormat.getVertexSize:()I
+        22: invokestatic  #107                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.exactlySized:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+        37: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+        54: invokeinterface #283,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+        66: invokeinterface #283,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+        78: invokeinterface #283,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+        93: invokeinterface #283,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+       111: invokestatic  #288                // Method net/minecraft/util/Mth.lengthSquared:(FFF)F
+       145: invokespecial #295                // Method org/joml/Vector3f."<init>":(FFF)V
+       150: invokevirtual #298                // Method org/joml/Vector3f.normalize:(F)Lorg/joml/Vector3f;
+       156: invokeinterface #302,  1          // InterfaceMethod net/minecraft/util/RandomSource.nextDouble:()D
+       176: invokespecial #312                // Method org/joml/Matrix3f."<init>":()V
+       185: invokespecial #313                // Method org/joml/Vector3f."<init>":(Lorg/joml/Vector3fc;)V
+       188: invokevirtual #316                // Method org/joml/Vector3f.negate:()Lorg/joml/Vector3f;
+       198: invokespecial #295                // Method org/joml/Vector3f."<init>":(FFF)V
+       201: invokevirtual #320                // Method org/joml/Matrix3f.rotateTowards:(Lorg/joml/Vector3fc;Lorg/joml/Vector3fc;)Lorg/joml/Matrix3f;
+       207: invokevirtual #324                // Method org/joml/Matrix3f.rotateZ:(F)Lorg/joml/Matrix3f;
+       224: invokespecial #295                // Method org/joml/Vector3f."<init>":(FFF)V
+       229: invokevirtual #328                // Method org/joml/Vector3f.mul:(Lorg/joml/Matrix3fc;)Lorg/joml/Vector3f;
+       234: invokevirtual #332                // Method org/joml/Vector3f.add:(Lorg/joml/Vector3fc;)Lorg/joml/Vector3f;
+       237: invokevirtual #336                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Vector3fc;)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       252: invokespecial #295                // Method org/joml/Vector3f."<init>":(FFF)V
+       257: invokevirtual #328                // Method org/joml/Vector3f.mul:(Lorg/joml/Matrix3fc;)Lorg/joml/Vector3f;
+       262: invokevirtual #332                // Method org/joml/Vector3f.add:(Lorg/joml/Vector3fc;)Lorg/joml/Vector3f;
+       265: invokevirtual #336                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Vector3fc;)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       281: invokespecial #295                // Method org/joml/Vector3f."<init>":(FFF)V
+       286: invokevirtual #328                // Method org/joml/Vector3f.mul:(Lorg/joml/Matrix3fc;)Lorg/joml/Vector3f;
+       291: invokevirtual #332                // Method org/joml/Vector3f.add:(Lorg/joml/Vector3fc;)Lorg/joml/Vector3f;
+       294: invokevirtual #336                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Vector3fc;)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       311: invokespecial #295                // Method org/joml/Vector3f."<init>":(FFF)V
+       316: invokevirtual #328                // Method org/joml/Vector3f.mul:(Lorg/joml/Matrix3fc;)Lorg/joml/Vector3f;
+       321: invokevirtual #332                // Method org/joml/Vector3f.add:(Lorg/joml/Vector3fc;)Lorg/joml/Vector3f;
+       324: invokevirtual #336                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Vector3fc;)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       336: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       344: invokevirtual #339                // Method com/mojang/blaze3d/vertex/MeshData.drawState:()Lcom/mojang/blaze3d/vertex/MeshData$DrawState;
+       347: invokevirtual #343                // Method com/mojang/blaze3d/vertex/MeshData$DrawState.indexCount:()I
+       353: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       356: invokedynamic #352,  0            // InvokeDynamic #6:get:()Ljava/util/function/Supplier;
+       365: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       368: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       380: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       388: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       403: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       415: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       428: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       440: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  private void buildSkyDisc(com.mojang.blaze3d.vertex.VertexConsumer, float);
+         1: invokestatic  #353                // Method java/lang/Math.signum:(F)F
+        13: invokeinterface #360,  4          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+        42: invokestatic  #202                // Method net/minecraft/util/Mth.cos:(D)F
+        58: invokestatic  #198                // Method net/minecraft/util/Mth.sin:(D)F
+        62: invokeinterface #360,  4          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.addVertex:(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+  private static com.mojang.blaze3d.buffers.GpuBuffer buildEndSky();
+         5: invokevirtual #101                // Method com/mojang/blaze3d/vertex/VertexFormat.getVertexSize:()I
+         9: invokestatic  #107                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.exactlySized:(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;
+        24: invokespecial #118                // Method com/mojang/blaze3d/vertex/BufferBuilder."<init>":(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/PrimitiveTopology;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+        40: invokespecial #367                // Method org/joml/Matrix4f."<init>":()V
+        84: invokevirtual #369                // Method org/joml/Matrix4f.rotationX:(F)Lorg/joml/Matrix4f;
+        95: invokevirtual #369                // Method org/joml/Matrix4f.rotationX:(F)Lorg/joml/Matrix4f;
+       106: invokevirtual #369                // Method org/joml/Matrix4f.rotationX:(F)Lorg/joml/Matrix4f;
+       117: invokevirtual #375                // Method org/joml/Matrix4f.rotationZ:(F)Lorg/joml/Matrix4f;
+       128: invokevirtual #375                // Method org/joml/Matrix4f.rotationZ:(F)Lorg/joml/Matrix4f;
+       143: invokevirtual #379                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Matrix4fc;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       148: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       156: invokeinterface #189,  2          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setColor:(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       172: invokevirtual #379                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Matrix4fc;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       178: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       186: invokeinterface #189,  2          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setColor:(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       201: invokevirtual #379                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Matrix4fc;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       208: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       216: invokeinterface #189,  2          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setColor:(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       232: invokevirtual #379                // Method com/mojang/blaze3d/vertex/BufferBuilder.addVertex:(Lorg/joml/Matrix4fc;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       238: invokeinterface #241,  3          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setUv:(FF)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       246: invokeinterface #189,  2          // InterfaceMethod com/mojang/blaze3d/vertex/VertexConsumer.setColor:(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;
+       259: invokevirtual #126                // Method com/mojang/blaze3d/vertex/BufferBuilder.buildOrThrow:()Lcom/mojang/blaze3d/vertex/MeshData;
+       263: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       266: invokedynamic #383,  0            // InvokeDynamic #7:get:()Ljava/util/function/Supplier;
+       274: invokevirtual #140                // Method com/mojang/blaze3d/vertex/MeshData.vertexBuffer:()Ljava/nio/ByteBuffer;
+       277: invokevirtual #146                // Method com/mojang/blaze3d/systems/GpuDevice.createBuffer:(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       286: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       294: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       305: invokevirtual #155                // Method com/mojang/blaze3d/vertex/MeshData.close:()V
+       316: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       327: invokevirtual #169                // Method com/mojang/blaze3d/vertex/ByteBufferBuilder.close:()V
+       336: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  public void renderSkyDisc(int);
+         0: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+         3: invokestatic  #388                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewMatrixCopy:()Lorg/joml/Matrix4f;
+         7: invokestatic  #392                // Method net/minecraft/util/ARGB.vector4fFromARGB32:(I)Lorg/joml/Vector4f;
+        10: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        18: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        26: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        31: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+        34: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+        37: invokedynamic #415,  0            // InvokeDynamic #8:get:()Ljava/util/function/Supplier;
+        43: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+        48: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+        51: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+        61: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+        66: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+        75: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+        85: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        88: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+        98: invokevirtual #463                // Method com/mojang/blaze3d/systems/RenderPass.draw:(IIII)V
+       108: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       123: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       135: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  public void extractRenderState(net.minecraft.client.multiplayer.ClientLevel, float, net.minecraft.client.Camera, net.minecraft.client.renderer.state.level.SkyRenderState);
+         3: invokevirtual #468                // Method net/minecraft/client/multiplayer/ClientLevel.dimensionType:()Lnet/minecraft/world/level/dimension/DimensionType;
+         6: invokevirtual #474                // Method net/minecraft/world/level/dimension/DimensionType.skybox:()Lnet/minecraft/world/level/dimension/DimensionType$Skybox;
+        36: invokevirtual #493                // Method net/minecraft/client/multiplayer/ClientLevel.endFlashState:()Lnet/minecraft/client/renderer/EndFlashState;
+        52: invokevirtual #497                // Method net/minecraft/client/renderer/EndFlashState.getIntensity:(F)F
+        62: invokevirtual #506                // Method net/minecraft/client/renderer/EndFlashState.getXAngle:()F
+        72: invokevirtual #512                // Method net/minecraft/client/renderer/EndFlashState.getYAngle:()F
+        80: invokevirtual #518                // Method net/minecraft/client/Camera.attributeProbe:()Lnet/minecraft/world/attribute/EnvironmentAttributeProbe;
+        93: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+        99: invokevirtual #538                // Method java/lang/Float.floatValue:()F
+       117: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+       123: invokevirtual #538                // Method java/lang/Float.floatValue:()F
+       141: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+       147: invokevirtual #538                // Method java/lang/Float.floatValue:()F
+       162: invokevirtual #556                // Method net/minecraft/client/multiplayer/ClientLevel.getRainLevel:(F)F
+       177: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+       183: invokevirtual #538                // Method java/lang/Float.floatValue:()F
+       192: invokevirtual #518                // Method net/minecraft/client/Camera.attributeProbe:()Lnet/minecraft/world/attribute/EnvironmentAttributeProbe;
+       199: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+       205: invokevirtual #573                // Method java/lang/Integer.intValue:()I
+       219: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+       236: invokevirtual #530                // Method net/minecraft/world/attribute/EnvironmentAttributeProbe.getValue:(Lnet/minecraft/world/attribute/EnvironmentAttribute;F)Ljava/lang/Object;
+       242: invokevirtual #573                // Method java/lang/Integer.intValue:()I
+       253: invokevirtual #592                // Method shouldRenderDarkDisc:(FLnet/minecraft/client/multiplayer/ClientLevel;)Z
+  private boolean shouldRenderDarkDisc(float, net.minecraft.client.multiplayer.ClientLevel);
+         0: invokestatic  #599                // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+         7: invokevirtual #609                // Method net/minecraft/client/player/LocalPlayer.getEyePosition:(F)Lnet/minecraft/world/phys/Vec3;
+        14: invokevirtual #621                // Method net/minecraft/client/multiplayer/ClientLevel.getLevelData:()Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;
+        18: invokevirtual #625                // Method net/minecraft/client/multiplayer/ClientLevel$ClientLevelData.getHorizonHeight:(Lnet/minecraft/world/level/LevelHeightAccessor;)D
+        27: invokestatic  #599                // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+        33: invokevirtual #631                // Method net/minecraft/client/player/LocalPlayer.isUnderWater:()Z
+  public void renderDarkDisc();
+         0: invokestatic  #635                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+         5: invokevirtual #639                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+        15: invokevirtual #645                // Method org/joml/Matrix4fStack.translate:(FFF)Lorg/joml/Matrix4f;
+        19: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+        27: invokespecial #649                // Method org/joml/Matrix4f."<init>":(Lorg/joml/Matrix4fc;)V
+        38: invokespecial #654                // Method org/joml/Vector4f."<init>":(FFFF)V
+        41: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        49: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        57: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        62: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+        65: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+        68: invokedynamic #657,  0            // InvokeDynamic #9:get:()Ljava/util/function/Supplier;
+        74: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+        79: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+        82: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+        92: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+        97: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+       106: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       116: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       119: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       129: invokevirtual #463                // Method com/mojang/blaze3d/systems/RenderPass.draw:(IIII)V
+       139: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       154: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       166: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       173: invokevirtual #658                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+  public void renderSunMoonAndStars(com.mojang.blaze3d.vertex.PoseStack, float, float, float, net.minecraft.world.level.MoonPhase, float, float);
+         1: invokevirtual #661                // Method com/mojang/blaze3d/vertex/PoseStack.pushPose:()V
+        11: invokeinterface #673,  2          // InterfaceMethod com/mojang/math/Axis.rotationDegrees:(F)Lorg/joml/Quaternionf;
+        16: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        20: invokevirtual #661                // Method com/mojang/blaze3d/vertex/PoseStack.pushPose:()V
+        28: invokeinterface #684,  2          // InterfaceMethod com/mojang/math/Axis.rotation:(F)Lorg/joml/Quaternionf;
+        33: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        40: invokevirtual #687                // Method renderSun:(FLcom/mojang/blaze3d/vertex/PoseStack;)V
+        44: invokevirtual #691                // Method com/mojang/blaze3d/vertex/PoseStack.popPose:()V
+        48: invokevirtual #661                // Method com/mojang/blaze3d/vertex/PoseStack.pushPose:()V
+        56: invokeinterface #684,  2          // InterfaceMethod com/mojang/math/Axis.rotation:(F)Lorg/joml/Quaternionf;
+        61: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        70: invokevirtual #694                // Method renderMoon:(Lnet/minecraft/world/level/MoonPhase;FLcom/mojang/blaze3d/vertex/PoseStack;)V
+        74: invokevirtual #691                // Method com/mojang/blaze3d/vertex/PoseStack.popPose:()V
+        85: invokevirtual #661                // Method com/mojang/blaze3d/vertex/PoseStack.pushPose:()V
+        94: invokeinterface #684,  2          // InterfaceMethod com/mojang/math/Axis.rotation:(F)Lorg/joml/Quaternionf;
+        99: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+       106: invokevirtual #698                // Method renderStars:(FLcom/mojang/blaze3d/vertex/PoseStack;)V
+       110: invokevirtual #691                // Method com/mojang/blaze3d/vertex/PoseStack.popPose:()V
+       114: invokevirtual #691                // Method com/mojang/blaze3d/vertex/PoseStack.popPose:()V
+  private void renderSun(float, com.mojang.blaze3d.vertex.PoseStack);
+         0: invokestatic  #635                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+         5: invokevirtual #639                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+        11: invokevirtual #701                // Method com/mojang/blaze3d/vertex/PoseStack.last:()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;
+        14: invokevirtual #705                // Method com/mojang/blaze3d/vertex/PoseStack$Pose.pose:()Lorg/joml/Matrix4f;
+        17: invokevirtual #710                // Method org/joml/Matrix4fStack.mul:(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;
+        26: invokevirtual #645                // Method org/joml/Matrix4fStack.translate:(FFF)Lorg/joml/Matrix4f;
+        38: invokevirtual #714                // Method org/joml/Matrix4fStack.scale:(FFF)Lorg/joml/Matrix4f;
+        42: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+        50: invokespecial #649                // Method org/joml/Matrix4f."<init>":(Lorg/joml/Matrix4fc;)V
+        61: invokespecial #654                // Method org/joml/Vector4f."<init>":(FFFF)V
+        64: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        73: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        82: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        93: invokevirtual #717                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.getBuffer:(I)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        98: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       101: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+       104: invokedynamic #723,  0            // InvokeDynamic #10:get:()Ljava/util/function/Supplier;
+       111: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+       116: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+       119: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+       129: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+       134: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+       144: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       156: invokevirtual #729                // Method net/minecraft/client/renderer/texture/TextureAtlas.getTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       163: invokevirtual #732                // Method net/minecraft/client/renderer/texture/TextureAtlas.getSampler:()Lcom/mojang/blaze3d/textures/GpuSampler;
+       166: invokevirtual #736                // Method com/mojang/blaze3d/systems/RenderPass.bindTexture:(Ljava/lang/String;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;)V
+       176: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       179: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       190: invokevirtual #740                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.type:()Lcom/mojang/blaze3d/IndexType;
+       193: invokevirtual #744                // Method com/mojang/blaze3d/systems/RenderPass.setIndexBuffer:(Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/IndexType;)V
+       204: invokevirtual #748                // Method com/mojang/blaze3d/systems/RenderPass.drawIndexed:(IIIII)V
+       214: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       229: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       241: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       248: invokevirtual #658                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+  private void renderMoon(net.minecraft.world.level.MoonPhase, float, com.mojang.blaze3d.vertex.PoseStack);
+         1: invokevirtual #752                // Method net/minecraft/world/level/MoonPhase.index:()I
+         8: invokestatic  #635                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+        15: invokevirtual #639                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+        22: invokevirtual #701                // Method com/mojang/blaze3d/vertex/PoseStack.last:()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;
+        25: invokevirtual #705                // Method com/mojang/blaze3d/vertex/PoseStack$Pose.pose:()Lorg/joml/Matrix4f;
+        28: invokevirtual #710                // Method org/joml/Matrix4fStack.mul:(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;
+        38: invokevirtual #645                // Method org/joml/Matrix4fStack.translate:(FFF)Lorg/joml/Matrix4f;
+        51: invokevirtual #714                // Method org/joml/Matrix4fStack.scale:(FFF)Lorg/joml/Matrix4f;
+        55: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+        64: invokespecial #649                // Method org/joml/Matrix4f."<init>":(Lorg/joml/Matrix4fc;)V
+        75: invokespecial #654                // Method org/joml/Vector4f."<init>":(FFFF)V
+        78: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        87: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        96: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       107: invokevirtual #717                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.getBuffer:(I)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       112: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       115: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+       118: invokedynamic #756,  0            // InvokeDynamic #11:get:()Ljava/util/function/Supplier;
+       125: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+       130: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+       133: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+       143: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+       148: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+       158: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       170: invokevirtual #729                // Method net/minecraft/client/renderer/texture/TextureAtlas.getTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       177: invokevirtual #732                // Method net/minecraft/client/renderer/texture/TextureAtlas.getSampler:()Lcom/mojang/blaze3d/textures/GpuSampler;
+       180: invokevirtual #736                // Method com/mojang/blaze3d/systems/RenderPass.bindTexture:(Ljava/lang/String;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;)V
+       190: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       193: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       204: invokevirtual #740                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.type:()Lcom/mojang/blaze3d/IndexType;
+       207: invokevirtual #744                // Method com/mojang/blaze3d/systems/RenderPass.setIndexBuffer:(Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/IndexType;)V
+       219: invokevirtual #748                // Method com/mojang/blaze3d/systems/RenderPass.drawIndexed:(IIIII)V
+       229: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       244: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       256: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       264: invokevirtual #658                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+  private void renderStars(float, com.mojang.blaze3d.vertex.PoseStack);
+         0: invokestatic  #635                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+         5: invokevirtual #639                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+        11: invokevirtual #701                // Method com/mojang/blaze3d/vertex/PoseStack.last:()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;
+        14: invokevirtual #705                // Method com/mojang/blaze3d/vertex/PoseStack$Pose.pose:()Lorg/joml/Matrix4f;
+        17: invokevirtual #710                // Method org/joml/Matrix4fStack.mul:(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;
+        30: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        39: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        52: invokevirtual #717                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.getBuffer:(I)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        57: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+        65: invokespecial #649                // Method org/joml/Matrix4f."<init>":(Lorg/joml/Matrix4fc;)V
+        76: invokespecial #654                // Method org/joml/Vector4f."<init>":(FFFF)V
+        79: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        84: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+        87: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+        90: invokedynamic #760,  0            // InvokeDynamic #12:get:()Ljava/util/function/Supplier;
+        97: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+       102: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+       105: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+       114: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+       119: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+       129: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       139: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       142: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       153: invokevirtual #740                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.type:()Lcom/mojang/blaze3d/IndexType;
+       156: invokevirtual #744                // Method com/mojang/blaze3d/systems/RenderPass.setIndexBuffer:(Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/IndexType;)V
+       169: invokevirtual #748                // Method com/mojang/blaze3d/systems/RenderPass.drawIndexed:(IIIII)V
+       179: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       194: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       206: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       213: invokevirtual #658                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+  public void renderSunriseAndSunset(com.mojang.blaze3d.vertex.PoseStack, float, int);
+         1: invokestatic  #761                // Method net/minecraft/util/ARGB.alphaFloat:(I)F
+        17: invokevirtual #661                // Method com/mojang/blaze3d/vertex/PoseStack.pushPose:()V
+        27: invokeinterface #673,  2          // InterfaceMethod com/mojang/math/Axis.rotationDegrees:(F)Lorg/joml/Quaternionf;
+        32: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        37: invokestatic  #198                // Method net/minecraft/util/Mth.sin:(D)F
+        64: invokeinterface #673,  2          // InterfaceMethod com/mojang/math/Axis.rotationDegrees:(F)Lorg/joml/Quaternionf;
+        69: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        72: invokestatic  #635                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+        79: invokevirtual #639                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+        86: invokevirtual #701                // Method com/mojang/blaze3d/vertex/PoseStack.last:()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;
+        89: invokevirtual #705                // Method com/mojang/blaze3d/vertex/PoseStack$Pose.pose:()Lorg/joml/Matrix4f;
+        92: invokevirtual #710                // Method org/joml/Matrix4fStack.mul:(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;
+       102: invokevirtual #714                // Method org/joml/Matrix4fStack.scale:(FFF)Lorg/joml/Matrix4f;
+       106: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+       115: invokespecial #649                // Method org/joml/Matrix4f."<init>":(Lorg/joml/Matrix4fc;)V
+       119: invokestatic  #392                // Method net/minecraft/util/ARGB.vector4fFromARGB32:(I)Lorg/joml/Vector4f;
+       122: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       131: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       140: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       145: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       148: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+       151: invokedynamic #771,  0            // InvokeDynamic #13:get:()Ljava/util/function/Supplier;
+       158: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+       163: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+       166: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+       176: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+       181: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+       191: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       201: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       204: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       214: invokevirtual #463                // Method com/mojang/blaze3d/systems/RenderPass.draw:(IIII)V
+       224: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       239: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       251: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       259: invokevirtual #658                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+       264: invokevirtual #691                // Method com/mojang/blaze3d/vertex/PoseStack.popPose:()V
+  public void renderEndSky();
+         3: invokestatic  #13                 // Method com/mojang/blaze3d/systems/RenderSystem.getSequentialBuffer:(Lcom/mojang/blaze3d/PrimitiveTopology;)Lcom/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer;
+        10: invokevirtual #717                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.getBuffer:(I)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+        18: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        26: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+        31: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+        34: invokestatic  #388                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewMatrixCopy:()Lorg/joml/Matrix4f;
+        37: invokevirtual #775                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+        42: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+        45: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+        48: invokedynamic #778,  0            // InvokeDynamic #14:get:()Ljava/util/function/Supplier;
+        54: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+        59: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+        62: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+        72: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+        77: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+        87: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+        99: invokevirtual #782                // Method net/minecraft/client/renderer/texture/AbstractTexture.getTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       106: invokevirtual #785                // Method net/minecraft/client/renderer/texture/AbstractTexture.getSampler:()Lcom/mojang/blaze3d/textures/GpuSampler;
+       109: invokevirtual #736                // Method com/mojang/blaze3d/systems/RenderPass.bindTexture:(Ljava/lang/String;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;)V
+       119: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       122: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       129: invokevirtual #740                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.type:()Lcom/mojang/blaze3d/IndexType;
+       132: invokevirtual #744                // Method com/mojang/blaze3d/systems/RenderPass.setIndexBuffer:(Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/IndexType;)V
+       143: invokevirtual #748                // Method com/mojang/blaze3d/systems/RenderPass.drawIndexed:(IIIII)V
+       153: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       168: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       180: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+  public void renderEndFlash(com.mojang.blaze3d.vertex.PoseStack, float, float, float);
+        10: invokeinterface #673,  2          // InterfaceMethod com/mojang/math/Axis.rotationDegrees:(F)Lorg/joml/Quaternionf;
+        15: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        27: invokeinterface #673,  2          // InterfaceMethod com/mojang/math/Axis.rotationDegrees:(F)Lorg/joml/Quaternionf;
+        32: invokevirtual #677                // Method com/mojang/blaze3d/vertex/PoseStack.mulPose:(Lorg/joml/Quaternionfc;)V
+        35: invokestatic  #635                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+        42: invokevirtual #639                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+        49: invokevirtual #701                // Method com/mojang/blaze3d/vertex/PoseStack.last:()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;
+        52: invokevirtual #705                // Method com/mojang/blaze3d/vertex/PoseStack$Pose.pose:()Lorg/joml/Matrix4f;
+        55: invokevirtual #710                // Method org/joml/Matrix4fStack.mul:(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;
+        65: invokevirtual #645                // Method org/joml/Matrix4fStack.translate:(FFF)Lorg/joml/Matrix4f;
+        78: invokevirtual #714                // Method org/joml/Matrix4fStack.scale:(FFF)Lorg/joml/Matrix4f;
+        82: invokestatic  #384                // Method com/mojang/blaze3d/systems/RenderSystem.getDynamicUniforms:()Lnet/minecraft/client/renderer/DynamicUniforms;
+        91: invokespecial #649                // Method org/joml/Matrix4f."<init>":(Lorg/joml/Matrix4fc;)V
+       102: invokespecial #654                // Method org/joml/Vector4f."<init>":(FFFF)V
+       105: invokevirtual #396                // Method net/minecraft/client/renderer/DynamicUniforms.writeTransform:(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       114: invokevirtual #402                // Method com/mojang/blaze3d/pipeline/RenderTarget.getColorTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       123: invokevirtual #408                // Method com/mojang/blaze3d/pipeline/RenderTarget.getDepthTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       134: invokevirtual #717                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.getBuffer:(I)Lcom/mojang/blaze3d/buffers/GpuBuffer;
+       139: invokestatic  #130                // Method com/mojang/blaze3d/systems/RenderSystem.getDevice:()Lcom/mojang/blaze3d/systems/GpuDevice;
+       142: invokevirtual #411                // Method com/mojang/blaze3d/systems/GpuDevice.createCommandEncoder:()Lcom/mojang/blaze3d/systems/CommandEncoder;
+       145: invokedynamic #787,  0            // InvokeDynamic #15:get:()Ljava/util/function/Supplier;
+       152: invokestatic  #416                // Method java/util/Optional.empty:()Ljava/util/Optional;
+       157: invokestatic  #422                // Method java/util/OptionalDouble.empty:()Ljava/util/OptionalDouble;
+       160: invokevirtual #427                // Method com/mojang/blaze3d/systems/CommandEncoder.createRenderPass:(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPass;
+       170: invokevirtual #439                // Method com/mojang/blaze3d/systems/RenderPass.setPipeline:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V
+       175: invokestatic  #445                // Method com/mojang/blaze3d/systems/RenderSystem.bindDefaultUniforms:(Lcom/mojang/blaze3d/systems/RenderPass;)V
+       185: invokevirtual #451                // Method com/mojang/blaze3d/systems/RenderPass.setUniform:(Ljava/lang/String;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       197: invokevirtual #729                // Method net/minecraft/client/renderer/texture/TextureAtlas.getTextureView:()Lcom/mojang/blaze3d/textures/GpuTextureView;
+       204: invokevirtual #732                // Method net/minecraft/client/renderer/texture/TextureAtlas.getSampler:()Lcom/mojang/blaze3d/textures/GpuSampler;
+       207: invokevirtual #736                // Method com/mojang/blaze3d/systems/RenderPass.bindTexture:(Ljava/lang/String;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;)V
+       217: invokevirtual #455                // Method com/mojang/blaze3d/buffers/GpuBuffer.slice:()Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+       220: invokevirtual #459                // Method com/mojang/blaze3d/systems/RenderPass.setVertexBuffer:(ILcom/mojang/blaze3d/buffers/GpuBufferSlice;)V
+       231: invokevirtual #740                // Method com/mojang/blaze3d/systems/RenderSystem$AutoStorageIndexBuffer.type:()Lcom/mojang/blaze3d/IndexType;
+       234: invokevirtual #744                // Method com/mojang/blaze3d/systems/RenderPass.setIndexBuffer:(Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/IndexType;)V
+       245: invokevirtual #748                // Method com/mojang/blaze3d/systems/RenderPass.drawIndexed:(IIIII)V
+       255: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       270: invokevirtual #467                // Method com/mojang/blaze3d/systems/RenderPass.close:()V
+       282: invokevirtual #160                // Method java/lang/Throwable.addSuppressed:(Ljava/lang/Throwable;)V
+       290: invokevirtual #658                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+  public void close();
+         4: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        11: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        18: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        25: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        32: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        39: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        46: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+        53: invokevirtual #788                // Method com/mojang/blaze3d/buffers/GpuBuffer.close:()V
+  private static java.lang.String lambda$renderEndFlash$0();
+  private static java.lang.String lambda$renderEndSky$0();
+  private static java.lang.String lambda$renderSunriseAndSunset$0();
+  private static java.lang.String lambda$renderStars$0();
+  private static java.lang.String lambda$renderMoon$0();
+  private static java.lang.String lambda$renderSun$0();
+  private static java.lang.String lambda$renderDarkDisc$0();
+  private static java.lang.String lambda$renderSkyDisc$0();
+  private static java.lang.String lambda$buildEndSky$0();
+  private static java.lang.String lambda$buildStars$0();
+  private static java.lang.String lambda$buildMoonPhases$0();
+  private static java.lang.String lambda$buildCelestialQuad$0(java.lang.String);
+  private static java.lang.String lambda$buildSunriseFan$0();
+  private static java.lang.String lambda$new$1();
+  private static java.lang.String lambda$new$0();
+  static {};
+         3: invokestatic  #268                // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+        12: invokestatic  #268                // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+        21: invokestatic  #268                // Method net/minecraft/resources/Identifier.withDefaultNamespace:(Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
