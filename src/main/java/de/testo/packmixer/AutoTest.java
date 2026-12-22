@@ -1681,7 +1681,20 @@ final class AutoTest {
 		step("hub scroll open", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
 		hub(mc, "scroll", 25, h -> h.testScroll(700));
 		shot("i_scroll");
-		step("hub pets", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.PETS)));
+		for (Cosmetics.Slot sl : Cosmetics.Slot.values()) {
+			step("hub slot " + sl, 25, () -> mc.setScreen(HubScreen.cosmetics(sl)));
+			shot("j_" + sl.name().toLowerCase());
+		}
+		hub(mc, "emotes", 25, h -> h.testPress("chipEmotes"));
+		shot("j_emotes");
+		step("hub mods", 10, () -> mc.setScreen(HubScreen.at(HubScreen.Page.MODS)));
+		hub(mc, "mods pvp", 25, h -> h.testPress("modtabpvp"));
+		shot("j_mods_pvp");
+		hub(mc, "mod page", 15, h -> h.testPress("modcobweb"));
+		shot("j_mod_page");
+		step("hub mod back", 5, () -> mc.screen.onClose());
+		step("hub mod back log", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB back from a mod page to {}", mc.screen));
+		step("hub pets", 10, () -> mc.setScreen(HubScreen.cosmetics(Cosmetics.Slot.PET)));
 		for (int m = 0; m < 5; m++) {
 			int k = m;
 			hub(mc, "pet move " + m, 13, h -> h.testPress("move" + k));

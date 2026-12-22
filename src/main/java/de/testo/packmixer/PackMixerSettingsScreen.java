@@ -157,6 +157,35 @@ public class PackMixerSettingsScreen extends Screen {
 		if (entries().stream().noneMatch(e -> e.id.equals(selected))) selected = entries().get(0).id;
 	}
 
+	/** For the main menu: every mod feature with its picture, switch and short text. */
+	record Mod(String id, String section, Ui.Icon icon, BooleanSupplier on, Consumer<Boolean> set, String title, String text) {
+	}
+
+	static List<Mod> mods() {
+		List<Mod> out = new ArrayList<>();
+		PackMixerSettingsScreen all = new PackMixerSettingsScreen(null);
+		for (Entry e : all.settingsEntries) {
+			if (e.icon() != null) e.icon().preload();
+			String d = tr("packmixer.feature." + e.id + ".short");
+			if (d.startsWith("packmixer.")) d = e.value != null ? e.value.get() : "";
+			out.add(new Mod(e.id, e.section, e.icon, e.toggle, e.setToggle, all.title(e).getString(), d));
+		}
+		return out;
+	}
+
+	private boolean direct;
+
+	/** One mod's own page; back leads to the parent. */
+	static PackMixerSettingsScreen page(Screen parent, String id) {
+		if (id.startsWith("sound.")) lastTab = "sounds";
+		else if (lastTab.equals("sounds")) lastTab = "items";
+		lastSelected = id;
+		PackMixerSettingsScreen s = new PackMixerSettingsScreen(parent);
+		s.grid = id.startsWith("sound.");
+		s.direct = true;
+		return s;
+	}
+
 	private List<Entry> entries() {
 		if (tab.equals("sounds")) return soundEntries;
 		List<Entry> list = new ArrayList<>();
@@ -1130,7 +1159,7 @@ public class PackMixerSettingsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		if (!grid && !openDetail) { // Esc on a mod's page: back to the cards
+		if (!grid && !openDetail && !(direct && !tab.equals("sounds"))) { // Esc on a mod's page: back to the cards
 			grid = true;
 			listening = null;
 			rebuildWidgets();

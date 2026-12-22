@@ -114,7 +114,7 @@ final class UiKit {
 
 	// ------------------------------------------------------------------ text
 	enum F {
-		S("s", 7), M("m", 8.5f), B("b", 8.5f), L("l", 12), X("x", 19);
+		S("s", 7), M("m", 8.5f), B("b", 8.5f), L("l", 12), X("x", 19), H("h", 30), T("t", 7);
 
 		final String key;
 		final float size;
@@ -255,6 +255,138 @@ final class UiKit {
 		nine(g, shape(r, true), x, y, w, h, r, color, false);
 	}
 
+	/** Colour runs inside a rounded shape: from the bottom up, from the left to the right, and a rim that is brightest on top. */
+	static final int UP = 0, SIDE = 1, RIM = 2;
+	private static final Map<Long, Identifier> PLATES = new HashMap<>();
+
+	static void plate(GuiGraphics g, int x, int y, int w, int h, int r, int kind, int color) {
+		if ((color >>> 24) == 0 || w <= 1 || h <= 1) return;
+		int W = w * scale, H = h * scale, R = Math.min(r, Math.min(w, h) / 2) * scale;
+		long key = ((long) W << 40) | ((long) H << 20) | (R << 4) | kind;
+		Identifier id = PLATES.get(key);
+		if (id == null) {
+			if (PLATES.size() > 90) {
+				PLATES.values().forEach(Minecraft.getInstance().getTextureManager()::release);
+				PLATES.clear();
+			}
+			float line = Math.max(1, scale / 2);
+			NativeImage img = new NativeImage(W, H, false);
+			for (int py = 0; py < H; py++)
+				for (int px = 0; px < W; px++) {
+					float dx = Math.abs(px + 0.5f - W / 2f) - W / 2f + R, dy = Math.abs(py + 0.5f - H / 2f) - H / 2f + R;
+					float ox = Math.max(0, dx), oy = Math.max(0, dy);
+					float d = (float) Math.sqrt(ox * ox + oy * oy) + Math.min(0, Math.max(dx, dy)) - R;
+					float a = Math.max(0, Math.min(1, 0.5f - d)), t;
+					if (kind == UP) {
+						t = py / (float) (H - 1);
+						a *= t * t;
+					} else if (kind == SIDE) {
+						t = 1 - px / (float) (W - 1);
+						a *= t * t * (3 - 2 * t);
+					} else a *= Math.max(0, Math.min(1, d + line + 0.5f)) * (1 - 0.8f * py / (H - 1));
+					float noise = ((px * 73 + py * 179) % 17) / 17f - 0.5f; // no visible steps in the run
+					img.setPixel(px, py, Math.max(0, Math.min(255, Math.round(a * 255 + (a > 0 && kind != RIM ? noise : 0)))) << 24 | 0xFFFFFF);
+				}
+			id = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "ui_plate/" + key);
+			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "testo ui plate", img));
+			PLATES.put(key, id);
+		}
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, w, h, W, H, W, H, color);
+	}
+
+	/** Dark glass with a bright upper rim. */
+	static void glass(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+		round(g, x, y, w, h, r, color);
+		plate(g, x, y, w, h, r, RIM, 0x30FFFFFF);
+	}
+
+	private static final Identifier HERO_A = tex("hero_a"), HERO_B = tex("hero_b"), BEAM = tex("beam"), FLOOR = tex("floor");
+
+	/** The night sky behind the menu, in the accent colour, slowly drifting; cut to a rounded window. */
+	static void sky(GuiGraphics g, int x, int y, int w, int h, int r, float strength, float shift) {
+		int R = r * scale, W = w * scale, H = h * scale;
+		double s = Math.max(W / 1440.0, H / 810.0) * 1.07;
+		int tw = (int) Math.ceil(1440 * s), th = (int) Math.ceil(810 * s);
+		float drift = still() ? 0 : (float) Math.sin(now / 9000) * 0.35f;
+		float u = (tw - W) * Math.max(0, Math.min(1, 0.5f + drift + shift)), v = (th - H) * 0.5f;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(1f / scale, 1f / scale);
+		for (int layer = 0; layer < 2; layer++) {
+			Identifier id = layer == 0 ? HERO_A : HERO_B;
+			int c = layer == 0 ? alpha(accent(), strength) : alpha(Ui.mix(accent2(), 0xFFFFFFFF, 0.45f), strength);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, 0, R, u, v + R, W, H - 2 * R, W, H - 2 * R, tw, th, c);
+			for (int i = 0; i < R; i++) {
+				double k = R - i - 0.5;
+				int in = (int) Math.round(R - Math.sqrt(Math.max(0, R * R - k * k)));
+				g.blit(RenderPipelines.GUI_TEXTURED, id, in, i, u + in, v + i, W - 2 * in, 1, W - 2 * in, 1, tw, th, c);
+				g.blit(RenderPipelines.GUI_TEXTURED, id, in, H - 1 - i, u + in, v + H - 1 - i, W - 2 * in, 1, W - 2 * in, 1, tw, th, c);
+			}
+		}
+		g.pose().popMatrix();
+	}
+
+	/** Spotlights and the turning ring the figure stands on. Feet at (cx, feet), ring w wide. */
+	static void stage(GuiGraphics g, int cx, int feet, int top, int w) {
+		float t = still() ? 0 : (float) (now / 1000);
+		int a = accent(), b = accent2(), h = feet - top + w / 8;
+		if (!PackMixerConfig.settings().uiPerformance) {
+			for (int i = -1; i <= 1; i++) {
+				g.pose().pushMatrix();
+				g.pose().translate(cx + i * w * 0.22f, top);
+				g.pose().rotate((float) Math.toRadians(-i * 13 + Math.sin(t * 0.6 + i * 2) * 3));
+				int bw = w * (i == 0 ? 11 : 8) / 10;
+				g.blit(RenderPipelines.GUI_TEXTURED, BEAM, -bw / 2, 0, 0, 0, bw, h, 256, 256, 256, 256, alpha(i == 0 ? b : a, i == 0 ? 0.26f : 0.30f));
+				g.pose().popMatrix();
+			}
+		}
+		glow(g, cx, feet, w * 13 / 10, w * 5 / 10, alpha(a, 0.75f));
+		for (int i = 0; i < 2; i++) {
+			int s = i == 0 ? w : w * 66 / 100;
+			g.pose().pushMatrix();
+			g.pose().translate(cx, feet);
+			g.pose().scale(1f, 0.27f);
+			g.pose().rotate((i == 0 ? 0.35f : -0.6f) * t);
+			g.blit(RenderPipelines.GUI_TEXTURED, FLOOR, -s / 2, -s / 2, 0, 0, s, s, 256, 256, 256, 256, alpha(i == 0 ? b : a, i == 0 ? 0.95f : 0.7f));
+			g.pose().popMatrix();
+		}
+		glow(g, cx, feet, w * 6 / 10, w * 2 / 10, 0xA0000000);
+	}
+
+	/** Small lights rising through an area. */
+	static void dust(GuiGraphics g, int x, int y, int w, int h, int n, int color) {
+		if (still()) return;
+		float t = (float) (now / 1000);
+		for (int i = 0; i < n; i++) {
+			float r1 = (i * 0.618034f) % 1, r2 = (i * 0.754877f + 0.3f) % 1, p = (t * (0.035f + 0.05f * r2) + r2) % 1;
+			float px = x + (r1 + 0.03f * (float) Math.sin(t * (0.5 + r1) + i)) * w, py = y + (1 - p) * h;
+			int s = 3 + (int) (r2 * 4);
+			g.pose().pushMatrix();
+			g.pose().translate(px, py);
+			glow(g, 0, 0, s, s, alpha(color, (float) Math.sin(p * Math.PI) * (0.35f + 0.55f * r1)));
+			g.pose().popMatrix();
+		}
+	}
+
+	/** Light around something chosen. */
+	static void halo(GuiGraphics g, int x, int y, int w, int h, int color) {
+		shadowIn(g, x, y, w, h, color, 10);
+	}
+
+	/** A strip of light that runs over a surface while the mouse is on it. */
+	static void shine(GuiGraphics g, int x, int y, int w, int h, float strength) {
+		if (still() || strength < 0.02f) return;
+		float p = (float) (now / 1400 % 1.6);
+		if (p > 1) return;
+		g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+		g.pose().pushMatrix();
+		g.pose().translate(x - 20 + p * (w + 40), y + h / 2f);
+		g.pose().rotate(0.35f);
+		glow(g, 0, 0, 22, h * 3, alpha(0x50FFFFFF, strength));
+		g.pose().popMatrix();
+		g.disableScissor();
+	}
+
 	private static Identifier tex(String name) {
 		return Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/gui/ui/" + name + ".png");
 	}
@@ -270,8 +402,12 @@ final class UiKit {
 
 	/** Shadow around a window. */
 	static void shadow(GuiGraphics g, int x, int y, int w, int h, float strength) {
-		if (PackMixerConfig.settings().uiPerformance) return;
-		int o = 20, c = 34, color = alpha(0xFF000000, strength), X = x - o, Y = y - o, W = w + 2 * o, H = h + 2 * o;
+		shadowIn(g, x, y, w, h, alpha(0xFF000000, strength), 20);
+	}
+
+	private static void shadowIn(GuiGraphics g, int x, int y, int w, int h, int color, int o) {
+		if ((color >>> 24) == 0 || PackMixerConfig.settings().uiPerformance) return;
+		int c = Math.min(o * 17 / 10, Math.min(w, h) / 2 + o), X = x - o, Y = y - o, W = w + 2 * o, H = h + 2 * o;
 		int[] px = {X, X + c, X + W - c}, py = {Y, Y + c, Y + H - c}, pw = {c, W - 2 * c, c}, ph = {c, H - 2 * c, c}, u = {0, 88, 104}, uw = {88, 16, 88};
 		for (int i = 0; i < 3; i++)
 			for (int j = 0; j < 3; j++)

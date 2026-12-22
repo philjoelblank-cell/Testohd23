@@ -30,16 +30,12 @@ import java.util.function.DoubleSupplier;
 /** The main menu of the mod: sidebar on the left, the chosen page on the right. */
 public class HubScreen extends Screen {
 	enum Page {
-		HOME("home"), TEXTURES("textures"), COSMETICS("cosmetics", Cosmetics.Slot.values()), CAPES("capes", Cosmetics.Slot.CAPE, Cosmetics.Slot.MANTLE),
-		WINGS("wings", Cosmetics.Slot.BACK), ACCESSORIES("accessories", Cosmetics.Slot.HEAD, Cosmetics.Slot.FACE, Cosmetics.Slot.LEG),
-		EFFECTS("effects", Cosmetics.Slot.EFFECT), PETS("pets", Cosmetics.Slot.PET), PHONE("phone"), FRIENDS("friends"), SETTINGS("settings");
+		HOME("home"), TEXTURES("textures"), COSMETICS("cosmetics"), MODS("mods"), PHONE("phone"), FRIENDS("friends"), SETTINGS("settings");
 
 		final String icon;
-		final Cosmetics.Slot[] slots;
 
-		Page(String icon, Cosmetics.Slot... slots) {
+		Page(String icon) {
 			this.icon = icon;
-			this.slots = slots;
 		}
 
 		String title() {
@@ -52,7 +48,8 @@ public class HubScreen extends Screen {
 	/** Stays while you play: where you were. */
 	static Page page = Page.HOME;
 	private static Cosmetics.Slot slotFilter;
-	private static boolean outfitsOpen;
+	private static boolean outfitsOpen, emotesOpen;
+	private static String modTab = "";
 	private static Cosmetics.Rarity rarityFilter;
 	private static boolean onlyFavorites;
 	private static Sort sort = Sort.STANDARD;
@@ -77,6 +74,8 @@ public class HubScreen extends Screen {
 	private int renaming = -1, confirmDelete = -1;
 	private Node focused;
 	private String hoverPet = "";
+	private int hoverEmote = -1;
+	private float look; // the sky moves a little against the mouse
 	private String friendsState = "";
 
 	public HubScreen(Screen parent) {
@@ -87,8 +86,19 @@ public class HubScreen extends Screen {
 	static HubScreen at(Page p) {
 		page = p;
 		slotFilter = null;
-		outfitsOpen = false;
+		outfitsOpen = emotesOpen = false;
 		return new HubScreen(null);
+	}
+
+	/** The cosmetics page with one kind chosen (null = all). */
+	static HubScreen cosmetics(Cosmetics.Slot s) {
+		HubScreen h = at(Page.COSMETICS);
+		slotFilter = s;
+		return h;
+	}
+
+	private static boolean pets() {
+		return page == Page.COSMETICS && slotFilter == Cosmetics.Slot.PET && !outfitsOpen && !emotesOpen;
 	}
 
 	private static PackMixerConfig.Settings cfg() {
@@ -141,11 +151,14 @@ public class HubScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
-			int rest = px1 > px0 && x >= px0 && y > py0 ? 0xFF23232F : UiKit.CARD; // stands out from the panel it lies on
 			int bg = style == 1 ? Ui.mix(UiKit.accent(), UiKit.accent2(), hv * 0.5f) : style == 2 ? Ui.mix(UiKit.CARD, UiKit.accent(), 0.32f + 0.12f * hv)
-					: Ui.mix(rest, rest == UiKit.CARD ? UiKit.HOVER : 0xFF32324A, hv);
-			UiKit.round(g, x, y, w, h, 5, bg);
-			if (style == 2) UiKit.ring(g, x, y, w, h, 5, UiKit.alpha(UiKit.accent2(), 0.55f));
+					: Ui.mix(0xB8262633, 0xF03A3A52, hv);
+			if (style == 1) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.45f + 0.35f * hv));
+			UiKit.round(g, x, y, w, h, 6, bg);
+			if (style == 1) UiKit.plate(g, x, y, w, h, 6, UiKit.SIDE, UiKit.alpha(UiKit.accent2(), 0.55f));
+			if (style == 2) UiKit.ring(g, x, y, w, h, 6, UiKit.alpha(UiKit.accent2(), 0.75f));
+			else UiKit.plate(g, x, y, w, h, 6, UiKit.RIM, 0x34FFFFFF);
+			if (style == 1) UiKit.shine(g, x, y, w, h, hv);
 			int c = style == 1 ? UiKit.onAccent() : style == 3 ? Ui.mix(UiKit.MUTED, UiKit.RED, 0.35f + 0.65f * hv) : style == 2 ? UiKit.TEXT : Ui.mix(UiKit.MUTED, UiKit.TEXT, hv);
 			if (label == null) {
 				UiKit.icon(g, icon, x + w / 2, y + h / 2, 10, c);
@@ -179,10 +192,10 @@ public class HubScreen extends Screen {
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
 			boolean on = page == target;
-			if (!on && hv > 0) UiKit.round(g, x, y, w, h, 6, UiKit.alpha(UiKit.HOVER, hv * 0.8f));
-			int c = on ? UiKit.TEXT : Ui.mix(UiKit.MUTED, UiKit.TEXT, hv);
+			if (!on && hv > 0) UiKit.plate(g, x, y, w, h, 6, UiKit.SIDE, UiKit.alpha(0x60FFFFFF, hv * 0.6f));
+			int c = on ? 0xFFFFFFFF : Ui.mix(0xFFAEAEC2, UiKit.TEXT, hv);
 			int ix = compact ? x + w / 2 : x + 13;
-			UiKit.icon(g, target.icon, ix, y + h / 2, 11, on ? UiKit.accent2() : c);
+			UiKit.icon(g, target.icon, ix, y + h / 2, 11, c);
 			if (!compact) UiKit.text(g, F.B, label, x + 24, y + h / 2f, c);
 			if (target == Page.PHONE && unread() > 0) {
 				int bx = compact ? x + w - 6 : x + w - 9;
@@ -259,8 +272,8 @@ public class HubScreen extends Screen {
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
 			boolean on = typing == this;
-			UiKit.round(g, fx, fy, fw, fh, 5, Ui.mix(px1 > px0 && fx >= px0 && fy > py0 ? 0xFF23232F : UiKit.CARD, UiKit.HOVER, hv));
-			if (on) UiKit.ring(g, fx, fy, fw, fh, 5, UiKit.accent());
+			UiKit.glass(g, fx, fy, fw, fh, 6, Ui.mix(0xB8262633, 0xF03A3A52, hv));
+			if (on) UiKit.ring(g, fx, fy, fw, fh, 6, UiKit.accent2());
 			int tx = fx + 6;
 			if (icon != null) {
 				UiKit.icon(g, icon, fx + 10, fy + fh / 2, 9, on ? UiKit.accent2() : UiKit.MUTED);
@@ -270,8 +283,7 @@ public class HubScreen extends Screen {
 			int room = fx + fw - 14 - tx;
 			if (value.isEmpty()) UiKit.text(g, F.M, hint, tx, cy, UiKit.MUTED);
 			int off = Math.max(0, UiKit.width(F.M, value.substring(0, caret)) - room);
-			int top = scrolls ? Math.round(fy - scroll) : fy;
-			g.enableScissor(tx - 1, scrolls ? Math.max(sy0, top) : fy, fx + fw - 13, scrolls ? Math.min(sy1, top + fh) : fy + fh);
+			g.enableScissor(tx - 1, fy, fx + fw - 13, fy + fh);
 			UiKit.text(g, F.M, value, tx - off, cy, UiKit.TEXT);
 			if (on && ((long) UiKit.now() / 500) % 2 == 0) {
 				int c = tx - off + UiKit.width(F.M, value.substring(0, caret));
@@ -306,17 +318,23 @@ public class HubScreen extends Screen {
 		void draw(GuiGraphics g, float hv, int mx, int my) {
 			knob.set(on.getAsBoolean() ? 1 : 0);
 			float k = knob.get();
-			if (!bare) UiKit.round(g, x, y, w, h, 7, Ui.mix(UiKit.CARD, UiKit.HOVER, hv));
+			if (!bare) UiKit.glass(g, x, y, w, h, 8, Ui.mix(0xC81B1B28, 0xF02C2C40, hv));
 			int in = bare ? 0 : 9;
 			UiKit.text(g, F.B, label, x + in, sub == null ? y + h / 2f : y + h / 2f - 5, UiKit.TEXT);
 			if (sub != null) UiKit.text(g, F.S, sub, x + in, y + h / 2f + 6, UiKit.MUTED);
 			int sw = 20, sh = 11, tx = x + w - in - sw, ty = y + (h - sh) / 2;
-			UiKit.round(g, tx, ty, sw, sh, 5, Ui.mix(0xFF343444, UiKit.accent(), k));
-			g.pose().pushMatrix();
-			g.pose().translate(UiKit.snap(k * (sw - sh)), 0);
-			UiKit.round(g, tx + 2, ty + 2, sh - 4, sh - 4, 3, Ui.mix(0xFFC4C4D0, UiKit.onAccent(), k));
-			g.pose().popMatrix();
+			switchAt(g, tx, ty, k);
 		}
+	}
+
+	private static void switchAt(GuiGraphics g, int tx, int ty, float k) {
+		int sw = 20, sh = 11;
+		if (k > 0) UiKit.halo(g, tx, ty, sw, sh, UiKit.alpha(UiKit.accent(), 0.5f * k));
+		UiKit.round(g, tx, ty, sw, sh, 5, Ui.mix(0xFF3A3A4C, UiKit.accent(), k));
+		g.pose().pushMatrix();
+		g.pose().translate(UiKit.snap(k * (sw - sh)), 0);
+		UiKit.round(g, tx + 2, ty + 2, sh - 4, sh - 4, 3, Ui.mix(0xFFC4C4D0, UiKit.onAccent(), k));
+		g.pose().popMatrix();
 	}
 
 	private final class Slider extends Node {
@@ -353,7 +371,7 @@ public class HubScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
-			UiKit.round(g, x, y, w, h, 7, Ui.mix(UiKit.CARD, UiKit.HOVER, hv));
+			UiKit.glass(g, x, y, w, h, 8, Ui.mix(0xC81B1B28, 0xF02C2C40, hv));
 			UiKit.text(g, F.B, label, x + 9, y + 10, UiKit.TEXT);
 			String v = show.apply(get.getAsDouble());
 			UiKit.text(g, F.M, v, x + w - 9 - UiKit.width(F.M, v), y + 10, UiKit.accent2());
@@ -364,6 +382,7 @@ public class HubScreen extends Screen {
 			} else {
 				UiKit.round(g, tx, ty - 1, tw, 3, 1, 0xFF343444);
 				if (kx > tx + 1) UiKit.round(g, tx, ty - 1, kx - tx, 3, 1, UiKit.accent());
+				UiKit.glow(g, kx, ty, 22, 22, UiKit.alpha(UiKit.accent(), 0.6f));
 			}
 			UiKit.round(g, kx - 4, ty - 4, 9, 9, 4, 0xFFFFFFFF);
 			UiKit.round(g, kx - 2, ty - 2, 5, 5, 2, UiKit.accent());
@@ -408,25 +427,36 @@ public class HubScreen extends Screen {
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
 			boolean worn = worn();
-			UiKit.round(g, x, y, w, h, 7, Ui.mix(worn ? Ui.mix(UiKit.CARD, UiKit.accent(), 0.16f) : UiKit.CARD, UiKit.HOVER, hv * (worn ? 0.4f : 1)));
-			int size = h - 32, cx = x + w / 2, cy = y + 5 + size / 2;
-			UiKit.glow(g, cx, cy, w - 8, size + 8, UiKit.alpha(rarity.color, 0.13f + 0.14f * hv));
+			int rc = rarity == Cosmetics.Rarity.COMMON ? 0xFF7C7C92 : rarity.color;
+			float in = enter(y);
 			g.pose().pushMatrix();
-			float s = 1 + 0.07f * hv;
+			g.pose().translate(0, UiKit.snap((1 - in) * 14 - 2 * hv));
+			if (worn) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.85f));
+			else if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(rc, 0.55f * hv));
+			UiKit.round(g, x, y, w, h, 8, 0xE0161620);
+			UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(rc, 0.42f + 0.25f * hv));
+			int size = h - 30, cx = x + w / 2, cy = y + 4 + size / 2;
+			UiKit.glow(g, cx, cy, w, size * 5 / 4, UiKit.alpha(rc, 0.26f + 0.24f * hv));
+			if (rarity == Cosmetics.Rarity.LEGENDARY) UiKit.dust(g, x + 4, y + 6, w - 8, h - 14, 7, 0xFFFFE2A0);
+			g.pose().pushMatrix();
+			float s = 1 + 0.12f * hv;
 			g.pose().translate(cx, cy - 1.5f * hv);
 			g.pose().scale(s, s);
 			if (slot == Cosmetics.Slot.EFFECT) effect(g, size);
 			else Ui.cosmetic(g, stack, id, -size / 2, -size / 2, size);
 			g.pose().popMatrix();
-			UiKit.center(g, nameFont, name, cx, y + h - 19, UiKit.TEXT);
-			UiKit.center(g, F.S, rarityName, cx, y + h - 9, Ui.mix(rarity.color, UiKit.MUTED, 0.25f));
+			UiKit.shine(g, x, y, w, h, hv);
+			UiKit.center(g, nameFont, name, cx, y + h - 18, UiKit.TEXT);
+			UiKit.center(g, F.T, rarityName, cx, y + h - 8, Ui.mix(rc, 0xFFFFFFFF, 0.25f));
 			boolean fav = cfg().cosmeticFavorites.contains(id);
-			if (fav || hv > 0.02f) UiKit.icon(g, fav ? "starfull" : "star", x + w - 9, y + 9, 9, UiKit.alpha(fav ? 0xFFFFC94A : UiKit.MUTED, fav ? 1 : hv));
+			if (fav || hv > 0.02f) UiKit.icon(g, fav ? "starfull" : "star", x + w - 9, y + 9, 9, UiKit.alpha(fav ? 0xFFFFC94A : UiKit.TEXT, fav ? 1 : hv));
 			if (worn) {
-				UiKit.ring(g, x, y, w, h, 7, UiKit.accent2());
+				UiKit.ring(g, x, y, w, h, 8, UiKit.accent2());
 				UiKit.round(g, x + 4, y + 4, 11, 11, 5, UiKit.accent());
 				UiKit.icon(g, "check", x + 9, y + 9, 8, UiKit.onAccent());
-			}
+			} else if (hv > 0) UiKit.ring(g, x, y, w, h, 8, UiKit.alpha(rc, hv));
+			UiKit.plate(g, x, y, w, h, 8, UiKit.RIM, 0x3CFFFFFF);
+			g.pose().popMatrix();
 		}
 
 		private void effect(GuiGraphics g, int size) {
@@ -461,11 +491,16 @@ public class HubScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
-			UiKit.round(g, x, y, w, h, 8, Ui.mix(UiKit.CARD, UiKit.HOVER, hv));
-			if (hv > 0) UiKit.ring(g, x, y, w, h, 8, UiKit.alpha(UiKit.accent(), hv * 0.7f));
+			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.5f * hv));
+			UiKit.round(g, x, y, w, h, 9, 0xCC161620);
+			UiKit.plate(g, x, y, w, h, 9, UiKit.SIDE, UiKit.alpha(UiKit.accent(), 0.20f + 0.28f * hv));
+			UiKit.plate(g, x, y, w, h, 9, UiKit.RIM, 0x3CFFFFFF);
+			if (hv > 0) UiKit.ring(g, x, y, w, h, 9, UiKit.alpha(UiKit.accent2(), hv * 0.8f));
+			UiKit.shine(g, x, y, w, h, hv);
 			int b = 20, by = y + h / 2 - b / 2;
-			UiKit.round(g, x + 8, by, b, b, 6, Ui.mix(UiKit.CARD, UiKit.accent(), 0.24f + 0.2f * hv));
-			UiKit.icon(g, icon, x + 8 + b / 2, y + h / 2, 11, UiKit.accent2());
+			UiKit.round(g, x + 8, by, b, b, 6, UiKit.accent());
+			UiKit.plate(g, x + 8, by, b, b, 6, UiKit.UP, UiKit.alpha(UiKit.accent2(), 0.7f));
+			UiKit.icon(g, icon, x + 8 + b / 2, y + h / 2, 11, UiKit.onAccent());
 			int lines = Math.min(2, sub.size());
 			float ty = y + h / 2f - lines * 4.5f;
 			UiKit.text(g, F.B, title, x + 35, ty, UiKit.TEXT);
@@ -556,16 +591,17 @@ public class HubScreen extends Screen {
 			opened = true;
 			open.restart();
 			pageIn.restart();
+			shownAt = UiKit.now();
 			navY.set(navTarget());
 		}
 	}
 
 	private int navPitch() {
-		return Math.min(24, (y1 - y0 - 34 - 34) / Page.values().length);
+		return Math.min(26, (y1 - y0 - 34 - 34) / Page.values().length);
 	}
 
 	private int navTarget() {
-		return y0 + 36 + page.ordinal() * navPitch();
+		return y0 + 40 + page.ordinal() * navPitch();
 	}
 
 	private void go(Page p) {
@@ -580,12 +616,13 @@ public class HubScreen extends Screen {
 		if (p == page) return;
 		page = p;
 		slotFilter = null;
-		outfitsOpen = false;
+		outfitsOpen = emotesOpen = false;
 		typing = null;
 		renaming = confirmDelete = -1;
 		scroll = scrollTo = 0;
 		search.set("");
 		pageIn.restart();
+		shownAt = UiKit.now();
 		navY.set(navTarget());
 		rebuild();
 	}
@@ -596,10 +633,11 @@ public class HubScreen extends Screen {
 		px1 = px0 = 0;
 		scrollArea(0, 0, 0, 0);
 		int pitch = navPitch();
-		for (Page p : Page.values()) add(new Nav(p, x0 + 6, y0 + 36 + p.ordinal() * pitch, cx0 - x0 - 12, Math.min(20, pitch - 1)));
+		for (Page p : Page.values()) add(new Nav(p, x0 + 6, y0 + 40 + p.ordinal() * pitch, cx0 - x0 - 12, Math.min(22, pitch - 2)));
 		add(new Btn("close", cx1 - 24, cy0 + 8, 16, 16, "close", null, 0, this::onClose)).tip = UiKit.t("close");
 		switch (page) {
 			case HOME -> home();
+			case MODS -> mods();
 			case FRIENDS -> friends();
 			case SETTINGS -> settings();
 			default -> cosmetics();
@@ -613,12 +651,20 @@ public class HubScreen extends Screen {
 
 	// ------------------------------------------------------------------ home
 	private void home() {
-		int L = cx0 + 14, pw = panelWidth(), R = cx1 - 10 - pw - 10;
-		panel(pw, false);
+		int L = cx0 + 16, W = cx1 - cx0, R = cx0 + W * 57 / 100;
+		px0 = cx0 + W * 50 / 100;
+		px1 = cx1 - 2;
+		py0 = cy0 + 2;
+		py1 = cy1 - 6;
 		String user = this.minecraft.getUser().getName();
-		deco(L, cy0 + 22, F.X, UiKit.t("home.hello", user), UiKit.TEXT);
-		String line = UiKit.fit(F.M, UiKit.t("home.version", ChangelogScreen.modVersion()), R - L);
-		deco(L, cy0 + 40, F.M, line, UiKit.MUTED);
+		F big = UiKit.width(F.H, user) <= R - L ? F.H : F.X;
+		String hello = UiKit.t("home.hello"), name = UiKit.fit(big, user, R - L), line = UiKit.t("home.version", ChangelogScreen.modVersion());
+		add(new Deco(L, cy0, 0, 0, (g, mx, my) -> {
+			UiKit.text(g, F.T, hello, L + 1, cy0 + 19, UiKit.accent2());
+			UiKit.text(g, big, name, L, cy0 + 40, UiKit.TEXT);
+			UiKit.text(g, F.M, line, L + 1, cy0 + 60, 0xFFB9B9CC);
+		}));
+		add(new Btn("news", cx1 - 44, cy0 + 8, 16, 16, "star", null, 0, () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion())))).tip = UiKit.t("home.news");
 		// what is on right now
 		int worn = 0, all = 0;
 		for (Cosmetics.Slot s : Cosmetics.Slot.values()) {
@@ -633,29 +679,129 @@ public class HubScreen extends Screen {
 		}
 		String[][] stats = {{worn + " / " + Cosmetics.Slot.values().length, UiKit.t("home.worn")}, {String.valueOf(all), UiKit.t("home.all")},
 				{online + " / " + friends, UiKit.t("home.online")}};
-		int gap = 6, sw = (R - L - 2 * gap) / 3, y = cy0 + 54;
+		int gap = 6, sw = (R - L - 2 * gap) / 3, y = cy0 + 72;
 		for (int i = 0; i < 3; i++) {
 			int x = L + i * (sw + gap), yy = y;
-			String v = stats[i][0], s = UiKit.fit(F.S, stats[i][1], sw - 14);
-			add(new Deco(x, y, sw, 34, (g, mx, my) -> {
-				UiKit.round(g, x, yy, sw, 34, 8, UiKit.CARD);
-				UiKit.text(g, F.L, v, x + 9, yy + 12, UiKit.accent2());
-				UiKit.text(g, F.S, s, x + 9, yy + 25, UiKit.MUTED);
+			String v = stats[i][0], t = UiKit.fit(F.S, stats[i][1], sw - 12);
+			add(new Deco(x, y, sw, 30, (g, mx, my) -> {
+				UiKit.glass(g, x, yy, sw, 30, 8, 0xA8161620);
+				UiKit.text(g, F.L, v, x + 8, yy + 11, UiKit.TEXT);
+				UiKit.text(g, F.S, t, x + 8, yy + 22, 0xFFB9B9CC);
 			}));
 		}
-		y += 34 + gap;
-		Object[][] tiles = {{"textures", Page.TEXTURES}, {"cosmetics", Page.COSMETICS}, {"phone", Page.PHONE}, {"friends", Page.FRIENDS},
-				{"run", null}, {"star", null}};
-		int rows = 3, tw = (R - L - gap) / 2, th = Math.min(64, (cy1 - 10 - y - gap * (rows - 1)) / rows);
+		y += 36;
+		String b1 = UiKit.t("home.go"), b2 = Page.TEXTURES.title();
+		int w1 = Math.min(btnW("cosmetics", b1) + 8, (R - L - gap) * 3 / 5), w2 = Math.min(btnW("textures", b2) + 6, R - L - gap - w1);
+		add(new Btn("homeCos", L, y, w1, 20, "cosmetics", b1, 1, () -> go(Page.COSMETICS)));
+		add(new Btn("homeTex", L + w1 + gap, y, w2, 20, "textures", b2, 0, () -> go(Page.TEXTURES)));
+		y += 26;
+		Object[][] tiles = {{"mods", Page.MODS}, {"phone", Page.PHONE}, {"friends", Page.FRIENDS}, {"run", null}};
+		int tw = (R - L - gap) / 2, th = Math.min(46, (cy1 - 10 - y - gap) / 2);
+		y = cy1 - 12 - 2 * th - gap;
 		for (int i = 0; i < tiles.length; i++) {
-			String icon = (String) tiles[i][0];
 			Page p = (Page) tiles[i][1];
-			Runnable r = p != null ? () -> go(p) : i == 4 ? () -> this.minecraft.setScreen(new EmoteWheelScreen())
-					: () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion()));
-			String k = p != null ? p.icon : i == 4 ? "emotes" : "news";
-			add(new Tile("home" + i, L + i % 2 * (tw + gap), y + i / 2 * (th + gap), tw, th, icon, UiKit.t("home." + k), UiKit.t("home." + k + ".sub"), r));
+			String k = p != null ? p.icon : "emotes";
+			add(new Tile("home" + i, L + i % 2 * (tw + gap), y + i / 2 * (th + gap), tw, th, (String) tiles[i][0], UiKit.t("home." + k), UiKit.t("home." + k + ".sub"), p != null ? () -> go(p) : () -> {
+				go(Page.COSMETICS);
+				emotesOpen = true;
+				rebuild();
+			}));
 		}
 	}
+
+	// ------------------------------------------------------------------ mods
+	private void mods() {
+		int L = cx0 + 14, R = cx1 - 14;
+		int sw = Math.max(86, Math.min(130, (cx1 - cx0) / 4));
+		List<PackMixerSettingsScreen.Mod> all = PackMixerSettingsScreen.mods();
+		deco(L, cy0 + 16, F.L, page.title(), UiKit.TEXT);
+		add(search.place(cx1 - 30 - sw, cy0 + 8, sw, 16, UiKit.t("search"), "search"));
+		int x = L, y = cy0 + 32;
+		for (String t : new String[]{"", "items", "pvp", "screen", "menu"}) {
+			String name = t.isEmpty() ? UiKit.t("all") : I18n.get("packmixer.tab." + t);
+			int w = UiKit.width(F.B, name) + 16;
+			add(new Btn("modtab" + t, x, y, w, 15, null, name, modTab.equals(t) ? 2 : 0, () -> {
+				modTab = t;
+				scroll = scrollTo = 0;
+				rebuild();
+			}));
+			x += w + 3;
+		}
+		String snd = I18n.get("packmixer.tab.sounds");
+		add(new Btn("modtabsounds", x, y, UiKit.width(F.B, snd) + 16, 15, null, snd, 0, () -> this.minecraft.setScreen(PackMixerSettingsScreen.page(this, "sound.master"))));
+		y += 21;
+		scrollArea(L - 4, y - 3, R + 4, cy1 - 8);
+		String q = search.value.toLowerCase(Locale.ROOT).strip();
+		int gap = 6, cols = Math.max(2, (R - L + gap) / (150 + gap)), w = (R - L - gap * (cols - 1)) / cols, n = 0;
+		for (PackMixerSettingsScreen.Mod m : all) {
+			if (!modTab.isEmpty() && !m.section().equals(modTab)) continue;
+			if (!q.isEmpty() && !(m.title() + " " + m.text()).toLowerCase(Locale.ROOT).contains(q)) continue;
+			addScroll(new ModCard(m, L + n % cols * (w + gap), y + n / cols * 46, w, 40));
+			n++;
+		}
+		if (n == 0) info(L, R, "search", UiKit.t("empty.search"));
+	}
+
+	/** A feature of the mod: its item, name, short text and switch; a click opens its settings. */
+	private final class ModCard extends Node {
+		final PackMixerSettingsScreen.Mod mod;
+		final String title, text;
+		final F titleFont;
+		final Anim knob;
+
+		ModCard(PackMixerSettingsScreen.Mod m, int x, int y, int w, int h) {
+			super("mod" + m.id(), x, y, w, h);
+			mod = m;
+			int room = w - 40 - (m.on() == null ? 14 : 30);
+			titleFont = UiKit.width(F.B, m.title()) <= room ? F.B : F.T;
+			title = UiKit.fit(titleFont, m.title(), room);
+			text = UiKit.fit(F.S, m.text(), room);
+			knob = hovers.computeIfAbsent("modk" + m.id(), k -> new Anim(150));
+		}
+
+		@Override
+		void press(double mx, double my) {
+			if (mod.on() != null && mx >= x + w - 32) {
+				mod.set().accept(!mod.on().getAsBoolean());
+				PackMixerConfig.saveSettings();
+			} else minecraft.setScreen(PackMixerSettingsScreen.page(HubScreen.this, mod.id()));
+		}
+
+		@Override
+		void draw(GuiGraphics g, float hv, int mx, int my) {
+			boolean on = mod.on() == null || mod.on().getAsBoolean();
+			knob.set(on ? 1 : 0);
+			float k = knob.get();
+			g.pose().pushMatrix();
+			g.pose().translate(0, UiKit.snap((1 - enter(y)) * 14));
+			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.45f * hv));
+			UiKit.round(g, x, y, w, h, 9, 0xD8161620);
+			UiKit.plate(g, x, y, w, h, 9, UiKit.SIDE, UiKit.alpha(UiKit.accent(), (0.10f + 0.24f * k) + 0.14f * hv));
+			if (hv > 0) UiKit.ring(g, x, y, w, h, 9, UiKit.alpha(UiKit.accent2(), 0.7f * hv));
+			UiKit.plate(g, x, y, w, h, 9, UiKit.RIM, 0x3CFFFFFF);
+			UiKit.shine(g, x, y, w, h, hv);
+			UiKit.glow(g, x + 20, y + 20, 38, 38, UiKit.alpha(UiKit.accent2(), 0.25f + 0.3f * hv));
+			g.pose().pushMatrix();
+			g.pose().translate(x + 20, y + 20);
+			g.pose().scale(1 + 0.12f * hv, 1 + 0.12f * hv);
+			Ui.item(g, mod.icon(), -11, -11, 22);
+			g.pose().popMatrix();
+			UiKit.text(g, titleFont, title, x + 38, y + 15, Ui.mix(0xFFB4B4C6, UiKit.TEXT, k));
+			UiKit.text(g, F.S, text, x + 38, y + 26, UiKit.MUTED);
+			if (mod.on() != null) switchAt(g, x + w - 28, y + 15, k);
+			else UiKit.icon(g, "arrow", x + w - 13, y + 20, 10, Ui.mix(UiKit.MUTED, UiKit.TEXT, hv));
+			g.pose().popMatrix();
+		}
+	}
+
+	/** Cards come in one row after the other when a page opens. */
+	private float enter(int y) {
+		if (UiKit.still()) return 1;
+		float t = (float) Math.max(0, Math.min(1, (UiKit.now() - shownAt - Math.max(0, y - sy0) * 0.9) / 260));
+		return 1 - (1 - t) * (1 - t) * (1 - t);
+	}
+
+	private double shownAt;
 
 	// ------------------------------------------------------------------ cosmetics
 	private int panelWidth() {
@@ -670,7 +816,7 @@ public class HubScreen extends Screen {
 		py1 = cy1 - 10;
 		if (!tools) return;
 		int y = py1 - 22, n = 0;
-		boolean pets = page == Page.PETS;
+		boolean pets = pets();
 		if (pets) {
 			String[] icons = {"idle", "walk", "run", "jump", "pets"};
 			int bw = (pw - 12 - 4 * 3) / 5;
@@ -708,7 +854,7 @@ public class HubScreen extends Screen {
 				cfg().cosmeticsEnabled = v;
 				CosmeticSync.publishSoon();
 			}));
-			if (page == Page.EFFECTS || slotFilter == Cosmetics.Slot.EFFECT) {
+			if (slotFilter == Cosmetics.Slot.EFFECT) {
 				y -= 17;
 				add(new Toggle("fxFirst", px0 + 8, y + 2, pw - 16, 14, UiKit.t("first_person"), null, true, () -> cfg().effectsFirstPerson, v -> cfg().effectsFirstPerson = v));
 			}
@@ -722,56 +868,65 @@ public class HubScreen extends Screen {
 		int R = px0 - 10;
 		deco(L, cy0 + 16, F.L, page.title(), UiKit.TEXT);
 		int sw = Math.max(86, Math.min(130, (cx1 - cx0) / 4)), sx = cx1 - 30 - sw;
-		if (!outfitsOpen) {
+		if (!outfitsOpen && !emotesOpen) {
 			add(search.place(sx, cy0 + 8, sw, 16, UiKit.t("search"), "search"));
 			add(new Btn("sort", sx - 20, cy0 + 8, 16, 16, "sort", null, sort == Sort.STANDARD ? 0 : 2, () -> sortMenu(sx - 20))).tip = UiKit.t("sort");
 			add(new Btn("filter", sx - 40, cy0 + 8, 16, 16, "filter", null, rarityFilter == null && !onlyFavorites ? 0 : 2, () -> filterMenu(sx - 40))).tip = UiKit.t("filter");
 		}
 		int gy = cy0 + 32;
-		if (page.slots.length > 1) { // chips
+		if (page == Page.COSMETICS) { // chips
 			int x = L;
 			List<Cosmetics.Slot> chips = new ArrayList<>();
 			chips.add(null);
-			chips.addAll(List.of(page.slots));
+			chips.addAll(List.of(Cosmetics.Slot.values()));
 			for (Cosmetics.Slot s : chips) {
-				String name = s == null ? UiKit.t("all") : I18n.get("packmixer.slot." + s.name().toLowerCase(Locale.ROOT));
+				String name = s == null ? UiKit.t("all") : s == Cosmetics.Slot.BACK ? UiKit.t("wings") : I18n.get("packmixer.slot." + s.name().toLowerCase(Locale.ROOT));
 				int w = UiKit.width(F.B, name) + 14;
 				if (x + w > R) {
 					x = L;
 					gy += 18;
 				}
-				add(new Btn("chip" + s, x, gy, w, 15, null, name, !outfitsOpen && slotFilter == s ? 2 : 0, () -> {
+				add(new Btn("chip" + s, x, gy, w, 15, null, name, !outfitsOpen && !emotesOpen && slotFilter == s ? 2 : 0, () -> {
 					slotFilter = s;
-					outfitsOpen = false;
+					outfitsOpen = emotesOpen = false;
+					shownAt = UiKit.now();
 					scroll = scrollTo = 0;
 					rebuild();
 				}));
 				x += w + 3;
 			}
-			if (page == Page.COSMETICS) {
-				String name = UiKit.t("outfits");
-				int w = btnW("outfit", name) - 4;
+			for (int k = 0; k < 2; k++) {
+				boolean emotes = k == 0;
+				String name = UiKit.t(emotes ? "home.emotes" : "outfits");
+				int w = UiKit.width(F.B, name) + 14;
 				if (x + w > R) {
 					x = L;
 					gy += 18;
 				}
-				add(new Btn("chipOutfits", x, gy, w, 15, "outfit", name, outfitsOpen ? 2 : 0, () -> {
-					outfitsOpen = true;
+				add(new Btn(emotes ? "chipEmotes" : "chipOutfits", x, gy, w, 15, null, name, (emotes ? emotesOpen : outfitsOpen) ? 2 : 0, () -> {
+					outfitsOpen = !emotes;
+					emotesOpen = emotes;
 					typing = null;
 					scroll = scrollTo = 0;
+					shownAt = UiKit.now();
 					rebuild();
 				}));
+				x += w + 3;
 			}
 			gy += 21;
 		}
-		scrollArea(L - 2, gy, R + 4, cy1 - 8);
+		scrollArea(L - 5, gy - 4, R + 5, cy1 - 8);
+		if (emotesOpen) {
+			emotes(L, R, gy);
+			return;
+		}
 		if (outfitsOpen) {
 			outfits(L, R, gy);
 			return;
 		}
 		List<Object[]> items = new ArrayList<>();
 		String q = search.value.toLowerCase(Locale.ROOT).strip();
-		for (Cosmetics.Slot s : page.slots) {
+		for (Cosmetics.Slot s : Cosmetics.Slot.values()) {
 			if (slotFilter != null && slotFilter != s) continue;
 			for (String id : s.items) {
 				if (rarityFilter != null && Cosmetics.rarity(id) != rarityFilter) continue;
@@ -800,6 +955,44 @@ public class HubScreen extends Screen {
 		int gap = 6, cols = Math.max(2, (R - L + gap) / (82 + gap)), w = (R - L - gap * (cols - 1)) / cols, h = Math.min(88, w * 9 / 10 + 8);
 		for (int i = 0; i < items.size(); i++)
 			addScroll(new Card((Cosmetics.Slot) items.get(i)[0], (String) items.get(i)[1], L + i % cols * (w + gap), gy + i / cols * (h + gap), w, h));
+	}
+
+	/** Emotes: the figure shows the one under the mouse, a click plays it in the world. */
+	private void emotes(int L, int R, int y) {
+		int gap = 6, cols = Math.max(2, (R - L + gap) / (82 + gap)), w = (R - L - gap * (cols - 1)) / cols, h = 52;
+		for (int i = 0; i < Emotes.ALL.size(); i++) {
+			Emotes.Emote e = Emotes.ALL.get(i);
+			int index = i;
+			String full = I18n.get("packmixer.emote." + e.id());
+			F f = UiKit.width(F.B, full) <= w - 8 ? F.B : F.S;
+			String name = UiKit.fit(f, full, w - 6);
+			Node n = new Node("emote" + e.id(), L + i % cols * (w + gap), y + i / cols * (h + gap), w, h) {
+				@Override
+				void draw(GuiGraphics g, float hv, int mx, int my) {
+					if (hv > 0.5f) hoverEmote = index;
+					g.pose().pushMatrix();
+					g.pose().translate(0, UiKit.snap((1 - enter(y)) * 14 - 2 * hv));
+					if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.5f * hv));
+					UiKit.round(g, x, y, w, h, 8, 0xE0161620);
+					UiKit.plate(g, x, y, w, h, 8, UiKit.UP, UiKit.alpha(UiKit.accent(), 0.35f + 0.3f * hv));
+					if (hv > 0) UiKit.ring(g, x, y, w, h, 8, UiKit.alpha(UiKit.accent2(), hv));
+					UiKit.plate(g, x, y, w, h, 8, UiKit.RIM, 0x3CFFFFFF);
+					UiKit.glow(g, x + w / 2, y + 20, 44, 44, UiKit.alpha(UiKit.accent2(), 0.3f));
+					g.pose().pushMatrix();
+					g.pose().translate(x + w / 2f, y + 20);
+					g.pose().scale(2, 2);
+					g.drawString(font, e.glyph(), -font.width(e.glyph()) / 2, -4, UiKit.TEXT, false);
+					g.pose().popMatrix();
+					UiKit.center(g, f, name, x + w / 2f, y + h - 10, UiKit.TEXT);
+					g.pose().popMatrix();
+				}
+			};
+			n.click = () -> {
+				minecraft.setScreen(null);
+				Emotes.play(e.id());
+			};
+			addScroll(n);
+		}
 	}
 
 	static String nameOf(String id) {
@@ -892,8 +1085,8 @@ public class HubScreen extends Screen {
 		o.name = UiKit.t("outfit.name", n);
 		cfg().outfits.add(o);
 		PackMixerConfig.saveSettings();
-		if (page != Page.COSMETICS) go(Page.COSMETICS);
 		outfitsOpen = true;
+		emotesOpen = false;
 		rebuild();
 		scrollTo = maxScroll();
 	}
@@ -941,7 +1134,9 @@ public class HubScreen extends Screen {
 				@Override
 				void draw(GuiGraphics g, float hv, int mx, int my) {
 					boolean on = wears(o);
-					UiKit.round(g, x, yy, w, h, 8, Ui.mix(on ? Ui.mix(UiKit.CARD, UiKit.accent(), 0.16f) : UiKit.CARD, UiKit.HOVER, on ? 0 : hv));
+					if (on) UiKit.halo(g, x, yy, w, h, UiKit.alpha(UiKit.accent(), 0.7f));
+					UiKit.glass(g, x, yy, w, h, 8, Ui.mix(0xD8161620, 0xF0282838, on ? 0 : hv));
+					UiKit.plate(g, x, yy, w, h, 8, UiKit.SIDE, UiKit.alpha(UiKit.accent(), on ? 0.45f : 0.15f));
 					if (on) UiKit.ring(g, x, yy, w, h, 8, UiKit.accent2());
 					UiKit.text(g, F.B, name, x + 9, yy + 11, UiKit.TEXT);
 					int s = Math.min(26, (w - 18) / Math.max(1, pics.size()));
@@ -1030,7 +1225,8 @@ public class HubScreen extends Screen {
 			Node row = new Node("friend" + u.id, L, y, w, 34) {
 				@Override
 				void draw(GuiGraphics g, float hv, int mx, int my) {
-					UiKit.round(g, x, yy, w, h, 8, Ui.mix(UiKit.CARD, UiKit.HOVER, hv));
+					UiKit.glass(g, x, yy, w, h, 9, Ui.mix(0xD8161620, 0xF0282838, hv));
+					UiKit.plate(g, x, yy, w, h, 9, UiKit.SIDE, UiKit.alpha(on ? UiKit.GREEN : UiKit.accent(), on ? 0.16f : 0.12f));
 					new McGfx(g, font).head(u.uuid, u.username, x + 18, yy + 17, 10);
 					UiKit.round(g, x + 24, yy + 23, 7, 7, 3, UiKit.CARD);
 					UiKit.round(g, x + 25, yy + 24, 5, 5, 2, on ? UiKit.GREEN : 0xFF5A5A6A);
@@ -1070,7 +1266,7 @@ public class HubScreen extends Screen {
 		deco(L, cy0 + 16, F.L, page.title(), UiKit.TEXT);
 		scrollArea(L - 2, cy0 + 32, R + 4, cy1 - 8);
 		int y = cy0 + 32;
-		addScroll(new Tile("allMods", L, y, half, 36, "filter", UiKit.t("set.mods"), UiKit.t("set.mods.sub"), () -> this.minecraft.setScreen(new PackMixerSettingsScreen(this))));
+		addScroll(new Tile("allMods", L, y, half, 36, "mods", UiKit.t("set.mods"), UiKit.t("set.mods.sub"), () -> go(Page.MODS)));
 		addScroll(new Tile("others", L + half + gap, y, half, 36, "rotate", UiKit.t("set.reset"), UiKit.t("set.reset.sub"), () -> {
 			PackMixerConfig.Settings d = new PackMixerConfig.Settings();
 			s.uiAccent = d.uiAccent;
@@ -1087,7 +1283,7 @@ public class HubScreen extends Screen {
 		int ay = y, aw = R - L;
 		String al = UiKit.t("set.accent");
 		addScroll(new Deco(L, y, aw, 26, (g, mx, my) -> {
-			UiKit.round(g, L, ay, aw, 26, 7, UiKit.CARD);
+			UiKit.glass(g, L, ay, aw, 26, 8, 0xC81B1B28);
 			UiKit.text(g, F.B, al, L + 9, ay + 13, UiKit.TEXT);
 		}));
 		for (int i = 0; i < SWATCHES.length; i++) {
@@ -1142,6 +1338,7 @@ public class HubScreen extends Screen {
 		scroll = UiKit.follow(scroll, scrollTo);
 		yaw = UiKit.follow(yaw, yawTo);
 		zoom = UiKit.still() ? zoomTo : Math.abs(zoomTo - zoom) < 0.002f ? zoomTo : zoom + (zoomTo - zoom) * 0.18f;
+		look = UiKit.still() ? 0 : look + ((mouseX / (float) this.width - 0.5f) * 0.25f - look) * 0.08f;
 		float in = open.get();
 		g.pose().pushMatrix();
 		g.pose().translate(0, UiKit.snap((1 - in) * 8));
@@ -1169,11 +1366,11 @@ public class HubScreen extends Screen {
 		}
 		// the new page fades in
 		float p = pageIn.get();
-		if (p < 1) UiKit.round(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 8, UiKit.alpha(UiKit.SURFACE, 1 - p));
+		if (p < 1) UiKit.round(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 8, UiKit.alpha(0xFF0A0A11, (1 - p) * 0.9f));
 		if (!popup.isEmpty()) {
 			g.nextStratum();
 			UiKit.shadow(g, popX, popY, popW, popH, 0.7f);
-			UiKit.round(g, popX, popY, popW, popH, 7, UiKit.CARD);
+			UiKit.round(g, popX, popY, popW, popH, 7, 0xF8181824);
 			UiKit.ring(g, popX, popY, popW, popH, 7, UiKit.LINE);
 			for (Node n : popup) one(g, n, hot, mouseX, mouseY);
 		}
@@ -1210,25 +1407,41 @@ public class HubScreen extends Screen {
 	private void window(GuiGraphics g) {
 		int w = x1 - x0, h = y1 - y0;
 		float a = (float) cfg().uiOpacity;
-		UiKit.shadow(g, x0, y0, w, h, 0.8f);
-		UiKit.round(g, x0, y0, w, h, 11, UiKit.alpha(UiKit.BG, a));
-		UiKit.ring(g, x0, y0, w, h, 11, UiKit.alpha(UiKit.LINE, a));
-		UiKit.round(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 8, UiKit.alpha(UiKit.SURFACE, a));
+		UiKit.shadow(g, x0, y0, w, h, 0.85f);
+		UiKit.halo(g, x0, y0, w, h, UiKit.alpha(UiKit.accent(), 0.40f));
+		UiKit.round(g, x0, y0, w, h, 12, UiKit.alpha(0xFF08080D, a));
+		boolean home = page == Page.HOME;
+		UiKit.sky(g, x0, y0, w, h, 12, home ? 0.95f : 0.62f, look);
+		if (home) {
+			UiKit.plate(g, x0, y0, w * 3 / 4, h, 12, UiKit.SIDE, 0xE607070C);
+			UiKit.plate(g, x0, y0 + h / 2, w, h - h / 2, 12, UiKit.UP, 0xB007070C);
+			UiKit.dust(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 26, UiKit.accent2());
+		} else {
+			UiKit.round(g, x0, y0, cx0 - x0 + 14, h, 12, 0x8008080D);
+			UiKit.round(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 9, 0xBE0D0D15);
+			UiKit.plate(g, cx0, cy0, cx1 - cx0, cy1 - cy0, 9, UiKit.RIM, 0x2CFFFFFF);
+		}
+		UiKit.ring(g, x0, y0, w, h, 12, UiKit.alpha(UiKit.accent2(), 0.30f));
+		UiKit.plate(g, x0, y0, w, h, 12, UiKit.RIM, 0x55FFFFFF);
 		// logo
 		int lx = compact ? (x0 + cx0) / 2 - 9 : x0 + 11;
 		UiKit.glow(g, lx + 9, y0 + 20, 44, 44, UiKit.alpha(UiKit.accent(), 0.5f));
 		UiKit.round(g, lx, y0 + 11, 18, 18, 6, UiKit.accent());
+		UiKit.plate(g, lx, y0 + 11, 18, 18, 6, UiKit.UP, UiKit.accent2());
+		UiKit.plate(g, lx, y0 + 11, 18, 18, 6, UiKit.RIM, 0x90FFFFFF);
 		UiKit.center(g, F.L, "T", lx + 9, y0 + 20, UiKit.onAccent());
 		if (!compact) {
 			UiKit.text(g, F.L, "Testo", lx + 24, y0 + 16.5f, UiKit.TEXT);
 			UiKit.text(g, F.S, "Styles", lx + 24, y0 + 26, UiKit.accent2());
 		}
 		// marker of the page, slides to the chosen entry
-		int nh = Math.min(20, navPitch() - 1);
+		int nh = Math.min(22, navPitch() - 2);
 		g.pose().pushMatrix();
 		g.pose().translate(0, UiKit.snap(navY.get()));
-		UiKit.round(g, x0 + 6, 0, cx0 - x0 - 12, nh, 6, Ui.mix(UiKit.BG, UiKit.accent(), 0.24f));
-		UiKit.round(g, x0 + 6, nh / 2 - 5, 2, 10, 1, UiKit.accent2());
+		UiKit.halo(g, x0 + 6, 0, cx0 - x0 - 12, nh, UiKit.alpha(UiKit.accent(), 0.35f));
+		UiKit.round(g, x0 + 6, 0, cx0 - x0 - 12, nh, 7, UiKit.alpha(UiKit.accent(), 0.30f));
+		UiKit.plate(g, x0 + 6, 0, cx0 - x0 - 12, nh, 7, UiKit.SIDE, UiKit.alpha(UiKit.accent(), 0.85f));
+		UiKit.plate(g, x0 + 6, 0, cx0 - x0 - 12, nh, 7, UiKit.RIM, 0x60FFFFFF);
 		g.pose().popMatrix();
 		// profile
 		var user = this.minecraft.getUser();
@@ -1250,12 +1463,18 @@ public class HubScreen extends Screen {
 	/** The figure (or, on the pet page, the pet) with everything it wears. */
 	private void preview(GuiGraphics g, float delta) {
 		int bottom = cy1 - 10;
-		UiKit.round(g, px0, py0, px1 - px0, bottom - py0, 9, UiKit.CARD);
-		int cx = (px0 + px1) / 2, h = py1 - py0;
-		boolean pets = page == Page.PETS;
-		UiKit.glow(g, cx, py0 + h * 45 / 100, (px1 - px0) * 13 / 10, h, UiKit.alpha(UiKit.accent(), 0.2f));
-		int size = Math.max(14, Math.round(Math.min(h * 0.37f, (px1 - px0) * 0.40f) * zoom));
-		UiKit.glow(g, cx, (py0 + py1) / 2 + Math.round(size * 0.98f), size * 2, size / 2, 0xB0000000);
+		boolean pets = pets(), home = page == Page.HOME;
+		int cx = (px0 + px1) / 2, h = py1 - py0, w = px1 - px0;
+		if (!home) {
+			UiKit.round(g, px0, py0, w, bottom - py0, 10, 0xC012121C);
+			UiKit.plate(g, px0, py0, w, bottom - py0, 10, UiKit.UP, UiKit.alpha(UiKit.accent(), 0.30f));
+			UiKit.plate(g, px0, py0, w, bottom - py0, 10, UiKit.RIM, 0x3CFFFFFF);
+		}
+		int size = Math.max(14, Math.round(Math.min(h * 0.37f, w * (home ? 0.42f : 0.35f)) * zoom));
+		g.enableScissor(px0 + 1, py0 + 1, px1 - 1, bottom - 1);
+		UiKit.stage(g, cx, (py0 + py1) / 2 + Math.round(size * 0.95f), py0 - 4, Math.round(size * 2.1f));
+		if (!home) UiKit.dust(g, px0, py0, w, h, 12, UiKit.accent2());
+		g.disableScissor();
 		g.enableScissor(px0 + 1, py0 + 1, px1 - 1, py1);
 		String title = null;
 		if (this.minecraft.player != null) {
@@ -1267,6 +1486,7 @@ public class HubScreen extends Screen {
 			float mid = (py0 + py1) / 2f;
 			if (!pets) CosmeticsScreen.drawPreviewFx(g, true, cx, mid, size, tilt, partial);
 			figure(g, size, tilt, partial, pets ? pet : null);
+			hoverEmote = -1;
 			if (!pets) CosmeticsScreen.drawPreviewFx(g, false, cx, mid, size, tilt, partial);
 		} else {
 			List<String> worn = new ArrayList<>();
@@ -1307,7 +1527,13 @@ public class HubScreen extends Screen {
 				a.showCape = false;
 				a.arrowCount = a.stingerCount = 0;
 			}
-		} else Pets.markGui(state);
+		} else {
+			Pets.markGui(state);
+			if (hoverEmote >= 0 && state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState a) {
+				a.id = -(Emotes.PREVIEW + hoverEmote);
+				Emotes.fixCape(a, null);
+			}
+		}
 		var rot = new org.joml.Quaternionf().rotateZ((float) Math.PI);
 		var tiltQ = new org.joml.Quaternionf().rotateX(tilt);
 		rot.mul(tiltQ);
@@ -1318,7 +1544,7 @@ public class HubScreen extends Screen {
 	public void tick() {
 		super.tick();
 		ticks++;
-		if (px1 > px0 && page != Page.PETS) {
+		if (px1 > px0 && !pets()) {
 			CosmeticEffects.previewTick(this.minecraft, ticks, 180 + yaw);
 			FxParticle.tickPreview();
 		}
