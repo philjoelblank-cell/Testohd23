@@ -23,6 +23,7 @@
     "ItemEntityRendererMixin",
     "KeyMappingAccessor",
     "LoadingOverlayAccessor",
+    "FontManagerMixin",
     "ContainerScreenAccessor",
     "ItemClusterStateMixin",
     "ItemLockMixin",

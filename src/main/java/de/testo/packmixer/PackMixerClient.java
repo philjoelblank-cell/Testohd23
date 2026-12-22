@@ -44,7 +44,10 @@ public class PackMixerClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Updater.checkAsync());
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> ChangelogScreen.maybeShow(screen));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> PackLibrary.warmUp()); // the menu opens without reading every pack first
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> PackBuilder.rebuildAfterUpdate());
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+			QuickReload.started(client.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME));
+			PackBuilder.rebuildAfterUpdate();
+		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> BuiltinPacks.generateIfNeeded(written -> {
 			PackLibrary.warmUp();
 			// new pack versions were written: re-apply your saved choices so nothing you picked gets lost
