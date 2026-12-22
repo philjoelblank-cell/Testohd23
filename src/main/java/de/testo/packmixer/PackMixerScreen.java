@@ -381,7 +381,21 @@ public class PackMixerScreen extends Screen {
 	}
 
 	private void importAndRefresh(List<Path> paths) {
-		PackImporter.Result r = PackImporter.importPacks(paths);
+		if (paths.isEmpty()) return;
+		setStatus(Component.translatable("packmixer.add.busy").getString());
+		Thread t = new Thread(() -> { // big packs take a moment: the menu stays usable meanwhile
+			PackImporter.Result r = PackImporter.importPacks(paths);
+			PackLibrary lib = PackLibrary.scan();
+			for (Category c : PackMixerConfig.loadCategories()) lib.packsFor(c);
+			this.minecraft.execute(() -> {
+				if (this.minecraft.screen == this) imported(r);
+			});
+		}, "Testo pack import");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private void imported(PackImporter.Result r) {
 		rescan();
 		String msg = Component.translatable("packmixer.add.done", r.added()).getString();
 		if (r.skipped() > 0) msg += " " + Component.translatable("packmixer.add.skipped", r.skipped()).getString();
@@ -545,14 +559,8 @@ public class PackMixerScreen extends Screen {
 	public void onClose() {
 		if (dirty) {
 			PackMixerConfig.saveSelection(selection);
-			try {
-				int files = PackBuilder.build(categories, selection, library);
-				PackMixerClient.LOGGER.info("Testo Styles: {} files written", files);
-			} catch (Exception e) {
-				PackMixerClient.LOGGER.error("Testo Styles: building the pack failed", e);
-			}
 			this.minecraft.setScreen(parent);
-			PackBuilder.applyInGame(!selection.isEmpty());
+			PackBuilder.buildAndApply(categories, selection, library);
 			dirty = false;
 			if (PackMixerConfig.settings().chatMessageOnApply && this.minecraft.player != null) {
 				this.minecraft.gui.getChat().addMessage(Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)

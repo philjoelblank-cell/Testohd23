@@ -129,7 +129,14 @@ public final class SourcePack {
 		return new ArrayList<>(index.keySet());
 	}
 
+	/** The files of each category; a pack never changes after it was read, so this is looked up only once. */
+	private final Map<List<String>, List<String>> byCategory = new java.util.concurrent.ConcurrentHashMap<>();
+
 	public List<String> matching(Category category) {
+		return byCategory.computeIfAbsent(List.copyOf(category.files), k -> List.copyOf(find(category)));
+	}
+
+	private List<String> find(Category category) {
 		List<String> out = new ArrayList<>();
 		for (String p : index.keySet()) {
 			if (category.matches(p)) out.add(p);
@@ -138,10 +145,12 @@ public final class SourcePack {
 	}
 
 	public boolean contains(Category category) {
-		for (String p : index.keySet()) {
-			if (category.matches(p)) return true;
-		}
-		return false;
+		return !matching(category).isEmpty();
+	}
+
+	/** Keeps a zip open while many things are read from it, so it isn't opened anew each time. */
+	java.io.Closeable keepOpen() throws IOException {
+		return zip ? new ZipFile(path.toFile()) : () -> { };
 	}
 
 	/** Reads a file by its normalized path. */

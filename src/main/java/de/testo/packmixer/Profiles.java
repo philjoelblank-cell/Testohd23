@@ -50,12 +50,7 @@ public final class Profiles {
 	public static void load(int slot) {
 		Map<String, String> sel = read(slot);
 		PackMixerConfig.saveSelection(sel);
-		try {
-			PackBuilder.build(PackMixerConfig.loadCategories(), sel, PackLibrary.scan());
-			PackBuilder.applyInGame(!sel.isEmpty());
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.error("Could not load profile {}", slot, e);
-		}
+		PackBuilder.buildAndApply(PackMixerConfig.loadCategories(), sel, null);
 	}
 
 	private Profiles() {
