@@ -100,7 +100,9 @@ public final class TrailerScreen extends Screen {
 			String all = Component.translatable(changelogKey(v)).getString();
 			for (String line : all.split("\n")) {
 				line = line.trim();
-				if (line.startsWith("•") && out.size() < 14) out.add(line.substring(1).trim());
+				if (!line.startsWith("•") || out.size() >= 14) continue;
+				line = line.substring(1).trim();
+				if (!kindFor(line).equals("listonly")) out.add(line); // nothing to look at: only in the list of news
 			}
 		}
 		return out;
@@ -130,6 +132,7 @@ public final class TrailerScreen extends Screen {
 	/** Which picture fits a changelog line (German and English words). */
 	static String kindFor(String line) {
 		String l = line.toLowerCase(java.util.Locale.ROOT);
+		if (l.startsWith("leistung:") || l.startsWith("performance:") || l.startsWith("kleinere datei") || l.startsWith("smaller file")) return "listonly";
 		// 1.2
 		if (l.startsWith("neues menü") || l.startsWith("new menu")) return "menu12";
 		if (l.contains("lebende himmel") || l.contains("living skies")) return "skies";

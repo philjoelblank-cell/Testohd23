@@ -2887,6 +2887,10 @@ final class AutoTest {
 				mc.setScreen(new ChangelogScreen(null, "1.2.1"));
 			});
 			shot("news_121");
+			step("news end", 20, () -> {
+				if (mc.screen instanceof ChangelogScreen c) c.testScroll();
+			});
+			shot("news_121_end");
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
