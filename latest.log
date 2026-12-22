@@ -1,0 +1,493 @@
+[20:28:15] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 26.3 with Fabric Loader 0.20.1
+[20:28:15] [main/INFO] (FabricLoader/Mappings) Mappings not present!
+[20:28:15] [main/INFO] (FabricLoader) Loading 52 mods:
+	- fabric-advancement-api-v1 1.0.1+38c7a2d55d
+	- fabric-api 0.165.0+26.3
+	- fabric-api-base 2.0.6+fcdff87f5d
+	- fabric-api-lookup-api-v1 2.0.24+3434d6d95d
+	- fabric-biome-api-v1 20.1.1+85210bca5d
+	- fabric-block-api-v1 3.1.0+0ae6f9115d
+	- fabric-block-getter-api-v2 2.0.9+3434d6d95d
+	- fabric-client-gametest-api-v1 6.0.11+131f8d475d
+	- fabric-command-api-v2 3.1.2+fcdff87f5d
+	- fabric-content-registries-v0 15.0.6+74ed1ea55d
+	- fabric-convention-tags-v2 4.10.5+187b64905d
+	- fabric-crash-report-info-v1 1.0.7+fcdff87f5d
+	- fabric-creative-tab-api-v1 5.0.22+fcdff87f5d
+	- fabric-data-attachment-api-v1 2.2.33+b9b88df45d
+	- fabric-data-generation-api-v1 27.4.2+187b64905d
+	- fabric-debug-api-v1 1.0.5+5af7744b5d
+	- fabric-dimensions-v1 5.1.20+5af7744b5d
+	- fabric-entity-events-v1 6.0.4+3434d6d95d
+	- fabric-events-interaction-v0 5.3.9+b9b88df45d
+	- fabric-game-rule-api-v1 4.0.10+3434d6d95d
+	- fabric-gametest-api-v1 4.0.35+3434d6d95d
+	- fabric-item-api-v1 14.8.0+d1c0d72b5d
+	- fabric-key-mapping-api-v1 2.0.8+3434d6d95d
+	- fabric-lifecycle-events-v1 4.1.9+ffef5f675d
+	- fabric-loot-api-v3 4.0.9+4068fd645d
+	- fabric-menu-api-v1 2.0.30+ed66f0a35d
+	- fabric-message-api-v1 7.0.10+3434d6d95d
+	- fabric-model-loading-api-v1 8.0.37+fcdff87f5d
+	- fabric-networking-api-v1 6.4.0+a21c9eb65d
+	- fabric-object-builder-api-v1 24.1.12+e2f63d3e5d
+	- fabric-particles-v1 5.0.27+3434d6d95d
+	- fabric-permission-api-v1 1.0.8+fcdff87f5d
+	- fabric-recipe-api-v1 10.0.11+b9b88df45d
+	- fabric-registry-sync-v0 8.0.4+1ca9f6365d
+	- fabric-renderer-api-v1 17.0.17+79385d0b5d
+	- fabric-renderer-indigo 9.1.25+b9d63e335d
+	- fabric-rendering-fluids-v1 6.0.6+3434d6d95d
+	- fabric-rendering-v1 27.2.0+eb9fe70b5d
+	- fabric-resource-conditions-api-v1 6.2.0+0d124ae85d
+	- fabric-resource-loader-v0 3.3.27+4fc5413f5d
+	- fabric-resource-loader-v1 3.1.0+5af7744b5d
+	- fabric-screen-api-v1 5.2.4+48607d035d
+	- fabric-serialization-api-v1 2.0.7+74ed1ea55d
+	- fabric-sound-api-v1 2.0.7+3434d6d95d
+	- fabric-tag-api-v1 2.1.11+fcdff87f5d
+	- fabric-transfer-api-v1 8.0.25+fcdff87f5d
+	- fabric-transitive-access-wideners-v1 8.1.17+e2f63d3e5d
+	- fabricloader 0.20.1
+	- java 25
+	- minecraft 26.3
+	- mixinextras 0.5.5
+	- testohd_styles 1.2.3
+[20:28:15] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[20:28:17] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[20:28:18] [Datafixer Bootstrap #0/INFO] (Minecraft) 307 Datafixer optimizations took 515 milliseconds
+[20:28:22] [Render thread/INFO] (Minecraft) Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[20:28:22] [Render thread/INFO] (Minecraft) Setting user: Player565
+[20:28:23] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
+[20:28:23] [Download-2/ERROR] (Minecraft) Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:70)
+	at knot//com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:168)
+	at knot//net.minecraft.client.Minecraft.lambda$new$1(Minecraft.java:451)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path=/player/attributes, error=null, errorMessage=null, details=null]]
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.buildHttpException(MinecraftClient.java:170)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readServiceResponse(MinecraftClient.java:147)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.getWithEtag(MinecraftClient.java:81)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:65)
+	at knot//com.mojang.authlib.services.MinecraftServicesUserApiService.fetchProperties(MinecraftServicesUserApiService.java:118)
+	... 5 more
+[20:28:23] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.4.3-snapshot
+[20:28:23] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: App name: Minecraft
+[20:28:23] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: App version: 26.3
+[20:28:23] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: App ID: com.mojang.minecraft
+[20:28:23] [Render thread/INFO] (Minecraft) SDL [SYSTEM]: SDL revision: SDL-3.4.14--128-NOTFOUND
+[20:28:23] [Render thread/ERROR] (Minecraft) Failed to create backend OpenGL
+com.mojang.renderpearl.api.device.BackendCreationException: Failed to create window for OpenGL context: Couldn't find matching GLX visual
+	at knot//com.mojang.renderpearl.backend.opengl.GlDevice.<init>(GlDevice.java:83)
+	at knot//com.mojang.renderpearl.backend.opengl.GlBackend.createDevice(GlBackend.java:68)
+	at knot//net.minecraft.client.Minecraft.<init>(Minecraft.java:533)
+	at knot//net.minecraft.client.main.Main.main(Main.java:278)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[20:28:23] [Render thread/INFO] (Minecraft) Enabling optional FeatureSet [Calibrated Timestamps]
+[20:28:23] [Render thread/INFO] (Minecraft) Optional FeatureSet [AMD Buffer Marker] not supported
+[20:28:23] [Render thread/INFO] (Minecraft) Optional FeatureSet [NV Diagnostic Checkpoint] not supported
+[20:28:23] [Render thread/INFO] (Minecraft) Enabling optional FeatureSet [Wireframe]
+[20:28:23] [Render thread/INFO] (Minecraft) Enabling optional FeatureSet [EXT MultiDraw]
+[20:28:23] [Render thread/INFO] (Minecraft) Using graphics backend Vulkan, using drivers: 1.4.318 llvmpipe Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)
+[20:28:23] [Render thread/INFO] (Minecraft) Using graphics device: llvmpipe (LLVM 20.1.2, 256 bits) (0x10005)
+[20:28:23] [Render thread/INFO] (Minecraft) Using graphics device extensions: VK_EXT_calibrated_timestamps (D), VK_KHR_synchronization2 (D), VK_EXT_multi_draw (D), VK_EXT_vertex_attribute_divisor (D), VK_KHR_swapchain (D), VK_KHR_surface (I), VK_KHR_push_descriptor (D), VK_KHR_xlib_surface (I), VK_EXT_debug_utils (I), VK_KHR_dynamic_rendering (D)
+[20:28:23] [Render thread/INFO] (Minecraft) Created window using SDL video driver: x11
+[20:28:24] [Download-1/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[20:28:24] [Download-1/ERROR] (Minecraft) Failed to fetch Realms feature flags
+com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:625)
+	at knot//com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:204)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+[20:28:24] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, vanilla, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[20:28:25] [Worker-Main-1/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[20:28:25] [Worker-Main-2/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[20:28:25] [Worker-Main-1/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[20:28:26] [PackMixer pack generator/INFO] (Testo Styles) Generating 67 of 67 built-in packs (2 at a time)
+[20:28:26] [Render thread/INFO] (Testo Styles) autotest: 196 steps
+[20:28:29] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:274)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:149)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:121)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:110)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1240)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:967)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[20:28:29] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[20:28:30] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[20:29:44] [PackMixer pack generator/INFO] (Testo Styles) Built-in packs: 67 written in 77 s
+[20:29:44] [Render thread/INFO] (Testo Styles) autotest: game ready
+[20:29:44] [Render thread/INFO] (Testo Styles) autotest: letters
+[20:29:44] [Render thread/INFO] (Testo Styles) autotest: LETTERS [Rot |menu|red][★|minecraft|red][ |menu|red][你好|minecraft|red][ |menu|red][Äpfel |menu|null][→|minecraft|null][ ok|menu|null][ Ende|menu|gold][✓|minecraft|gold] width 113 text kept true
+[20:29:44] [Render thread/INFO] (Testo Styles) autotest: hub language
+[20:29:44] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, vanilla, fabric-advancement-api-v1, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-getter-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-creative-tab-api-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-debug-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-key-mapping-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v3, fabric-menu-api-v1, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-permission-api-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, testohd_styles
+[20:29:45] [Worker-Main-6/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[20:29:45] [Worker-Main-4/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[20:29:45] [Worker-Main-6/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[20:29:47] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//com.mojang.blaze3d.audio.Library.openDeviceOrFallback(Library.java:274)
+	at knot//com.mojang.blaze3d.audio.Library.init(Library.java:149)
+	at knot//net.minecraft.client.sounds.SoundEngine.loadLibrary(SoundEngine.java:121)
+	at knot//net.minecraft.client.sounds.SoundEngine.reload(SoundEngine.java:110)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sounds.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.server.packs.resources.SimplePreparableReloadListener.lambda$reload$1(SimplePreparableReloadListener.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:739)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:503)
+	at knot//net.minecraft.server.packs.resources.SimpleReloadInstance.lambda$prepareTasks$3(SimpleReloadInstance.java:59)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.doRunTask(BlockableEventLoop.java:173)
+	at knot//net.minecraft.util.thread.ReentrantBlockableEventLoop.doRunTask(ReentrantBlockableEventLoop.java:23)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.pollTask(BlockableEventLoop.java:147)
+	at knot//net.minecraft.util.thread.BlockableEventLoop.runAllTasks(BlockableEventLoop.java:127)
+	at knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1240)
+	at knot//net.minecraft.client.Minecraft.run(Minecraft.java:967)
+	at knot//net.minecraft.client.main.Main.main(Main.java:292)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/items.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[20:29:47] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[20:29:49] [Render thread/INFO] (Testo Styles) autotest: hub ready
+[20:29:50] [Render thread/INFO] (Testo Styles) autotest: hub world
+[20:29:51] [Worker-Main-4/INFO] (Minecraft) Loaded 1866 advancements
+[20:29:52] [Render thread/INFO] (Testo Styles) autotest: hub create
+[20:29:53] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 67 new biomes in 1.038 ms
+[20:29:53] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 26.3
+[20:29:53] [Server thread/INFO] (Minecraft) Generating keypair
+[20:29:53] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[20:29:59] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[20:29:59] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:29:59] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:30:00] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:30:00] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:30:00] [Server thread/INFO] (Minecraft) Loading 48 chunks for player spawn...
+[20:30:00] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:00] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:00] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:01] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 16 %
+[20:30:02] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 30 %
+[20:30:02] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 30 %
+[20:30:03] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 58 %
+[20:30:03] [Server thread/INFO] (Minecraft) Einstiegsbereich wird vorbereitet: 58 %
+[20:30:04] [Server thread/INFO] (Minecraft) Time elapsed: 10411 ms
+[20:30:04] [Server thread/INFO] (Minecraft) Player565[local:E:0e807c84] logged in with entity id 15 at (1.5, 114.0, 4.5)
+[20:30:04] [Server thread/INFO] (Minecraft) System chat: Player565 hat das Spiel betreten
+[20:30:04] [Server thread/INFO] (Minecraft) Changing view distance to 16, from 10
+[20:30:04] [Server thread/INFO] (Minecraft) Changing simulation distance to 12, from 0
+[20:30:04] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[20:30:05] [Render thread/WARN] (Minecraft) Requested post effect does not exist: minecraft:end_of_frame
+[20:30:05] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[20:30:06] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[20:30:06] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[20:30:08] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 2 reached during a single frame. New capacity will be 16.
+[20:30:08] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 2 reached during a single frame. New capacity will be 8.
+[20:30:09] [Render thread/INFO] (Testo Styles) autotest: hub in world
+[20:30:09] [Server thread/INFO] (Minecraft) Changing view distance to 6, from 16
+[20:30:09] [Render thread/INFO] (Testo Styles) autotest: hub settle
+[20:30:10] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[20:30:11] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 16 reached during a single frame. New capacity will be 64.
+[20:30:11] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[20:30:12] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[20:30:12] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[20:30:13] [Render thread/INFO] (Testo Styles) autotest: hub scale 3
+[20:30:14] [Render thread/INFO] (Testo Styles) autotest: hub open HOME
+[20:30:17] [Render thread/INFO] (Testo Styles) autotest: shot h3_home
+[20:30:17] [Render thread/INFO] (Testo Styles) autotest: hub layout HOME
+[20:30:17] [Render thread/INFO] (Testo Styles) autotest: HUB layout home scale 3 640x360: 19 elements, 0 problems, scroll 6
+[20:30:17] [Render thread/INFO] (Testo Styles) autotest: hub open COSMETICS
+[20:30:18] [Render thread/INFO] (Testo Styles) autotest: shot h3_cosmetics
+[20:30:18] [Render thread/INFO] (Testo Styles) autotest: hub layout COSMETICS
+[20:30:18] [Render thread/INFO] (Testo Styles) autotest: HUB layout cosmetics scale 3 640x360: 145 elements, 0 problems, scroll 3525
+[20:30:18] [Render thread/INFO] (Testo Styles) autotest: hub open MODS
+[20:30:20] [Render thread/INFO] (Testo Styles) autotest: shot h3_mods
+[20:30:20] [Render thread/INFO] (Testo Styles) autotest: hub layout MODS
+[20:30:20] [Render thread/INFO] (Testo Styles) autotest: HUB layout mods scale 3 640x360: 49 elements, 0 problems, scroll 529
+[20:30:20] [Render thread/INFO] (Testo Styles) autotest: hub open FRIENDS
+[20:30:21] [Render thread/INFO] (Testo Styles) autotest: shot h3_friends
+[20:30:22] [Render thread/INFO] (Testo Styles) autotest: hub layout FRIENDS
+[20:30:22] [Render thread/INFO] (Testo Styles) autotest: HUB layout friends scale 3 640x360: 11 elements, 0 problems, scroll 6
+[20:30:22] [Render thread/INFO] (Testo Styles) autotest: hub open SETTINGS
+[20:30:23] [Render thread/INFO] (Testo Styles) autotest: shot h3_settings
+[20:30:23] [Render thread/INFO] (Testo Styles) autotest: hub layout SETTINGS
+[20:30:23] [Render thread/INFO] (Testo Styles) autotest: HUB layout settings scale 3 640x360: 32 elements, 0 problems, scroll 32
+[20:30:23] [Render thread/INFO] (Testo Styles) autotest: hub scale 2
+[20:30:24] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 128 reached during a single frame. New capacity will be 256.
+[20:30:24] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[20:30:24] [Render thread/INFO] (Testo Styles) autotest: hub open HOME
+[20:30:25] [Render thread/INFO] (Testo Styles) autotest: shot h2_home
+[20:30:25] [Render thread/INFO] (Testo Styles) autotest: hub layout HOME
+[20:30:25] [Render thread/INFO] (Testo Styles) autotest: HUB layout home scale 2 960x540: 19 elements, 0 problems, scroll 6
+[20:30:25] [Render thread/INFO] (Testo Styles) autotest: hub open COSMETICS
+[20:30:27] [Render thread/INFO] (Testo Styles) autotest: shot h2_cosmetics
+[20:30:27] [Render thread/INFO] (Testo Styles) autotest: hub layout COSMETICS
+[20:30:27] [Render thread/INFO] (Testo Styles) autotest: HUB layout cosmetics scale 2 960x540: 145 elements, 0 problems, scroll 2459
+[20:30:27] [Render thread/INFO] (Testo Styles) autotest: hub open MODS
+[20:30:28] [Render thread/INFO] (Testo Styles) autotest: shot h2_mods
+[20:30:28] [Render thread/INFO] (Testo Styles) autotest: hub layout MODS
+[20:30:28] [Render thread/INFO] (Testo Styles) autotest: HUB layout mods scale 2 960x540: 49 elements, 0 problems, scroll 127
+[20:30:29] [Render thread/INFO] (Testo Styles) autotest: hub open FRIENDS
+[20:30:30] [Render thread/INFO] (Testo Styles) autotest: shot h2_friends
+[20:30:30] [Render thread/INFO] (Testo Styles) autotest: hub layout FRIENDS
+[20:30:30] [Render thread/INFO] (Testo Styles) autotest: HUB layout friends scale 2 960x540: 11 elements, 0 problems, scroll 6
+[20:30:30] [Render thread/INFO] (Testo Styles) autotest: hub open SETTINGS
+[20:30:31] [Render thread/INFO] (Testo Styles) autotest: shot h2_settings
+[20:30:32] [Render thread/INFO] (Testo Styles) autotest: hub layout SETTINGS
+[20:30:32] [Render thread/INFO] (Testo Styles) autotest: HUB layout settings scale 2 960x540: 32 elements, 0 problems, scroll 0
+[20:30:32] [Render thread/INFO] (Testo Styles) autotest: hub scale 4
+[20:30:32] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Command Buffer, capacity limit of 256 reached during a single frame. New capacity will be 512.
+[20:30:32] [Render thread/INFO] (Minecraft) Resizing Chunk Sections Instanced, capacity limit of 128 reached during a single frame. New capacity will be 256.
+[20:30:32] [Render thread/INFO] (Testo Styles) autotest: hub open HOME
+[20:30:34] [Render thread/INFO] (Testo Styles) autotest: shot h4_home
+[20:30:34] [Render thread/INFO] (Testo Styles) autotest: hub layout HOME
+[20:30:34] [Render thread/INFO] (Testo Styles) autotest: HUB layout home scale 4 480x270: 19 elements, 0 problems, scroll 6
+[20:30:34] [Render thread/INFO] (Testo Styles) autotest: hub open COSMETICS
+[20:30:35] [Render thread/INFO] (Testo Styles) autotest: shot h4_cosmetics
+[20:30:35] [Render thread/INFO] (Testo Styles) autotest: hub layout COSMETICS
+[20:30:35] [Render thread/INFO] (Testo Styles) autotest: HUB layout cosmetics scale 4 480x270: 145 elements, 0 problems, scroll 5410
+[20:30:36] [Render thread/INFO] (Testo Styles) autotest: hub open MODS
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: shot h4_mods
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: hub layout MODS
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: HUB layout mods scale 4 480x270: 49 elements, 0 problems, scroll 610
+[20:30:37] [Render thread/INFO] (Testo Styles) autotest: hub open FRIENDS
+[20:30:38] [Render thread/INFO] (Testo Styles) autotest: shot h4_friends
+[20:30:39] [Render thread/INFO] (Testo Styles) autotest: hub layout FRIENDS
+[20:30:39] [Render thread/INFO] (Testo Styles) autotest: HUB layout friends scale 4 480x270: 11 elements, 0 problems, scroll 6
+[20:30:39] [Render thread/INFO] (Testo Styles) autotest: hub open SETTINGS
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: shot h4_settings
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: hub layout SETTINGS
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: HUB layout settings scale 4 480x270: 32 elements, 0 problems, scroll 113
+[20:30:40] [Render thread/INFO] (Testo Styles) autotest: hub back to 3
+[20:30:41] [Render thread/INFO] (Testo Styles) autotest: hub clicks
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: hub wear
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: HUB head hd_legion (want hd_legion)
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: HUB head '' (want empty)
+[20:30:42] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:30:43] [Render thread/INFO] (Testo Styles) autotest: shot i_filter_back
+[20:30:44] [Render thread/INFO] (Testo Styles) autotest: hub outfit
+[20:30:44] [Render thread/INFO] (Testo Styles) autotest: HUB all off head ''
+[20:30:44] [Render thread/INFO] (Testo Styles) autotest: HUB outfit 'Outfit 1 Drache' head hd_dragonhelm pet pet_fox (want Outfit 1 Drache, hd_dragonhelm, pet_fox)
+[20:30:44] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:30:45] [Render thread/INFO] (Testo Styles) autotest: shot i_outfits
+[20:30:45] [Render thread/INFO] (Testo Styles) autotest: hub outfit delete
+[20:30:45] [Render thread/INFO] (Testo Styles) autotest: HUB outfits left 0 (want 0)
+[20:30:45] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:30:46] [Render thread/INFO] (Testo Styles) autotest: shot i_search
+[20:30:46] [Render thread/INFO] (Testo Styles) autotest: hub search off
+[20:30:47] [Render thread/INFO] (Testo Styles) autotest: hub scroll open
+[20:30:47] [Render thread/INFO] (Testo Styles) autotest: hub scroll
+[20:30:49] [Render thread/INFO] (Testo Styles) autotest: shot i_scroll
+[20:30:49] [Render thread/INFO] (Testo Styles) autotest: hub slot HEAD
+[20:30:50] [Render thread/INFO] (Testo Styles) autotest: shot j_head
+[20:30:50] [Render thread/INFO] (Testo Styles) autotest: hub slot FACE
+[20:30:51] [Render thread/INFO] (Testo Styles) autotest: shot j_face
+[20:30:52] [Render thread/INFO] (Testo Styles) autotest: hub slot BACK
+[20:30:53] [Render thread/INFO] (Testo Styles) autotest: shot j_back
+[20:30:53] [Render thread/INFO] (Testo Styles) autotest: hub slot EFFECT
+[20:30:55] [Render thread/INFO] (Testo Styles) autotest: shot j_effect
+[20:30:55] [Render thread/INFO] (Testo Styles) autotest: hub slot CAPE
+[20:30:56] [Render thread/INFO] (Testo Styles) autotest: shot j_cape
+[20:30:56] [Render thread/INFO] (Testo Styles) autotest: hub slot MANTLE
+[20:30:58] [Render thread/INFO] (Testo Styles) autotest: shot j_mantle
+[20:30:58] [Render thread/INFO] (Testo Styles) autotest: hub slot LEG
+[20:30:59] [Render thread/INFO] (Testo Styles) autotest: shot j_leg
+[20:30:59] [Render thread/INFO] (Testo Styles) autotest: hub slot PET
+[20:31:00] [Render thread/INFO] (Testo Styles) autotest: shot j_pet
+[20:31:01] [Render thread/INFO] (Testo Styles) autotest: hub emotes
+[20:31:02] [Render thread/INFO] (Testo Styles) autotest: shot j_emotes
+[20:31:02] [Render thread/INFO] (Testo Styles) autotest: hub emotes scroll
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: shot j_emotes2
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: hub effects 0
+[20:31:04] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 0
+[20:31:06] [Render thread/INFO] (Testo Styles) autotest: shot m_effects0
+[20:31:06] [Render thread/INFO] (Testo Styles) autotest: hub effects 1
+[20:31:07] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 1
+[20:31:09] [Render thread/INFO] (Testo Styles) autotest: shot m_effects1
+[20:31:09] [Render thread/INFO] (Testo Styles) autotest: hub effects 2
+[20:31:09] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 2
+[20:31:11] [Render thread/INFO] (Testo Styles) autotest: shot m_effects2
+[20:31:11] [Render thread/INFO] (Testo Styles) autotest: hub effects 3
+[20:31:12] [Render thread/INFO] (Testo Styles) autotest: hub effects scroll 3
+[20:31:14] [Render thread/INFO] (Testo Styles) autotest: shot m_effects3
+[20:31:14] [Render thread/INFO] (Testo Styles) autotest: hub effects time
+[20:31:17] [Render thread/INFO] (Testo Styles) autotest: hub effects time log
+[20:31:17] [Render thread/INFO] (Testo Styles) autotest: HUB effect page fps 10, own code 1.769764 ms per picture
+[20:31:17] [Render thread/INFO] (Testo Styles) autotest: hub mods
+[20:31:18] [Render thread/INFO] (Testo Styles) autotest: hub mods pvp
+[20:31:19] [Render thread/INFO] (Testo Styles) autotest: shot j_mods_pvp
+[20:31:19] [Render thread/INFO] (Testo Styles) autotest: hub mod page
+[20:31:20] [Render thread/INFO] (Testo Styles) autotest: shot j_mod_page
+[20:31:20] [Render thread/INFO] (Testo Styles) autotest: hub mod back
+[20:31:21] [Render thread/INFO] (Testo Styles) autotest: hub mod back log
+[20:31:21] [Render thread/INFO] (Testo Styles) autotest: HUB back from a mod page to de.testo.packmixer.HubScreen@656f3075
+[20:31:21] [Render thread/INFO] (Testo Styles) autotest: hub pets
+[20:31:21] [Render thread/INFO] (Testo Styles) autotest: hub pet move 0
+[20:31:22] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move0
+[20:31:22] [Render thread/INFO] (Testo Styles) autotest: hub pet move 1
+[20:31:23] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move1
+[20:31:23] [Render thread/INFO] (Testo Styles) autotest: hub pet move 2
+[20:31:24] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move2
+[20:31:24] [Render thread/INFO] (Testo Styles) autotest: hub pet move 3
+[20:31:24] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move3
+[20:31:25] [Render thread/INFO] (Testo Styles) autotest: hub pet move 4
+[20:31:25] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_move4
+[20:31:26] [Render thread/INFO] (Testo Styles) autotest: hub pet name
+[20:31:26] [Render thread/INFO] (Testo Styles) autotest: HUB pet name 'Rocky' (want Rocky)
+[20:31:26] [Render thread/INFO] (Testo Styles) autotest: shot i_pet_name
+[20:31:26] [Render thread/INFO] (Testo Styles) autotest: hub settings
+[20:31:27] [Render thread/INFO] (Testo Styles) autotest: hub settings
+[20:31:27] [Render thread/INFO] (Testo Styles) autotest: HUB accent 2ec5e0 blur false (want 2ec5e0 false)
+[20:31:28] [Render thread/INFO] (Testo Styles) autotest: shot i_settings_blue
+[20:31:28] [Render thread/INFO] (Testo Styles) autotest: hub settings reset
+[20:31:28] [Render thread/INFO] (Testo Styles) autotest: HUB accent 9855ff blur true (want 9855ff true)
+[20:31:29] [Render thread/INFO] (Testo Styles) autotest: hub textures
+[20:31:29] [Render thread/INFO] (Testo Styles) autotest: HUB textures opens de.testo.packmixer.PackMixerScreen@1ea333db
+[20:31:30] [Render thread/INFO] (Testo Styles) autotest: hub textures back
+[20:31:30] [Render thread/INFO] (Testo Styles) autotest: hub phone
+[20:31:31] [Render thread/INFO] (Testo Styles) autotest: hub phone
+[20:31:31] [Render thread/INFO] (Testo Styles) autotest: HUB phone opens de.testo.packmixer.phone.mc.PhoneScreen@7917040
+[20:31:31] [Render thread/INFO] (Testo Styles) autotest: shot i_phone
+[20:31:32] [Render thread/INFO] (Testo Styles) autotest: hub friend
+[20:31:32] [Render thread/INFO] (Testo Styles) autotest: HUB contacts 1
+[20:31:32] [Render thread/INFO] (Testo Styles) autotest: hub wait
+[20:31:33] [Render thread/INFO] (Testo Styles) autotest: shot i_friend
+[20:31:33] [Render thread/INFO] (Testo Styles) autotest: hub order
+[20:31:33] [Render thread/INFO] (Testo Styles) autotest: HUB order [V1 Purple, V1 Orange, V1 Black, V1 Turquoise, Christmas V1 Turquoise, V1 White, V2 Mono, V2 Graphite, V2 Navy, V2 Sage, V2 Sand, V2 Bordeaux, V2 Silver, V3 Aurora, V3 Vortex, V3 Ember, V3 Tide, V3 Prism, V3 Rose, V3 Warp, V4 Lavendel, V4 Meer, V4 Salbei, V4 Pfirsich, V4 Nebel, V4 Mond, Weihnachten V4 Schnee, Weihnachten V4 Tanne, Weihnachten V4 Zimt, Weihnachten V4 Beere, V5 Singularität, V5 Nebula, V5 Polar, V5 Magma, V5 Hanami, V5 Abyss, Doom, Frostbite, Christmas, Black Christmas, Gingerbread, North Pole, Holy Night, Birthday, Golden Party, Sweet Cake, Midnight Party, Onyx, Pearl, Blood, Void, Ocean, Emerald, Sakura, Amethyst, Royal, Monochrome, Mint, Sunset, Cherry, Titanium, Indigo, Mocha, Crimson, Glacier, Toxic, Midnight]
+[20:31:33] [Render thread/INFO] (Testo Styles) autotest: hub old menu
+[20:31:37] [Render thread/INFO] (Testo Styles) autotest: shot i_old
+[20:31:37] [Render thread/INFO] (Testo Styles) autotest: hub other textures
+[20:31:39] [Render thread/INFO] (Testo Styles) autotest: shot k_textures
+[20:31:39] [Render thread/INFO] (Testo Styles) autotest: hub other mypacks
+[20:31:39] [Server thread/INFO] (Minecraft) Saving and pausing game...
+[20:31:39] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:31:39] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:31:39] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:31:41] [Render thread/INFO] (Testo Styles) autotest: shot k_mypacks
+[20:31:42] [Render thread/INFO] (Testo Styles) autotest: hub other preview
+[20:31:44] [Render thread/INFO] (Testo Styles) autotest: shot k_preview
+[20:31:44] [Render thread/INFO] (Testo Styles) autotest: hub other studio
+[20:31:46] [Render thread/INFO] (Testo Styles) autotest: shot k_studio
+[20:31:47] [Render thread/INFO] (Testo Styles) autotest: hub other zoom
+[20:31:49] [Render thread/INFO] (Testo Styles) autotest: shot k_zoom
+[20:31:49] [Render thread/INFO] (Testo Styles) autotest: hub other hit_effects
+[20:31:51] [Render thread/INFO] (Testo Styles) autotest: shot k_hit_effects
+[20:31:52] [Render thread/INFO] (Testo Styles) autotest: hub other crystal_glow
+[20:31:54] [Render thread/INFO] (Testo Styles) autotest: shot k_crystal_glow
+[20:31:54] [Render thread/INFO] (Testo Styles) autotest: hub other news
+[20:31:54] [Server thread/INFO] (Minecraft) Saving and pausing game...
+[20:31:54] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:31:54] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:31:54] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
+[20:31:56] [Render thread/INFO] (Testo Styles) autotest: shot k_news
+[20:31:57] [Render thread/INFO] (Testo Styles) autotest: hub other invsee
+[20:31:59] [Render thread/INFO] (Testo Styles) autotest: shot k_invsee
+[20:31:59] [Render thread/INFO] (Testo Styles) autotest: hub other sounds
+[20:32:02] [Render thread/INFO] (Testo Styles) autotest: shot k_sounds
+[20:32:02] [Render thread/INFO] (Testo Styles) autotest: hub shell mod
+[20:32:02] [Render thread/INFO] (Testo Styles) autotest: hub shell click
+[20:32:02] [Render thread/INFO] (Testo Styles) autotest: HUB sidebar on a mod page leads to de.testo.packmixer.HubScreen@610ba1fc FRIENDS (want HubScreen FRIENDS)
+[20:32:03] [Render thread/INFO] (Testo Styles) autotest: hub badge
+[20:32:03] [Render thread/INFO] (Minecraft) [System] [CHAT] TestoSpieler 
+[20:32:04] [Render thread/INFO] (Testo Styles) autotest: shot k_badge
+[20:32:05] [Render thread/INFO] (Testo Styles) autotest: hub other scale 2
+[20:32:07] [Render thread/INFO] (Testo Styles) autotest: shot l2_textures
+[20:32:07] [Render thread/INFO] (Testo Styles) autotest: hub other hit_effects2
+[20:32:09] [Render thread/INFO] (Testo Styles) autotest: shot l2_hit_effects
+[20:32:09] [Render thread/INFO] (Testo Styles) autotest: hub other cobweb2
+[20:32:10] [Render thread/INFO] (Testo Styles) autotest: shot l2_cobweb
+[20:32:10] [Render thread/INFO] (Testo Styles) autotest: hub other durability2
+[20:32:12] [Render thread/INFO] (Testo Styles) autotest: shot l2_durability
+[20:32:12] [Render thread/INFO] (Testo Styles) autotest: hub other packmixer2
+[20:32:14] [Render thread/INFO] (Testo Styles) autotest: shot l2_packmixer
+[20:32:14] [Render thread/INFO] (Testo Styles) autotest: hub other live_sky2
+[20:32:16] [Render thread/INFO] (Testo Styles) autotest: shot l2_live_sky
+[20:32:16] [Render thread/INFO] (Testo Styles) autotest: hub other scale 4
+[20:32:18] [Render thread/INFO] (Testo Styles) autotest: shot l4_textures
+[20:32:18] [Render thread/INFO] (Testo Styles) autotest: hub other hit_effects4
+[20:32:20] [Render thread/INFO] (Testo Styles) autotest: shot l4_hit_effects
+[20:32:20] [Render thread/INFO] (Testo Styles) autotest: hub other cobweb4
+[20:32:21] [Render thread/INFO] (Testo Styles) autotest: shot l4_cobweb
+[20:32:21] [Render thread/INFO] (Testo Styles) autotest: hub other durability4
+[20:32:23] [Render thread/INFO] (Testo Styles) autotest: shot l4_durability
+[20:32:23] [Render thread/INFO] (Testo Styles) autotest: hub other packmixer4
+[20:32:25] [Render thread/INFO] (Testo Styles) autotest: shot l4_packmixer
+[20:32:25] [Render thread/INFO] (Testo Styles) autotest: hub other live_sky4
+[20:32:27] [Render thread/INFO] (Testo Styles) autotest: shot l4_live_sky
+[20:32:27] [Render thread/INFO] (Testo Styles) autotest: hub scale back
+[20:32:27] [Render thread/INFO] (Testo Styles) autotest: hub fps old open
+[20:32:30] [Render thread/INFO] (Testo Styles) autotest: hub fps old
+[20:32:30] [Render thread/INFO] (Testo Styles) autotest: HUB fps old menu 18
+[20:32:30] [Render thread/INFO] (Testo Styles) autotest: hub fps new
+[20:32:34] [Render thread/INFO] (Testo Styles) autotest: hub fps new log
+[20:32:34] [Render thread/INFO] (Testo Styles) autotest: HUB fps new menu 14, own code 0.831671 ms per picture (56 pictures)
+[20:32:35] [Render thread/INFO] (Testo Styles) autotest: hub fps none
+[20:32:38] [Render thread/INFO] (Testo Styles) autotest: hub end
+[20:32:38] [Render thread/INFO] (Testo Styles) autotest: HUB finished, fps without menu 4
+[20:32:38] [Render thread/INFO] (Testo Styles) autotest: hub quit
+[20:32:38] [Render thread/INFO] (Minecraft) Stopping!
+[20:32:38] [Server thread/INFO] (Minecraft) Stopping server
+[20:32:38] [Server thread/INFO] (Minecraft) Saving players
+[20:32:38] [Server thread/INFO] (Minecraft) Player565 lost connection: Verbindung getrennt
+[20:32:38] [Server thread/INFO] (Minecraft) System chat: Player565 hat das Spiel verlassen
+[20:32:38] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[20:32:38] [Server thread/INFO] (Minecraft) Saving worlds
+[20:32:39] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:overworld
+[20:32:39] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_end
+[20:32:39] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Neue Welt]'/minecraft:the_nether
