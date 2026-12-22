@@ -883,7 +883,7 @@ final class AutoTest {
 	 * when a clip is through, and a real click on it goes on; clicking through every point ends at the changelog.
 	 */
 	private static void titleSteps(Minecraft mc) {
-		step("steps open", 20, () -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.1"), "1.1", "1.16.8")));
+		step("steps open", 20, () -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(new net.minecraft.client.gui.screens.TitleScreen(), "1.2"), "1.2", "1.1.8")));
 		step("steps esc", 4, () -> {
 			if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 27, 0));
 		});
@@ -895,6 +895,10 @@ final class AutoTest {
 		shot("steps_early");
 		for (int i = 0; i < 18; i++) {
 			final int n = i;
+			if (n > 1 && n < 13) {
+				step("steps half " + n, 30, () -> { });
+				shot("half_" + (n < 10 ? "0" : "") + n);
+			}
 			when("steps ready " + n, () -> !(mc.gui.screen() instanceof TrailerScreen t) || t.testReady(), () -> {
 				if (mc.gui.screen() instanceof TrailerScreen t) {
 					int[] b = t.testButton();
@@ -917,6 +921,10 @@ final class AutoTest {
 		}
 		step("steps end", 10, () -> PackMixerClient.LOGGER.info("autotest: STEPS end screen={}", mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
 		shot("steps_end");
+		step("steps news scroll", 5, () -> {
+			if (mc.gui.screen() instanceof ChangelogScreen c) c.testScroll();
+		});
+		shot("steps_end2");
 		step("steps close", 20, () -> {
 			if (mc.gui.screen() instanceof ChangelogScreen c) c.onClose();
 		});
@@ -2649,6 +2657,27 @@ final class AutoTest {
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
 		if ("packs".equals(System.getProperty("testohd.look"))) {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
+			return;
+		}
+		if ("trailer".equals(System.getProperty("testohd.look"))) { // only the trailer and the news, in German, then in a small window
+			step("trailer language", 10, () -> {
+				mc.options.guiScale().set(3);
+				mc.resizeGui();
+				mc.getLanguageManager().setSelected("de_de");
+				mc.options.languageCode = "de_de";
+				mc.reloadResourcePacks();
+			});
+			when("trailer ready", () -> mc.gui.overlay() == null, () -> { });
+			titleSteps(mc);
+			for (int sc : new int[]{2, 4}) {
+				step("news scale " + sc, 20, () -> {
+					mc.options.guiScale().set(sc);
+					mc.resizeGui();
+					mc.gui.setScreen(new ChangelogScreen(null, "1.2"));
+				});
+				shot("news_scale" + sc);
+			}
+			step("trailer quit", 5, mc::stop);
 			return;
 		}
 		if ("promo".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look"))) {
