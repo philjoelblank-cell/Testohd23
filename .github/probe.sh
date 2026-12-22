@@ -1,8 +1,13 @@
 set +e
 f(){ find . -name "$1.java" | head -1; }
-echo "### END"; sed -n '/public static final RenderPipeline END_SKY = /,/);/p' $(f RenderPipelines)
-echo "### DTF"; grep -n "_DEPTH_TEST\|enum DepthTestFunction" $(f DepthTestFunction) | head
-echo "### BLD"; grep -n "public RenderPipeline.Builder withDepthTestFunction\|public RenderPipeline.Builder withDepthWrite\|private Optional<DepthTestFunction>\|depthTestFunction = " $(f RenderPipeline) | head
-echo "### FAR"; grep -n "getDepthFar\|depthFar" $(f GameRenderer) | head -4
-echo "### SKY263"; grep -n "createRenderPass\|renderSunMoonAndStars\|depth" $(f SkyRenderer) | head -20
-echo "### LR263"; sed -n '/private void addSkyPass/,/private void addMainPass/p' $(f LevelRenderer) | grep -n "createRenderPass\|depth\|Depth\|renderSunMoon\|RenderPass" | head
+echo "### FILE GameRenderer"; sed -n '/class GameRenderer/,$p' $(f GameRenderer)
+echo "### FILE GuiRenderer"; sed -n '/class GuiRenderer/,$p' $(f GuiRenderer) | grep -n "blur\|Blur\|public void render\|void draw" -B3 -A12
+echo "### FILE Gui"; grep -n "void extract\|void render" -A25 $(f Gui) | head -220
+echo "### FILE FLT"; cat $(f FramerateLimitTracker)
+echo "### Screen"; grep -n "Background" -A12 $(f Screen)
+echo "### MC"; grep -n "gameRenderer\.\|getMainRenderTarget\|mainRenderTarget\|clearColor\|framerateLimit\|void renderFrame\|void runTick" -B2 -A6 $(f Minecraft)
+echo "### BLUR"; grep -rn "blurBeforeThisStratum\|processBlurEffect\|MenuBackgroundBlurriness" --include=*.java . 
+echo "### CE"; grep -n "copyTextureToTexture\|clearColor" -A4 $(f CommandEncoder)
+echo "### GD"; grep -n "createTexture(" -A3 $(f GpuDevice)
+echo "### RT"; sed -n '/class RenderTarget/,$p' $(f RenderTarget)
+echo "### TF"; for c in GpuTexture TextureFormat GpuFormat; do find . -name "$c.java"; done; sed -n '/class GpuTexture/,/public GpuTexture/p' $(f GpuTexture)
