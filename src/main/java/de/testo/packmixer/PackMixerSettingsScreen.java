@@ -916,7 +916,6 @@ public class PackMixerSettingsScreen extends Screen {
 	private int colorPicker(int x, int y, int w, java.util.function.IntSupplier get, java.util.function.IntConsumer set, Ui.GlassButton extra) {
 		int half = (w - 4) / 2, boxW = (extra != null ? half : w) - 18;
 		boolean[] own = {false}; // the field is being filled by us, not typed into
-		addRenderableOnly((g, mx, my, d) -> UiKit.round(g, x, y, 14, 14, 3, 0xFF000000 | get.getAsInt()));
 		var code = new UiKit.Box(this.font, x + 18, y, boxW, 14, Component.translatable("packmixer.color.code"));
 		code.setMaxLength(7);
 		code.setValue("#" + String.format("%06X", get.getAsInt() & 0xFFFFFF));
@@ -927,6 +926,7 @@ public class PackMixerSettingsScreen extends Screen {
 			saved();
 		});
 		addRenderableWidget(code);
+		addRenderableOnly((g, mx, my, d) -> UiKit.round(g, code.getX() - 18, code.getY(), 14, 14, 3, 0xFF000000 | get.getAsInt())); // the page may move its widgets
 		if (extra != null) {
 			extra.setX(x + half + 4);
 			extra.setY(y);
