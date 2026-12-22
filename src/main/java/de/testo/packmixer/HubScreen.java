@@ -141,8 +141,9 @@ public class HubScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
+			int rest = px1 > px0 && x >= px0 && y > py0 ? 0xFF23232F : UiKit.CARD; // stands out from the panel it lies on
 			int bg = style == 1 ? Ui.mix(UiKit.accent(), UiKit.accent2(), hv * 0.5f) : style == 2 ? Ui.mix(UiKit.CARD, UiKit.accent(), 0.32f + 0.12f * hv)
-					: Ui.mix(UiKit.CARD, UiKit.HOVER, hv);
+					: Ui.mix(rest, rest == UiKit.CARD ? UiKit.HOVER : 0xFF32324A, hv);
 			UiKit.round(g, x, y, w, h, 5, bg);
 			if (style == 2) UiKit.ring(g, x, y, w, h, 5, UiKit.alpha(UiKit.accent2(), 0.55f));
 			int c = style == 1 ? UiKit.onAccent() : style == 3 ? Ui.mix(UiKit.MUTED, UiKit.RED, 0.35f + 0.65f * hv) : style == 2 ? UiKit.TEXT : Ui.mix(UiKit.MUTED, UiKit.TEXT, hv);
@@ -258,7 +259,7 @@ public class HubScreen extends Screen {
 		@Override
 		void draw(GuiGraphics g, float hv, int mx, int my) {
 			boolean on = typing == this;
-			UiKit.round(g, fx, fy, fw, fh, 5, Ui.mix(UiKit.CARD, UiKit.HOVER, hv));
+			UiKit.round(g, fx, fy, fw, fh, 5, Ui.mix(px1 > px0 && fx >= px0 && fy > py0 ? 0xFF23232F : UiKit.CARD, UiKit.HOVER, hv));
 			if (on) UiKit.ring(g, fx, fy, fw, fh, 5, UiKit.accent());
 			int tx = fx + 6;
 			if (icon != null) {
@@ -373,6 +374,7 @@ public class HubScreen extends Screen {
 	private final class Card extends Node {
 		final Cosmetics.Slot slot;
 		final String id, name, rarityName;
+		final F nameFont;
 		final Cosmetics.Rarity rarity;
 		final ItemStack stack;
 
@@ -380,7 +382,9 @@ public class HubScreen extends Screen {
 			super("card" + id, x, y, w, h);
 			this.slot = slot;
 			this.id = id;
-			name = UiKit.fit(F.B, nameOf(id), w - 10);
+			String full = nameOf(id);
+			nameFont = UiKit.width(F.B, full) <= w - 8 ? F.B : F.S; // long names get smaller instead of being cut
+			name = UiKit.fit(nameFont, full, w - 6);
 			rarity = Cosmetics.rarity(id);
 			rarityName = I18n.get("packmixer.rarity." + rarity.name().toLowerCase(Locale.ROOT));
 			stack = Cosmetics.cardStack(id);
@@ -414,7 +418,7 @@ public class HubScreen extends Screen {
 			if (slot == Cosmetics.Slot.EFFECT) effect(g, size);
 			else Ui.cosmetic(g, stack, id, -size / 2, -size / 2, size);
 			g.pose().popMatrix();
-			UiKit.center(g, F.B, name, cx, y + h - 19, UiKit.TEXT);
+			UiKit.center(g, nameFont, name, cx, y + h - 19, UiKit.TEXT);
 			UiKit.center(g, F.S, rarityName, cx, y + h - 9, Ui.mix(rarity.color, UiKit.MUTED, 0.25f));
 			boolean fav = cfg().cosmeticFavorites.contains(id);
 			if (fav || hv > 0.02f) UiKit.icon(g, fav ? "starfull" : "star", x + w - 9, y + 9, 9, UiKit.alpha(fav ? 0xFFFFC94A : UiKit.MUTED, fav ? 1 : hv));
@@ -641,15 +645,15 @@ public class HubScreen extends Screen {
 		}
 		y += 34 + gap;
 		Object[][] tiles = {{"textures", Page.TEXTURES}, {"cosmetics", Page.COSMETICS}, {"phone", Page.PHONE}, {"friends", Page.FRIENDS},
-				{"motion", null}, {"edit", null}};
-		int rows = 3, tw = (R - L - gap) / 2, th = Math.min(44, (cy1 - 10 - y - gap * (rows - 1)) / rows);
+				{"run", null}, {"star", null}};
+		int rows = 3, tw = (R - L - gap) / 2, th = Math.min(64, (cy1 - 10 - y - gap * (rows - 1)) / rows);
 		for (int i = 0; i < tiles.length; i++) {
 			String icon = (String) tiles[i][0];
 			Page p = (Page) tiles[i][1];
 			Runnable r = p != null ? () -> go(p) : i == 4 ? () -> this.minecraft.setScreen(new EmoteWheelScreen())
 					: () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion()));
 			String k = p != null ? p.icon : i == 4 ? "emotes" : "news";
-			add(new Tile("home" + i, L + i % 2 * (tw + gap), y + i / 2 * (th + gap), tw, th, i == 5 ? "eye" : icon, UiKit.t("home." + k), UiKit.t("home." + k + ".sub"), r));
+			add(new Tile("home" + i, L + i % 2 * (tw + gap), y + i / 2 * (th + gap), tw, th, icon, UiKit.t("home." + k), UiKit.t("home." + k + ".sub"), r));
 		}
 	}
 
@@ -1061,13 +1065,13 @@ public class HubScreen extends Screen {
 	private static final int[] SWATCHES = {UiKit.DEFAULT_ACCENT, 0x5B8CFF, 0x2EC5E0, 0x35D07F, 0xF5C542, 0xFF8A3D, 0xFF5470, 0xFF6AC1, 0xE8E8F0};
 
 	private void settings() {
-		int L = cx0 + 14, R = cx1 - 14, gap = 6, half = (R - L - gap) / 2;
+		int L = cx0 + 14, gap = 6, half = (cx1 - 14 - L - gap) / 2, R = L + 2 * half + gap;
 		PackMixerConfig.Settings s = cfg();
 		deco(L, cy0 + 16, F.L, page.title(), UiKit.TEXT);
 		scrollArea(L - 2, cy0 + 32, R + 4, cy1 - 8);
 		int y = cy0 + 32;
 		addScroll(new Tile("allMods", L, y, half, 36, "filter", UiKit.t("set.mods"), UiKit.t("set.mods.sub"), () -> this.minecraft.setScreen(new PackMixerSettingsScreen(this))));
-		addScroll(new Tile("others", L + half + gap, y, half, 36, "trash", UiKit.t("set.reset"), UiKit.t("set.reset.sub"), () -> {
+		addScroll(new Tile("others", L + half + gap, y, half, 36, "rotate", UiKit.t("set.reset"), UiKit.t("set.reset.sub"), () -> {
 			PackMixerConfig.Settings d = new PackMixerConfig.Settings();
 			s.uiAccent = d.uiAccent;
 			s.uiBlur = d.uiBlur;
@@ -1132,6 +1136,7 @@ public class HubScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		long begin = System.nanoTime();
 		FrameStats.frame();
 		UiKit.frame();
 		scroll = UiKit.follow(scroll, scrollTo);
@@ -1183,6 +1188,8 @@ public class HubScreen extends Screen {
 			UiKit.text(g, F.S, hot.tip, tx + 6, ty + 7, UiKit.TEXT);
 		}
 		g.pose().popMatrix();
+		testNanos += System.nanoTime() - begin;
+		testFrames++;
 	}
 
 	private void one(GuiGraphics g, Node n, Node hot, int mx, int my) {
@@ -1505,6 +1512,9 @@ public class HubScreen extends Screen {
 	}
 
 	// ================================================================== autotest
+	/** Time of our own drawing code. */
+	static long testNanos, testFrames;
+
 	/** Presses the element with this key (as built above) like a mouse click; false if it is not there. */
 	boolean testPress(String key) {
 		Anim a = hovers.get(key);

@@ -1615,6 +1615,8 @@ final class AutoTest {
 		});
 		when("hub in world", () -> mc.player != null && mc.level != null && mc.screen == null, () -> mc.options.renderDistance().set(6));
 		step("hub settle", 80, () -> {
+			mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
+			mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
 			Cosmetics.Slot.HEAD.set("hd_ironcrown");
 			Cosmetics.Slot.BACK.set("crystal_wings");
 			Cosmetics.Slot.PET.set("pet_fox");
@@ -1709,8 +1711,25 @@ final class AutoTest {
 		hub(mc, "phone", 10, h -> h.testPress("navPHONE"));
 		step("hub phone", 10, () -> PackMixerClient.LOGGER.info("autotest: HUB phone opens {}", mc.screen));
 		shot("i_phone");
-		step("hub fps", 60, () -> mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS)));
-		step("hub end", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB finished, fps with menu {}", mc.getFps()));
+		step("hub friend", 10, () -> {
+			var svc = de.testo.packmixer.phone.mc.PhoneClient.get().service();
+			svc.snapContact(java.util.UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "TestFreund");
+			PackMixerClient.LOGGER.info("autotest: HUB contacts {}", svc.contacts().size());
+			mc.setScreen(HubScreen.at(HubScreen.Page.FRIENDS));
+		});
+		step("hub wait", 20, () -> { });
+		shot("i_friend");
+		step("hub old menu", 60, () -> mc.setScreen(new CosmeticsScreen(null)));
+		shot("i_old");
+		step("hub fps old", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB fps old menu {}", mc.getFps()));
+		step("hub fps new", 80, () -> {
+			HubScreen.testNanos = HubScreen.testFrames = 0;
+			mc.setScreen(HubScreen.at(HubScreen.Page.COSMETICS));
+		});
+		step("hub fps new log", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB fps new menu {}, own code {} ms per picture ({} pictures)", mc.getFps(),
+				HubScreen.testNanos / 1e6 / Math.max(1, HubScreen.testFrames), HubScreen.testFrames));
+		step("hub fps none", 60, () -> mc.setScreen(null));
+		step("hub end", 1, () -> PackMixerClient.LOGGER.info("autotest: HUB finished, fps without menu {}", mc.getFps()));
 		step("hub quit", 5, mc::stop);
 	}
 
