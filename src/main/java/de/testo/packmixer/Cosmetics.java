@@ -308,6 +308,13 @@ public final class Cosmetics {
 				if (!(entity instanceof net.minecraft.world.entity.player.Player player)) return;
 				uuid = player.getUUID();
 			}
+			boolean menu = CARDS.containsKey(state) || Pets.isGui(state) || Emotes.preview(state.id) != null || mc.screen != null && mc.player != null && uuid.equals(mc.player.getUUID());
+			// somebody else completely behind a wall: nothing to see, nothing to draw (unless glowing through it)
+			if (!menu && state.outlineColor == 0 && Sight.hidden(uuid)) {
+				skipped++;
+				return;
+			}
+			drawn++;
 			PlayerModel model = this.getParentModel();
 			float[] ball = Emotes.ball(state.id, uuid);
 			if (ball != null) { // football / basketball emote: a big ball
@@ -346,7 +353,7 @@ public final class Cosmetics {
 			// that replace or hide vanilla capes (NoRisk, Lunar ...) can't make it disappear.
 			String capeId = loadout.cape();
 			boolean capeOn = false;
-			if (!capeId.isEmpty() && loadout.mantle().isEmpty() && Capes.ready(capeId) && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
+			if (!capeId.isEmpty() && loadout.mantle().isEmpty() && Capes.frame(capeId, 0) != null && !state.chestEquipment.has(DataComponents.GLIDER) && !Emotes.hidesCape(state.id, uuid)) {
 				capeOn = true;
 				if (WINGS.contains(loadout.back())) { // with wings the cape only swings a little, so it stays in front of them
 					state.capeFlap = Math.min(state.capeFlap, 3.0F);
@@ -354,7 +361,7 @@ public final class Cosmetics {
 				}
 				pose.pushPose();
 				if (!state.chestEquipment.isEmpty()) pose.translate(0.0F, -0.053125F, 0.06875F); // over a chestplate
-				collector.submitModel(capeModel, state, pose, RenderTypes.entitySolid(capeTexture(capeId, mc.level.getGameTime())),
+				collector.submitModel(capeModel, state, pose, RenderTypes.entitySolid(Capes.frame(capeId, mc.level.getGameTime())),
 						light, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 				pose.popPose();
 			}
@@ -373,11 +380,11 @@ public final class Cosmetics {
 			cs.armL = cs.speed * (0.62F + 0.04F * stride);
 			cs.armR = cs.speed * (0.62F - 0.04F * stride);
 			if (WINGS.contains(back)) {
-				CosModels.Def wd = CosModels.get(back);
+				CosModels.Def wd = CosModels.forFigure(back, menu);
 				if (wd != null) wings3d(pose, collector, light, state, model, wd, cs, capeOn);
-				else wings(pose, collector, light, state, model, mc, back, t, capeOn);
+				else if (!CosModels.has(back)) wings(pose, collector, light, state, model, mc, back, t, capeOn);
 			}
-			CosModels.Def aura = loadout.effect().isEmpty() ? null : CosModels.get(loadout.effect());
+			CosModels.Def aura = loadout.effect().isEmpty() ? null : CosModels.forFigure(loadout.effect(), menu);
 			if (aura != null && aura.attach.equals("aura")) { // effects with 3D parts around you (flames, rings, chains ...)
 				pose.pushPose();
 				model.root().translateAndRotate(pose);
@@ -387,7 +394,8 @@ public final class Cosmetics {
 			for (Slot slot : new Slot[]{Slot.HEAD, Slot.FACE, Slot.BACK, Slot.MANTLE, Slot.LEG}) {
 				String id = loadout.get(slot);
 				if (id.isEmpty() || WINGS.contains(id)) continue;
-				CosModels.Def def = CosModels.get(id);
+				CosModels.Def def = CosModels.forFigure(id, menu);
+				if (def == null && CosModels.has(id)) continue; // still loading
 				if (def != null) { // the new 3D cosmetics: built to sit right on the skin's outer layer
 					pose.pushPose();
 					model.root().translateAndRotate(pose);
@@ -553,13 +561,11 @@ public final class Cosmetics {
 		return need;
 	}
 
-	/** Animated HD capes: 32 frames (textures/cape/<name>_<frame>.png), one per tick. */
+	/** Animated HD capes: 32 frames, one per tick (see {@link Capes}). */
 	static final int CAPE_FRAMES = 32;
 
-	public static Identifier capeTexture(String id, long gameTime) {
-		int frame = (int) Math.floorMod(gameTime, CAPE_FRAMES);
-		return Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/cape/" + id.substring(5) + "_" + frame + ".png");
-	}
+	/** Test only: figures whose cosmetics were drawn / left out because they are behind a wall. */
+	static int drawn, skipped;
 
 	private Cosmetics() {
 	}

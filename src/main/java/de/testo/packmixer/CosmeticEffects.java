@@ -27,7 +27,7 @@ public final class CosmeticEffects {
 			boolean self = p == mc.player;
 			if (self && mc.options.getCameraType().isFirstPerson() && !PackMixerConfig.settings().effectsFirstPerson) continue;
 			Cosmetics.Loadout l = Cosmetics.of(p.getUUID());
-			if (l.isEmpty()) continue;
+			if (l.isEmpty() || !self && Sight.hidden(p.getUUID())) continue;
 			P = p;
 			X = p.getX();
 			Y = p.getY();

@@ -108,6 +108,9 @@ final class CosModels {
 		final float dens;
 		final CosModel model;
 		final Identifier tex, glow;
+		/** The pictures, unpacked but not on the graphics card yet. */
+		private com.mojang.blaze3d.platform.NativeImage texImage, glowImage;
+		private long used = System.nanoTime();
 
 		Def(String attach, float dens, CosModel model, Identifier tex, Identifier glow) {
 			this.attach = attach;
@@ -118,17 +121,118 @@ final class CosModels {
 		}
 	}
 
-	/** The model for a cosmetic, or null if it has none (then the old item model is used). */
+	/** Cosmetics of players this near (blocks) are loaded, so they are there when you turn around. */
+	static final double NEAR = 72;
+	/** What nobody needed for this long (nanoseconds) is let go again. */
+	static final long KEEP = 30_000_000_000L;
+	/** Reads and unpacks models, capes and pets in the background. */
+	static final java.util.concurrent.Executor LOADER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "Testo cosmetics loader");
+		t.setDaemon(true);
+		t.setPriority(Thread.NORM_PRIORITY - 1);
+		return t;
+	});
+	private static final Map<String, Boolean> EXISTS = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final Map<String, java.util.concurrent.CompletableFuture<Def>> LOADING = new HashMap<>();
+
+	/** True if this cosmetic has a 3D model (without loading it). */
+	static boolean has(String id) {
+		return EXISTS.computeIfAbsent(id, k -> CosModels.class.getResource("/assets/" + PackMixerClient.MOD_ID + "/cosmetics/" + k + ".json") != null);
+	}
+
+	/** The model for a cosmetic, loaded at once if needed (menus); null if it has none (then the old item model is used). */
 	static Def get(String id) {
-		if (CACHE.containsKey(id)) return CACHE.get(id);
-		Def d = null;
-		try (InputStream in = CosModels.class.getResourceAsStream("/assets/" + PackMixerClient.MOD_ID + "/cosmetics/" + id + ".json")) {
-			if (in != null) d = load(id, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
-		} catch (Exception e) {
-			PackMixerClient.LOGGER.warn("cosmetic model {} could not be loaded", id, e);
+		Def d = CACHE.get(id);
+		if (d == null) {
+			if (!has(id)) return null;
+			var job = LOADING.remove(id);
+			d = finish(id, job != null ? job.join() : read(id));
 		}
+		if (d != null) d.used = System.nanoTime();
+		return d;
+	}
+
+	/** The model if it is there; otherwise it starts loading in the background and null is returned until then. */
+	static Def ready(String id) {
+		Def d = CACHE.get(id);
+		if (d != null) d.used = System.nanoTime();
+		else if (has(id) && !LOADING.containsKey(id))
+			LOADING.put(id, java.util.concurrent.CompletableFuture.supplyAsync(() -> read(id), LOADER));
+		return d;
+	}
+
+	/** Models in the world come from the background; menu figures need them at once. */
+	static Def forFigure(String id, boolean menu) {
+		return menu ? get(id) : ready(id);
+	}
+
+	/** Once per tick, outside of rendering: loads what players near you wear, lets go of what nobody wears any more. */
+	static void tick(net.minecraft.client.Minecraft mc) {
+		if (mc.level != null && mc.player != null)
+			for (var p : mc.level.players()) {
+				if (p != mc.player && p.distanceToSqr(mc.player) > NEAR * NEAR) continue;
+				Cosmetics.Loadout l = Cosmetics.of(p.getUUID());
+				if (!l.isEmpty()) for (Cosmetics.Slot s : Cosmetics.Slot.values()) if (s != Cosmetics.Slot.CAPE && s != Cosmetics.Slot.PET && !l.get(s).isEmpty()) ready(l.get(s));
+				String[] pet = Pets.of(p.getUUID());
+				if (pet != null) ready(pet[0]);
+			}
+		// one finished model per tick goes to the graphics card
+		for (var it = LOADING.entrySet().iterator(); it.hasNext(); ) {
+			var e = it.next();
+			if (!e.getValue().isDone()) continue;
+			it.remove();
+			finish(e.getKey(), e.getValue().join());
+			break;
+		}
+		long now = System.nanoTime();
+		CACHE.entrySet().removeIf(e -> {
+			Def d = e.getValue();
+			if (d == null || now - d.used < KEEP) return false;
+			mc.getTextureManager().release(d.tex);
+			if (d.glow != null) mc.getTextureManager().release(d.glow);
+			return true;
+		});
+	}
+
+	/** Test: models that are in memory right now. */
+	static java.util.Set<String> loaded() {
+		return CACHE.keySet();
+	}
+
+	private static Def finish(String id, Def d) {
+		if (d == null) {
+			EXISTS.put(id, false);
+			return null;
+		}
+		var tm = net.minecraft.client.Minecraft.getInstance().getTextureManager();
+		tm.register(d.tex, new net.minecraft.client.renderer.texture.DynamicTexture(d.tex::toString, d.texImage));
+		if (d.glow != null) tm.register(d.glow, new net.minecraft.client.renderer.texture.DynamicTexture(d.glow::toString, d.glowImage));
+		d.texImage = d.glowImage = null; // the textures own them now
+		d.used = System.nanoTime();
 		CACHE.put(id, d);
 		return d;
+	}
+
+	/** Reads model and pictures; works on any thread. */
+	private static Def read(String id) {
+		Def d = null;
+		try (InputStream in = CosModels.class.getResourceAsStream("/assets/" + PackMixerClient.MOD_ID + "/cosmetics/" + id + ".json")) {
+			if (in == null) return null;
+			d = load(id, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+			d.texImage = image(d.tex);
+			if (d.glow != null) d.glowImage = image(d.glow);
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("cosmetic model {} could not be loaded", id, e);
+			return null;
+		}
+		return d;
+	}
+
+	private static com.mojang.blaze3d.platform.NativeImage image(Identifier id) throws java.io.IOException {
+		try (InputStream in = CosModels.class.getResourceAsStream("/assets/" + id.getNamespace() + "/" + id.getPath())) {
+			if (in == null) throw new java.io.FileNotFoundException(id.toString());
+			return com.mojang.blaze3d.platform.NativeImage.read(in);
+		}
 	}
 
 	private static Def load(String id, JsonObject j) {

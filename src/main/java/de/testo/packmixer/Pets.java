@@ -135,6 +135,8 @@ final class Pets {
 		Set<UUID> seen = new HashSet<>();
 		for (AbstractClientPlayer p : level.players()) {
 			if (p.isSpectator()) continue;
+			// not the pet of somebody invisible (it would give them away) or far out of sight
+			if (p != mc.player && (p.isInvisible() || p.distanceToSqr(mc.player) > 128 * 128)) continue;
 			String[] info = of(p.getUUID());
 			if (info == null || !IDS.contains(info[0])) continue;
 			seen.add(p.getUUID());
@@ -146,7 +148,10 @@ final class Pets {
 			pet.name = info[1].isEmpty() ? Component.translatable("packmixer.hat." + info[0]).getString() : info[1];
 			try {
 				step(pet, p, level);
-				if (pet.placed) show(pet, level);
+				if (pet.placed) {
+					show(pet, level);
+					Sight.check(mc, pet, pet.stand.getId(), new net.minecraft.world.phys.Vec3(pet.x, pet.y, pet.z), 1.0, 1.6);
+				}
 			} catch (Throwable e) {
 				PackMixerClient.LOGGER.warn("pet failed", e);
 				seen.remove(p.getUUID());
@@ -362,8 +367,8 @@ final class Pets {
 			Minecraft mc = Minecraft.getInstance();
 			float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 			Pet pet = byState(state, pt);
-			if (pet == null) return;
-			CosModels.Def def = CosModels.get(pet.id);
+			if (pet == null || state.outlineColor == 0 && Sight.hidden(pet)) return;
+			CosModels.Def def = CosModels.ready(pet.id);
 			if (def == null) return;
 			float sc = pet.scale();
 			pose.pushPose();

@@ -39,6 +39,17 @@ public final class CosmeticSync {
 		return remotePets.get(uuid);
 	}
 	/** Everybody who posted a line (= uses the mod), also without cosmetics. */
+	/** Autotest: a player that wears this (null = nothing any more). */
+	static void testWear(UUID uuid, Cosmetics.Loadout l, String pet) {
+		if (l == null) {
+			remote.remove(uuid);
+			remotePets.remove(uuid);
+			return;
+		}
+		remote.put(uuid, l);
+		remotePets.put(uuid, new String[]{pet, "Rusty"});
+	}
+
 	private static final java.util.Set<UUID> users = ConcurrentHashMap.newKeySet();
 
 	public static boolean isUser(UUID uuid) {
