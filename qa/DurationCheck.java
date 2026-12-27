@@ -1,6 +1,6 @@
-package de.testo.packmixer.phone.snap;
+package de.testo.mods.phone.snap;
 
-import de.testo.packmixer.phone.ui.Photo;
+import de.testo.mods.phone.ui.Photo;
 import javax.imageio.ImageIO;
 import java.io.File;
 import java.util.Arrays;

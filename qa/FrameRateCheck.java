@@ -1,6 +1,6 @@
-package de.testo.packmixer.phone;
-import de.testo.packmixer.phone.ui.Photo;
-import static de.testo.packmixer.phone.PhoneCheck.*;
+package de.testo.mods.phone;
+import de.testo.mods.phone.ui.Photo;
+import static de.testo.mods.phone.PhoneCheck.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import javax.imageio.ImageIO;

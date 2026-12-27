@@ -1,21 +1,18 @@
 {
 	"schemaVersion": 1,
-	"id": "testohd_styles",
+	"id": "testo_mods",
 	"version": "${version}",
-	"name": "Testo Styles",
-	"description": "Testo Styles – Texturen pro Item mischen, eigene & Weihnachts-Packs, Online-Packs, Einstellungen und Cosmetics. Made by Testo.",
+	"name": "Testo Mods",
+	"description": "Testo Mods – die Mods aus Testo Styles ohne Texturen und Cosmetics: InvSee, Crystal Glow, Pop Chams, Treffer-Effekte, Zoom, Fullbright und mehr. Made by Testo.",
 	"authors": [
 		"Testo"
 	],
 	"license": "CC0-1.0",
-	"icon": "assets/testohd_styles/icon.png",
+	"icon": "assets/testo_mods/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"de.testo.packmixer.PackMixerClient"
-		],
-		"voicechat": [
-			"de.testo.packmixer.phone.mc.voice.PhoneVoicePlugin"
+			"de.testo.mods.PackMixerClient"
 		]
 	},
 	"depends": {
@@ -25,9 +22,9 @@
 		"fabric-api": "*"
 	},
 	"mixins": [
-		"packmixer.mixins.json"
+		"testomods.mixins.json"
 	],
-	"suggests": {
-		"voicechat": "*"
+	"breaks": {
+		"testohd_styles": "*"
 	}
 }

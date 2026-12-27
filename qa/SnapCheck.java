@@ -1,9 +1,9 @@
-package de.testo.packmixer.phone.snap;
+package de.testo.mods.phone.snap;
 
 import java.nio.file.*;
 import java.util.*;
-import static de.testo.packmixer.phone.net.Json.*;
-import de.testo.packmixer.phone.ui.Photo;
+import static de.testo.mods.phone.net.Json.*;
+import de.testo.mods.phone.ui.Photo;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 public class SnapCheck {

@@ -1,8 +1,8 @@
-package de.testo.packmixer.phone.ui;
+package de.testo.mods.phone.ui;
 
 import java.io.File;
 import javax.imageio.ImageIO;
-import de.testo.packmixer.phone.net.VideoPackets;
+import de.testo.mods.phone.net.VideoPackets;
 
 public class QualityCheck {
     static double score(int[] original,int w,int h,byte[] jpg){

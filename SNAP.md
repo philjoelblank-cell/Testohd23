@@ -28,9 +28,9 @@ Snap verwendet die UUID des aktiven Minecraft-Kontos. Für die serverseitige Fre
 ```bash
 umask 077
 mkdir -p build/snap-server
-src=src/main/java/de/testo/packmixer/phone
+src=src/main/java/de/testo/mods/phone
 javac --release 21 --add-modules jdk.httpserver -d build/snap-server "$src/net/Json.java" "$src/snap/SnapHub.java"
-jar --create --file Snap-Server.jar --main-class de.testo.packmixer.phone.snap.SnapHub -C build/snap-server .
+jar --create --file Snap-Server.jar --main-class de.testo.mods.phone.snap.SnapHub -C build/snap-server .
 ```
 
 2. Spieleridentität außerhalb von Snap verifizieren, etwa auf einem Minecraft-Server mit Online-Authentifizierung. Bei gestopptem Server pro Person einmal ausführen. UUID und Name durch die bestätigten Werte ersetzen.

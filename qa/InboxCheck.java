@@ -1,15 +1,15 @@
-package de.testo.packmixer.phone;
+package de.testo.mods.phone;
 
-import de.testo.packmixer.phone.audio.VoiceBackend;
-import de.testo.packmixer.phone.net.Relay;
-import de.testo.packmixer.phone.snap.SnapDirect;
-import de.testo.packmixer.phone.snap.SnapMedia;
-import de.testo.packmixer.phone.store.Store;
-import de.testo.packmixer.phone.ui.Photo;
+import de.testo.mods.phone.audio.VoiceBackend;
+import de.testo.mods.phone.net.Relay;
+import de.testo.mods.phone.snap.SnapDirect;
+import de.testo.mods.phone.snap.SnapMedia;
+import de.testo.mods.phone.store.Store;
+import de.testo.mods.phone.ui.Photo;
 import java.util.*;
 import java.util.concurrent.*;
-import static de.testo.packmixer.phone.net.Json.*;
-import static de.testo.packmixer.phone.PhoneCheck.*;
+import static de.testo.mods.phone.net.Json.*;
+import static de.testo.mods.phone.PhoneCheck.*;
 
 /** Two separate phone profiles. No real directory, microphone or third-party account. */
 public class InboxCheck {
@@ -112,7 +112,7 @@ public class InboxCheck {
                 waitUntil(()->relation(c,first,"request")&&relation(a,id(c),"sent"),"third request");
                 c.snap.link.request(Map.of("op","accept","to",first),null,null);
                 waitUntil(()->relation(a,id(c),"friends")&&relation(c,first,"friends"),"third confirmation");
-                var ui=new de.testo.packmixer.phone.ui.PhoneUI(a);
+                var ui=new de.testo.mods.phone.ui.PhoneUI(a);
                 var app=ui.openSnap();
                 var g=new GalleryProof();g.g.setClip(0,0,500,500);
                 app.show(SnapMedia.photo(jpg));
@@ -145,19 +145,19 @@ public class InboxCheck {
                 waitUntil(()->messages(c).size()+messages(resumed).size()==9,"one remaining recipient");
                 require(messages(a).size()==9,"deselected friend still included");
                 waitUntil(()->!a.snap.link.busy&&!bool(messages(a).getLast(),"queued"),"queue clear");
-                app.peer=second;app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CHAT);
+                app.peer=second;app.go(de.testo.mods.phone.ui.SnapApp.Page.CHAT);
                 for(int i=0;i<3;i++)ui.render(g,170,310,-1,-1,System.currentTimeMillis()+500);
                 tap.accept(65,195);
-                app.peer=id(c);app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CHAT);
+                app.peer=id(c);app.go(de.testo.mods.phone.ui.SnapApp.Page.CHAT);
                 var barrier=new CompletableFuture<byte[]>();
                 a.snap.link.fetch(two,barrier::complete);
                 waitUntil(barrier::isDone,"chat switch barrier");
-                require(!a.snap.busy&&app.page==de.testo.packmixer.phone.ui.SnapApp.Page.CHAT,"stale media");
-                app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CAMERA);
+                require(!a.snap.busy&&app.page==de.testo.mods.phone.ui.SnapApp.Page.CHAT,"stale media");
+                app.go(de.testo.mods.phone.ui.SnapApp.Page.CAMERA);
                 for(int i=0;i<8;i++)ui.scroll(75,90,1);
                 require(a.snap.zoom==4,"zoom upper bound");
                 ui.scroll(75,90,-1);require(a.snap.zoom==3,"zoom out");
-                app.go(de.testo.packmixer.phone.ui.SnapApp.Page.HOME);
+                app.go(de.testo.mods.phone.ui.SnapApp.Page.HOME);
                 require(a.snap.zoom==1,"zoom reset");
                 int initial=messages(c).size();
                 c.snap.maxMiB=4;

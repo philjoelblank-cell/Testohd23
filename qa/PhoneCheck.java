@@ -1,9 +1,9 @@
-package de.testo.packmixer.phone;
+package de.testo.mods.phone;
 
-import de.testo.packmixer.phone.net.*;
-import de.testo.packmixer.phone.audio.VoiceBackend;
-import de.testo.packmixer.phone.store.Store;
-import de.testo.packmixer.phone.ui.Photo;
+import de.testo.mods.phone.net.*;
+import de.testo.mods.phone.audio.VoiceBackend;
+import de.testo.mods.phone.store.Store;
+import de.testo.mods.phone.ui.Photo;
 import java.util.*;
 import java.util.concurrent.*;
 import java.nio.file.*;

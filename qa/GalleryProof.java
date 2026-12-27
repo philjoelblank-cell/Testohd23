@@ -1,11 +1,11 @@
-package de.testo.packmixer.phone;
+package de.testo.mods.phone;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayDeque;
 import javax.imageio.ImageIO;
-import de.testo.packmixer.phone.ui.*;
+import de.testo.mods.phone.ui.*;
 
 final class GalleryProof implements Gfx {
     final BufferedImage screen = new BufferedImage(1664, 1024, BufferedImage.TYPE_INT_RGB);

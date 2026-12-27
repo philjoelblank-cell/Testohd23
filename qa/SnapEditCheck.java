@@ -1,5 +1,5 @@
-package de.testo.packmixer.phone.ui;
-import de.testo.packmixer.phone.snap.*;
+package de.testo.mods.phone.ui;
+import de.testo.mods.phone.snap.*;
 import java.util.*;
 public class SnapEditCheck {
     public static void main(String[] args)throws Exception {

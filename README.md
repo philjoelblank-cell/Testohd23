@@ -10,7 +10,7 @@ In den mods-Ordner legen (Minecraft 1.21.11 + Fabric Loader + Fabric API) – da
 2. **`MOD_BAUEN.bat` doppelklicken.**
    - Fehlt Java 25 (wird zum Bauen gebraucht), installiert das Skript es automatisch.
    - Beim ersten Mal lädt Gradle Minecraft + Fabric herunter (ein paar Minuten).
-   - Die fertige `testohd-styles-1.1.1.jar` wird automatisch in `%APPDATA%\.minecraft\mods` kopiert.
+   - Die fertige `testo-mods-1.1.1.jar` wird automatisch in `%APPDATA%\.minecraft\mods` kopiert.
 3. **Fabric API** (für 1.21.11) muss auch im mods-Ordner liegen.
 4. Minecraft 1.21.11 mit Fabric Loader starten → im Spiel **K** drücken.
 
@@ -24,11 +24,11 @@ Wenn der Build fehlschlägt, öffnet sich `build-log.txt` – die Datei an Claud
   Bögen, Windkugeln, Spinnweben, Rüstung, Elytren, Verzauberungsglanz, Truhen, Inventar, Himmel, Fadenkreuz
   + extra: Schilde, Armbrüste, Dreizacke, Schneebälle, XP-Flaschen, Feuer, Hotbar, Herzen.
 - Darunter Karten mit Vorschau (Blöcke in 3D) – Klick = auswählen. Mausrad scrollt.
-- Packs hinzufügen: **„+ Packs“**, Packs **ins Fenster ziehen**, oder in `.minecraft/testohd-styles/packs/` legen.
+- Packs hinzufügen: **„+ Packs“**, Packs **ins Fenster ziehen**, oder in `.minecraft/testo-mods/packs/` legen.
 - **Fertig** → Texturen werden angewendet. Alte 1.8-Packs werden automatisch umgerechnet.
 
 ### Eingebaute Packs (Made by Testohd23)
-Beim ersten Start erzeugt die Mod 49 cleane Packs in `.minecraft/testohd-styles/packs/` (aus deinen eigenen
+Beim ersten Start erzeugt die Mod 49 cleane Packs in `.minecraft/testo-mods/packs/` (aus deinen eigenen
 Minecraft-Texturen umgefärbt): einfarbige Packs, Duo-Packs mit passendem Farbwechsel, Farbverläufe, Regenbogen,
 Galaxie und Weihnachten. Jedes Pack enthält:
 - Items, Blöcke, Herzen, Hungerleiste, Hotbar, Fadenkreuz, Verzauberungsglanz, Feuer
@@ -37,7 +37,7 @@ Galaxie und Weihnachten. Jedes Pack enthält:
   Wolkenrändern, Sternen und Bergen am Horizont, Sonne als leuchtender Stern (Galaxie: Weltraum-Himmel)
 - Low Fire (Feuer ist niedriger und verdeckt die Sicht nicht)
 Deine Auswahl, Einstellungen, Favoriten, Profile und eigenen Packs bleiben bei Updates erhalten
-(Sicherungskopie in `.minecraft/testohd-styles/backup/`).
+(Sicherungskopie in `.minecraft/testo-mods/backup/`).
 Neu erzeugen: Einstellungen → Testohd Styles → „Eingebaute Packs neu erzeugen“.
 
 ### Eigene Himmel (Skyboxen)
@@ -69,7 +69,7 @@ Partikel, Low Fire, **Ancient Debris** (leuchtender Rahmen, nur Textur – kein 
 - Effekte in der Ego-Sicht sind abschaltbar.
 
 ## Eigene Kategorien
-`.minecraft/testohd-styles/categories.json` – Pfade relativ zu `assets/minecraft/`, `*` = Dateiname,
+`.minecraft/testo-mods/categories.json` – Pfade relativ zu `assets/minecraft/`, `*` = Dateiname,
 `**` = auch Unterordner. Optional `"cube": [oben, seite]` für 3D-Vorschau.
 
 ## Technik
