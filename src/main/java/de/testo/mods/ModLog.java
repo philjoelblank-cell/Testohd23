@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 /** Keep local home directories and raw exception messages out of mod diagnostics. */
 public final class ModLog {
-    private static final Logger LOG = LoggerFactory.getLogger("Testo Styles");
+    private static final Logger LOG = LoggerFactory.getLogger("Testo Mods");
     private static final Pattern HOME = Pattern.compile("(?i)(?:[A-Z]:)?[/\\\\](?:users|home)[/\\\\][^/\\\\\\r\\n]+");
     private static Object[] clean(Object[] args) {
         Object[] out = new Object[args.length];
