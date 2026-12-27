@@ -12,10 +12,10 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"de.philjoel.packmixer.PackMixerClient"
+			"de.testo.styles.PackMixerClient"
 		],
 		"voicechat": [
-			"de.philjoel.packmixer.phone.mc.voice.PhoneVoicePlugin"
+			"de.testo.styles.phone.mc.voice.PhoneVoicePlugin"
 		]
 	},
 	"depends": {
