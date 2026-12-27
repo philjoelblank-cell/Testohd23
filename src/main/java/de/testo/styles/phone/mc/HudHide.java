@@ -1,4 +1,4 @@
-package de.philjoel.packmixer.phone.mc;
+package de.testo.styles.phone.mc;
 
 import net.minecraft.client.Minecraft;
 
