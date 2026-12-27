@@ -319,14 +319,22 @@ public final class HitEffects {
 
 	/** Colour of one particle (rainbow: every particle a bit further around the colour wheel). */
 	static int color(PackMixerConfig.HitFx fx, double along) {
-		if (fx.rainbow) return Mth.hsvToRgb((float) ((along + (System.currentTimeMillis() % 4000) / 4000.0) % 1.0), 0.65F, 1.0F);
-		return fx.color & 0xFFFFFF;
+		if (fx.rainbow) return Mth.hsvToRgb((float) ((along + (System.currentTimeMillis() % 4000) / 4000.0) % 1.0), 0.92F, 1.0F);
+		return vivid(fx.color & 0xFFFFFF);
+	}
+
+	/** Stronger, glowing colours: more saturated and as bright as the colour allows (white, grey, black stay as chosen). */
+	static int vivid(int rgb) {
+		float[] hsv = java.awt.Color.RGBtoHSB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, null);
+		if (hsv[1] < 0.08F) return rgb;
+		float s = Math.min(1F, hsv[1] * 1.3F + 0.08F), v = Math.min(1F, Math.max(hsv[2], 0.55F) * 1.25F);
+		return Mth.hsvToRgb(hsv[0], s, v) & 0xFFFFFF;
 	}
 
 	/** The second colour of an effect (its own, or a light version of the first). */
 	static int second(PackMixerConfig.HitFx fx) {
-		if (fx.color2 >= 0 && !fx.rainbow) return fx.color2 & 0xFFFFFF;
-		return light(color(fx, 0), 0.55);
+		if (fx.color2 >= 0 && !fx.rainbow) return vivid(fx.color2 & 0xFFFFFF);
+		return light(color(fx, 0), 0.35); // a brighter version of the colour, not washed out to white
 	}
 
 	/** The colour mixed towards white (k = 0..1). */
