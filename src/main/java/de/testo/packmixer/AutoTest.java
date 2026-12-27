@@ -1081,6 +1081,30 @@ final class AutoTest {
 	}
 
 	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
+	/** The hit effects (also the mace one) in a strong colour each, in front of the player: are the colours strong? */
+	private static void hitColorsTest(Minecraft mc) {
+		command("tp @p 50.5 200 5.5 0 10");
+		step("hit colors look", 10, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(20);
+		});
+		int[] colors = {0xB48CFF, 0xFF3030, 0x30C8FF, 0xFFC020};
+		int i = 0;
+		for (String type : HitEffects.TYPES) {
+			int c = colors[i++ % colors.length];
+			step("hit color " + type, 1, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = type;
+				fx.color = c;
+				HitEffects.play(fx, mc.player.position().add(0, 0, 5), 1.0);
+			});
+			step("hit color wait " + type, 7, () -> { });
+			shot("hitc_" + type.toLowerCase());
+			step("hit color settle " + type, 30, () -> { });
+		}
+	}
+
 	private static void doomSkyTest(Minecraft mc) {
 		Map<String, String> before = new LinkedHashMap<>();
 		step("doom sky pack", 2, () -> {
@@ -3439,6 +3463,7 @@ final class AutoTest {
 			v4PackTest(mc);
 			invseeTest(mc);
 			phoneTest(mc);
+			hitColorsTest(mc);
 			step("quit", 40, mc::stop);
 			return;
 		}
