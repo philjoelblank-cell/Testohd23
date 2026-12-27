@@ -3411,7 +3411,7 @@ final class AutoTest {
 
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.getOverlay() == null && mc.screen != null
-				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
+				&& (PackMixerClient.MODS_ONLY || PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION), () -> { });
 		if ("packs".equals(System.getProperty("testohd.look"))) {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
 			return;
