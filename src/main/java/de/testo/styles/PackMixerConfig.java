@@ -274,6 +274,8 @@ public final class PackMixerConfig {
 		public boolean shareCosmetics = true;      // let other mod users see yours
 		public boolean phone = true;               // the Testo phone (contacts, SMS, calls) in the left hand
 		public boolean invseeOverlay = true;       // list next to the server's /invsee window: how many of these items
+		public boolean invseeOwn = true;           // the same list in your own inventory (your name, what you carry)
+		public double invseeFx = -1, invseeFy = -1; // where you dragged the list (share of the screen), -1 = next to the window
 		public java.util.List<String> invseeItems = new java.util.ArrayList<>(java.util.List.of("minecraft:totem_of_undying", "minecraft:end_crystal", "minecraft:enchanted_golden_apple"));
 		public boolean showBadges = true;          // "T" next to the names of mod users
 		public boolean badgeLeft = false;          // T in front of the name instead of behind it

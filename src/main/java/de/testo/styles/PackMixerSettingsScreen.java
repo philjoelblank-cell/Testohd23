@@ -322,6 +322,18 @@ public class PackMixerSettingsScreen extends Screen {
 				itemsLabel = "packmixer.invsee.items";
 				durabilityItemsY = y;
 				y += 30;
+				int half = (cw - 4) / 2;
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.invsee.own").append(": ").append(Component.translatable(
+						s.invseeOwn ? "options.on" : "options.off").withStyle(s.invseeOwn ? ChatFormatting.GREEN : ChatFormatting.RED)), b -> {
+					s.invseeOwn = !s.invseeOwn;
+					saved();
+					rebuildWidgets();
+				}).bounds(x, y, half, 16).build());
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.invsee.reset_pos"), b -> {
+					s.invseeFx = s.invseeFy = -1;
+					saved();
+				}).bounds(x + half + 4, y, half, 16).build());
+				y += 20;
 			}
 			case "drop_protection" -> {
 				addRenderableWidget(Ui.glass(Component.translatable("packmixer.drop.mode").append(": ").append(Component.translatable(
@@ -789,6 +801,8 @@ public class PackMixerSettingsScreen extends Screen {
 			case "totem_pop" -> s.totemPopScale = 1.0;
 			case "invsee" -> {
 				s.invseeOverlay = true;
+				s.invseeOwn = true;
+				s.invseeFx = s.invseeFy = -1;
 				s.invseeItems = new PackMixerConfig.Settings().invseeItems;
 			}
 			case "hit_effects" -> {

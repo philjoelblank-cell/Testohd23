@@ -35,19 +35,57 @@ final class InvSee {
 	private static final Set<Screen> MARKED = Collections.newSetFromMap(new WeakHashMap<>());
 	private static Map<String, Item> byId;
 
+	/** Dragging the list by its title bar. */
+	private static boolean dragging;
+	private static int dragDx, dragDy;
+	private static int lastX0, lastY0, lastX1 = -1;
+
 	static void register() {
 		ClientSendMessageEvents.COMMAND.register(InvSee::onCommand);
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
+			if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+					|| screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {
+				// your own inventory: your name and what you carry right now (can be switched off in InvSee)
+				lastX1 = -1;
+				ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+					PackMixerConfig.Settings st = PackMixerConfig.settings();
+					Minecraft mc = Minecraft.getInstance();
+					if (st.invseeOverlay && st.invseeOwn && mc.player != null) draw(cs, g, mc.player.getGameProfile().name(), true, mx, my);
+				});
+				dragHandlers(screen);
+				return;
+			}
 			long now = System.currentTimeMillis();
 			boolean fresh = now - lastAt < 6000 || (now - lastClose < 1500 && now - lastAt < 600_000); // just asked, or the server opened it again
 			if (!MARKED.contains(screen) && !fresh) return;
 			MARKED.add(screen);
 			String name = lastName;
+			lastX1 = -1;
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
-				if (PackMixerConfig.settings().invseeOverlay) draw(cs, g, name);
+				if (PackMixerConfig.settings().invseeOverlay) draw(cs, g, name, false, mx, my);
 			});
+			dragHandlers(screen);
 			ScreenEvents.remove(screen).register(s -> lastClose = System.currentTimeMillis());
+		});
+	}
+
+	/** Click on the title bar: the list follows the mouse until you let go; the place is kept (also for next time). */
+	private static void dragHandlers(Screen screen) {
+		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((sc, event) -> {
+			if (lastX1 < 0 || !PackMixerConfig.settings().invseeOverlay) return true;
+			double x = event.x(), y = event.y();
+			if (x < lastX0 || x >= lastX1 || y < lastY0 || y >= lastY0 + 19) return true;
+			dragging = true;
+			dragDx = (int) x - lastX0;
+			dragDy = (int) y - lastY0;
+			return false; // the click is for the list, not for the window behind it
+		});
+		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((sc, event, consumed) -> {
+			if (!dragging) return consumed;
+			dragging = false;
+			PackMixerConfig.saveSettings();
+			return true;
 		});
 	}
 
@@ -83,6 +121,11 @@ final class InvSee {
 
 	/** Counts the chosen items in the window's own slots (not in your inventory at the bottom). */
 	static List<Row> rows(AbstractContainerMenu menu) {
+		return rows(menu, false);
+	}
+
+	/** own: count your own inventory (all of it, armor and second hand too) instead of the other player's slots. */
+	static List<Row> rows(AbstractContainerMenu menu, boolean own) {
 		List<Row> out = new java.util.ArrayList<>();
 		for (String raw : PackMixerConfig.settings().invseeItems) {
 			if (raw == null || raw.isBlank()) continue;
@@ -91,9 +134,15 @@ final class InvSee {
 			boolean wild = pat.contains("*");
 			int n = 0;
 			ItemStack first = ItemStack.EMPTY;
-			for (Slot slot : menu.slots) {
-				if (slot.container instanceof Inventory) continue;
-				ItemStack st = slot.getItem();
+			List<ItemStack> stacks = new java.util.ArrayList<>();
+			Minecraft mc = Minecraft.getInstance();
+			if (own && mc.player != null) { // everything you carry: inventory, hotbar, armor, second hand
+				Inventory inv = mc.player.getInventory();
+				for (int i = 0; i < inv.getContainerSize(); i++) stacks.add(inv.getItem(i));
+			} else if (!own) {
+				for (Slot slot : menu.slots) if (!(slot.container instanceof Inventory)) stacks.add(slot.getItem());
+			}
+			for (ItemStack st : stacks) {
 				if (st.isEmpty()) continue;
 				String id = BuiltInRegistries.ITEM.getKey(st.getItem()).toString();
 				if (wild ? DurabilityGuard.matches(id, pat) : id.equals(pat)) {
@@ -118,7 +167,11 @@ final class InvSee {
 	}
 
 	static void draw(AbstractContainerScreen<?> cs, GuiGraphicsExtractor g, String who) {
-		List<Row> rows = rows(cs.getMenu());
+		draw(cs, g, who, false, -1, -1);
+	}
+
+	static void draw(AbstractContainerScreen<?> cs, GuiGraphicsExtractor g, String who, boolean own, int mx, int my) {
+		List<Row> rows = rows(cs.getMenu(), own); // counted every frame: always up to date
 		if (rows.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
 		int imageH = cs.getMenu() instanceof ChestMenu cm ? 114 + cm.getRowCount() * 18 : 166;
@@ -138,7 +191,23 @@ final class InvSee {
 		int h = 22 + rows.size() * 17 + 4;
 		int x1 = guiLeft - 6, x0 = Math.max(4, x1 - w);
 		x1 = x0 + w;
-		int y0 = guiTop, y1 = y0 + h;
+		int y0 = guiTop;
+		PackMixerConfig.Settings st = PackMixerConfig.settings();
+		if (dragging) { // follows the mouse (kept as a share of the screen, so it fits any GUI size)
+			int nx = Math.max(0, Math.min(cs.width - w, mx - dragDx)), ny = Math.max(0, Math.min(cs.height - h, my - dragDy));
+			st.invseeFx = nx / (double) Math.max(1, cs.width - w);
+			st.invseeFy = ny / (double) Math.max(1, cs.height - h);
+		}
+		if (st.invseeFx >= 0 && st.invseeFy >= 0) {
+			x0 = (int) Math.round(st.invseeFx * Math.max(0, cs.width - w));
+			y0 = (int) Math.round(st.invseeFy * Math.max(0, cs.height - h));
+		}
+		x1 = x0 + w;
+		int y1 = y0 + h;
+		lastX0 = x0;
+		lastY0 = y0;
+		lastX1 = x1;
+		boolean overHead = mx >= x0 && mx < x1 && my >= y0 && my < y0 + 19;
 		g.nextStratum();
 		// plain: dark, a little see-through, thin frame (no menu style)
 		g.fill(x0, y0, x1, y1, 0xD0141414);
@@ -146,6 +215,7 @@ final class InvSee {
 		g.fill(x0, y1 - 1, x1, y1, 0xFF3A3A3A);
 		g.fill(x0, y0, x0 + 1, y1, 0xFF3A3A3A);
 		g.fill(x1 - 1, y0, x1, y1, 0xFF3A3A3A);
+		if (overHead || dragging) g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 18, 0x30FFFFFF); // you can grab it here
 		g.text(font, title, x0 + 8, y0 + 7, 0xFFFFFFFF, true);
 		g.fill(x0 + 1, y0 + 18, x1 - 1, y0 + 19, 0xFFE8B83A);
 		int y = y0 + 23;
