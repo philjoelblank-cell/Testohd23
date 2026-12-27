@@ -80,10 +80,11 @@ final class InvSee {
 			dragDy = (int) y - lastY0;
 			return false; // the click is for the list, not for the window behind it
 		});
-		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((sc, event) -> {
-			if (!dragging) return;
+		net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((sc, event, consumed) -> {
+			if (!dragging) return consumed;
 			dragging = false;
 			PackMixerConfig.saveSettings();
+			return true;
 		});
 	}
 
