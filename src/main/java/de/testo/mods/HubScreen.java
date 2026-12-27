@@ -1570,7 +1570,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		UiKit.emblem(g, lx + 9, y0 + 21, 24);
 		if (!compact) {
 			UiKit.text(g, F.L, "Testo", lx + 26, y0 + 17f, UiKit.TEXT);
-			UiKit.text(g, F.S, "Styles", lx + 26, y0 + 27f, UiKit.accent2());
+			UiKit.text(g, F.S, "Mods", lx + 26, y0 + 27f, UiKit.accent2());
 		}
 		// marker of the page, slides to the chosen entry
 		int nh = Math.min(22, navPitch() - 2);
