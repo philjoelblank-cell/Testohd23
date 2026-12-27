@@ -58,7 +58,7 @@ jobs:
         run: |
           VER=$(grep '^version=' gradle.properties | cut -d= -f2)
           if ! gh release view "v$VER" > /dev/null 2>&1; then
-            gh release create "v$VER" build/libs/testohd-styles-*.jar --title "Testohd Styles v$VER" \
+            gh release create "v$VER" build/libs/testo-styles-*.jar --title "Testohd Styles v$VER" \
               --notes "Testohd Styles – Made by Testohd23. Lege die .jar in deinen mods-Ordner (Minecraft 1.21.11, Fabric + Fabric API). Danach updatet sich die Mod von selbst."
           fi
       - name: publish release
@@ -66,7 +66,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Testohd Styles ${{ github.ref_name }}
-          files: build/libs/testohd-styles-*.jar
+          files: build/libs/testo-styles-*.jar
           body: |
             Testohd Styles – Made by Testohd23
             Lege die .jar in deinen mods-Ordner (Minecraft 1.21.11, Fabric + Fabric API).

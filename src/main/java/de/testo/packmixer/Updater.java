@@ -132,7 +132,7 @@ public final class Updater {
 			HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
 					.followRedirects(HttpClient.Redirect.NORMAL).build();
 			// releases list (newest first). Every Minecraft version has its own jar:
-			//   1.21.11 -> testohd-styles-X.jar        other versions -> testohd-styles-X+mc<version>.jar
+			//   1.21.11 -> testo-styles-X.jar        other versions -> testo-styles-X+mc<version>.jar (before 1.2.4: testohd-styles-…)
 			String mc = FabricLoader.getInstance().getModContainer("minecraft")
 					.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
 			HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create("https://api.github.com/repositories/" + REPO + "/releases?per_page=30"))
@@ -219,7 +219,7 @@ public final class Updater {
 			Path ownJar = mod.getOrigin().getPaths().stream().filter(p -> p.toString().endsWith(".jar")).findFirst().orElse(null);
 			if (ownJar == null) return;
 			try (var files = Files.list(ownJar.getParent())) {
-				for (Path u : files.filter(p -> p.getFileName().toString().startsWith("testohd-styles-")
+				for (Path u : files.filter(p -> (p.getFileName().toString().startsWith("testo-styles-") || p.getFileName().toString().startsWith("testohd-styles-"))
 						&& p.getFileName().toString().endsWith(".jar.update")).toList()) {
 					String name = u.getFileName().toString();
 					installOnExit(ownJar, u, u.resolveSibling(name.substring(0, name.length() - ".update".length())));
