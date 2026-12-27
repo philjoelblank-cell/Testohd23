@@ -810,6 +810,8 @@
   "packmixer.feature.invsee": "InvSee list",
   "packmixer.feature.invsee.desc": "On /invsee (e.g. on HugoSMP) a list next to the inventory shows how many totems, crystals, apples … the player has",
   "packmixer.feature.invsee.short": "Count items",
+  "packmixer.invsee.own": "In your own inventory",
+  "packmixer.invsee.reset_pos": "Reset position",
   "packmixer.invsee.items": "Items in the list (Items... to pick)",
   "packmixer.invsee.picker_title": "Items for the InvSee list",
   "packmixer.trailer.next": "Next",
