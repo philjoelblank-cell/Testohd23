@@ -1172,6 +1172,15 @@ final class AutoTest {
 	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
 	/** Lightning in the Doom sky, the dragon (body behind its head), a mantle over a chestplate, a pet keeping distance. */
 	private static void newLookTest(Minecraft mc) {
+		command("give @p minecraft:totem_of_undying 7");
+		command("give @p minecraft:end_crystal 32");
+		step("own inventory", 20, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+		step("own inventory log", 2, () -> PackMixerClient.LOGGER.info("autotest: INVSEE own rows={}",
+				mc.player == null ? "-" : InvSee.rows(mc.player.inventoryMenu, true)));
+		shot("invsee_own");
+		step("own inventory close", 4, () -> mc.setScreen(null));
+		command("clear @p minecraft:totem_of_undying");
+		command("clear @p minecraft:end_crystal");
 		command("tp @p 50.5 200 5.5 0 10");
 		step("look clean", 4, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
