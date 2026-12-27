@@ -44,7 +44,8 @@ final class InvSee {
 		ClientSendMessageEvents.COMMAND.register(InvSee::onCommand);
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-			if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
+			if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+					|| screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) {
 				// your own inventory: your name and what you carry right now (can be switched off in InvSee)
 				lastX1 = -1;
 				ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> {
@@ -133,9 +134,15 @@ final class InvSee {
 			boolean wild = pat.contains("*");
 			int n = 0;
 			ItemStack first = ItemStack.EMPTY;
-			for (Slot slot : menu.slots) {
-				if ((slot.container instanceof Inventory) != own) continue;
-				ItemStack st = slot.getItem();
+			List<ItemStack> stacks = new java.util.ArrayList<>();
+			Minecraft mc = Minecraft.getInstance();
+			if (own && mc.player != null) { // everything you carry: inventory, hotbar, armor, second hand
+				Inventory inv = mc.player.getInventory();
+				for (int i = 0; i < inv.getContainerSize(); i++) stacks.add(inv.getItem(i));
+			} else if (!own) {
+				for (Slot slot : menu.slots) if (!(slot.container instanceof Inventory)) stacks.add(slot.getItem());
+			}
+			for (ItemStack st : stacks) {
 				if (st.isEmpty()) continue;
 				String id = BuiltInRegistries.ITEM.getKey(st.getItem()).toString();
 				if (wild ? DurabilityGuard.matches(id, pat) : id.equals(pat)) {
