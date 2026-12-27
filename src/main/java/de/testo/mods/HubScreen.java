@@ -53,7 +53,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	private static Cosmetics.Rarity rarityFilter;
 	private static boolean onlyFavorites;
 	private static Sort sort = Sort.STANDARD;
-	private static final Component TITLE = Component.literal("Testo Styles");
+	private static final Component TITLE = Component.literal("Testo Mods");
 
 	private final Screen parent;
 	private final Anim open = new Anim(220), pageIn = new Anim(180), navY = new Anim(200);
