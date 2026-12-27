@@ -3,7 +3,7 @@ plugins {
 }
 
 base {
-	archivesName = 'testohd-styles'
+	archivesName = 'testo-styles'
 }
 
 repositories {

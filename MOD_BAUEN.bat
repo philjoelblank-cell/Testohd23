@@ -42,7 +42,7 @@ if errorlevel 1 (
 )
 
 set JAR=
-for %%f in (build\libs\testohd-styles-*.jar) do (
+for %%f in (build\libs\testo-styles-*.jar) do (
   echo %%~nxf | findstr /i "sources" >nul || set JAR=%%f
 )
 echo [OK] Fertig: %JAR%
@@ -71,7 +71,7 @@ rem ---- 4) Auto-Update: ueberall ersetzen, wo die Mod schon installiert ist (No
 for %%f in ("%JAR%") do set "JARNAME=%%~nxf"
 set UPDATED=0
 for %%R in ("%APPDATA%" "%LOCALAPPDATA%") do (
-  for /f "delims=" %%F in ('dir /s /b "%%~R\testohd-styles-*.jar" 2^>nul ^| findstr /v /i "sources"') do (
+  for /f "delims=" %%F in ('dir /s /b "%%~R\testo-styles-*.jar" 2^>nul ^| findstr /v /i "sources"') do (
     if /i not "%%~dpF"=="%MODS%\" (
       copy /y "%JAR%" "%%~dpF" >nul && (
         if /i not "%%~nxF"=="%JARNAME%" del /q "%%F"

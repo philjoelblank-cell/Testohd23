@@ -251,7 +251,7 @@ final class FxParticle extends SingleQuadParticle {
 	FxParticle halo(float scale, float alpha) {
 		if (dropped) return this;
 		halo = true;
-		FxParticle h = spawn("glow", Face.CAMERA, this.x, this.y, this.z, 0, size0 * scale, size1 * scale, peak * alpha, this.lifetime, fadeIn);
+		FxParticle h = spawn("glow", Face.CAMERA, this.x, this.y, this.z, 0, size0 * scale, size1 * scale, Math.min(1F, peak * alpha * 1.4F), this.lifetime, fadeIn);
 		halo = false;
 		if (h != null) {
 			h.setColor(this.rCol, this.gCol, this.bCol);
