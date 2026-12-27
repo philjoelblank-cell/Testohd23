@@ -721,7 +721,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			return;
 		}
 		if (p == Page.PHONE) {
-			PhoneClient.get().open();
+			if (PhoneClient.get() != null) PhoneClient.get().open();
 			return;
 		}
 		if (p == page) return;
@@ -787,7 +787,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			if (!s.get().isEmpty()) worn++;
 			all += s.items.size();
 		}
-		FaceTimeService svc = PhoneClient.get().service();
+		FaceTimeService svc = phoneService();
 		int online = 0, friends = 0;
 		if (svc != null) for (FaceTimeService.User u : svc.contacts()) {
 			friends++;
@@ -1303,13 +1303,19 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	}
 
 	// ------------------------------------------------------------------ friends
+	/** The phone, if this mod has one running (Testo Mods has none). */
+	private static FaceTimeService phoneService() {
+		PhoneClient p = PhoneClient.get();
+		return p == null ? null : p.service();
+	}
+
 	private static int unread() {
-		FaceTimeService s = PhoneClient.get().service();
+		FaceTimeService s = phoneService();
 		return s == null ? 0 : s.totalUnread();
 	}
 
 	private String friendsNow() {
-		FaceTimeService s = PhoneClient.get().service();
+		FaceTimeService s = phoneService();
 		if (s == null) return "";
 		StringBuilder b = new StringBuilder();
 		for (FaceTimeService.User u : s.contacts()) b.append(u.username).append(u.online).append(u.reachable()).append(s.unread(u.id)).append(';');
@@ -1318,6 +1324,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 
 	private void phoneApp(java.util.function.Function<de.testo.mods.phone.ui.PhoneUI, Apps.App> app) {
 		PhoneClient p = PhoneClient.get();
+		if (p == null) return;
 		p.open();
 		if (p.ui() == null) return;
 		p.ui().home();
@@ -1328,7 +1335,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		int L = cx0 + 14, R = cx1 - 14;
 		friendsState = friendsNow();
 		deco(L, cy0 + 16, F.L, page.title(), UiKit.TEXT);
-		FaceTimeService svc = PhoneClient.get().service();
+		FaceTimeService svc = phoneService();
 		List<FaceTimeService.User> list = svc == null ? List.of() : new ArrayList<>(svc.contacts());
 		if (!cfg().phone || svc == null) {
 			info(L, R, "phone", UiKit.t(cfg().phone ? "friends.offline" : "friends.phone_off"));

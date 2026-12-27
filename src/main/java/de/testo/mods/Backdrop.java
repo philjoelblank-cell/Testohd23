@@ -49,7 +49,8 @@ public final class Backdrop {
 		}
 		long now = System.nanoTime();
 		if (mc.getOverlay() != null) liveUntil = now + 3_000_000_000L; // the chunks are built again after a reload
-		boolean busy = de.testo.mods.phone.mc.PhoneClient.get().busyOnScreen() || mc.player.hurtTime > 0;
+		var phone = de.testo.mods.phone.mc.PhoneClient.get();
+		boolean busy = phone != null && phone.busyOnScreen() || mc.player.hurtTime > 0;
 		if (wasBusy && !busy) stale = true; // it is over: one more picture without it
 		wasBusy = busy;
 		RenderTarget main = mc.getMainRenderTarget();
