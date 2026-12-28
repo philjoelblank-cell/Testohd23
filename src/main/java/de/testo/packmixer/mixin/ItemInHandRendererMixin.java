@@ -12,12 +12,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Item position: moves / scales items held in first person. */
+/** Item position: moves / scales items held in first person; hides the off hand while the phone is in it. */
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
-	@Inject(method = "renderArmWithItem", at = @At("HEAD"))
+	@Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
 	private void packmixer$itemStart(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
 			float swing, ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		// the phone is in the left hand: no off-hand item (e.g. a totem) behind it
+		if (hand == InteractionHand.OFF_HAND && de.testo.packmixer.phone.mc.PhoneClient.hidesOffhand()) { ci.cancel(); return; }
 		pose.pushPose();
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		if (s.itemPositionEnabled && !stack.isEmpty()) {

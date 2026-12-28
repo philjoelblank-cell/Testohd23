@@ -52,7 +52,8 @@ public final class Notifications {
             if (callShownAt == 0) callShownAt = now;
             float t = Math.min(1f, (now - callShownAt) / (float) ANIM_MS);
             FaceTimeService.User p = svc.callPeer();
-            drawCall(g, screenW, t, p.uuid, p.username, now);
+            FaceTimeService.Group gr = svc.callGroup();
+            drawCall(g, screenW, t, p.uuid, p.username, gr != null ? gr.name : p.username, now);
             return;
         }
         callShownAt = 0;
@@ -75,8 +76,8 @@ public final class Notifications {
         int w = Math.min(230, screenW - 20), h = 34;
         int x = (screenW - w) / 2, y = y(t, h);
         float a = Math.min(1f, t * 1.5f);
-        Draw.roundRect(g, x - 1, y - 1, w + 2, h + 2, 13, Draw.alpha(0x30000000, a));
-        Draw.roundRect(g, x, y, w, h, 12, Draw.alpha(0xF7F7F7FA, a));
+        Draw.roundRect(g, x - 1, y - 1, w + 2, h + 2, 13, Draw.alpha(0x55000000, a));
+        Draw.roundRect(g, x, y, w, h, 12, Draw.alpha(0xF2221C30, a));
         if (b.message) g.head(b.id, b.title, x + 17, y + h / 2, 10);
         else {
             Draw.roundRect(g, x + 7, y + 7, 20, 20, 6, Draw.alpha(Draw.GREEN, a));
@@ -84,19 +85,19 @@ public final class Notifications {
         }
         String when = "jetzt";
         int ww = g.textWidth(when);
-        g.text(Draw.ellipsize(g, b.title, w - 50 - ww), x + 33, y + 7, Draw.alpha(0xFF111111, a), 1f);
+        g.text(Draw.ellipsize(g, b.title, w - 50 - ww), x + 33, y + 7, Draw.alpha(0xFFF4F1FF, a), 1f);
         g.text(when, x + w - 8 - ww, y + 7, Draw.alpha(0xFF8E8E93, a), 1f);
-        g.text(Draw.ellipsize(g, b.text, w - 42), x + 33, y + 19, Draw.alpha(0xFF3C3C43, a), 1f);
+        g.text(Draw.ellipsize(g, b.text, w - 42), x + 33, y + 19, Draw.alpha(0xFFB9B2CC, a), 1f);
     }
 
-    private void drawCall(Gfx g, int screenW, float t, UUID id, String name, long now) {
+    private void drawCall(Gfx g, int screenW, float t, UUID id, String name, String title, long now) {
         int w = Math.min(250, screenW - 20), h = 36;
         int x = (screenW - w) / 2, y = y(t, h);
-        Draw.roundRect(g, x - 1, y - 1, w + 2, h + 2, 18, 0x30000000);
-        Draw.roundRect(g, x, y, w, h, 17, 0xF7F7F7FA);
+        Draw.roundRect(g, x - 1, y - 1, w + 2, h + 2, 18, 0x55000000);
+        Draw.roundRect(g, x, y, w, h, 17, 0xF2221C30);
         g.head(id, name, x + 19, y + h / 2, 11);
-        g.text(Draw.ellipsize(g, name, w - 120), x + 36, y + 7, 0xFF111111, 1f);
-        String sub = "[" + keyName.get() + (svc.settings.autoVideo ? "] mit Spielbild" : "] nur Audio");
+        g.text(Draw.ellipsize(g, title, w - 120), x + 36, y + 7, 0xFFF4F1FF, 1f);
+        String sub = (svc.callGroup() != null ? name + " · " : "") + "[" + keyName.get() + (svc.settings.autoVideo ? "] mit Spielbild" : "] nur Audio");
         g.text(Draw.ellipsize(g, sub, w - 110), x + 36, y + 20, 0xFF8E8E93, 1f);
         // decline and accept, the green one pulsing while it rings
         int r = 11, cy = y + h / 2;

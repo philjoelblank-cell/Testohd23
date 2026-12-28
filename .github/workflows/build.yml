@@ -32,8 +32,11 @@ jobs:
         run: |
           set -euo pipefail
           jar=$(find build/libs -name '*.jar' ! -name '*-sources.jar' | head -1)
+          size=$(stat -c %s "$jar")
+          echo "JAR SIZE $size bytes ($(awk "BEGIN{printf \"%.2f\", $size/1048576}") MiB) $(basename "$jar")"
+          if [ "$size" -gt 20971520 ]; then echo "jar is bigger than 20 MB"; exit 1; fi
           javac -proc:none -cp "$jar" -d build/phone-tests qa/*.java
-          for check in PhoneCheck InboxCheck snap.SnapCheck ui.SnapEditCheck; do
+          for check in PhoneCheck InboxCheck snap.SnapCheck ui.SnapEditCheck GroupCheck GroupCallCheck; do
             timeout 90 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.$check
           done
       - name: Compare photo and call quality on the same captured game frame

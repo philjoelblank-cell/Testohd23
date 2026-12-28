@@ -141,7 +141,21 @@ public final class PhoneClient {
         var local=service.localFrame();
         int maxW=Math.min(148,width/4), maxH=Math.min(125,height/4);
         int right=8;
-        if(remote!=null) right=callTile(g,remote,8,8,maxW,maxH,"FaceTime · "+service.remoteFps()+" fps",0xff6cedbc);
+        if(service.callGroup()!=null){ // group call: one small picture per person
+            int gw=Math.min(110,width/5), gh=Math.min(95,height/5);
+            for(var e:service.remoteFrames()){
+                String name=e.getKey().username;
+                if(e.getValue()!=null) right=callTile(g,e.getValue(),right,8,gw,gh,name,0xff6cedbc)+3;
+                else {
+                    int w=Math.max(gw/2,g.textWidth(name)+8);
+                    g.fill(right,8,right+w,24,0xdc101820);
+                    g.text(name,right+4,12,0xffc7d4e0,1);
+                    right+=w+3;
+                }
+            }
+            right-=3;
+        }
+        else if(remote!=null) right=callTile(g,remote,8,8,maxW,maxH,"FaceTime · "+service.remoteFps()+" fps",0xff6cedbc);
         else {
             String label="Kein Spielbild";
             int w=Math.max(maxW,g.textWidth(label)+8);
@@ -197,6 +211,20 @@ public final class PhoneClient {
 
     private final GameVideo video = new GameVideo();
     /** Tests: how the call video reads the screen ("gpu" = straight from the graphics card). */
+    /** The phone is in the left hand: the 3D item of the off hand would show behind it, so it is left out. */
+    public static boolean hidesOffhand() {
+        var c = instance;
+        if (c == null || !enabled() || !c.holder.isOut()) return false;
+        var p = Minecraft.getInstance().player;
+        return p != null && p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+    }
+
+    /** The hotbar shows the off-hand slot on the left (where the phone is). */
+    static boolean offhandSlotLeft() {
+        var p = Minecraft.getInstance().player;
+        return p != null && !p.getOffhandItem().isEmpty() && p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+    }
+
     public static String videoPath() { var c = instance; return c == null ? "-" : c.video.path(); }
     public static boolean cameraZoom(double amount){
         var c=instance;

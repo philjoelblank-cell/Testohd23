@@ -43,6 +43,9 @@ public final class PhoneUI {
     TextField activeField;
     private int lastMx = Integer.MIN_VALUE, lastMy;
 
+    /** The black glass around the screen. */
+    static final int GLASS = 0xFF09080D;
+
     public PhoneUI(FaceTimeService svc) { this.svc = svc; }
 
     // ================================================================== navigation
@@ -130,12 +133,9 @@ public final class PhoneUI {
         int sw = phoneW - BEZEL * 2, sh = phoneH - BEZEL * 2;
         int outerR = Math.max(12, phoneW / 7), innerR = outerR - BEZEL + 1;
 
-        // frame with a subtle metal edge
-        Draw.roundRect(g, -1, -1, phoneW + 2, phoneH + 2, outerR + 1, 0xFF3A3A3C);
-        Draw.roundRect(g, 0, 0, phoneW, phoneH, outerR, 0xFF0B0B0C);
-        g.fill(-2, phoneH / 5, -1, phoneH / 5 + 16, 0xFF3A3A3C);          // volume buttons
-        g.fill(-2, phoneH / 5 + 22, -1, phoneH / 5 + 38, 0xFF3A3A3C);
-        g.fill(phoneW + 1, phoneH / 4, phoneW + 2, phoneH / 4 + 26, 0xFF3A3A3C); // side button
+        // frame: a smooth titanium rim with a violet shimmer and black glass; nothing sticks out at the sides
+        g.roundGradient(-1, -1, phoneW + 2, phoneH + 2, outerR + 1, 0xFF77708A, 0xFF2B2735);
+        Draw.roundRect(g, 0, 0, phoneW, phoneH, outerR, GLASS);
 
         Ui ui = new Ui(this, g, mx - BEZEL, my - BEZEL, sw, sh, now);
         g.pushClip(BEZEL, BEZEL, BEZEL + sw, BEZEL + sh);
@@ -148,10 +148,11 @@ public final class PhoneUI {
         statusBar(ui, sw);
         homeBar(ui, sw, sh);
         g.popClip();
-        Draw.cornerMask(new Offset(g, BEZEL, BEZEL), 0, 0, sw, sh, innerR, 0xFF0B0B0C);
-        // dynamic island
+        Draw.cornerMask(new Offset(g, BEZEL, BEZEL), 0, 0, sw, sh, innerR, GLASS);
+        // dynamic island with its camera
         int iw = Math.max(30, sw / 3);
         Draw.roundRect(g, BEZEL + (sw - iw) / 2, BEZEL + 3, iw, 10, 5, 0xFF000000);
+        Draw.circle(g, BEZEL + (sw + iw) / 2 - 6, BEZEL + 8, 2, 0xFF1A1826);
 
         hits = ui.hits;
         areas = ui.areas;
@@ -184,7 +185,7 @@ public final class PhoneUI {
         int bw = sw / 3;
         int y = sh - 7;
         boolean hover = ui.button(0, sh - HOMEBAR_H, sw, HOMEBAR_H, this::home) && canGoBack();
-        int c = ui.dark || stack.peek() instanceof Apps.Home ? 0xFFFFFFFF : 0xFF000000;
+        int c = 0xFFFFFFFF;
         Draw.roundRect(ui.offset(), (sw - bw) / 2, y, bw, 3, 1, Draw.alpha(c, hover ? 0.9f : 0.55f));
     }
 
@@ -314,6 +315,10 @@ public final class PhoneUI {
         public void popClip() { g.popClip(); }
         public void image(Photo p, int x, int y, int w, int h) { g.image(p, x + dx, y + dy, w, h); }
         public void head(java.util.UUID id, String name, int cx, int cy, int r) { g.head(id, name, cx + dx, cy + dy, r); }
+        public void roundRect(int x, int y, int w, int h, int r, int c) { g.roundRect(x + dx, y + dy, w, h, r, c); }
+        public void cornerMask(int x, int y, int w, int h, int r, int c) { g.cornerMask(x + dx, y + dy, w, h, r, c); }
+        public void glow(int cx, int cy, int r, int c) { g.glow(cx + dx, cy + dy, r, c); }
+        public void roundGradient(int x, int y, int w, int h, int r, int top, int bottom) { g.roundGradient(x + dx, y + dy, w, h, r, top, bottom); }
     }
 
     /** Per-frame drawing + hit registration in screen coordinates (0,0 = top-left of the display). */

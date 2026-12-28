@@ -15,6 +15,8 @@ public final class PhoneRenderer {
     /** Below this logical height the phone is scaled down instead of squeezing the layout. */
     private static final int MIN_LOGICAL_H = 340;
     private static final int HOTBAR_HALF = 91;
+    /** The off-hand slot left of the hotbar (29 wide) and a little gap. */
+    private static final int OFFHAND_SLOT = 31;
     /** In the hand while playing: this much of the full size, and this part of it below the screen edge. */
     private static final float REST_SIZE = 0.65f, REST_BELOW = 0f; // the whole screen stays visible
     /** Held slightly turned, like a hand holds it (radians, clockwise). */
@@ -59,7 +61,9 @@ public final class PhoneRenderer {
         float s = restS + (fullScale - restS) * f;
         float pw = logicalW * s, ph = logicalH * s;
         float restX = Math.min(width * 0.185f, width * 0.46f - logicalW * restS);
-        float useX = Math.min(width * 0.17f, width / 2f - HOTBAR_HALF - logicalW * fullScale - 8); // stays on the left, also in a call
+        // stays on the left, also in a call, and clear of the hotbar and the off-hand slot next to it
+        float right = width / 2f - HOTBAR_HALF - 8 - (PhoneClient.offhandSlotLeft() ? OFFHAND_SLOT : 0);
+        float useX = Math.min(width * 0.17f, right - logicalW * fullScale);
         float x = Math.max(6, restX + (useX - restX) * f);
         float restY = height - logicalH * restS * (1 - REST_BELOW) - Math.max(26, height * .093f);
         float useY = height - logicalH * fullScale - Math.max(6, height * 0.04f);
