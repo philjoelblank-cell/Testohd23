@@ -45,19 +45,41 @@ public final class CallLink {
     private volatile int height=1080;
     private int lastAck,received,stable;
     private volatile long ackAt;
+    /** Bits a second the line carries for video: grows while the other phone confirms frames, shrinks on losses. */
+    private static final double START_RATE = 20e6, MIN_RATE = 3e6, MAX_RATE = 150e6;
+    private volatile double rate = START_RATE;
+    private long windowBytes, windowStart, firstVideoAt;
     public int networkHeight(){
         if(ackAt!=0&&System.nanoTime()-ackAt>2500000000L)return 480;
         return height;
     }
+    /** What the video may use (bits a second). Little when the other phone stopped confirming frames. */
+    public double videoRate(){
+        long now=System.nanoTime();
+        if(ackAt!=0&&now-ackAt>2500000000L)return MIN_RATE;
+        if(ackAt==0&&firstVideoAt!=0&&now-firstVideoAt>4000000000L)return 8e6; // no confirmations at all: careful
+        return rate;
+    }
     private void feedback(int id){
         if(id<=lastAck||id>frameId)return;
-        ackAt=System.nanoTime();
+        long now=System.nanoTime();
+        ackAt=now;
         received++;
         if(id-lastAck<24)return;
         double ratio=received/(double)(id-lastAck);
         if(ratio<.78){height=height==1080?720:480;stable=0;}
         else if(ratio>.94&&++stable>=3){height=height==480?720:1080;stable=0;}
         else if(ratio<=.94)stable=0;
+        synchronized(this){
+            double seconds=Math.max(.05,(now-windowStart)/1e9);
+            double sent=windowStart==0?rate:windowBytes*8/seconds;
+            // losses: clearly less (from what really went out); everything arrived: a little more, carefully
+            if(ratio<.7)rate=Math.max(MIN_RATE,Math.min(rate,sent)*.5);
+            else if(ratio<.85)rate=Math.max(MIN_RATE,Math.min(rate,sent)*.7);
+            else if(ratio<.95)rate=Math.max(MIN_RATE,Math.min(rate,sent)*.85);
+            else if(ratio>=.98&&sent>rate*.55)rate=Math.min(MAX_RATE,rate*1.06+3e5);
+            windowBytes=0;windowStart=now;
+        }
         lastAck=id;received=0;
     }
     private static final int MAGIC = 0x2112A442;
@@ -80,7 +102,9 @@ public final class CallLink {
     public CallLink() throws SocketException {
         socket = new DatagramSocket(0);
         socket.setSoTimeout(250);
-        try { socket.setReceiveBufferSize(1<<20); } catch(SocketException ignored) {}
+        // room for a whole burst of video packets (a frame is up to 220 of them)
+        try { socket.setReceiveBufferSize(4<<20); } catch(SocketException ignored) {}
+        try { socket.setSendBufferSize(4<<20); } catch(SocketException ignored) {}
         rxThread = new Thread(this::receiveLoop, "Testo-Phone-Call");
         rxThread.setDaemon(true);
         rxThread.start();
@@ -166,13 +190,19 @@ public final class CallLink {
     public void sendVideo(byte[] jpeg) {
         InetSocketAddress to = remote;
         if (to == null || !isConnected()) return;
-        // Pace bursts on the encoder thread so voice packets can interleave.
         long start=System.nanoTime();
+        synchronized(this){
+            if(firstVideoAt==0)firstVideoAt=start;
+            if(windowStart==0)windowStart=start;
+            windowBytes+=jpeg.length;
+        }
+        // Spread the packets a little faster than the line's rate: no bursts that routers drop, voice fits between.
+        double perPacket=(VideoPackets.PART+40)*8e9/(videoRate()*1.35);
         int[] sent={0};
         VideoPackets.split(++frameId, jpeg, part -> {
             if(!isConnected())return;
-            if((sent[0]++ & 7)==7) {
-                long delay=start+sent[0]*110_000L-System.nanoTime();
+            if((sent[0]++ & 3)==3) {
+                long delay=start+(long)(sent[0]*perPacket)-System.nanoTime();
                 if(delay>0)java.util.concurrent.locks.LockSupport.parkNanos(delay);
             }
             if (isConnected()) packet(VIDEO, part, to);
@@ -305,8 +335,23 @@ public final class CallLink {
         out[0] = type;
         writeInt(out, 1, seq);
         System.arraycopy(c, 0, out, 5, c.length);
+        if (type == VIDEO && testLineBits > 0 && !testLine(out.length)) return; // tests: a slower internet line
         send(out, to);
         lastTx = System.currentTimeMillis();
+    }
+
+    /** Tests only: pretend the line carries this many bits a second (packets beyond it get lost, like on a router). */
+    public static volatile double testLineBits;
+    private double testTokens;
+    private long testAt;
+    private synchronized boolean testLine(int bytes) {
+        long now = System.nanoTime();
+        double burst = testLineBits / 8 * .03; // a router queue of 30 ms
+        testTokens = Math.min(burst, testTokens + (now - testAt) / 1e9 * testLineBits / 8);
+        testAt = now;
+        if (testTokens < bytes) return false;
+        testTokens -= bytes;
+        return true;
     }
 
     private void send(byte[] data, InetSocketAddress to) {
