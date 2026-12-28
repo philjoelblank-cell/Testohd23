@@ -22,6 +22,18 @@ public interface Gfx {
 
     void popClip();
 
+    /** A filled rounded rectangle. Renderers whose real pixels are finer than the layout draw smooth corners. */
+    default void roundRect(int x, int y, int w, int h, int r, int argb) { Draw.blockyRoundRect(this, x, y, w, h, r, argb); }
+
+    /** Paints the outside of rounded corners (rounds off what is square underneath). */
+    default void cornerMask(int x, int y, int w, int h, int r, int argb) { Draw.blockyCornerMask(this, x, y, w, h, r, argb); }
+
+    /** A soft round light: the colour in the middle, fading to nothing at radius r. */
+    default void glow(int cx, int cy, int r, int argb) { roundRect(cx - r / 2, cy - r / 2, r, r, r / 2, Draw.alpha(argb, .5f)); }
+
+    /** A rounded rectangle with a vertical gradient (top colour to bottom colour). */
+    default void roundGradient(int x, int y, int w, int h, int r, int top, int bottom) { roundRect(x, y, w, h, r, Draw.lerp(top, bottom, .5f)); }
+
     /** Draws a photo stretched to the rectangle. The renderer caches it by {@link Photo#key}. */
     default void image(Photo photo, int x, int y, int w, int h) { fill(x, y, x + w, y + h, 0xFF3A3A3C); }
 

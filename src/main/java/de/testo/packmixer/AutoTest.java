@@ -1241,6 +1241,56 @@ final class AutoTest {
 		petTest(mc);
 	}
 
+	/** Groups: two more phones in the same game, a group chat, its info, a group FaceTime (screen and HUD). */
+	private static void groupRegression(Minecraft mc) {
+		var phone = de.testo.packmixer.phone.mc.PhoneClient.get();
+		var crowd = new de.testo.packmixer.phone.TestCrowd[1];
+		var group = new de.testo.packmixer.phone.FaceTimeService.Group[1];
+		step("group phones", 10, () -> {
+			try { crowd[0] = new de.testo.packmixer.phone.TestCrowd(phone.service(), mc::execute, "Lukas_PvP", "Mia2011"); }
+			catch (java.io.IOException e) { throw new IllegalStateException(e); }
+		});
+		when("group directory", () -> crowd[0].ready(), () -> crowd[0].befriend());
+		when("group contacts", () -> crowd[0].ids().stream().allMatch(phone.service()::isContact), () ->
+				phone.service().createGroup("PvP Clan", crowd[0].ids(), r -> {
+					if (r instanceof de.testo.packmixer.phone.FaceTimeService.Group g) group[0] = g;
+					else throw new AssertionError("group " + r);
+				}));
+		when("group reached", () -> group[0] != null && crowd[0].phones.stream().allMatch(p -> p.group(group[0].id) != null),
+				() -> phone.service().sendMessage(group[0].id, "Heute 20 Uhr Clan-Training?"));
+		step("group answer 1", 12, () -> crowd[0].phones.get(0).sendMessage(group[0].id, "Bin dabei, bring Totems mit"));
+		step("group answer 2", 12, () -> crowd[0].phones.get(1).sendMessage(group[0].id, "Ich auch!"));
+		when("group answers", () -> phone.service().messages(group[0].id).stream().filter(m -> m.from != 0).count() >= 3, () -> {
+			phone.open();
+			phone.ui().home();
+			phone.ui().open(de.testo.packmixer.phone.ui.Apps.messages(phone.ui()));
+		});
+		step("group list", 14, () -> PackMixerClient.LOGGER.info("autotest: GROUP CHAT PASS {} messages, members {}",
+				phone.service().messages(group[0].id).size(), group[0].members.size()));
+		shot("g1_nachrichten");
+		step("group chat", 14, () -> phone.ui().open(de.testo.packmixer.phone.ui.Apps.chat(phone.ui(), group[0].id)));
+		shot("g2_gruppenchat");
+		step("group info", 14, () -> phone.ui().open(de.testo.packmixer.phone.ui.Apps.groupInfo(phone.ui(), group[0].id)));
+		shot("g3_gruppeninfo");
+		step("group new", 14, () -> { phone.ui().home(); phone.ui().open(de.testo.packmixer.phone.ui.Apps.newGroup(phone.ui())); });
+		shot("g4_neue_gruppe");
+		step("group call", 10, () -> {
+			phone.ui().home();
+			crowd[0].online();
+			phone.service().startGroupCall(group[0].id, e -> PackMixerClient.LOGGER.error("autotest: GROUP CALL FAIL {}", e));
+		});
+		when("group call joined", () -> phone.service().callPeople().size() == 2, () -> { });
+		when("group call pictures", () -> phone.service().remoteFrames().size() == 2
+				&& phone.service().remoteFrames().stream().allMatch(e -> e.getValue() != null), () -> { });
+		step("group call screen", 40, phone::open);
+		shot("g5_gruppen_facetime");
+		step("group call log", 2, () -> PackMixerClient.LOGGER.info("autotest: GROUP CALL PASS {} people, title {}, tiles {}",
+				phone.service().callPeople().size() + 1, phone.service().callTitle(), phone.service().remoteFrames().size()));
+		step("group call hud", 40, () -> { mc.gui.setScreen(null); phone.putAway(); });
+		shot("g6_gruppen_hud");
+		step("group end", 25, () -> { phone.service().endCall(); crowd[0].stop(); });
+	}
+
 	/** /invsee: a chest window like the one HugoSMP opens (totems, crystals, apples, barriers as filler), right after
 	 * the command -> the list on the left; a normal chest later -> no list; the settings page. */
 	/** The phone: take it out, its apps, in the hand while playing, put away. */
@@ -1343,6 +1393,7 @@ final class AutoTest {
 			PackMixerClient.LOGGER.info("autotest: PHOTO {} window {}x{}", p == null ? "missing" : p.width + "x" + p.height,
 					mc.getWindow().getWidth(), mc.getWindow().getHeight());
 		});
+		groupRegression(mc);
 		step("close phone", 12, () -> { phone.putAway(); mc.gui.setScreen(null); });
 		step("inventory", 12, () -> {
 			InvSee.onCommand("invsee Example");
@@ -2828,6 +2879,22 @@ final class AutoTest {
 		});
 		step("snap friends", 15, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.FRIENDS));
 		shot("snap_07_friends");
+		step("snap group", 15, () -> {
+			var svc = phone.service();
+			var luna = test.peerId();
+			svc.snapContact(luna, "Luna");
+			var user = svc.contacts().stream().filter(u -> u.uuid.equals(luna)).findFirst().orElseThrow();
+			svc.createGroup("Snap Crew", java.util.List.of(user.id), r -> { });
+			test.app.pickRecipients();
+		});
+		shot("snap_07b_gruppe");
+		step("snap group pick", 8, () -> phone.ui().click(84, 94, 170, 340));
+		step("snap group check", 2, () -> {
+			if (!test.app.chosen().contains(test.peerId().toString())) throw new AssertionError("snap group " + test.app.chosen());
+			PackMixerClient.LOGGER.info("autotest: SNAP GROUP PASS {} chosen", test.app.chosen().size());
+		});
+		shot("snap_07c_gruppe_gewaehlt");
+		step("snap group done", 6, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.HOME));
 		step("snap chat", 15, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.CHAT));
 		shot("snap_08_chat");
 		step("snap library", 18, () -> test.app.go(de.testo.packmixer.phone.ui.SnapApp.Page.GALLERY));
