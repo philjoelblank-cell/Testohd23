@@ -45,6 +45,8 @@ public final class PhoneUI {
 
     /** The black glass around the screen. */
     static final int GLASS = 0xFF09080D;
+    /** Largest phone corner radius whose screen corners (BEZEL inside) still lie within the rounding. */
+    static final int MAX_CORNER = (int) (BEZEL / (1 - Math.sqrt(.5))) - 1; // 16, with a pixel to spare for the soft edge
 
     public PhoneUI(FaceTimeService svc) { this.svc = svc; }
 
@@ -131,7 +133,8 @@ public final class PhoneUI {
             lastMy = my;
         }
         int sw = phoneW - BEZEL * 2, sh = phoneH - BEZEL * 2;
-        int outerR = Math.max(12, phoneW / 7), innerR = outerR - BEZEL + 1;
+        // the screen's square corners must stay inside the round phone, else they show as dark edges outside it
+        int outerR = Math.min(MAX_CORNER, Math.max(12, phoneW / 7)), innerR = outerR - BEZEL + 1;
 
         // frame: a smooth titanium rim with a violet shimmer and black glass; nothing sticks out at the sides
         g.roundGradient(-1, -1, phoneW + 2, phoneH + 2, outerR + 1, 0xFF77708A, 0xFF2B2735);
