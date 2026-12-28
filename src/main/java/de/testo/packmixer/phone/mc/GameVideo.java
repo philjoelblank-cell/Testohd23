@@ -19,7 +19,7 @@ final class GameVideo {
     private int inFlight;
     private long published, flightSince;
     private boolean gpuFailed;
-    String path() { return gpuFailed ? "screenshot" : "gpu"; }
+    String path() { return gpuFailed ? "screenshot (" + ScreenGrab.lastError + ")" : "gpu"; }
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
                 (svc.snap!=null && svc.snap.camera && (mc.gui.screen() instanceof PhoneScreen || svc.snap.free && mc.gui.screen()==null) && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
@@ -135,18 +135,19 @@ final class GameVideo {
             if (!gpuFailed) {
                 try {
                     int x0 = (sw - cropW) / 2, y0 = (sh - cropH) / 2;
-                    started = ScreenGrab.grab(target, x0, y0, cropW, cropH, raw -> {
+                    started = ScreenGrab.grab(target, y0, cropH, raw -> {
                         if (raw == null) { gpuFailed = true; landed(mc, svc, epoch, ticket, null, portrait); return; }
                         CompletableFuture.supplyAsync(() -> {
                             try {
                                 long t0 = System.nanoTime();
-                                return timed(Photo.liveFromGpu("live-l-" + ticket, raw.rgba(), raw.width(), raw.height(), portrait, targetH, quality,
+                                return timed(Photo.liveFromGpu("live-l-" + ticket, raw.rgba(), raw.width(), x0, cropW, raw.height(), portrait, targetH, quality,
                                         de.testo.packmixer.phone.net.VideoPackets.LIMIT), t0);
                             } finally { ScreenGrab.recycle(raw.rgba()); }
                         }, live.pool()).whenComplete((frame, failure) -> mc.execute(() -> landed(mc, svc, epoch, ticket, frame, portrait)));
                     });
                 } catch (RuntimeException | LinkageError e) {
                     gpuFailed = true; // this graphics setup cannot do it: Minecraft's screenshot from now on
+                    ScreenGrab.lastError = "grab: " + e;
                 }
             }
             if (!started) {

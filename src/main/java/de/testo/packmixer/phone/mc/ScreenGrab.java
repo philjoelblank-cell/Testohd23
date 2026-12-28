@@ -23,9 +23,15 @@ final class ScreenGrab {
     private static final ArrayDeque<GpuBuffer> FREE = new ArrayDeque<>();
     private static long freeSize;
     private static final ArrayDeque<byte[]> BYTES = new ArrayDeque<>();
+    /** Why the copy did not work (for the test log), or null. */
+    static volatile String lastError;
 
-    /** False when this cannot be done here (then the caller takes Minecraft's screenshot). Game thread only. */
-    static boolean grab(RenderTarget target, int x, int y, int w, int h, Consumer<Raw> done) {
+    /**
+     * Copies the rows {@code y} to {@code y + h} (whole rows: some versions only accept copies of whole rows).
+     * False when this cannot be done here (then the caller takes Minecraft's screenshot). Game thread only.
+     */
+    static boolean grab(RenderTarget target, int y, int h, Consumer<Raw> done) {
+        int x = 0, w = target.width;
         GpuTexture tex = target.getColorTexture();
         if (tex == null || tex.getFormat().blockSize() != 4 || w <= 0 || h <= 0
                 || x < 0 || y < 0 || x + w > target.width || y + h > target.height) return false;
@@ -41,6 +47,7 @@ final class ScreenGrab {
                 ok = true;
             } catch (RuntimeException e) {
                 ok = false;
+                lastError = "map: " + e;
             } finally {
                 give(buffer, size);
             }
