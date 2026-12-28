@@ -36,6 +36,7 @@ jobs:
           echo "JAR SIZE $size bytes ($(awk "BEGIN{printf \"%.2f\", $size/1048576}") MiB) $(basename "$jar")"
           if [ "$size" -gt 20971520 ]; then echo "jar is bigger than 20 MB"; exit 1; fi
           javac -proc:none -cp "$jar" -d build/phone-tests qa/*.java
+          java -cp "$jar:build/phone-tests" de.testo.packmixer.ArmorFallbackCheck
           for check in PhoneCheck InboxCheck snap.SnapCheck ui.SnapEditCheck GroupCheck GroupCallCheck; do
             timeout 90 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.$check
           done

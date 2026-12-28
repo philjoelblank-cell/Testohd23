@@ -29,7 +29,7 @@ public final class PackBuilder {
 	private static final int PACK_FORMAT = 75;
 
 	/** Goes up when mixing itself was fixed: then the saved choices are built once again after the update. */
-	static final int MIX_VERSION = 1;
+	static final int MIX_VERSION = 2; // 2: diamond-only armor packs also dress netherite armor
 
 	static void rebuildAfterUpdate() {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
@@ -162,7 +162,9 @@ public final class PackBuilder {
 				continue;
 			}
 			List<String> files = pack.matching(category);
-			for (Map.Entry<String, byte[]> e : ownParts(category.id, files, withDependencies(pack, files)).entrySet()) {
+			Map<String, byte[]> parts = ownParts(category.id, files, withDependencies(pack, files));
+			if (category.id.equals("armor")) parts = DefaultCategories.netheriteFromDiamond(parts); // diamond-only packs: netherite too
+			for (Map.Entry<String, byte[]> e : parts.entrySet()) {
 				Path target = assets.resolve(e.getKey()).normalize();
 				if (!target.startsWith(assets)) continue; // never write outside the pack
 				result.put(target, e.getValue()); // a later category may still replace it
