@@ -206,6 +206,12 @@ public final class PhoneClient {
         if (!enabled()) return;
         start(mc);
         notifications.clear();
+        if (mc.screen instanceof PhoneScreen) { // already open: stays open and up (a new screen would put it down)
+            holder.takeOut();
+            holder.setFocused(true);
+            phone.showCallIfAny();
+            return;
+        }
         mc.setScreen(new PhoneScreen(phone, holder, renderer));
     }
 
