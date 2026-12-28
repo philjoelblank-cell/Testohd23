@@ -100,7 +100,8 @@ public final class Cosmetics {
 			Map.entry("mantle_lava", Rarity.LEGENDARY), Map.entry("mantle_royal", Rarity.LEGENDARY), Map.entry("mantle_swirl", Rarity.LEGENDARY), Map.entry("mantle_bloodlord", Rarity.LEGENDARY), Map.entry("mantle_crystal", Rarity.LEGENDARY), Map.entry("mantle_voidking", Rarity.LEGENDARY), Map.entry("mantle_storm", Rarity.LEGENDARY), Map.entry("mantle_shadow", Rarity.EPIC), Map.entry("mantle_ghost", Rarity.EPIC), Map.entry("mantle_dragon", Rarity.LEGENDARY), Map.entry("fx_red_rings", Rarity.LEGENDARY), Map.entry("fx_heavenly", Rarity.LEGENDARY), Map.entry("fx_fire_aura", Rarity.LEGENDARY), Map.entry("fx_ice_aura", Rarity.LEGENDARY), Map.entry("fx_wind_aura", Rarity.EPIC), Map.entry("fx_blood_aura", Rarity.LEGENDARY), Map.entry("fx_gravity", Rarity.LEGENDARY), Map.entry("fx_star_aura", Rarity.LEGENDARY), Map.entry("fx_waves", Rarity.LEGENDARY), Map.entry("fx_sakura", Rarity.EPIC), Map.entry("fx_chains", Rarity.EPIC), Map.entry("fx_cursed_chains", Rarity.LEGENDARY), Map.entry("fx_spirit", Rarity.LEGENDARY), Map.entry("fx_shadow", Rarity.LEGENDARY), Map.entry("fx_energy_rings", Rarity.EPIC), Map.entry("fx_dragon_aura", Rarity.LEGENDARY), Map.entry("fx_rising_cubes", Rarity.EPIC),
 			Map.entry("orb_ghosts", Rarity.LEGENDARY), Map.entry("fx_matrix", Rarity.EPIC),
 			Map.entry("pet_dog", Rarity.EPIC), Map.entry("pet_cat", Rarity.EPIC), Map.entry("pet_fox", Rarity.EPIC), Map.entry("pet_wolf", Rarity.LEGENDARY),
-			Map.entry("pet_dragon", Rarity.LEGENDARY), Map.entry("pet_rabbit", Rarity.RARE));
+			Map.entry("pet_dragon", Rarity.LEGENDARY), Map.entry("pet_rabbit", Rarity.RARE),
+			Map.entry("pet_tung", Rarity.LEGENDARY));
 
 	/** Textured, glowing cosmetics: no enchantment shimmer on top. */
 	static final java.util.Set<String> TEXTURED = java.util.Set.of("inferno_crown", "plasma_crown", "frost_crown", "void_crown",
