@@ -23,6 +23,8 @@ final class ScreenGrab {
     private static final ArrayDeque<GpuBuffer> FREE = new ArrayDeque<>();
     private static long freeSize;
     private static final ArrayDeque<byte[]> BYTES = new ArrayDeque<>();
+    /** Why the copy did not work (for the test log), or null. */
+    static volatile String lastError;
 
     /** False when this cannot be done here (then the caller takes Minecraft's screenshot). Game thread only. */
     static boolean grab(RenderTarget target, int x, int y, int w, int h, Consumer<Raw> done) {
@@ -41,6 +43,7 @@ final class ScreenGrab {
                 ok = true;
             } catch (RuntimeException e) {
                 ok = false;
+                lastError = "map: " + e;
             } finally {
                 give(buffer, size);
             }

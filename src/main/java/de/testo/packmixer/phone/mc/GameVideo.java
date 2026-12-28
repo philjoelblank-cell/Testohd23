@@ -27,7 +27,7 @@ final class GameVideo {
             && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !mc.options.hideGui;
     }
     boolean nested() { return inFrontPass; }
-    String path() { return gpuFailed ? "screenshot" : "gpu"; }
+    String path() { return gpuFailed ? "screenshot (" + ScreenGrab.lastError + ")" : "gpu"; }
 
     void world(Minecraft mc, DeltaTracker delta, FaceTimeService svc, boolean before) {
         if (inFrontPass || !allowed(mc, svc)) return;
@@ -162,6 +162,7 @@ final class GameVideo {
                     });
                 } catch (RuntimeException | LinkageError e) {
                     gpuFailed = true; // this graphics setup cannot do it: Minecraft's screenshot from now on
+                    ScreenGrab.lastError = "grab: " + e;
                 }
             }
             if (!started) {
