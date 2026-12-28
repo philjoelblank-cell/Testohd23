@@ -1270,6 +1270,24 @@ final class AutoTest {
 				() -> phone.service().sendMessage(group[0].id, "Heute 20 Uhr Clan-Training?"));
 		step("group answer 1", 12, () -> crowd[0].phones.get(0).sendMessage(group[0].id, "Bin dabei, bring Totems mit"));
 		step("group answer 2", 12, () -> crowd[0].phones.get(1).sendMessage(group[0].id, "Ich auch!"));
+		step("group photos", 12, () -> {
+			int w = 640, h = 360;
+			int[] a = new int[w * h], b = new int[w * h];
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++) {
+					a[y * w + x] = 0xFF000000 | (x * 255 / w) << 16 | (y * 255 / h) << 8 | 180; // a colourful test picture
+					b[y * w + x] = ((x / 40 + y / 40) % 2 == 0) ? 0xFF8B6CFF : 0xFF1C1430; // a violet chessboard
+				}
+			crowd[0].phones.get(1).sendPhoto(group[0].id, de.testo.packmixer.phone.ui.Photo.encode(a, w, h, w, h, .92f), "Meine Base");
+			phone.service().sendPhoto(group[0].id, de.testo.packmixer.phone.ui.Photo.encode(b, w, h, w, h, .92f), "");
+		});
+		when("group photos arrived", () -> {
+			var host = phone.service();
+			boolean in = host.messages(group[0].id).stream().anyMatch(m -> m.from != host.me().id && m.hasPhoto() && host.messageThumb(m) != null);
+			boolean out = crowd[0].phones.stream().allMatch(p -> p.messages(group[0].id).stream()
+					.anyMatch(m -> m.from == host.me().id && m.hasPhoto() && p.messageThumb(m) != null));
+			return in && out;
+		}, () -> PackMixerClient.LOGGER.info("autotest: GROUP PHOTO PASS shown on all phones"));
 		when("group answers", () -> phone.service().messages(group[0].id).stream().filter(m -> m.from != 0).count() >= 3, () -> {
 			phone.open();
 			phone.ui().home();
@@ -1294,8 +1312,13 @@ final class AutoTest {
 				&& phone.service().remoteFrames().stream().allMatch(e -> e.getValue() != null), () -> { });
 		step("group call screen", 40, phone::open);
 		shot("g5_gruppen_facetime");
-		step("group call log", 2, () -> PackMixerClient.LOGGER.info("autotest: GROUP CALL PASS {} people, title {}, tiles {}",
-				phone.service().callPeople().size() + 1, phone.service().callTitle(), phone.service().remoteFrames().size()));
+		step("group call log", 2, () -> {
+			PackMixerClient.LOGGER.info("autotest: GROUP CALL PASS {} people, title {}, tiles {}",
+					phone.service().callPeople().size() + 1, phone.service().callTitle(), phone.service().remoteFrames().size());
+			String slots = de.testo.packmixer.phone.mc.McGfx.videoSlots();
+			long people = java.util.Arrays.stream(slots.split(",")).filter(x -> x.startsWith("live-r-")).count();
+			PackMixerClient.LOGGER.info("autotest: GROUP TILES {} {} (want 2 own pictures)", people == 2 ? "PASS" : "FAIL", slots);
+		});
 		step("group call hud", 40, () -> { mc.gui.setScreen(null); phone.putAway(); });
 		shot("g6_gruppen_hud");
 		step("group end", 25, () -> { phone.service().endCall(); crowd[0].stop(); });

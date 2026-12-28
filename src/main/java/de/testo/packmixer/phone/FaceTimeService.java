@@ -98,9 +98,19 @@ public final class FaceTimeService {
         String recipientKey;
         /** Group messages: members that have not confirmed it yet. */
         final Set<Long> waiting = new HashSet<>();
+        /**
+         * Group photos are put on the relay once (encrypted), every member only gets the link and the key: one upload
+         * instead of one per member (the relay allows only a few MB per player).
+         */
+        String photoLink;
+        byte[] photoKey;
+        long photoLinkAt;
+        boolean photoUploading;
+        /** A photo of someone else that is still coming (true) or could not be fetched any more ({@link #photoGone}). */
+        public boolean photoLoading, photoGone;
 
         public boolean hasPhoto() {
-            return photoFile != null || localJpeg != null;
+            return photoFile != null || localJpeg != null || photoLoading || photoGone;
         }
 
         /** Group messages: how many members have not got it yet. */
@@ -651,10 +661,15 @@ public final class FaceTimeService {
                 Message msg = new Message(++seq, u.id, group != null ? group.id : me.id, id, Json.str(m, "text"), Math.min(System.currentTimeMillis(), Json.num(m, "ts")));
                 if (msg.ts <= 0) msg.ts = System.currentTimeMillis();
                 byte[] jpeg = Crypto.unb64(Json.str(m, "photo"));
-                if (jpeg != null && jpeg.length > 4 && jpeg.length <= 4_000_000 && (jpeg[0] & 0xFF) == 0xFF && (jpeg[1] & 0xFF) == 0xD8) {
+                if (isJpeg(jpeg)) {
                     String file = "photo-" + safe(id) + ".jpg";
                     store.writeBytes("photos/" + file, jpeg);
                     msg.photoFile = file;
+                } else if (Json.str(m, "pu") != null && Crypto.unb64(Json.str(m, "pk")) != null) {
+                    msg.photoLink = Json.str(m, "pu");
+                    msg.photoKey = Crypto.unb64(Json.str(m, "pk"));
+                    msg.photoLoading = true;
+                    fetchPhoto(msg, 0);
                 }
                 note(u);
                 add(chat, msg);
@@ -1169,15 +1184,83 @@ public final class FaceTimeService {
     }
 
     private void sendGroupMessage(Group g, Message m, User u) {
+        if (m.hasPhoto() && !photoLinkFresh(m)) { uploadGroupPhoto(m); return; } // sent once the photo is on the relay
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("t", "msg");
         p.put("id", m.clientMsgId);
         p.put("ts", m.ts);
         p.put("text", m.text);
         p.put("g", groupInfo(g));
-        byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
-        if (jpeg != null) p.put("photo", Crypto.b64(jpeg));
+        if (m.hasPhoto()) {
+            p.put("pu", m.photoLink);
+            p.put("pk", Crypto.b64(m.photoKey));
+        }
         sendTo(u, p);
+    }
+
+    /** The relay keeps files 3 hours: a link older than 2.5 hours gets a new upload. */
+    private static boolean photoLinkFresh(Message m) {
+        return m.photoLink != null && m.photoKey != null && System.currentTimeMillis() - m.photoLinkAt < 150 * 60_000L;
+    }
+
+    private static boolean isJpeg(byte[] b) {
+        return b != null && b.length > 4 && b.length <= 4_000_000 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8;
+    }
+
+    private static byte[] photoAad(Message m) {
+        return ("testo-photo:" + m.clientMsgId).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Puts a group photo on the relay once (encrypted with a key of its own), then sends the members the link. */
+    private void uploadGroupPhoto(Message m) {
+        if (m.photoUploading) return;
+        byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
+        if (jpeg == null) return;
+        m.photoUploading = true;
+        byte[] key = Crypto.random(32);
+        String body = Crypto.b64(Crypto.seal(key, jpeg, photoAad(m)));
+        relay.store(body).thenAcceptAsync(link -> {
+            m.photoUploading = false;
+            if (link == null) return; // tried again with the next resend
+            m.photoLink = link;
+            m.photoKey = key;
+            m.photoLinkAt = System.currentTimeMillis();
+            Group g = groups.get(m.to);
+            if (g == null || !m.pending) return;
+            for (long id : List.copyOf(m.waiting)) {
+                User u = users.get(id);
+                if (u != null && u.key != null) sendGroupMessage(g, m, u);
+            }
+        }, main);
+    }
+
+    /** Fetches a group photo from its link (a few tries), then shows it in the chat. */
+    private void fetchPhoto(Message msg, int attempt) {
+        String link = msg.photoLink;
+        byte[] key = msg.photoKey;
+        relay.load(link).thenApplyAsync(body -> {
+            byte[] sealed = Crypto.unb64(body);
+            byte[] jpeg = sealed == null ? null : Crypto.open(key, sealed, photoAad(msg));
+            return isJpeg(jpeg) ? jpeg : null;
+        }).thenAcceptAsync(jpeg -> {
+            if (jpeg == null) {
+                if (attempt < 3) {
+                    CompletableFuture.delayedExecutor(5L << attempt, java.util.concurrent.TimeUnit.SECONDS, main).execute(() -> fetchPhoto(msg, attempt + 1));
+                    return;
+                }
+                msg.photoLoading = false;
+                msg.photoGone = true;
+            } else {
+                String file = "photo-" + safe(msg.clientMsgId) + ".jpg";
+                store.writeBytes("photos/" + file, jpeg);
+                msg.photoFile = file;
+                msg.photoLoading = false;
+                msg.photoGone = false;
+                cachedGallery = null;
+            }
+            dirty = true;
+            fireStatus();
+        }, main);
     }
 
     /** Chats with players and groups, newest first. */
@@ -1432,6 +1515,13 @@ public final class FaceTimeService {
                     m.failed = Json.bool(mm, "failed");
                     m.failReason = Json.str(mm, "reason");
                     m.photoFile = Json.str(mm, "photo");
+                    m.photoGone = Json.bool(mm, "photoGone");
+                    if (m.photoFile == null && Json.str(mm, "pu") != null && Crypto.unb64(Json.str(mm, "pk")) != null) {
+                        m.photoLink = Json.str(mm, "pu"); // still coming: fetched again
+                        m.photoKey = Crypto.unb64(Json.str(mm, "pk"));
+                        m.photoLoading = true;
+                        fetchPhoto(m, 0);
+                    }
                     m.sentAt = Json.num(mm, "sent");
                     for (Object w : mm.get("waiting") instanceof List<?> l ? l : List.of())
                         try { m.waiting.add(idOf(UUID.fromString(String.valueOf(w)))); } catch (RuntimeException ignored) { }
@@ -1511,6 +1601,11 @@ public final class FaceTimeService {
                 if (m.failed) mm.put("failed", true);
                 if (m.failReason != null) mm.put("reason", m.failReason);
                 if (m.photoFile != null) mm.put("photo", m.photoFile);
+                else if (m.photoLoading && m.photoLink != null && m.photoKey != null) {
+                    mm.put("pu", m.photoLink);
+                    mm.put("pk", Crypto.b64(m.photoKey));
+                }
+                if (m.photoGone) mm.put("photoGone", true);
                 if (m.sentAt != 0) mm.put("sent", m.sentAt);
                 if (!m.waiting.isEmpty()) {
                     List<Object> w = new ArrayList<>();
