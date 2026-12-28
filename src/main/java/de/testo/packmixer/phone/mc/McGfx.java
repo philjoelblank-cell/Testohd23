@@ -133,8 +133,25 @@ public final class McGfx implements Gfx {
         streams.clear();
     }
 
+    /** Real screen pixels of a spot of w x h on the current GUI (GUI scale and phone scale included). */
+    private int[] physical(int w, int h) {
+        var m = g.pose();
+        float sx = (float) Math.sqrt(m.m00() * m.m00() + m.m01() * m.m01());
+        float sy = (float) Math.sqrt(m.m10() * m.m10() + m.m11() * m.m11());
+        float gui = Minecraft.getInstance().getWindow().getWidth() / (float) Math.max(1, g.guiWidth());
+        return new int[]{Math.max(1, Math.round(w * sx * gui)), Math.max(1, Math.round(h * sy * gui))};
+    }
+
     @Override
     public void image(Photo photo, int x, int y, int w, int h) {
+        int[] shown = physical(w, h);
+        if (photo.key.startsWith("live-r-")) {
+            // the other phone's picture: frames are decoded at exactly this size (clean, little work here)
+            var client = PhoneClient.get();
+            if (client != null) client.service().noteVideoSize(shown[0], shown[1]);
+        } else if (!photo.key.startsWith("live-")) {
+            photo = de.testo.packmixer.phone.ui.PhotoLevels.forDisplay(photo, shown[0], shown[1]);
+        }
         String key = photo.key;
         Identifier id = key.startsWith("live-") ? videoTexture(photo) : TEXTURES.get(key);
         if (id == null) {

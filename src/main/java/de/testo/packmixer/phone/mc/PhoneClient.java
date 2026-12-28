@@ -142,7 +142,7 @@ public final class PhoneClient {
         var local=service.localFrame();
         int maxW=Math.min(148,width/4), maxH=Math.min(125,height/4);
         int right=8;
-        if(remote!=null) right=callTile(g,remote,8,8,maxW,maxH,"FaceTime · "+service.networkHeight()+"p max",0xff6cedbc);
+        if(remote!=null) right=callTile(g,remote,8,8,maxW,maxH,"FaceTime · "+service.remoteFps()+" fps",0xff6cedbc);
         else {
             String label="Kein Spielbild";
             int w=Math.max(maxW,g.textWidth(label)+8);
@@ -152,7 +152,7 @@ public final class PhoneClient {
         }
         int x=right+3;
         if(local!=null){
-            callTile(g,local,x,8,Math.max(32,maxW*2/5),maxH/2,"Du",0xff6cedbc);
+            callTile(g,local,x,8,Math.max(32,maxW*2/5),maxH/2,service.hd?"Du · "+service.live.label():"Du",0xff6cedbc);
         } else {
             String status=service.shareVideo?"Du: …":"Du: aus";
             g.fill(x,8,x+g.textWidth(status)+8,24,0xdc101820);
@@ -197,6 +197,8 @@ public final class PhoneClient {
     }
 
     private final GameVideo video = new GameVideo();
+    /** Tests: how the call video reads the screen ("gpu" = straight from the graphics card). */
+    public static String videoPath() { var c = instance; return c == null ? "-" : c.video.path(); }
     public static boolean cameraZoom(double amount){
         var c=instance;
         return c!=null&&c.phone!=null&&c.phone.walking()!=null&&Minecraft.getInstance().gui.screen()==null&&c.phone.walking().zoom(amount);

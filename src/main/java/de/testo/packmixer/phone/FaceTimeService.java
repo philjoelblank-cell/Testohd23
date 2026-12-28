@@ -147,7 +147,7 @@ public final class FaceTimeService {
     private final Map<String, Photo> photos = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Photo> e) {
-            return size() > 12;
+            return size() > 8; // full photos (up to 2560x1440): only the last few stay in memory
         }
     };
     private long seq;
@@ -177,6 +177,32 @@ public final class FaceTimeService {
     private volatile int videoEpoch;
     public int videoEpoch() { return videoEpoch; }
     public int networkHeight(){var current=link;return current==null?1080:current.networkHeight();}
+    /** Size, quality and frame rate of the shared gameplay (see {@link LiveControl}). */
+    public final de.testo.packmixer.phone.ui.LiveControl live = new de.testo.packmixer.phone.ui.LiveControl();
+    /** Bits a second the call's line carries for video right now. */
+    public double videoRate(){var current=link;return current==null?(monitor?60e6:20e6):current.videoRate();}
+    /** How large the other phone's picture is shown (real screen pixels): frames are shrunk to that cleanly. */
+    private volatile int shownW, shownH;
+    private volatile long shownAt;
+    public void noteVideoSize(int w,int h){
+        long now=System.nanoTime();
+        if(now-shownAt>700_000_000L){shownW=w;shownH=h;}
+        else{shownW=Math.max(shownW,w);shownH=Math.max(shownH,h);}
+        shownAt=now;
+    }
+    /** Frames of the other phone that arrived in the last second (for the call screen). */
+    private final java.util.ArrayDeque<Long> remoteTimes=new java.util.ArrayDeque<>();
+    public synchronized int remoteFps(){
+        long now=System.nanoTime();
+        while(!remoteTimes.isEmpty()&&now-remoteTimes.peekFirst()>1_000_000_000L)remoteTimes.pollFirst();
+        return remoteTimes.size();
+    }
+    private synchronized void countRemote(){remoteTimes.addLast(System.nanoTime());if(remoteTimes.size()>240)remoteTimes.pollFirst();}
+    private Photo decodeLive(String key,byte[] jpeg){
+        int w=shownW,h=shownH;
+        boolean known=w>0&&h>0&&System.nanoTime()-shownAt<3_000_000_000L;
+        return known?Photo.decodeFit(key,jpeg,1920,1920,Math.max(64,w),Math.max(64,h)):Photo.decode(key,jpeg,1920,1920,1);
+    }
     public boolean videoReady() { return callState == CallState.ACTIVE && peerVideo; }
     public Photo remoteFrame() { return System.nanoTime() - remoteAt < 1_500_000_000L ? remoteFrame : null; }
     public Photo localFrame() { return shareVideo && System.nanoTime() - localAt < 1_500_000_000L ? localFrame : null; }
@@ -202,7 +228,8 @@ public final class FaceTimeService {
         if (monitor && epoch == videoEpoch && videoReady() && shareVideo) {
             localAt = remoteAt = System.nanoTime();
             localFrame = preview;
-            remoteFrame = Photo.decode("live-r-" + remoteAt, jpeg);
+            remoteFrame = decodeLive("live-r-" + remoteAt, jpeg);
+            countRemote();
             return;
         }
         CallLink current = link;
@@ -664,6 +691,7 @@ public final class FaceTimeService {
     /** Sends a photo (JPEG from the camera) with an optional caption. */
     public void sendPhoto(long partner, byte[] jpeg, String caption) {
         if (me == null || jpeg == null || jpeg.length == 0) return;
+        jpeg = Photo.forSending(jpeg); // older phones show at most 2048 pixels wide
         String t = caption == null ? "" : caption.replace("\r", "").trim();
         if (t.length() > 1000) t = t.substring(0, 1000);
         Message m = new Message(++seq, me.id, partner, UUID.randomUUID().toString(), t, System.currentTimeMillis());
@@ -886,7 +914,7 @@ public final class FaceTimeService {
     public Photo thumb(String path) {
         return thumbs.computeIfAbsent(path, k -> {
             byte[] data = store.readBytes(k);
-            return Photo.decode("thumb-" + k, data, 2048, 2048, data != null && data.length > 90_000 ? 4 : 1);
+            return Photo.decodeFit("thumb-" + k, data, Photo.DECODE_MAX, Photo.DECODE_MAX, 480, 480); // small and clean
         });
     }
     public Photo messageThumb(Message m) { return m.photoFile == null ? photo(m) : thumb("photos/" + m.photoFile); }
@@ -1181,7 +1209,7 @@ public final class FaceTimeService {
             }
             private void decode(byte[] jpeg){
                 long stamp=System.nanoTime();
-                CompletableFuture.supplyAsync(()->Photo.decode("live-r-"+stamp,jpeg,1920,1080,1))
+                CompletableFuture.supplyAsync(()->decodeLive("live-r-"+stamp,jpeg))
                     .whenComplete((image,failure)->main.execute(()->complete(image)));
             }
             private synchronized void complete(Photo image){
@@ -1189,6 +1217,7 @@ public final class FaceTimeService {
                 if(active&&image!=null){
                     remoteFrame=image;
                     remoteAt=System.nanoTime();
+                    countRemote();
                 }
                 byte[] pending=latest;
                 latest=null;
