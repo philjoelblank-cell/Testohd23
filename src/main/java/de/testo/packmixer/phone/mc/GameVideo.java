@@ -15,6 +15,10 @@ final class GameVideo {
     private long next, serial;
     private final Photo.LiveRate rate=new Photo.LiveRate();
     private int lastEpoch=-1;
+    /** Call video: frames on their way (one per video thread), the newest one sent, and since when it is stuck. */
+    private int inFlight;
+    private long published, flightSince;
+    private boolean gpuFailed;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
                 (svc.snap!=null && svc.snap.camera && (mc.screen instanceof PhoneScreen || svc.snap.free && mc.screen==null) && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
@@ -23,6 +27,7 @@ final class GameVideo {
             && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !mc.options.hideGui;
     }
     boolean nested() { return inFrontPass; }
+    String path() { return gpuFailed ? "screenshot" : "gpu"; }
 
     void world(Minecraft mc, DeltaTracker delta, FaceTimeService svc, boolean before) {
         if (inFrontPass || !allowed(mc, svc)) return;
@@ -33,6 +38,10 @@ final class GameVideo {
         boolean extra=(front||app) && mc.options.getCameraType()!=view;
         long now = System.nanoTime();
         if (before != extra || now < next) return;
+        if (!app && svc.hd) {
+            callFrame(mc, delta, svc, now, extra, view);
+            return;
+        }
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
@@ -98,6 +107,102 @@ final class GameVideo {
         }
     }
 
+    /**
+     * The shared gameplay of a call: as many frames as the line and the PC carry (up to 60 a second), each shrunk
+     * cleanly to the size {@link de.testo.packmixer.phone.ui.LiveControl} chose. Several frames are made at the
+     * same time on the phone's video threads; the game thread only starts the copy on the graphics card.
+     */
+    private void callFrame(Minecraft mc, DeltaTracker delta, FaceTimeService svc, long now, boolean extra, CameraType view) {
+        var live = svc.live;
+        if (inFlight >= live.threads()) {
+            if (now - flightSince < 2_000_000_000L) return;
+            inFlight = 0; // a frame got lost on the way: start again
+        }
+        int epoch = svc.videoEpoch();
+        if (lastEpoch != epoch) { live.reset(); lastEpoch = epoch; published = serial; }
+        boolean portrait = svc.frontView;
+        var target = mc.getMainRenderTarget();
+        int sw = target.width, sh = target.height;
+        int a = portrait ? 9 : 16, b = portrait ? 16 : 9;
+        int cropH = Math.min(sh, sw * b / a), cropW = cropH * a / b;
+        if (cropW < 16 || cropH < 16) return;
+        boolean auto = svc.settings.smoothCalls;
+        live.decide(svc.videoRate(), Math.min(1080, cropH), portrait, auto ? 0 : Math.min(1080, cropH), now);
+        long interval = live.interval();
+        // 1.21.11 draws the world a second time for the selfie view: at most 30 of those a second, the game stays smooth
+        if (extra) interval = Math.max(interval, 33_333_333L);
+        next = Math.max(next, now - interval / 2) + interval;
+        int targetH = live.height();
+        float quality = live.quality();
+        long ticket = ++serial;
+        if (inFlight == 0) flightSince = now;
+        inFlight++;
+        CameraType saved = mc.options.getCameraType();
+        try {
+            // A second pass only for the selfie view. Restore camera before the player's normal render.
+            if (extra) {
+                inFrontPass = true;
+                mc.options.setCameraType(view);
+                mc.gameRenderer.updateCamera(delta);
+                mc.gameRenderer.renderLevel(delta);
+            }
+            boolean started = false;
+            if (!gpuFailed) {
+                try {
+                    int x0 = (sw - cropW) / 2, y0 = (sh - cropH) / 2;
+                    started = ScreenGrab.grab(target, x0, y0, cropW, cropH, raw -> {
+                        if (raw == null) { gpuFailed = true; landed(mc, svc, epoch, ticket, null, portrait); return; }
+                        CompletableFuture.supplyAsync(() -> {
+                            try {
+                                long t0 = System.nanoTime();
+                                return timed(Photo.liveFromGpu("live-l-" + ticket, raw.rgba(), raw.width(), raw.height(), portrait, targetH, quality,
+                                        de.testo.packmixer.phone.net.VideoPackets.LIMIT), t0);
+                            } finally { ScreenGrab.recycle(raw.rgba()); }
+                        }, live.pool()).whenComplete((frame, failure) -> mc.execute(() -> landed(mc, svc, epoch, ticket, frame, portrait)));
+                    });
+                } catch (RuntimeException | LinkageError e) {
+                    gpuFailed = true; // this graphics setup cannot do it: Minecraft's screenshot from now on
+                }
+            }
+            if (!started) {
+                int factor = Math.max(1, cropH / Math.max(1, targetH));
+                Screenshot.takeScreenshot(target, factor, image ->
+                    CompletableFuture.supplyAsync(() -> {
+                        try (image) {
+                            long t0 = System.nanoTime();
+                            return timed(Photo.live("live-l-" + ticket, image::getPixel, image.getWidth(), image.getHeight(), portrait, targetH, quality,
+                                    de.testo.packmixer.phone.net.VideoPackets.LIMIT), t0);
+                        }
+                    }, live.pool()).whenComplete((frame, failure) -> mc.execute(() -> landed(mc, svc, epoch, ticket, frame, portrait))));
+            }
+        } catch (RuntimeException failure) {
+            inFlight = Math.max(0, inFlight - 1);
+            svc.changeCamera(false, false);
+        } finally {
+            if (extra) {
+                inFrontPass = false;
+                mc.options.setCameraType(saved);
+                mc.gameRenderer.updateCamera(delta);
+            }
+        }
+    }
+
+    private record Timed(Photo.Live live, long encodeNanos) {}
+
+    private static Timed timed(Photo.Live live, long t0) {
+        return live == null ? null : new Timed(live, Math.max(0, System.nanoTime() - t0));
+    }
+
+    /** A call frame is ready (game thread): only send it when no newer one went out already. */
+    private void landed(Minecraft mc, FaceTimeService svc, int epoch, long ticket, Timed frame, boolean portrait) {
+        inFlight = Math.max(0, inFlight - 1);
+        if (frame == null || ticket <= published || epoch != svc.videoEpoch() || !allowed(mc, svc)) return;
+        published = ticket;
+        var l = frame.live();
+        svc.live.sample(l.height(), portrait, l.quality(), l.jpeg().length, l.prepNanos(), frame.encodeNanos());
+        svc.publishFrame(epoch, l.preview(), l.jpeg());
+    }
+
     private static Frame snapFrame(NativeImage img,long ticket,int height,boolean wide,int budget,int zoom,de.testo.packmixer.phone.snap.SnapAvc.Writer encoder,int at) {
         try(img){
             int xUnits=wide?16:9, yUnits=wide?9:16;
@@ -107,9 +212,11 @@ final class GameVideo {
             int target=budget<0?height:Math.min(height,(int)Math.sqrt(budget*6.5*yUnits/xUnits));
             int h=Math.min(srcH,target), w=Math.max(1,h*xUnits/yUnits);
             if(encoder!=null){w=wide?1280:720;h=wide?720:1280;}
-            int[] px=new int[w*h];
-            for(int y=0;y<h;y++)for(int x=0;x<w;x++)
-                px[y*w+x]=img.getPixel((img.getWidth()-srcW)/2+x*srcW/w,(img.getHeight()-srcH)/2+y*srcH/h);
+            // cut out, then shrink with the area filter (clean edges instead of skipped pixels)
+            int ox=(img.getWidth()-srcW)/2, oy=(img.getHeight()-srcH)/2;
+            int[] crop=new int[srcW*srcH];
+            for(int y=0;y<srcH;y++)for(int x=0;x<srcW;x++)crop[y*srcW+x]=img.getPixel(ox+x,oy+y);
+            int[] px=Photo.scale(crop,srcW,srcH,w,h);
             if(encoder!=null){
                 try{encoder.write(at,px);return new Frame(null,null);}
                 catch(java.io.IOException e){return null;}

@@ -45,6 +45,7 @@ jobs:
           java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.ui.QualityCheck build/game.png
           java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.snap.DurationCheck build/game.png
           java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.snap.LongClipCheck build/game.png
+          timeout 240 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.CallQualityCheck build/game.png 8
       - uses: actions/upload-artifact@v4
         with:
           name: testohd-styles

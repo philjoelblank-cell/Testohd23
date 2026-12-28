@@ -1413,6 +1413,13 @@ final class AutoTest {
             PackMixerClient.LOGGER.info("autotest: CALL HUD PASS {}x{}",frame.width,frame.height);
         });
         shot("04_live_gameplay");
+        step("call runs", 100, () -> mc.player.setYRot(mc.player.getYRot() + 40));
+        step("call video log", 2, () -> {
+            var svc = phone.service();
+            PackMixerClient.LOGGER.info("autotest: CALL VIDEO {} received={} fps path={} game fps={}", svc.live.label(), svc.remoteFps(),
+                    de.testo.packmixer.phone.mc.PhoneClient.videoPath(), mc.getFps());
+        });
+        shot("04e_live_gameplay_later");
 		step("close monitor", 15, () -> { phone.service().testMonitor(false); phone.service().hd=false; phone.putAway(); });
 		step("camera app", 18, () -> {
 			phone.open();
@@ -1430,6 +1437,13 @@ final class AutoTest {
 			phone.ui().open(de.testo.packmixer.phone.ui.Apps.gallery(phone.ui()));
 		});
 		shot("04d_galerie");
+		step("photo log", 2, () -> {
+			var svc = phone.service();
+			var items = svc.gallery();
+			var p = items.isEmpty() ? null : svc.galleryPhoto(items.get(0));
+			PackMixerClient.LOGGER.info("autotest: PHOTO {} window {}x{}", p == null ? "missing" : p.width + "x" + p.height,
+					mc.getWindow().getWidth(), mc.getWindow().getHeight());
+		});
 		step("close phone", 12, () -> { phone.putAway(); mc.setScreen(null); });
 		step("inventory", 12, () -> {
 			InvSee.onCommand("invsee Example");
