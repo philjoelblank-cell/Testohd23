@@ -36,11 +36,14 @@ public interface Relay {
     /** Where the subscription is (to go on from there after a restart), or null. */
     default String position() { return null; }
 
-    /** Keeps a big text on the relay for a few hours; completes with the link to fetch it, or null. */
-    default CompletableFuture<String> store(String body) { return CompletableFuture.completedFuture(null); }
+    /** Keeps a file on the relay for a few hours (at most {@link #FILE_MAX} bytes); completes with its link, or null. */
+    default CompletableFuture<String> store(byte[] data) { return CompletableFuture.completedFuture(null); }
 
     /** What {@link #store} kept, or null (gone or not reachable). */
-    default CompletableFuture<String> load(String link) { return CompletableFuture.completedFuture(null); }
+    default CompletableFuture<byte[]> load(String link) { return CompletableFuture.completedFuture(null); }
+
+    /** ntfy.sh keeps files up to 2 MB (2 MiB) for free; a little room for what ntfy adds. */
+    int FILE_MAX = 2_000_000;
 
     void close();
 
@@ -127,11 +130,12 @@ public interface Relay {
         }
 
         @Override
-        public CompletableFuture<String> store(String body) {
+        public CompletableFuture<String> store(byte[] data) {
+            if (data == null || data.length > FILE_MAX) return CompletableFuture.completedFuture(null);
             // a topic nobody knows, only for this file (it is encrypted anyway); ntfy keeps it for 3 hours
             String topic = "testo-p-" + Crypto.hex(Crypto.random(12));
             HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + topic)).timeout(Duration.ofSeconds(60))
-                    .header("Filename", "p.txt").PUT(HttpRequest.BodyPublishers.ofString(body)).build();
+                    .header("Filename", "p.bin").PUT(HttpRequest.BodyPublishers.ofByteArray(data)).build();
             return http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
                 if (r.statusCode() / 100 != 2) return null;
                 String url = Json.str(Json.obj(Json.parseObject(r.body()), "attachment"), "url");
@@ -140,8 +144,12 @@ public interface Relay {
         }
 
         @Override
-        public CompletableFuture<String> load(String link) {
-            return CompletableFuture.supplyAsync(() -> fetch(link));
+        public CompletableFuture<byte[]> load(String link) {
+            if (link == null || !link.startsWith(BASE)) return CompletableFuture.completedFuture(null); // only files on the relay itself
+            HttpRequest req = HttpRequest.newBuilder(URI.create(link)).timeout(Duration.ofSeconds(60)).GET().build();
+            return http.sendAsync(req, HttpResponse.BodyHandlers.ofByteArray())
+                    .thenApply(r -> r.statusCode() == 200 && r.body().length <= FILE_MAX + 4096 ? r.body() : null)
+                    .exceptionally(e -> null);
         }
 
         private String fetch(String url) {
@@ -171,20 +179,20 @@ public interface Relay {
         private static final Map<String, List<Consumer<String>>> TOPICS = new java.util.concurrent.ConcurrentHashMap<>();
         private static final Map<String, List<String>> HISTORY = new java.util.concurrent.ConcurrentHashMap<>();
         public static volatile boolean down;
-        private static final Map<String, String> FILES = new java.util.concurrent.ConcurrentHashMap<>();
+        private static final Map<String, byte[]> FILES = new java.util.concurrent.ConcurrentHashMap<>();
         private final List<Runnable> unsub = new ArrayList<>();
 
         @Override
-        public CompletableFuture<String> store(String body) {
-            if (down) return CompletableFuture.completedFuture(null);
+        public CompletableFuture<String> store(byte[] data) {
+            if (down || data == null || data.length > FILE_MAX) return CompletableFuture.completedFuture(null);
             String link = "memory:" + java.util.UUID.randomUUID();
-            FILES.put(link, body);
+            FILES.put(link, data.clone());
             return CompletableFuture.completedFuture(link);
         }
 
         @Override
-        public CompletableFuture<String> load(String link) {
-            return CompletableFuture.completedFuture(down ? null : FILES.get(link));
+        public CompletableFuture<byte[]> load(String link) {
+            return CompletableFuture.completedFuture(down || link == null ? null : FILES.get(link));
         }
 
         /** Tests: how many files the relay keeps. */
