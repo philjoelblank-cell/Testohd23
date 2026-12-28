@@ -102,6 +102,16 @@ final class AutoTest {
 		java.nio.file.Files.writeString(sky.resolve("world1/sky1.properties"), "blend=replace\naxis=0 -1 0\nsource=./1.png\n");
 	}
 
+	/** Bright orange with a dark frame: easy to see on the body and in the inventory. */
+	private static void testPicture(java.nio.file.Path file, int w, int h) throws Exception {
+		try (com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(w, h, true)) {
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+					img.setPixel(x, y, (x % 8 == 0 || y % 8 == 0) ? 0xFF5A1E00 : 0xFFFF7A00);
+			img.writeToFile(file);
+		}
+	}
+
 	private static Minecraft mc() {
 		return Minecraft.getInstance();
 	}
@@ -1513,6 +1523,59 @@ final class AutoTest {
 		step("wait", 20, () -> { });
 		command("fill ~-10 177 ~-10 ~10 177 ~25 smooth_quartz");
 		command("tp @p ~ 178 ~ 0 7");
+		// a pack with only diamond armor (bright orange): netherite armor must wear it too, on the body and as icons
+		step("armor pack", 5, () -> {
+			try {
+				java.nio.file.Path root = PackMixerConfig.packsDir().resolve("Testo Test Diamantruestung");
+				java.nio.file.Path tex = root.resolve("assets/minecraft/textures");
+				java.nio.file.Files.createDirectories(tex.resolve("item"));
+				java.nio.file.Files.createDirectories(tex.resolve("entity/equipment/humanoid"));
+				java.nio.file.Files.createDirectories(tex.resolve("entity/equipment/humanoid_leggings"));
+				java.nio.file.Files.writeString(root.resolve("pack.mcmeta"),
+						"{\"pack\":{\"pack_format\":46,\"supported_formats\":[1,999],\"min_format\":1,\"max_format\":999,\"description\":\"armor test\"}}");
+				for (String piece : new String[]{"helmet", "chestplate", "leggings", "boots"})
+					testPicture(tex.resolve("item/diamond_" + piece + ".png"), 16, 16);
+				testPicture(tex.resolve("entity/equipment/humanoid/diamond.png"), 64, 32);
+				testPicture(tex.resolve("entity/equipment/humanoid_leggings/diamond.png"), 64, 32);
+			} catch (Exception e) {
+				PackMixerClient.LOGGER.error("autotest: ARMOR could not write the test pack", e);
+			}
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.put("armor", "Testo Test Diamantruestung");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("armor wait", 40, () -> { });
+		when("armor reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("item replace entity @p armor.head with netherite_helmet");
+		command("item replace entity @p armor.chest with netherite_chestplate");
+		command("item replace entity @p armor.legs with netherite_leggings");
+		command("item replace entity @p armor.feet with netherite_boots");
+		step("armor f5", 25, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		step("armor log", 2, () -> {
+			java.nio.file.Path out = mc.gameDirectory.toPath().resolve("resourcepacks/Testo Styles Output/assets/minecraft/textures");
+			int n = 0;
+			for (String f : new String[]{"item/netherite_helmet.png", "item/netherite_chestplate.png", "item/netherite_leggings.png",
+					"item/netherite_boots.png", "entity/equipment/humanoid/netherite.png", "entity/equipment/humanoid_leggings/netherite.png"})
+				if (java.nio.file.Files.exists(out.resolve(f))) n++;
+			PackMixerClient.LOGGER.info("autotest: ARMOR netherite from diamond pack files={} (want 6)", n);
+		});
+		shot("armor_netherite_f5");
+		step("armor inventory", 15, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+		shot("armor_netherite_inventar");
+		step("armor back", 5, () -> {
+			mc.setScreen(null);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());
+			sel.remove("armor");
+			PackMixerConfig.saveSelection(sel);
+			PackBuilder.rebuildAndApply();
+		});
+		step("armor back wait", 30, () -> { });
+		when("armor back reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("item replace entity @p armor.head with air");
+		command("item replace entity @p armor.legs with air");
+		command("item replace entity @p armor.feet with air");
 		command("item replace entity @p armor.chest with diamond_chestplate");
 		step("cloak", 36, () -> {
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

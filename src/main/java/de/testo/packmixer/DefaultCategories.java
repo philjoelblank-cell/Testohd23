@@ -154,4 +154,27 @@ final class DefaultCategories {
 
 	private DefaultCategories() {
 	}
+
+	/** Armor pieces, with %s for the material: item icons and what the player wears. */
+	private static final String[] ARMOR_PIECES = {"textures/item/%s_helmet.png", "textures/item/%s_chestplate.png",
+			"textures/item/%s_leggings.png", "textures/item/%s_boots.png",
+			"textures/entity/equipment/humanoid/%s.png", "textures/entity/equipment/humanoid_leggings/%s.png"};
+
+	/**
+	 * A pack that only made diamond armor: its look also goes on netherite armor (as long as the pack has nothing of
+	 * its own for netherite armor). Animation files (.mcmeta) come along.
+	 */
+	public static java.util.Map<String, byte[]> netheriteFromDiamond(java.util.Map<String, byte[]> parts) {
+		for (String piece : ARMOR_PIECES) if (parts.containsKey(piece.formatted("netherite"))) return parts;
+		java.util.Map<String, byte[]> out = new java.util.LinkedHashMap<>(parts);
+		for (String piece : ARMOR_PIECES) {
+			String diamond = piece.formatted("diamond"), netherite = piece.formatted("netherite");
+			byte[] png = parts.get(diamond);
+			if (png == null) continue;
+			out.put(netherite, png);
+			byte[] meta = parts.get(diamond + ".mcmeta");
+			if (meta != null) out.put(netherite + ".mcmeta", meta);
+		}
+		return out;
+	}
 }
