@@ -668,7 +668,7 @@ public final class Apps {
                     if (shown != null) ui.offset().image(shown, px, py, pwid, photoH);
                     else {
                         ui.fill(px, py, px + pwid, py + photoH, 0xFF3A3A3C);
-                        Draw.textCentered(ui.offset(), "Lädt…", px + pwid / 2, py + photoH / 2 - 4, 0xFFAEAEB2, 1f);
+                        Draw.textCentered(ui.offset(), m.photoGone ? "Foto nicht mehr verfügbar" : "Lädt…", px + pwid / 2, py + photoH / 2 - 4, 0xFFAEAEB2, 1f);
                     }
                     if (hp) ui.fill(px, py, px + pwid, py + photoH, 0x22FFFFFF);
                     ly = py + photoH + 4;

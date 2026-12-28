@@ -21,6 +21,8 @@ public final class Photo {
     public static final int PHOTO_W = 2560, PHOTO_H = 1440;
     /** The largest photo older versions of the phone can still show (they refuse anything wider). */
     public static final int SEND_MAX = 2048;
+    /** Largest photo a chat sends (bytes): with encryption and text coding it stays below the relay's 2 MB. */
+    public static final int SEND_BYTES = 1_000_000;
     /** Largest JPEG this phone decodes (photos up to 4K). */
     public static final int DECODE_MAX = 4096;
 
@@ -47,6 +49,16 @@ public final class Photo {
      * Decodes and shrinks the photo to fit into {@code fitW} x {@code fitH} with an area filter (every source pixel
      * counts, so edges stay smooth instead of flickering). Smaller photos are returned as they are.
      */
+    /**
+     * Live pictures of one stream share a texture on screen: "live-r-&lt;id&gt;-&lt;n&gt;" (a person in a group call) ->
+     * "live-r-&lt;id&gt;", "live-r-&lt;n&gt;" / "live-l-&lt;n&gt;" -> "live-r" / "live-l". Each person needs a stream of their own,
+     * or all pictures land in the same texture and every tile shows the last one.
+     */
+    public static String streamSlot(String key) {
+        int i = key.lastIndexOf('-');
+        return i > 6 ? key.substring(0, i) : key.substring(0, Math.min(6, key.length()));
+    }
+
     public static Photo decodeFit(String key, byte[] jpeg, int maxW, int maxH, int fitW, int fitH) {
         BufferedImage img = read(jpeg, maxW, maxH, 1);
         if (img == null) return null;
@@ -280,15 +292,24 @@ public final class Photo {
             ImageReader reader = ImageIO.getImageReadersByFormatName("jpeg").next();
             try {
                 reader.setInput(in, true, true);
-                if (reader.getWidth(0) <= SEND_MAX && reader.getHeight(0) <= SEND_MAX) return jpeg;
+                if (reader.getWidth(0) <= SEND_MAX && reader.getHeight(0) <= SEND_MAX && jpeg.length <= SEND_BYTES) return jpeg;
             } finally { reader.dispose(); }
         } catch (IOException | RuntimeException e) {
             return jpeg;
         }
         Photo p = decode("send", jpeg);
         if (p == null) return jpeg;
-        byte[] small = still(p.argb, p.width, p.height, MAX_W, MAX_H);
-        return small != null ? small : jpeg;
+        // the relay takes at most 2 MB per file and a sent photo grows by 4/3 twice on the way: keep it under SEND_BYTES,
+        // as sharp as that allows (first less JPEG loss, then fewer pixels)
+        int[][] sizes = {{MAX_W, MAX_H, 99}, {MAX_W, MAX_H, 95}, {MAX_W, MAX_H, 92}, {MAX_W, MAX_H, 88}, {1600, 900, 90}, {1280, 720, 88}, {960, 540, 85}, {640, 360, 80}};
+        byte[] best = null;
+        for (int[] s : sizes) {
+            byte[] d = encode(p.argb, p.width, p.height, s[0], s[1], s[2] / 100f);
+            if (d == null) continue;
+            best = d;
+            if (d.length <= SEND_BYTES) return d;
+        }
+        return best != null ? best : jpeg;
     }
 
     // ------------------------------------------------------------------ live video

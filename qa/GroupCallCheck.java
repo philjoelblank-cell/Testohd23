@@ -42,12 +42,21 @@ public class GroupCallCheck {
             waitUntil(() -> b.remoteFrames().stream().anyMatch(e -> e.getKey().id == a.me().id && e.getValue() != null)
                     && c.remoteFrames().stream().anyMatch(e -> e.getKey().id == a.me().id && e.getValue() != null), "gameplay to both");
             require(b.remoteFrames().size() == 2, "two tiles for B");
+            // C sends too: B must see two different people in two different pictures (one stream each)
+            c.changeCamera(true, false);
+            for (int i = 0; i < 20; i++) { c.publishFrame(c.videoEpoch(), new Photo("q" + i, 32, 18, new int[32 * 18]), jpg); Thread.sleep(30); Runnable t = main.poll(); if (t != null) t.run(); }
+            waitUntil(() -> b.remoteFrames().stream().allMatch(e -> e.getValue() != null), "B has both pictures");
+            var tiles = b.remoteFrames();
+            String s0 = Photo.streamSlot(tiles.get(0).getValue().key), s1 = Photo.streamSlot(tiles.get(1).getValue().key);
+            require(!s0.equals(s1), "one picture stream per person: " + s0 + " / " + s1);
+            require(s0.equals("live-r-" + tiles.get(0).getKey().id) && s1.equals("live-r-" + tiles.get(1).getKey().id), "stream named after the person: " + s0 + " " + s1);
+            require(Photo.streamSlot("live-r-123").equals("live-r") && Photo.streamSlot("live-l-7").equals("live-l"), "1:1 calls keep their stream");
             c.endCall();
             waitUntil(() -> a.callPeople().size() == 1 && b.callPeople().size() == 1, "one leaves, call goes on");
             require(a.callState() == FaceTimeService.CallState.ACTIVE, "still in the call");
             a.endCall();
             waitUntil(() -> b.callState() == FaceTimeService.CallState.IDLE, "last one alone: call over");
-            System.out.println("GROUP CALL PASS 3 phones, everyone linked, voices mixed, video to all, leave");
+            System.out.println("GROUP CALL PASS 3 phones, everyone linked, voices mixed, video to all, one picture per person, leave");
         } finally {
             a.stop();
             b.stop();
