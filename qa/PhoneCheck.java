@@ -86,6 +86,8 @@ public class PhoneCheck {
             b.sendPhoto(a.me().id,forward,"zurueck");
             a.sendPhoto(c.me().id,full,"nochmals");
             waitUntil(()->c.messages(b.me().id).size()==2 && c.messages(a.me().id).size()==1 && a.messages(b.me().id).size()==2,"forwarded to multiple recipients and returned");
+            // big photos come as a file after the message: wait until every phone has fetched them
+            waitUntil(()->java.util.stream.Stream.of(a,b,c).allMatch(s->s.chats().stream().allMatch(u->s.messages(u.id).stream().noneMatch(m->m.photoLoading))),"photos fetched");
             require(c.gallery().size()==1 && b.gallery().size()==1 && a.gallery().size()==1, "duplicate forwarded image");
             require(Arrays.equals(c.galleryJpeg(c.gallery().get(0)),full), "forwarded JPEG unchanged");
             System.out.println("OK all three galleries show one image, chat histories preserved");

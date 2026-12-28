@@ -21,8 +21,6 @@ public final class Photo {
     public static final int PHOTO_W = 2560, PHOTO_H = 1440;
     /** The largest photo older versions of the phone can still show (they refuse anything wider). */
     public static final int SEND_MAX = 2048;
-    /** Largest photo a chat sends (bytes): with encryption and text coding it stays below the relay's 2 MB. */
-    public static final int SEND_BYTES = 1_000_000;
     /** Largest JPEG this phone decodes (photos up to 4K). */
     public static final int DECODE_MAX = 4096;
 
@@ -292,24 +290,15 @@ public final class Photo {
             ImageReader reader = ImageIO.getImageReadersByFormatName("jpeg").next();
             try {
                 reader.setInput(in, true, true);
-                if (reader.getWidth(0) <= SEND_MAX && reader.getHeight(0) <= SEND_MAX && jpeg.length <= SEND_BYTES) return jpeg;
+                if (reader.getWidth(0) <= SEND_MAX && reader.getHeight(0) <= SEND_MAX) return jpeg;
             } finally { reader.dispose(); }
         } catch (IOException | RuntimeException e) {
             return jpeg;
         }
         Photo p = decode("send", jpeg);
         if (p == null) return jpeg;
-        // the relay takes at most 2 MB per file and a sent photo grows by 4/3 twice on the way: keep it under SEND_BYTES,
-        // as sharp as that allows (first less JPEG loss, then fewer pixels)
-        int[][] sizes = {{MAX_W, MAX_H, 99}, {MAX_W, MAX_H, 95}, {MAX_W, MAX_H, 92}, {MAX_W, MAX_H, 88}, {1600, 900, 90}, {1280, 720, 88}, {960, 540, 85}, {640, 360, 80}};
-        byte[] best = null;
-        for (int[] s : sizes) {
-            byte[] d = encode(p.argb, p.width, p.height, s[0], s[1], s[2] / 100f);
-            if (d == null) continue;
-            best = d;
-            if (d.length <= SEND_BYTES) return d;
-        }
-        return best != null ? best : jpeg;
+        byte[] small = still(p.argb, p.width, p.height, MAX_W, MAX_H);
+        return small != null ? small : jpeg;
     }
 
     // ------------------------------------------------------------------ live video

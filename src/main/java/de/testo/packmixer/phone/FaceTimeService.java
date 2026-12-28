@@ -99,8 +99,9 @@ public final class FaceTimeService {
         /** Group messages: members that have not confirmed it yet. */
         final Set<Long> waiting = new HashSet<>();
         /**
-         * Group photos are put on the relay once (encrypted), every member only gets the link and the key: one upload
-         * instead of one per member (the relay allows only a few MB per player).
+         * Group photos (and big photos to one player) are put on the relay once as a file (encrypted), the message only
+         * carries the link and the key: one upload instead of one per member, and the relay's 2 MB per file is enough
+         * for a photo as it is (inside a message it grows by 4/3 twice).
          */
         String photoLink;
         byte[] photoKey;
@@ -977,9 +978,16 @@ public final class FaceTimeService {
             m.failReason = "Foto fehlt";
             return;
         }
-        if (jpeg != null) p.put("photo", Crypto.b64(jpeg));
+        if (jpeg != null && jpeg.length > INLINE_PHOTO) { // too big inside a message: as a file, the message gets the link
+            if (!photoLinkFresh(m)) { uploadPhoto(m); return; }
+            p.put("pu", m.photoLink);
+            p.put("pk", Crypto.b64(m.photoKey));
+        } else if (jpeg != null) p.put("photo", Crypto.b64(jpeg)); // small: inside, like older versions expect
         sendTo(u, p);
     }
+
+    /** Photos up to this size travel inside the message (also to older versions); bigger ones as a file. */
+    private static final int INLINE_PHOTO = 1_000_000;
 
     /** Sends what was waiting for this player's key. */
     private void flushTo(User u) {
@@ -1184,7 +1192,7 @@ public final class FaceTimeService {
     }
 
     private void sendGroupMessage(Group g, Message m, User u) {
-        if (m.hasPhoto() && !photoLinkFresh(m)) { uploadGroupPhoto(m); return; } // sent once the photo is on the relay
+        if (m.hasPhoto() && !photoLinkFresh(m)) { uploadPhoto(m); return; } // sent once the photo is on the relay
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("t", "msg");
         p.put("id", m.clientMsgId);
@@ -1211,22 +1219,32 @@ public final class FaceTimeService {
         return ("testo-photo:" + m.clientMsgId).getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Puts a group photo on the relay once (encrypted with a key of its own), then sends the members the link. */
-    private void uploadGroupPhoto(Message m) {
+    /** Puts a photo on the relay once (encrypted with a key of its own), then sends the link to whoever waits for it. */
+    private void uploadPhoto(Message m) {
         if (m.photoUploading) return;
         byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
         if (jpeg == null) return;
         m.photoUploading = true;
         byte[] key = Crypto.random(32);
-        String body = Crypto.b64(Crypto.seal(key, jpeg, photoAad(m)));
-        relay.store(body).thenAcceptAsync(link -> {
+        byte[] sealed = Crypto.seal(key, jpeg, photoAad(m));
+        // the relay keeps up to 2 MB per file: a bigger photo goes up in parts, the link lists them all
+        List<CompletableFuture<String>> parts = new ArrayList<>();
+        for (int at = 0; at < sealed.length; at += Relay.FILE_MAX)
+            parts.add(relay.store(java.util.Arrays.copyOfRange(sealed, at, Math.min(sealed.length, at + Relay.FILE_MAX))));
+        CompletableFuture.allOf(parts.toArray(CompletableFuture[]::new)).thenApply(v -> {
+            List<String> links = new ArrayList<>();
+            for (var f : parts) { String l = f.join(); if (l == null || l.contains(" ")) return null; links.add(l); }
+            return String.join(" ", links);
+        }).exceptionally(e -> null).thenAcceptAsync(link -> {
             m.photoUploading = false;
             if (link == null) return; // tried again with the next resend
             m.photoLink = link;
             m.photoKey = key;
             m.photoLinkAt = System.currentTimeMillis();
+            if (!m.pending) return;
+            if (m.to >= 0) { transmit(m); return; }
             Group g = groups.get(m.to);
-            if (g == null || !m.pending) return;
+            if (g == null) return;
             for (long id : List.copyOf(m.waiting)) {
                 User u = users.get(id);
                 if (u != null && u.key != null) sendGroupMessage(g, m, u);
@@ -1238,11 +1256,16 @@ public final class FaceTimeService {
     private void fetchPhoto(Message msg, int attempt) {
         String link = msg.photoLink;
         byte[] key = msg.photoKey;
-        relay.load(link).thenApplyAsync(body -> {
-            byte[] sealed = Crypto.unb64(body);
-            byte[] jpeg = sealed == null ? null : Crypto.open(key, sealed, photoAad(msg));
+        String[] links = link == null ? new String[0] : link.split(" ");
+        List<CompletableFuture<byte[]>> parts = new ArrayList<>();
+        if (links.length <= 4) for (String l : links) parts.add(relay.load(l));
+        CompletableFuture.allOf(parts.toArray(CompletableFuture[]::new)).thenApply(v -> {
+            if (parts.isEmpty()) return null;
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            for (var f : parts) { byte[] b = f.join(); if (b == null) return null; all.writeBytes(b); }
+            byte[] jpeg = Crypto.open(key, all.toByteArray(), photoAad(msg));
             return isJpeg(jpeg) ? jpeg : null;
-        }).thenAcceptAsync(jpeg -> {
+        }).exceptionally(e -> null).thenAcceptAsync(jpeg -> {
             if (jpeg == null) {
                 if (attempt < 3) {
                     CompletableFuture.delayedExecutor(5L << attempt, java.util.concurrent.TimeUnit.SECONDS, main).execute(() -> fetchPhoto(msg, attempt + 1));
