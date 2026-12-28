@@ -28,6 +28,18 @@ jobs:
           else
             ./gradlew build --no-configuration-cache
           fi
+      - name: dump the capture API of this Minecraft version (temporary)
+        run: |
+          set +e
+          jar=$(find ~/.gradle /home/runner/work -name '*.jar' -path '*minecraft*' 2>/dev/null | while read j; do unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/client/Screenshot.class' && echo "$j"; done | grep -v sources | head -1)
+          echo "JAR $jar"
+          cp=$(find ~/.gradle /home/runner/work -name '*.jar' -path '*minecraft*' 2>/dev/null | grep -v sources | tr '\n' ':')
+          javap -c -p -cp "$cp" net.minecraft.client.Screenshot > /tmp/shot.txt 2>&1
+          cat /tmp/shot.txt | grep -v '^\s*[0-9]*: \(aload\|iload\|astore\|istore\|dup\|pop\|iconst\|ldc\|i2f\|f2i\|iadd\|imul\|isub\|idiv\|goto\|if_\|ifeq\|ifne\|ifle\|ifge\|iflt\|ifgt\|return\|areturn\|ireturn\|bipush\|sipush\|lload\|lstore\|fload\|fstore\|new \|checkcast\|getstatic\|getfield\|putfield\|aconst_null\|ishl\|ishr\|iand\|ior\|ixor\|iushr\|i2l\|l2i\|lconst\|ladd\|lmul\|fmul\|fadd\|fdiv\|i2b\|baload\|bastore\|iaload\|iastore\|arraylength\|athrow\|instanceof\|iinc\|swap\|lcmp\|fcmp\|dcmp\|tableswitch\|lookupswitch\)' | head -400
+          for c in $(grep -o 'Method [a-z][^.(]*\.\|InterfaceMethod [a-z][^.(]*\.' /tmp/shot.txt | awk '{print $2}' | sed 's/\.$//' | sort -u | grep 'mojang\|minecraft'); do
+            echo "=== $c"; javap -p -cp "$cp" "$(echo $c | tr / .)" 2>&1 | head -80
+          done
+          for c in com.mojang.blaze3d.platform.NativeImage; do echo "=== $c"; javap -cp "$cp" $c 2>&1 | grep -i 'pixel\|public.*(int, int)\|getPointer\|copyFrom\|format\|close' | head -40; done
       - name: Test private camera audio and phone calls
         run: |
           set -euo pipefail
