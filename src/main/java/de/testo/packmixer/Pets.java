@@ -159,9 +159,9 @@ final class Pets {
 				if (pet.placed) {
 					show(pet, level);
 					if (p == mc.player && "pet_tung".equals(pet.id) && !mc.isPaused() && --pet.callTicks <= 0) {
-						pet.callTicks = 20 * (45 + level.random.nextInt(46));
+						pet.callTicks = 20 * (45 + level.getRandom().nextInt(46));
 						level.playLocalSound(pet.x, pet.y + 0.6, pet.z, TUNG, SoundSource.NEUTRAL,
-								0.65F, 0.96F + level.random.nextFloat() * 0.08F, false);
+								0.65F, 0.96F + level.getRandom().nextFloat() * 0.08F, false);
 					}
 					Sight.check(mc, pet, pet.stand.getId(), new net.minecraft.world.phys.Vec3(pet.x, pet.y, pet.z), 1.0, 1.6);
 				}
