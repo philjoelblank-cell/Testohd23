@@ -36,6 +36,12 @@ public interface Relay {
     /** Where the subscription is (to go on from there after a restart), or null. */
     default String position() { return null; }
 
+    /** Keeps a big text on the relay for a few hours; completes with the link to fetch it, or null. */
+    default CompletableFuture<String> store(String body) { return CompletableFuture.completedFuture(null); }
+
+    /** What {@link #store} kept, or null (gone or not reachable). */
+    default CompletableFuture<String> load(String link) { return CompletableFuture.completedFuture(null); }
+
     void close();
 
     /** ntfy.sh over HTTPS. */
@@ -120,6 +126,24 @@ public interface Relay {
             thread.start();
         }
 
+        @Override
+        public CompletableFuture<String> store(String body) {
+            // a topic nobody knows, only for this file (it is encrypted anyway); ntfy keeps it for 3 hours
+            String topic = "testo-p-" + Crypto.hex(Crypto.random(12));
+            HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + topic)).timeout(Duration.ofSeconds(60))
+                    .header("Filename", "p.txt").PUT(HttpRequest.BodyPublishers.ofString(body)).build();
+            return http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+                if (r.statusCode() / 100 != 2) return null;
+                String url = Json.str(Json.obj(Json.parseObject(r.body()), "attachment"), "url");
+                return url != null && url.startsWith(BASE) ? url : null;
+            }).exceptionally(e -> null);
+        }
+
+        @Override
+        public CompletableFuture<String> load(String link) {
+            return CompletableFuture.supplyAsync(() -> fetch(link));
+        }
+
         private String fetch(String url) {
             try {
                 if (!url.startsWith(BASE)) return null; // only files on the relay itself
@@ -147,7 +171,24 @@ public interface Relay {
         private static final Map<String, List<Consumer<String>>> TOPICS = new java.util.concurrent.ConcurrentHashMap<>();
         private static final Map<String, List<String>> HISTORY = new java.util.concurrent.ConcurrentHashMap<>();
         public static volatile boolean down;
+        private static final Map<String, String> FILES = new java.util.concurrent.ConcurrentHashMap<>();
         private final List<Runnable> unsub = new ArrayList<>();
+
+        @Override
+        public CompletableFuture<String> store(String body) {
+            if (down) return CompletableFuture.completedFuture(null);
+            String link = "memory:" + java.util.UUID.randomUUID();
+            FILES.put(link, body);
+            return CompletableFuture.completedFuture(link);
+        }
+
+        @Override
+        public CompletableFuture<String> load(String link) {
+            return CompletableFuture.completedFuture(down ? null : FILES.get(link));
+        }
+
+        /** Tests: how many files the relay keeps. */
+        public static int files() { return FILES.size(); }
 
         @Override
         public CompletableFuture<Boolean> publish(String topic, String body) {
@@ -180,6 +221,7 @@ public interface Relay {
         public static void reset() {
             TOPICS.clear();
             HISTORY.clear();
+            FILES.clear();
             down = false;
         }
     }

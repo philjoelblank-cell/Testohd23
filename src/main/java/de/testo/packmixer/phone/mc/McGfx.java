@@ -107,7 +107,7 @@ public final class McGfx implements Gfx {
     private record Stream(Identifier id, DynamicTexture texture, String key) {}
     private static final Map<String, Stream> streams = new java.util.HashMap<>();
     private static Identifier videoTexture(Photo photo) {
-        String slot = photo.key.substring(0, 6);
+        String slot = de.testo.packmixer.phone.ui.Photo.streamSlot(photo.key); // one texture per person, not one for all
         Stream old = streams.get(slot);
         if (old != null && old.key.equals(photo.key)) return old.id;
         Identifier id = Identifier.fromNamespaceAndPath("testohd_styles", "phone_video/" + slot);
@@ -126,6 +126,11 @@ public final class McGfx implements Gfx {
         }
         streams.put(slot, new Stream(id, tex, photo.key));
         return id;
+    }
+
+    /** Tests: the live pictures on screen right now, one texture each. */
+    public static String videoSlots() {
+        return String.join(",", new java.util.TreeSet<>(streams.keySet()));
     }
 
     static void releaseVideo() {

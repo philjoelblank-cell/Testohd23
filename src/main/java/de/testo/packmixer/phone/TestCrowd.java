@@ -101,6 +101,7 @@ public final class TestCrowd {
                         if (i % 2 == 1) sx = seen.width - 1 - sx;
                         c = seen.argb[sy * seen.width + sx];
                     } else c = y < h / 2 ? 0xFF000000 | (120 + y / 3) << 16 | (170 + y / 4) << 8 | 255 : 0xFF000000 | 70 << 16 | (140 - (y - h / 2) / 3) << 8 | 50;
+                    if (x < 14 || y < 14 || x >= w - 14 || y >= h - 14) c = i % 2 == 0 ? 0xFFE8302A : 0xFF2A6CE8; // red / blue frame: who is who
                     px[y * w + x] = c;
                 }
             byte[] jpeg = Photo.encode(px, w, h, w, h, .9f);

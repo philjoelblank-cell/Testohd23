@@ -37,6 +37,20 @@ public class GroupCheck {
             require(c.conversations().contains(g.id), "group in chat list");
             b.renameGroup(g.id, "PvP Clan");
             waitUntil(() -> "PvP Clan".equals(a.group(g.id).name) && "PvP Clan".equals(c.group(g.id).name), "rename");
+            // photos: put on the relay once, every member gets the link and shows the picture
+            int[] px = new int[1280 * 720];
+            java.util.Random rnd = new java.util.Random(5);
+            for (int i = 0; i < px.length; i++) px[i] = 0xFF000000 | rnd.nextInt(0xFFFFFF); // noise: a JPEG as big as it gets
+            byte[] big = de.testo.packmixer.phone.ui.Photo.encode(px, 1280, 720, 1280, 720, .99f);
+            require(big.length > 2 * de.testo.packmixer.phone.ui.Photo.SEND_BYTES, "test photo too small: " + big.length);
+            byte[] sent = de.testo.packmixer.phone.ui.Photo.forSending(big);
+            require(sent.length <= de.testo.packmixer.phone.ui.Photo.SEND_BYTES, "photo fits the relay: " + big.length + " -> " + sent.length);
+            a.sendPhoto(g.id, big, "Screenshot");
+            waitUntil(() -> b.messages(g.id).stream().anyMatch(m -> m.hasPhoto() && b.messageThumb(m) != null)
+                    && c.messages(g.id).stream().anyMatch(m -> m.hasPhoto() && c.messageThumb(m) != null), "group photo shown on both");
+            waitUntil(() -> a.messages(g.id).stream().filter(m -> m.hasPhoto()).noneMatch(m -> m.pending), "both confirmed the photo");
+            require(de.testo.packmixer.phone.net.Relay.Memory.files() == 1, "uploaded once, not once per member: " + de.testo.packmixer.phone.net.Relay.Memory.files());
+            System.out.println("OK group photo " + big.length + " -> " + sent.length + " bytes, uploaded once");
             c.leaveGroup(g.id);
             waitUntil(() -> a.group(g.id).members.size() == 2 && b.group(g.id).members.size() == 2, "leave");
             require(!c.canSend(g.id), "who left cannot send");
@@ -45,7 +59,7 @@ public class GroupCheck {
             for (int i = 0; i < 40; i++) { Runnable t = main.poll(); if (t != null) t.run(); else Thread.sleep(5); }
             require(!has(c, g.id, "Nur noch wir"), "who left gets nothing");
             require(c.messages(g.id).size() > 0, "the old chat stays for who left");
-            System.out.println("GROUP PASS create, 3 phones, both ways, rename, leave");
+            System.out.println("GROUP PASS create, 3 phones, both ways, photos, rename, leave");
         } finally {
             a.stop();
             b.stop();
