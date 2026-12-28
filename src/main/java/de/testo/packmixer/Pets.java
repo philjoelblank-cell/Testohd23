@@ -12,6 +12,9 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -35,11 +38,14 @@ import java.util.WeakHashMap;
  * tag, and {@link PetLayer} draws the 3D model at the stand. The server never knows about it.
  */
 final class Pets {
-	static final List<String> IDS = List.of("pet_dog", "pet_cat", "pet_fox", "pet_wolf", "pet_dragon", "pet_rabbit");
+	static final List<String> IDS = List.of("pet_dog", "pet_cat", "pet_fox", "pet_wolf", "pet_dragon", "pet_rabbit", "pet_tung");
 	/** Size in the world and the model's height (pixels) for the name above it. */
 	private static final Map<String, float[]> LOOK = Map.of(
 			"pet_dog", new float[]{1.0F, 13.9F}, "pet_cat", new float[]{0.95F, 13.0F}, "pet_fox", new float[]{1.0F, 15.5F},
-			"pet_wolf", new float[]{0.85F, 19.5F}, "pet_dragon", new float[]{1.0F, 13.2F}, "pet_rabbit", new float[]{0.9F, 15.4F});
+			"pet_wolf", new float[]{0.85F, 19.5F}, "pet_dragon", new float[]{1.0F, 13.2F}, "pet_rabbit", new float[]{0.9F, 15.4F},
+			"pet_tung", new float[]{1F, 15F});
+	private static final SoundEvent TUNG = SoundEvent.createVariableRangeEvent(
+			Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "pet_tung"));
 	private static final int MAX_NAME = 16;
 
 	static final class Pet {
@@ -50,6 +56,7 @@ final class Pets {
 		double x, y, z, vx, vy, vz;
 		float yaw, yawO, walk, walkO, speed, speedO, sit, sitO;
 		int still;
+		int callTicks;
 		boolean placed;
 		/** Which way the owner last walked (yaw, radians): the pet keeps to the left of that, so it does not run
 		 * round you when you only look around, and you can turn and look at it. */
@@ -143,6 +150,7 @@ final class Pets {
 			Pet pet = PETS.computeIfAbsent(p.getUUID(), Pet::new);
 			if (!pet.id.equals(info[0])) {
 				pet.id = info[0];
+				pet.callTicks = 60;
 				pet.placed = false;
 			}
 			pet.name = info[1].isEmpty() ? Component.translatable("packmixer.hat." + info[0]).getString() : info[1];
@@ -150,6 +158,11 @@ final class Pets {
 				step(pet, p, level);
 				if (pet.placed) {
 					show(pet, level);
+					if (p == mc.player && "pet_tung".equals(pet.id) && !mc.isPaused() && --pet.callTicks <= 0) {
+						pet.callTicks = 20 * (45 + level.random.nextInt(46));
+						level.playLocalSound(pet.x, pet.y + 0.6, pet.z, TUNG, SoundSource.NEUTRAL,
+								0.65F, 0.96F + level.random.nextFloat() * 0.08F, false);
+					}
 					Sight.check(mc, pet, pet.stand.getId(), new net.minecraft.world.phys.Vec3(pet.x, pet.y, pet.z), 1.0, 1.6);
 				}
 			} catch (Throwable e) {

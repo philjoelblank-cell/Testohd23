@@ -1422,7 +1422,7 @@ public final class TrailerScreen extends Screen {
 		int n = ids.size(), stage = bottom - top;
 		int size = Math.min((int) (W * 0.84f / n), stage - 30);
 		int x0 = W / 2 - n * size / 2;
-		int[] col = {0xFFC870, 0xB878FF, 0xFF8A3A, 0x8FE8FF, 0xC86BFF, 0xFFC0D8};
+		int[] col = {0xFFC870, 0xB878FF, 0xFF8A3A, 0x8FE8FF, 0xC86BFF, 0xFFC0D8, 0xE99442};
 		for (int i = 0; i < n; i++) {
 			float e = ease((p - 0.06f * i) * 4.5f);
 			if (e <= 0) continue;
