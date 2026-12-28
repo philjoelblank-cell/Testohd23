@@ -1,7 +1,7 @@
-name: Publish Testo Styles 1.2.4
+name: Publish Testo Styles 1.2.5
 on:
   push:
-    branches: ['release/1.2.4']
+    branches: ['release/1.2.5']
 permissions:
   actions: read
   contents: write
@@ -16,47 +16,52 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.3
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.4
           get() {
             test "$(gh run view $1 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "$2 success"
             gh run download $1 -n testohd-styles -D jars
           }
-          get 52182799456 f01357062061a61b4c18e43e1e1f884705e798fb
-          get 52182836285 06d1da6c8f6d3d076c929dfdfbd2dfff5ddc71e3
-          get 52182832632 d1b85e02efe445e7ce4113eed278a1d65c8ef0e5
+          get 52324553010 a68d1828de67f4ad22171a7a7530ed2fefe6a5b0
+          get 52324559183 a7eb0ab85483c243cc83d566cb2cb606b4a67ee6
+          get 52324566170 efd55b10781cce6cd0a8f2b653b335c9067c85bc
           rm -f jars/*-sources.jar; ls -la jars; sha256sum jars/*
-          printf '%s\n' testo-styles-1.2.4{,+mc26.2,+mc26.3}.jar | sort > expected
+          printf '%s\n' testo-styles-1.2.5{,+mc26.2,+mc26.3}.jar | sort > expected
           ls jars | sort | diff -u expected -
           for f in jars/*.jar; do
             unzip -p "$f" fabric.mod.json > m.json
-            test "$(jq -r .version m.json | sed 's/+.*//')" = 1.2.4
+            test "$(jq -r .version m.json | sed 's/+.*//')" = 1.2.5
             jq -r '"\(.version) minecraft \(.depends.minecraft)"' m.json
           done
-          unzip -p jars/testo-styles-1.2.4.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("1.21.11")'
-          unzip -p jars/testo-styles-1.2.4+mc26.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.2")'
-          unzip -p jars/testo-styles-1.2.4+mc26.3.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.3")'
+          unzip -p jars/testo-styles-1.2.5.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("1.21.11")'
+          unzip -p jars/testo-styles-1.2.5+mc26.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.2")'
+          unzip -p jars/testo-styles-1.2.5+mc26.3.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.3")'
           cat > notes.md <<'END'
-          ## Testo Styles 1.2.4 für Fabric
+          ## Testo Styles 1.2.5 für Fabric
 
-          - **Effekte:** Mace-, Kill- und Totem-Effekte leuchten in kräftigeren, satteren Farben. Weiß, Grau und Schwarz bleiben wie gewählt.
-          - **Dateiname:** Die Mod-Datei heißt jetzt `testo-styles-…jar` statt `testohd-styles-…jar`. Das Auto-Update ersetzt die alte Datei von selbst.
+          - **Gruppen in SMS:** Unter „+“ → „Neue Gruppe“ mit bis zu 12 Leuten. Jeder in der Gruppe kann sie umbenennen, Leute hinzufügen oder austreten. Über jeder Nachricht steht, wer sie geschrieben hat, Fotos gehen auch an Gruppen.
+          - **Gruppen-FaceTime:** Ruf eine ganze Gruppe an, bis zu 4 Leute pro Anruf. Jeder sieht das Spielbild der anderen, im Spiel oben ein kleines Bild pro Person.
+          - **Snap an Gruppen:** Unter „Senden an“ stehen deine Gruppen, ein Tipp wählt alle Mitglieder aus.
+          - **Neues Handy-Design:** Dunkel mit Lila, glatte runde Ecken, Metallrand, neue App-Icons und Dock.
+          - **Keine Kanten mehr hinter dem Handy:** Keine dunklen Ecken und Seitentasten mehr, das Item in der linken Hand verschwindet, solange das Handy draußen ist, und das Handy steht neben dem Slot der linken Hand.
+          - **FaceTime mit Spielbild:** So scharf und flüssig wie deine Leitung es schafft (bis 60 fps), die Qualität passt sich von selbst an.
+          - **Fotos:** Bis 2560×1440 in bester Qualität.
 
-          Alles aus 1.2 bis 1.2.3 ist weiterhin dabei.
+          Alles aus 1.2 bis 1.2.4 ist weiterhin dabei.
 
-          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation die alte JAR (`testohd-styles-…`) löschen und die passende Datei einsetzen:
+          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation die alte JAR löschen und die passende Datei einsetzen:
 
-          - Minecraft 1.21.11: `testo-styles-1.2.4.jar`
-          - Minecraft 26.2: `testo-styles-1.2.4+mc26.2.jar`
-          - Minecraft 26.3: `testo-styles-1.2.4+mc26.3.jar`
+          - Minecraft 1.21.11: `testo-styles-1.2.5.jar`
+          - Minecraft 26.2: `testo-styles-1.2.5+mc26.2.jar`
+          - Minecraft 26.3: `testo-styles-1.2.5+mc26.3.jar`
           END
-          gh release create v1.2.4 --target f01357062061a61b4c18e43e1e1f884705e798fb --draft --title "Testo Styles 1.2.4 · Kräftigere Effekt-Farben" --notes-file notes.md jars/testo-styles-1.2.4{,+mc26.2,+mc26.3}.jar
-          gh release view v1.2.4 --json assets --jq '.assets[].name' | sort | diff -u expected -
-          gh release download v1.2.4 -D staged
+          gh release create v1.2.5 --target a68d1828de67f4ad22171a7a7530ed2fefe6a5b0 --draft --title "Testo Styles 1.2.5 · Gruppen, neues Handy-Design" --notes-file notes.md jars/testo-styles-1.2.5{,+mc26.2,+mc26.3}.jar
+          gh release view v1.2.5 --json assets --jq '.assets[].name' | sort | diff -u expected -
+          gh release download v1.2.5 -D staged
           for file in staged/*.jar; do cmp "$file" "jars/$(basename "$file")"; done
-          gh release edit v1.2.4 --draft=false --latest
+          gh release edit v1.2.5 --draft=false --latest
           for i in {1..10}; do
-            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.2.4" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
-            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.4; then cat live; exit 0; fi
+            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.2.5" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
+            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.5; then cat live; exit 0; fi
             sleep 5
           done
           exit 1
