@@ -7,12 +7,22 @@ import java.util.List;
 public final class Draw {
     private Draw() {}
 
-    // iOS-like palette
-    public static final int BLUE = 0xFF0A84FF, GREEN = 0xFF30D158, RED = 0xFFFF453A, ORANGE = 0xFFFF9F0A;
-    public static final int BG = 0xFFF2F2F7, CARD = 0xFFFFFFFF, TEXT = 0xFF000000, TEXT2 = 0xFF8E8E93;
-    public static final int SEPARATOR = 0xFFE0E0E5, BUBBLE_THEM = 0xFFE9E9EB, HOVER = 0x14000000;
+    // dark, with violet (the look of Testo Styles); BLUE is the accent colour
+    public static final int BLUE = 0xFF8B6CFF, GREEN = 0xFF30D158, RED = 0xFFFF453A, ORANGE = 0xFFFF9F0A;
+    public static final int BG = 0xFF0D0A14, CARD = 0xFF17131F, TEXT = 0xFFF4F1FF, TEXT2 = 0xFF9C95B3;
+    public static final int SEPARATOR = 0xFF2A2438, BUBBLE_THEM = 0xFF262033, HOVER = 0x1AFFFFFF;
+    /** Input fields and plain buttons, bars on top/bottom, things that cannot be used right now. */
+    public static final int FIELD = 0xFF221D2E, FIELD_HOVER = 0xFF2E2840, BAR = 0xF2120E1A, DISABLED = 0xFF4A4458;
+    /** My chat bubbles: a violet gradient. */
+    public static final int MINE_TOP = 0xFF9D7FFF, MINE_BOTTOM = 0xFF6A47F5;
 
     public static void roundRect(Gfx g, int x, int y, int w, int h, int r, int color) {
+        if (w <= 0 || h <= 0) return;
+        g.roundRect(x, y, w, h, Math.max(0, Math.min(r, Math.min(w, h) / 2)), color);
+    }
+
+    /** Rounded rectangle from whole layout pixels (the renderer's fallback). */
+    public static void blockyRoundRect(Gfx g, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0) return;
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
         if (r == 0) { g.fill(x, y, x + w, y + h, color); return; }
@@ -26,6 +36,10 @@ public final class Draw {
 
     /** Paints the area outside a rounded rectangle's corners (used to round the phone screen). */
     public static void cornerMask(Gfx g, int x, int y, int w, int h, int r, int color) {
+        g.cornerMask(x, y, w, h, r, color);
+    }
+
+    public static void blockyCornerMask(Gfx g, int x, int y, int w, int h, int r, int color) {
         for (int i = 0; i < r; i++) {
             int inset = inset(r, i);
             if (inset <= 0) continue;

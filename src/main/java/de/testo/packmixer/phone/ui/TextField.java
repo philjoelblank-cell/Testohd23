@@ -49,14 +49,14 @@ public final class TextField {
     private String shown() { return masked ? "•".repeat(value.length()) : value.toString(); }
 
     void render(Gfx g, int x, int y, int w, int h, boolean focused, boolean hover, long now) {
-        Draw.roundRect(g, x, y, w, h, Math.min(8, h / 2), focused ? 0xFFFFFFFF : (hover ? 0xFFF7F7FA : 0xFFFFFFFF));
+        Draw.roundRect(g, x, y, w, h, Math.min(8, h / 2), focused ? Draw.FIELD_HOVER : (hover ? Draw.FIELD_HOVER : Draw.FIELD));
         g.fill(x + 4, y + h - 1, x + w - 4, y + h, focused ? Draw.BLUE : Draw.SEPARATOR);
         int pad = 6;
         int ty = y + (h - g.fontHeight()) / 2 + 1;
         int inner = w - pad * 2;
         String s = shown();
         if (s.isEmpty()) {
-            g.text(Draw.ellipsize(g, placeholder, inner), x + pad, ty, focused ? 0xFFC7C7CC : Draw.TEXT2, 1f);
+            g.text(Draw.ellipsize(g, placeholder, inner), x + pad, ty, focused ? Draw.DISABLED : Draw.TEXT2, 1f);
             if (!focused) return;
         }
         int cursorPx = g.textWidth(s.substring(0, Math.min(cursor, s.length())));

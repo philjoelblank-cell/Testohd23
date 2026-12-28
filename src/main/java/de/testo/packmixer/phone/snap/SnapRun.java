@@ -12,6 +12,8 @@ public final class SnapRun {
     public SnapSession session;
     private SnapHub hub;
     private SnapLink peer;
+    /** The Snap friend of the test (Luna). */
+    public UUID peerId(){return peer==null?null:peer.self==null?null:UUID.fromString(peer.self);}
     public volatile String status="starting";
     public void start(PhoneUI ui,SnapSession s){
         if(!Boolean.getBoolean("testohd.autotest"))throw new IllegalStateException();

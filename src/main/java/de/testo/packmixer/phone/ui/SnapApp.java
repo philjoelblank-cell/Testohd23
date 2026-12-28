@@ -348,7 +348,7 @@ public final class SnapApp extends Apps.App {
             if(!media.still())pair(playing?"Pause":"Play",String.format(Locale.ROOT,"%.1f s",(edit.end-edit.start)/1000f),foot,this::play,this::play);
             pair(media.voice()?"Zurück":"Editor","Speichern",foot+24,()->{if(media.voice())back();else go(Page.EDIT);},
                 ()->export(m->s.process(m::encode,data->s.importMedia(m.type(),data))));
-            pair("Neu","Senden",foot+49,()->go(Page.CAMERA),()->{stop();recipients.clear();choosing=true;go(Page.FRIENDS);});
+            pair("Neu","Senden",foot+49,()->go(Page.CAMERA),this::pickRecipients);
         }
     }
     void mark(int x,int y,boolean drag){
@@ -375,6 +375,10 @@ public final class SnapApp extends Apps.App {
         s.link.action("find","",search.text());
     }
     private final Set<String> recipients=new LinkedHashSet<>();
+    /** The list of friends to send the snap to. */
+    public void pickRecipients(){stop();recipients.clear();choosing=true;go(Page.FRIENDS);}
+    /** Who the snap goes to (ids). */
+    public Set<String> chosen(){return java.util.Collections.unmodifiableSet(recipients);}
     public boolean zoom(double amount){
         if(page!=Page.CAMERA||mode==2||amount==0)return false;
         int next=Math.clamp(s.zoom+(amount>0?1:-1),1,4);
@@ -438,13 +442,31 @@ public final class SnapApp extends Apps.App {
         else text("›",w-20,y+12,fg);
         return y+36;
     }
+    /** A group of the phone in the send list: picks all its members who are Snap friends. */
+    private int groupRow(de.testo.packmixer.phone.FaceTimeService.Group g,Set<String> available,int y){
+        if(g.left)return y;
+        Set<String> ids=new LinkedHashSet<>();
+        for(var m:svc().members(g)){String id=m.uuid.toString();if(available.contains(id))ids.add(id);}
+        if(ids.isEmpty())return y;
+        boolean on=recipients.containsAll(ids);
+        boolean over=u.button(7,y,w-14,32,()->{
+            if(s.busy||s.link.busy)return;
+            if(on)recipients.removeAll(ids);else recipients.addAll(ids);
+        });
+        box(7,y,w-14,32,on?Draw.lerp(card,MINT,.25f):over?Draw.lerp(card,fg,.12f):card);
+        Apps.groupBadge(u,g,24,y+16,11);
+        text(fit(g.name,w-69),41,y+6,fg);
+        text(fit(on?"Ausgewählt · "+ids.size():"Gruppe · "+ids.size()+(ids.size()==1?" Freund":" Freunde"),w-68),41,y+18,sub);
+        box(w-24,y+10,12,12,on?MINT:sub);box(w-22,y+12,8,8,card);if(on)box(w-20,y+14,4,4,MINT);
+        return y+36;
+    }
     private void friends(){
         heading(choosing?"Senden an":chatsOnly?"Chats":"Freunde");
         if(s.link==null){u.paragraph("Gespeicherten Serverzugang prüfen.",61,sub,12);return;}
         if(!choosing&&!chatsOnly){u.field(search,7,48,w-54,20);btn("Los",w-43,48,36,20,MINT,this::find);}
         var entries=list(s.link.state,"contacts");
+        Set<String> available=new LinkedHashSet<>();
         if(choosing){
-            Set<String> available=new LinkedHashSet<>();
             for(var c:entries)if("friends".equals(c.get("relation"))&&!s.link.self.equals(c.get("id")))available.add(str(c,"id"));
             recipients.retainAll(available);
             boolean all=!available.isEmpty()&&recipients.containsAll(available);
@@ -478,6 +500,7 @@ public final class SnapApp extends Apps.App {
             entries=new ArrayList<>(entries);
             entries.sort(Comparator.comparingInt(c->favorite(str(c,"id"))?0:1));
         }
+        if(choosing)for(var g:svc().groups())y=groupRow(g,available,y);
         for(var c:entries)y=contactRow(c,y);
         if(y==start&&!choosing){y=u.paragraph(s.link instanceof SnapDirect?"Gib einen Namen oder eine Handynummer unter Freunde ein. Beide brauchen die neue Mod.":"Noch keine Freunde",y+8,sub,10)+12;}
         if(!choosing&&!chatsOnly&&svc().contacts().stream().anyMatch(c->!labels.containsKey(c.uuid.toString()))){

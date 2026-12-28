@@ -133,6 +133,94 @@ public final class McGfx implements Gfx {
         streams.clear();
     }
 
+    // ------------------------------------------------------------------ smooth shapes
+    /** Small pictures of smooth corners, discs and lights (made once per size and colour). */
+    private record Shape(Identifier id, int w, int h) {}
+    private static final Map<String, Shape> SHAPES = new LinkedHashMap<>(256, 0.75f, true);
+    private static final int MAX_SHAPES = 600;
+    private static final double STEP = Math.pow(2, .25);
+
+    /** Real screen pixels per layout pixel here, in steps of 19 % (a moving phone needs only a few sizes). */
+    private float density() {
+        var m = g.pose();
+        float sx = (float) Math.sqrt(m.m00() * m.m00() + m.m01() * m.m01());
+        float gui = Minecraft.getInstance().getWindow().getWidth() / (float) Math.max(1, g.guiWidth());
+        double d = Math.max(.25, sx * gui);
+        return (float) Math.pow(STEP, Math.round(Math.log(d) / Math.log(STEP)));
+    }
+
+    private Shape shape(String key, java.util.function.Supplier<Photo> make) {
+        Shape s = SHAPES.get(key);
+        if (s != null) return s;
+        Photo p = make.get();
+        NativeImage img = new NativeImage(p.width, p.height, false);
+        for (int y = 0; y < p.height; y++) for (int x = 0; x < p.width; x++) img.setPixel(x, y, p.argb[y * p.width + x]);
+        Identifier id = Identifier.fromNamespaceAndPath("testohd_styles", "phone_shape/" + (counter++));
+        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "testo phone shape", img));
+        SHAPES.put(key, s = new Shape(id, p.width, p.height));
+        if (SHAPES.size() > MAX_SHAPES) {
+            var eldest = SHAPES.entrySet().iterator().next();
+            SHAPES.remove(eldest.getKey());
+            Minecraft.getInstance().getTextureManager().release(eldest.getValue().id());
+        }
+        return s;
+    }
+
+    private void part(Shape s, int x, int y, int w, int h, int u, int v, int uw, int vh) {
+        if (w <= 0 || h <= 0) return;
+        g.blit(RenderPipelines.GUI_TEXTURED, s.id(), x, y, u, v, w, h, uw, vh, s.w(), s.h());
+    }
+
+    @Override
+    public void roundRect(int x, int y, int w, int h, int r, int argb) {
+        if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return;
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        int R = Math.min(160, Math.round(r * density()));
+        if (r == 0 || R <= r) { de.testo.packmixer.phone.ui.Draw.blockyRoundRect(this, x, y, w, h, r, argb); return; }
+        final int rr = R;
+        Shape d = shape("d" + rr + "/" + argb, () -> de.testo.packmixer.phone.ui.ShapeArt.disc("d", rr, argb));
+        fill(x + r, y, x + w - r, y + h, argb);
+        fill(x, y + r, x + r, y + h - r, argb);
+        fill(x + w - r, y + r, x + w, y + h - r, argb);
+        part(d, x, y, r, r, 0, 0, R, R);
+        part(d, x + w - r, y, r, r, R, 0, R, R);
+        part(d, x, y + h - r, r, r, 0, R, R, R);
+        part(d, x + w - r, y + h - r, r, r, R, R, R, R);
+    }
+
+    @Override
+    public void cornerMask(int x, int y, int w, int h, int r, int argb) {
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        int R = Math.min(160, Math.round(r * density()));
+        if (r == 0 || R <= r) { de.testo.packmixer.phone.ui.Draw.blockyCornerMask(this, x, y, w, h, r, argb); return; }
+        final int rr = R;
+        Shape m = shape("m" + rr + "/" + argb, () -> de.testo.packmixer.phone.ui.ShapeArt.mask("m", rr, argb));
+        part(m, x, y, r, r, 0, 0, R, R);
+        part(m, x + w - r, y, r, r, R, 0, R, R);
+        part(m, x, y + h - r, r, r, 0, R, R, R);
+        part(m, x + w - r, y + h - r, r, r, R, R, R, R);
+    }
+
+    @Override
+    public void glow(int cx, int cy, int r, int argb) {
+        if (r <= 0 || (argb >>> 24) == 0) return;
+        int R = Math.max(2, Math.min(200, Math.round(r * density() / 2))); // soft: half the pixels are plenty
+        final int rr = R;
+        Shape s = shape("g" + rr + "/" + argb, () -> de.testo.packmixer.phone.ui.ShapeArt.glow("g", rr, argb));
+        part(s, cx - r, cy - r, r * 2, r * 2, 0, 0, s.w(), s.h());
+    }
+
+    @Override
+    public void roundGradient(int x, int y, int w, int h, int r, int top, int bottom) {
+        if (w <= 0 || h <= 0) return;
+        float d = density();
+        int W = Math.max(1, Math.min(512, Math.round(w * d))), H = Math.max(1, Math.min(512, Math.round(h * d)));
+        int R = Math.round(Math.max(0, Math.min(r, Math.min(w, h) / 2)) * d);
+        Shape s = shape("rg" + W + "x" + H + "r" + R + "/" + top + "/" + bottom,
+                () -> de.testo.packmixer.phone.ui.ShapeArt.roundGradient("rg", W, H, R, top, bottom));
+        part(s, x, y, w, h, 0, 0, W, H);
+    }
+
     /** Real screen pixels of a spot of w x h on the current GUI (GUI scale and phone scale included). */
     private int[] physical(int w, int h) {
         var m = g.pose();

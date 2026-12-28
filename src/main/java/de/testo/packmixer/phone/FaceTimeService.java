@@ -96,9 +96,16 @@ public final class FaceTimeService {
         byte[] localJpeg;
         long sentAt, nextSend, lastAttempt;
         String recipientKey;
+        /** Group messages: members that have not confirmed it yet. */
+        final Set<Long> waiting = new HashSet<>();
 
         public boolean hasPhoto() {
             return photoFile != null || localJpeg != null;
+        }
+
+        /** Group messages: how many members have not got it yet. */
+        public int waitingCount() {
+            return waiting.size();
         }
 
         Message(long id, long from, long to, String clientMsgId, String text, long ts) {
@@ -109,6 +116,36 @@ public final class FaceTimeService {
             this.text = text == null ? "" : text;
             this.ts = ts;
         }
+    }
+
+    /**
+     * A group (chat, Snap and FaceTime). It lives on the members' phones only: every message carries the group's
+     * name and member list, so a phone that missed an update learns it with the next message. Its id is negative
+     * (players' ids are positive), so chats of groups and players never mix up.
+     */
+    public static final class Group {
+        public static final int MAX_MEMBERS = 12;
+        public final String gid;
+        public final long id;
+        public String name;
+        /** Players in the group (you included). */
+        public final List<Long> members = new ArrayList<>();
+        long version;
+        /** You left the group (or were taken out): the chat stays, nothing can be sent any more. */
+        public boolean left;
+
+        Group(String gid) {
+            this.gid = gid;
+            this.id = groupId(gid);
+        }
+
+        public boolean has(long userId) {
+            return members.contains(userId);
+        }
+    }
+
+    static long groupId(String gid) {
+        return -idOf(UUID.nameUUIDFromBytes(("testo-group:" + gid).getBytes(StandardCharsets.UTF_8)));
     }
 
     public interface Listener {
@@ -141,6 +178,7 @@ public final class FaceTimeService {
     private final Map<String, Long> byNumber = new HashMap<>();
     private final List<Long> contactIds = new ArrayList<>();
     private final Map<Long, List<Message>> chats = new HashMap<>();
+    private final Map<Long, Group> groups = new LinkedHashMap<>();
     private final Map<Long, Long> readUpTo = new HashMap<>();
     private final Map<Long, Set<String>> seen = new HashMap<>();
     private final Map<Long, String> keyChanged = new HashMap<>();
@@ -167,6 +205,32 @@ public final class FaceTimeService {
     private String lastCallEnd;
     private long lastCallEndAt;
     private volatile CallLink link;
+    // group calls: everyone straight to everyone (at most four people)
+    public static final int MAX_CALL = 4;
+    private volatile Group callGroup;
+    private final Map<Long, Peer> peers = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Ringing for a group call: who is in it (the call ends for us when nobody is left). */
+    private final Set<Long> callers = new HashSet<>();
+    private int declines;
+    private java.util.concurrent.ScheduledExecutorService mixer;
+
+    /** Another person in a group call. */
+    private final class Peer {
+        final User user;
+        volatile CallLink link;
+        byte[] key;
+        volatile boolean connected, started;
+        volatile VoiceBackend.Codec rx;
+        final java.util.concurrent.ConcurrentLinkedQueue<short[]> audio = new java.util.concurrent.ConcurrentLinkedQueue<>();
+        volatile Photo frame;
+        volatile long frameAt;
+        final java.util.concurrent.atomic.AtomicBoolean sending = new java.util.concurrent.atomic.AtomicBoolean();
+        byte[] latest;
+        boolean decoding;
+        long decodeAfter;
+
+        Peer(User user) { this.user = user; }
+    }
     private Photo localFrame, remoteFrame;
     private long localAt, remoteAt;
     public volatile boolean micMuted;
@@ -180,7 +244,14 @@ public final class FaceTimeService {
     /** Size, quality and frame rate of the shared gameplay (see {@link LiveControl}). */
     public final de.testo.packmixer.phone.ui.LiveControl live = new de.testo.packmixer.phone.ui.LiveControl();
     /** Bits a second the call's line carries for video right now. */
-    public double videoRate(){var current=link;return current==null?(monitor?60e6:20e6):current.videoRate();}
+    public double videoRate(){
+        if(callGroup!=null){
+            double r=Double.MAX_VALUE;
+            for(Peer p:peers.values())if(p.connected&&p.link!=null)r=Math.min(r,p.link.videoRate());
+            return r==Double.MAX_VALUE?20e6:r; // one picture goes to everyone: the slowest line decides
+        }
+        var current=link;return current==null?(monitor?60e6:20e6):current.videoRate();
+    }
     /** How large the other phone's picture is shown (real screen pixels): frames are shrunk to that cleanly. */
     private volatile int shownW, shownH;
     private volatile long shownAt;
@@ -204,7 +275,35 @@ public final class FaceTimeService {
         return known?Photo.decodeFit(key,jpeg,1920,1920,Math.max(64,w),Math.max(64,h)):Photo.decode(key,jpeg,1920,1920,1);
     }
     public boolean videoReady() { return callState == CallState.ACTIVE && peerVideo; }
-    public Photo remoteFrame() { return System.nanoTime() - remoteAt < 1_500_000_000L ? remoteFrame : null; }
+    public Photo remoteFrame() {
+        if (callGroup != null) {
+            for (Peer p : peers.values()) if (p.frame != null && System.nanoTime() - p.frameAt < 1_500_000_000L) return p.frame;
+            return null;
+        }
+        return System.nanoTime() - remoteAt < 1_500_000_000L ? remoteFrame : null;
+    }
+
+    /** One picture per person in the call (null: no picture yet), in the order they joined. */
+    public List<Map.Entry<User, Photo>> remoteFrames() {
+        List<Map.Entry<User, Photo>> l = new ArrayList<>();
+        if (callGroup == null) {
+            if (callPeer != null) l.add(new java.util.AbstractMap.SimpleEntry<>(callPeer, remoteFrame()));
+            return l;
+        }
+        long now = System.nanoTime();
+        for (Peer p : peers.values())
+            if (p.connected) l.add(new java.util.AbstractMap.SimpleEntry<>(p.user, p.frame != null && now - p.frameAt < 1_500_000_000L ? p.frame : null));
+        return l;
+    }
+
+    /** The group of the current call, or null for a call with one person. */
+    public Group callGroup() { return callGroup; }
+
+    /** Name for the call screen: the group's name or the other player's. */
+    public String callTitle() {
+        if (callGroup != null) return callGroup.name;
+        return callPeer == null ? "" : callPeer.username;
+    }
     public Photo localFrame() { return shareVideo && System.nanoTime() - localAt < 1_500_000_000L ? localFrame : null; }
     public void changeCamera(boolean enabled, boolean front) {
         shareVideo = enabled;
@@ -230,6 +329,19 @@ public final class FaceTimeService {
             localFrame = preview;
             remoteFrame = decodeLive("live-r-" + remoteAt, jpeg);
             countRemote();
+            return;
+        }
+        if (callGroup != null) {
+            if (!videoReady() || !shareVideo || videoEpoch != epoch || preview == null) return;
+            localFrame = preview;
+            localAt = System.nanoTime();
+            for (Peer p : peers.values()) {
+                CallLink pl = p.link;
+                if (!p.connected || pl == null || !p.sending.compareAndSet(false, true)) continue;
+                CompletableFuture.runAsync(() -> {
+                    try { if (videoEpoch == epoch && shareVideo) pl.sendVideo(jpeg); } finally { p.sending.set(false); }
+                });
+            }
             return;
         }
         CallLink current = link;
@@ -339,10 +451,12 @@ public final class FaceTimeService {
             resendDue(now);
             for (User u : users.values()) if (u != me) u.online = now - u.lastSeen < ONLINE_MS;
         }
+        if (callGroup != null && callState == CallState.CONNECTING && peers.isEmpty() && now - callSince > RING_MS + 20_000) endCallLocally("Niemand mehr im Anruf", true);
         if (callState == CallState.OUTGOING && !ringAcked && now - callSince > RING_ACK_MS) endCallLocally("Nicht erreichbar", true);
         else if ((callState == CallState.OUTGOING || callState == CallState.INCOMING) && now - callSince > RING_MS) {
             boolean in = callState == CallState.INCOMING;
-            if (!in) sendCall("end", Map.of("r", "missed"));
+            if (!in && callGroup != null) leaveGroupCall();
+            else if (!in) sendCall("end", Map.of("r", "missed"));
             endCallLocally(in ? "Verpasster Anruf" : "Keine Antwort", true);
         }
         if (dirty) save();
@@ -521,13 +635,20 @@ public final class FaceTimeService {
             case "msg" -> {
                 String id = Json.str(m, "id");
                 if (id == null) return;
+                Group group = null;
+                if (m.get("g") instanceof Map<?, ?> info) {
+                    group = applyGroup(u, Json.obj(m, "g"));
+                    if (group == null) return; // not a group of ours (any more)
+                }
                 Long last = acked.get(id);
                 if (last == null || System.currentTimeMillis() - last > 60_000) { // confirm it (again, if the sender asks again)
                     acked.put(id, System.currentTimeMillis());
-                    sendTo(u, Map.of("t", "ack", "ids", List.of(id)));
+                    if (group != null) sendTo(u, Map.of("t", "ack", "ids", List.of(id), "g", group.gid));
+                    else sendTo(u, Map.of("t", "ack", "ids", List.of(id)));
                 }
-                if (!seen.computeIfAbsent(u.id, k -> new HashSet<>()).add(id)) return; // already have it
-                Message msg = new Message(++seq, u.id, me.id, id, Json.str(m, "text"), Math.min(System.currentTimeMillis(), Json.num(m, "ts")));
+                long chat = group != null ? group.id : u.id;
+                if (!seen.computeIfAbsent(chat, k -> new HashSet<>()).add(id)) return; // already have it
+                Message msg = new Message(++seq, u.id, group != null ? group.id : me.id, id, Json.str(m, "text"), Math.min(System.currentTimeMillis(), Json.num(m, "ts")));
                 if (msg.ts <= 0) msg.ts = System.currentTimeMillis();
                 byte[] jpeg = Crypto.unb64(Json.str(m, "photo"));
                 if (jpeg != null && jpeg.length > 4 && jpeg.length <= 4_000_000 && (jpeg[0] & 0xFF) == 0xFF && (jpeg[1] & 0xFF) == 0xD8) {
@@ -536,12 +657,22 @@ public final class FaceTimeService {
                     msg.photoFile = file;
                 }
                 note(u);
-                add(u.id, msg);
+                add(chat, msg);
                 String preview = msg.text.isEmpty() && msg.hasPhoto() ? "Foto" : msg.text;
+                if (group != null) preview = group.name + ": " + preview;
                 for (Listener l : listeners) l.onMessage(u, preview);
             }
             case "ack" -> {
                 List<Object> ids = m.get("ids") instanceof List<?> l ? new ArrayList<>(l) : List.of();
+                String ag = Json.str(m, "g");
+                if (ag != null) {
+                    for (Message x : chats.getOrDefault(groupId(ag), List.of()))
+                        if (x.from == me.id && ids.contains(x.clientMsgId) && x.waiting.remove(u.id)) {
+                            if (x.waiting.isEmpty()) { x.pending = false; x.failed = false; }
+                            dirty = true;
+                        }
+                    return;
+                }
                 for (Message x : chats.getOrDefault(u.id, List.of()))
                     if (x.from == me.id && ids.contains(x.clientMsgId) && (x.pending || x.failed)) {
                         x.pending = false;
@@ -549,7 +680,51 @@ public final class FaceTimeService {
                         dirty = true;
                     }
             }
+            case "grp" -> {
+                if (m.get("g") instanceof Map<?, ?>) applyGroup(u, Json.obj(m, "g"));
+            }
             case "call" -> incomingCall(u, m);
+            case "gcall" -> incomingGroupCall(u, m);
+            case "gjoin" -> {
+                if (callGroup == null || !String.valueOf(callId).equals(Json.str(m, "id")) || !callGroup.has(u.id)) return;
+                if (callState == CallState.INCOMING) { callers.add(u.id); return; }
+                if (peers.containsKey(u.id)) return;
+                if (peers.size() + 1 >= MAX_CALL) { sendTo(u, Map.of("t", "gfull", "id", callId)); return; }
+                offerLink(u);
+            }
+            case "glink" -> {
+                if (callGroup == null || !String.valueOf(callId).equals(Json.str(m, "id")) || !callGroup.has(u.id)) return;
+                if (callState == CallState.INCOMING || callState == CallState.IDLE) return;
+                byte[] key = Crypto.unb64(Json.str(m, "key"));
+                if (key == null || key.length != 32) return;
+                Peer mine = peers.get(u.id);
+                if (mine != null) {
+                    if (mine.started || me.uuid.compareTo(u.uuid) < 0) return; // both offered: the smaller id's offer counts
+                    peers.remove(u.id);
+                    if (mine.link != null) mine.link.close();
+                }
+                if (peers.size() + 1 >= MAX_CALL) { sendTo(u, Map.of("t", "gfull", "id", callId)); return; }
+                acceptLink(u, key, strings(m.get("c")));
+            }
+            case "glinkok" -> {
+                Peer pe = peers.get(u.id);
+                if (pe == null || pe.started || !String.valueOf(callId).equals(Json.str(m, "id"))) return;
+                pe.started = true;
+                pe.link.start(strings(m.get("c")), pe.key, true, peerListener(pe, callId));
+            }
+            case "gleave" -> {
+                if (callGroup == null || !String.valueOf(callId).equals(Json.str(m, "id"))) return;
+                if (callState == CallState.INCOMING) {
+                    callers.remove(u.id);
+                    if (callers.isEmpty()) endCallLocally("Verpasster Anruf", true);
+                    return;
+                }
+                dropPeer(u.id);
+            }
+            case "gfull" -> {
+                if (callGroup != null && String.valueOf(callId).equals(Json.str(m, "id")) && peers.isEmpty() && callState != CallState.OUTGOING)
+                    endCallLocally("Anruf ist voll (höchstens " + MAX_CALL + ")", true);
+            }
             case "ringing" -> {
                 if (callState == CallState.OUTGOING && u == callPeer && String.valueOf(callId).equals(Json.str(m, "id"))) ringAcked = true;
             }
@@ -568,6 +743,10 @@ public final class FaceTimeService {
                 if (l != null) l.start(cands, callKey, true, linkListener());
             }
             case "decline" -> {
+                if (callGroup != null && String.valueOf(callId).equals(Json.str(m, "id"))) {
+                    if (callState == CallState.OUTGOING && ++declines >= members(callGroup).size()) endCallLocally("Abgelehnt", true);
+                    return;
+                }
                 if (callState != CallState.IDLE && u == callPeer && String.valueOf(callId).equals(Json.str(m, "id")))
                     endCallLocally("update".equals(Json.str(m,"r"))?"Handy-Update nötig":"busy".equals(Json.str(m, "r")) ? "Besetzt" : "Abgelehnt", true);
             }
@@ -680,12 +859,27 @@ public final class FaceTimeService {
     // ================================================================== messages
     public void sendMessage(long partner, String text) {
         String t = text == null ? "" : text.replace("\r", "").trim();
-        if (t.isEmpty() || me == null) return;
+        if (t.isEmpty() || me == null || !canSend(partner)) return;
         if (t.length() > 1000) t = t.substring(0, 1000);
         Message m = new Message(++seq, me.id, partner, UUID.randomUUID().toString(), t, System.currentTimeMillis());
         m.pending = true;
+        waitFor(m);
         add(partner, m);
         transmit(m);
+    }
+
+    /** False for a group you are no longer in. */
+    public boolean canSend(long partner) {
+        if (partner >= 0) return true;
+        Group g = groups.get(partner);
+        return g != null && !g.left;
+    }
+
+    private void waitFor(Message m) {
+        Group g = groups.get(m.to);
+        if (g == null) return;
+        for (long id : g.members) if (id != me.id) m.waiting.add(id);
+        if (m.waiting.isEmpty()) m.pending = false;
     }
 
     /** Sends a photo (JPEG from the camera) with an optional caption. */
@@ -694,8 +888,10 @@ public final class FaceTimeService {
         jpeg = Photo.forSending(jpeg); // older phones show at most 2048 pixels wide
         String t = caption == null ? "" : caption.replace("\r", "").trim();
         if (t.length() > 1000) t = t.substring(0, 1000);
+        if (!canSend(partner)) return;
         Message m = new Message(++seq, me.id, partner, UUID.randomUUID().toString(), t, System.currentTimeMillis());
         m.pending = true;
+        waitFor(m);
         String file = "photo-" + safe(m.clientMsgId) + ".jpg";
         store.writeBytes("photos/" + file, jpeg);
         m.photoFile = file;
@@ -732,6 +928,10 @@ public final class FaceTimeService {
     }
 
     private void transmit(Message m) {
+        if (m.to < 0) {
+            transmitGroup(m);
+            return;
+        }
         User u = users.get(m.to);
         long now = System.currentTimeMillis();
         if (m.sentAt == 0) m.sentAt = now;
@@ -769,6 +969,227 @@ public final class FaceTimeService {
     /** Sends what was waiting for this player's key. */
     private void flushTo(User u) {
         for (Message m : chats.getOrDefault(u.id, List.of())) if (m.from == me.id && m.pending && System.currentTimeMillis() - m.sentAt <= GIVE_UP_MS) transmit(m);
+        for (Group g : groups.values())
+            for (Message m : chats.getOrDefault(g.id, List.of()))
+                if (m.from == me.id && m.pending && m.waiting.contains(u.id) && System.currentTimeMillis() - m.sentAt <= GIVE_UP_MS)
+                    sendGroupMessage(g, m, u);
+    }
+
+    // ================================================================== groups
+    public List<Group> groups() {
+        List<Group> l = new ArrayList<>();
+        for (Group g : groups.values()) if (!g.left) l.add(g);
+        l.sort(Comparator.comparing(g -> g.name.toLowerCase()));
+        return l;
+    }
+
+    public Group group(long id) {
+        return groups.get(id);
+    }
+
+    /** Members of a group without you, by name. */
+    public List<User> members(Group g) {
+        List<User> l = new ArrayList<>();
+        for (long id : g.members) if (me == null || id != me.id) { User u = users.get(id); if (u != null) l.add(u); }
+        l.sort(Comparator.comparing(u -> u.username.toLowerCase()));
+        return l;
+    }
+
+    /** A new group with you and these players (at most 12 people). {@code onDone} gets the group or the reason. */
+    public void createGroup(String name, List<Long> players, Consumer<Object> onDone) {
+        String n = name == null ? "" : name.trim();
+        if (n.isEmpty()) n = "Gruppe";
+        if (n.length() > 40) n = n.substring(0, 40);
+        if (me == null) { onDone.accept("Handy startet noch"); return; }
+        List<Long> chosen = new ArrayList<>();
+        for (long id : players) if (id != me.id && users.containsKey(id) && !chosen.contains(id)) chosen.add(id);
+        if (chosen.isEmpty()) { onDone.accept("Wähle mindestens einen Kontakt"); return; }
+        if (chosen.size() + 1 > Group.MAX_MEMBERS) { onDone.accept("Höchstens " + Group.MAX_MEMBERS + " Leute pro Gruppe"); return; }
+        Group g = new Group(UUID.randomUUID().toString());
+        g.name = n;
+        g.members.add(me.id);
+        g.members.addAll(chosen);
+        g.version = System.currentTimeMillis();
+        groups.put(g.id, g);
+        system(g.id, "Du hast die Gruppe „" + g.name + "“ erstellt");
+        tellGroup(g, List.of());
+        onDone.accept(g);
+    }
+
+    public void renameGroup(long id, String name) {
+        Group g = groups.get(id);
+        String n = name == null ? "" : name.trim();
+        if (g == null || g.left || n.isEmpty() || n.equals(g.name)) return;
+        g.name = n.length() > 40 ? n.substring(0, 40) : n;
+        g.version = Math.max(g.version + 1, System.currentTimeMillis());
+        system(g.id, "Du hast die Gruppe in „" + g.name + "“ umbenannt");
+        tellGroup(g, List.of());
+    }
+
+    public void addToGroup(long id, List<Long> players, Consumer<String> onDone) {
+        Group g = groups.get(id);
+        if (g == null || g.left) { onDone.accept("Gruppe nicht gefunden"); return; }
+        List<String> names = new ArrayList<>();
+        for (long p : players) {
+            User u = users.get(p);
+            if (u == null || u == me || g.has(p)) continue;
+            if (g.members.size() >= Group.MAX_MEMBERS) { onDone.accept("Höchstens " + Group.MAX_MEMBERS + " Leute pro Gruppe"); break; }
+            g.members.add(p);
+            names.add(u.username);
+        }
+        if (names.isEmpty()) { onDone.accept(null); return; }
+        g.version = Math.max(g.version + 1, System.currentTimeMillis());
+        system(g.id, "Du hast " + String.join(", ", names) + " hinzugefügt");
+        tellGroup(g, List.of());
+        onDone.accept(null);
+    }
+
+    public void leaveGroup(long id) {
+        Group g = groups.get(id);
+        if (g == null || g.left || me == null) return;
+        List<Long> before = new ArrayList<>(g.members);
+        g.members.remove(me.id);
+        g.version = Math.max(g.version + 1, System.currentTimeMillis());
+        tellGroup(g, before); // the others learn that you left
+        g.left = true;
+        system(g.id, "Du hast die Gruppe verlassen");
+    }
+
+    /** Name and members of a group, as it travels with every group message. */
+    private Map<String, Object> groupInfo(Group g) {
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("id", g.gid);
+        info.put("n", g.name);
+        info.put("v", g.version);
+        List<Object> list = new ArrayList<>();
+        for (long id : g.members) {
+            User u = users.get(id);
+            if (u == null) continue;
+            list.add(Map.of("u", u.uuid.toString(), "n", u.username == null ? "" : u.username));
+        }
+        info.put("m", list);
+        return info;
+    }
+
+    /** Tells every member (and {@code alsoTo}, e.g. who just left) the group's new state. */
+    private void tellGroup(Group g, List<Long> alsoTo) {
+        Set<Long> to = new java.util.LinkedHashSet<>(g.members);
+        to.addAll(alsoTo);
+        Map<String, Object> p = Map.of("t", "grp", "g", groupInfo(g));
+        for (long id : to) {
+            User u = users.get(id);
+            if (u == null || u == me) continue;
+            if (u.key != null) sendTo(u, p);
+            else hello(u.uuid);
+        }
+        dirty = true;
+        fireStatus();
+    }
+
+    /** A group update (or the group info of a message) from {@code from}. The group, if you are in it. */
+    private Group applyGroup(User from, Map<String, Object> info) {
+        String gid = Json.str(info, "id");
+        if (gid == null || gid.length() > 64 || me == null) return null;
+        List<UUID> uuids = new ArrayList<>();
+        Map<UUID, String> names = new HashMap<>();
+        for (Map<String, Object> o : Json.list(info, "m")) {
+            try {
+                UUID uu = UUID.fromString(String.valueOf(Json.str(o, "u")));
+                if (!uuids.contains(uu)) { uuids.add(uu); names.put(uu, Json.str(o, "n")); }
+            } catch (RuntimeException ignored) {
+            }
+            if (uuids.size() >= Group.MAX_MEMBERS) break;
+        }
+        long v = Json.num(info, "v");
+        Group g = groups.get(groupId(gid));
+        boolean meIn = uuids.contains(me.uuid);
+        if (g == null) {
+            if (!meIn || !uuids.contains(from.uuid)) return null; // only a member can put you into a group
+            g = new Group(gid);
+            groups.put(g.id, g);
+            g.version = -1;
+        } else if (!g.has(from.id) && !uuids.contains(from.uuid)) return g.left ? null : g; // not theirs to change
+        if (v > g.version) {
+            boolean fresh = g.version < 0;
+            String oldName = g.name;
+            List<Long> old = new ArrayList<>(g.members);
+            g.version = v;
+            String n = Json.str(info, "n");
+            if (n != null && !n.isBlank()) g.name = n.length() > 40 ? n.substring(0, 40) : n;
+            if (g.name == null) g.name = "Gruppe";
+            g.members.clear();
+            for (UUID uu : uuids) {
+                User u = uu.equals(me.uuid) ? me : learn(uu, names.get(uu), null);
+                g.members.add(u.id);
+            }
+            g.left = !meIn;
+            if (fresh) system(g.id, from.username + " hat dich zur Gruppe „" + g.name + "“ hinzugefügt");
+            else {
+                if (oldName != null && !oldName.equals(g.name)) system(g.id, from.username + " hat die Gruppe in „" + g.name + "“ umbenannt");
+                List<String> added = new ArrayList<>(), gone = new ArrayList<>();
+                for (long id : g.members) if (!old.contains(id) && users.get(id) != null) added.add(users.get(id).username);
+                for (long id : old) if (!g.members.contains(id) && users.get(id) != null) gone.add(users.get(id).username);
+                if (!added.isEmpty()) system(g.id, from.username + " hat " + String.join(", ", added) + " hinzugefügt");
+                if (!gone.isEmpty()) system(g.id, gone.contains(from.username) && gone.size() == 1 ? from.username + " hat die Gruppe verlassen"
+                        : String.join(", ", gone) + " ist nicht mehr in der Gruppe");
+            }
+            dirty = true;
+            fireStatus();
+        }
+        return g.left ? null : g;
+    }
+
+    private void system(long chat, String text) {
+        add(chat, new Message(++seq, 0, chat, "sys-" + seq, text, System.currentTimeMillis()));
+    }
+
+    /** A group message to everyone who has not confirmed it yet. */
+    private void transmitGroup(Message m) {
+        Group g = groups.get(m.to);
+        long now = System.currentTimeMillis();
+        if (m.sentAt == 0) m.sentAt = now;
+        m.lastAttempt = now;
+        m.nextSend = now + (m.nextSend == 0 ? RESEND_FIRST_MS : now - m.sentAt < 86400000L ? RESEND_MS : 2 * 3600000L);
+        dirty = true;
+        if (g == null) return;
+        if (m.hasPhoto() && m.localJpeg == null && (m.photoFile == null || store.readBytes("photos/" + m.photoFile) == null)) {
+            m.pending = false;
+            m.failed = true;
+            m.failReason = "Foto fehlt";
+            return;
+        }
+        m.waiting.retainAll(g.members); // who left needs nothing any more
+        if (m.waiting.isEmpty()) { m.pending = false; return; }
+        for (long id : List.copyOf(m.waiting)) {
+            User u = users.get(id);
+            if (u == null) continue;
+            if (u.key == null) hello(u.uuid);
+            else sendGroupMessage(g, m, u);
+        }
+    }
+
+    private void sendGroupMessage(Group g, Message m, User u) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("t", "msg");
+        p.put("id", m.clientMsgId);
+        p.put("ts", m.ts);
+        p.put("text", m.text);
+        p.put("g", groupInfo(g));
+        byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
+        if (jpeg != null) p.put("photo", Crypto.b64(jpeg));
+        sendTo(u, p);
+    }
+
+    /** Chats with players and groups, newest first. */
+    public List<Long> conversations() {
+        List<Long> l = new ArrayList<>();
+        for (Map.Entry<Long, List<Message>> e : chats.entrySet()) {
+            if (e.getValue().isEmpty()) continue;
+            if (e.getKey() < 0 ? groups.containsKey(e.getKey()) : users.containsKey(e.getKey())) l.add(e.getKey());
+        }
+        for (Group g : groups.values()) if (!g.left && !l.contains(g.id)) l.add(g.id);
+        l.sort(Comparator.comparingLong((Long id) -> { Message m = lastMessage(id); return m == null ? 0 : -m.ts; }));
+        return l;
     }
 
     private void resendDue(long now) {
@@ -824,7 +1245,8 @@ public final class FaceTimeService {
         if (me == null) return 0;
         long upTo = readUpTo.getOrDefault(partner, 0L);
         int n = 0;
-        for (Message m : chats.getOrDefault(partner, List.of())) if (m.from == partner && m.id > upTo) n++;
+        for (Message m : chats.getOrDefault(partner, List.of()))
+            if ((partner < 0 ? m.from != me.id && m.from != 0 : m.from == partner) && m.id > upTo) n++;
         return n;
     }
 
@@ -986,6 +1408,40 @@ public final class FaceTimeService {
                 // one broken entry must not lose the rest
             }
         }
+        for (Map<String, Object> o : Json.list(s, "groups")) {
+            try {
+                Group g = new Group(Json.str(o, "gid"));
+                g.name = Json.str(o, "name");
+                if (g.name == null) g.name = "Gruppe";
+                g.version = Json.num(o, "v");
+                g.left = Json.bool(o, "left");
+                for (Map<String, Object> mo : Json.list(o, "members")) {
+                    UUID uu = UUID.fromString(Json.str(mo, "u"));
+                    User u = uu.equals(me.uuid) ? me : users.computeIfAbsent(idOf(uu), k -> new User(uu));
+                    if (u.username == null) u.username = Json.str(mo, "n") != null ? Json.str(mo, "n") : uu.toString().substring(0, 8);
+                    if (!g.members.contains(u.id)) g.members.add(u.id);
+                }
+                groups.put(g.id, g);
+                long upTo = Json.num(o, "read");
+                if (upTo > 0) readUpTo.put(g.id, upTo);
+                for (Map<String, Object> mm : Json.list(o, "messages")) {
+                    boolean mine = Json.bool(mm, "mine"), sys = Json.bool(mm, "sys");
+                    long from = sys ? 0 : mine ? me.id : idOf(UUID.fromString(Json.str(mm, "from")));
+                    Message m = new Message(Json.num(mm, "id"), from, g.id, Json.str(mm, "cid"), Json.str(mm, "text"), Json.num(mm, "ts"));
+                    m.pending = Json.bool(mm, "pending");
+                    m.failed = Json.bool(mm, "failed");
+                    m.failReason = Json.str(mm, "reason");
+                    m.photoFile = Json.str(mm, "photo");
+                    m.sentAt = Json.num(mm, "sent");
+                    for (Object w : mm.get("waiting") instanceof List<?> l ? l : List.of())
+                        try { m.waiting.add(idOf(UUID.fromString(String.valueOf(w)))); } catch (RuntimeException ignored) { }
+                    chats.computeIfAbsent(g.id, k -> new ArrayList<>()).add(m);
+                    if (!mine && !sys && m.clientMsgId != null) seen.computeIfAbsent(g.id, k -> new HashSet<>()).add(m.clientMsgId);
+                }
+            } catch (RuntimeException ignored) {
+                // one broken group must not lose the rest
+            }
+        }
         dirty = false;
     }
 
@@ -997,7 +1453,9 @@ public final class FaceTimeService {
             if (u == me) continue;
             boolean contact = contactIds.contains(u.id);
             List<Message> msgs = chats.getOrDefault(u.id, List.of());
-            if (!contact && msgs.isEmpty() && u.key == null) continue;
+            boolean inGroup = false;
+            for (Group g : groups.values()) if (g.has(u.id)) { inGroup = true; break; }
+            if (!contact && msgs.isEmpty() && u.key == null && !inGroup) continue;
             Map<String, Object> o = new LinkedHashMap<>();
             o.put("uuid", u.uuid.toString());
             o.put("name", u.username);
@@ -1025,8 +1483,48 @@ public final class FaceTimeService {
             o.put("messages", ml);
             list.add(o);
         }
+        List<Object> gl = new ArrayList<>();
+        for (Group g : groups.values()) {
+            Map<String, Object> o = new LinkedHashMap<>();
+            o.put("gid", g.gid);
+            o.put("name", g.name);
+            o.put("v", g.version);
+            if (g.left) o.put("left", true);
+            List<Object> ms = new ArrayList<>();
+            for (long id : g.members) {
+                User u = users.get(id);
+                if (u != null) ms.add(Map.of("u", u.uuid.toString(), "n", u.username == null ? "" : u.username));
+            }
+            o.put("members", ms);
+            o.put("read", readUpTo.getOrDefault(g.id, 0L));
+            List<Object> ml = new ArrayList<>();
+            for (Message m : chats.getOrDefault(g.id, List.of())) {
+                Map<String, Object> mm = new LinkedHashMap<>();
+                mm.put("id", m.id);
+                mm.put("mine", m.from == me.id);
+                if (m.from == 0) mm.put("sys", true);
+                else if (m.from != me.id && users.get(m.from) != null) mm.put("from", users.get(m.from).uuid.toString());
+                mm.put("cid", m.clientMsgId);
+                mm.put("text", m.text);
+                mm.put("ts", m.ts);
+                if (m.pending) mm.put("pending", true);
+                if (m.failed) mm.put("failed", true);
+                if (m.failReason != null) mm.put("reason", m.failReason);
+                if (m.photoFile != null) mm.put("photo", m.photoFile);
+                if (m.sentAt != 0) mm.put("sent", m.sentAt);
+                if (!m.waiting.isEmpty()) {
+                    List<Object> w = new ArrayList<>();
+                    for (long id : m.waiting) if (users.get(id) != null) w.add(users.get(id).uuid.toString());
+                    mm.put("waiting", w);
+                }
+                ml.add(mm);
+            }
+            o.put("messages", ml);
+            gl.add(o);
+        }
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("seq", seq);
+        s.put("groups", gl);
         String pos = relay.position();
         if (pos != null) since = pos;
         if (since != null) s.put("since", since);
@@ -1127,8 +1625,223 @@ public final class FaceTimeService {
         for (Listener l : listeners) l.onIncomingCall(u);
     }
 
+    /** Calls everyone of a group who is online (at most four people talk at the same time). */
+    public void startGroupCall(long groupId, Consumer<String> onError) {
+        if (snap != null && snap.recorder.recording()) { onError.accept("Snap-Aufnahme läuft"); return; }
+        Group g = groups.get(groupId);
+        if (!ready()) { onError.accept("Keine Verbindung"); return; }
+        if (g == null || g.left) { onError.accept("Gruppe nicht gefunden"); return; }
+        if (callState != CallState.IDLE) { onError.accept("Du bist bereits in einem Anruf"); return; }
+        List<User> ring = new ArrayList<>();
+        for (User u : members(g)) if (u.key != null && u.online) ring.add(u);
+        if (ring.isEmpty()) { onError.accept("Niemand aus der Gruppe ist gerade online"); return; }
+        callGroup = g;
+        nativeSpeech = true; // the phone's own voice: the same on every PC
+        callState = CallState.OUTGOING;
+        callPeer = ring.get(0);
+        callId = UUID.randomUUID().toString();
+        callSince = System.currentTimeMillis();
+        ringAcked = true;
+        declines = 0;
+        lastCallEnd = null;
+        Map<String, Object> invite = Map.of("t", "gcall", "id", callId, "g", groupInfo(g), "audio", PhoneCodec.ID, "video", true);
+        for (User u : ring) sendTo(u, invite);
+        fireStatus();
+    }
+
+    private void incomingGroupCall(User u, Map<String, Object> m) {
+        String id = Json.str(m, "id");
+        if (id == null || !(m.get("g") instanceof Map<?, ?>)) return;
+        Group g = applyGroup(u, Json.obj(m, "g"));
+        if (g == null) return;
+        if (callState != CallState.IDLE || (snap != null && snap.recorder.recording())) {
+            if (!id.equals(callId)) sendTo(u, Map.of("t", "decline", "id", id, "r", "busy"));
+            return;
+        }
+        callGroup = g;
+        nativeSpeech = true;
+        callState = CallState.INCOMING;
+        callId = id;
+        callPeer = u;
+        callers.clear();
+        callers.add(u.id);
+        peerVideo = true;
+        hd = true;
+        callSince = System.currentTimeMillis();
+        lastCallEnd = null;
+        sendTo(u, Map.of("t", "ringing", "id", id));
+        for (Listener l : listeners) l.onIncomingCall(u);
+    }
+
+    /** Joining a group call: everyone already in it opens a line to us. */
+    private void acceptGroupCall() {
+        callState = CallState.CONNECTING;
+        Map<String, Object> join = Map.of("t", "gjoin", "id", callId);
+        for (User u : members(callGroup)) if (u.key != null) sendTo(u, join);
+        fireStatus();
+    }
+
+    private void offerLink(User u) {
+        Peer pe = new Peer(u);
+        try {
+            pe.link = new CallLink();
+        } catch (java.net.SocketException e) {
+            return;
+        }
+        pe.key = Crypto.random(32);
+        peers.put(u.id, pe);
+        String id = callId;
+        CallLink l = pe.link;
+        CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
+            if (!id.equals(callId) || peers.get(u.id) != pe) return;
+            sendTo(u, Map.of("t", "glink", "id", id, "c", cands, "key", Crypto.b64(pe.key)));
+        }, main);
+    }
+
+    private void acceptLink(User u, byte[] key, List<String> theirs) {
+        Peer pe = new Peer(u);
+        try {
+            pe.link = new CallLink();
+        } catch (java.net.SocketException e) {
+            return;
+        }
+        pe.key = key;
+        pe.started = true;
+        peers.put(u.id, pe);
+        String id = callId;
+        CallLink l = pe.link;
+        CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
+            if (!id.equals(callId) || peers.get(u.id) != pe) return;
+            sendTo(u, Map.of("t", "glinkok", "id", id, "c", cands));
+            l.start(theirs, key, false, peerListener(pe, id));
+        }, main);
+    }
+
+    private CallLink.Listener peerListener(Peer pe, String id) {
+        return new CallLink.Listener() {
+            @Override
+            public void onConnected() {
+                main.execute(() -> {
+                    if (!id.equals(callId) || peers.get(pe.user.id) != pe) return;
+                    pe.rx = new PhoneCodec();
+                    pe.connected = true;
+                    if (callState != CallState.ACTIVE) beginGroupAudio();
+                    fireStatus();
+                });
+            }
+
+            @Override
+            public void onAudio(byte[] data) {
+                VoiceBackend.Codec c = pe.rx;
+                if (c == null) return;
+                short[] pcm;
+                synchronized (c) { pcm = c.decode(data); }
+                if (pcm == null) return;
+                pe.audio.add(pcm);
+                while (pe.audio.size() > 6) pe.audio.poll(); // never more than 120 ms behind
+            }
+
+            @Override
+            public void onVideo(byte[] jpeg) {
+                synchronized (pe) {
+                    long now = System.nanoTime();
+                    if (now < pe.decodeAfter) return;
+                    pe.decodeAfter = now + 12_000_000L;
+                    if (pe.decoding) { pe.latest = jpeg; return; }
+                    pe.decoding = true;
+                }
+                decodePeer(pe, jpeg, id);
+            }
+
+            @Override
+            public void onClosed(String reason) {
+                main.execute(() -> { if (id.equals(callId) && peers.get(pe.user.id) == pe) dropPeer(pe.user.id); });
+            }
+        };
+    }
+
+    private void decodePeer(Peer pe, byte[] jpeg, String id) {
+        long stamp = System.nanoTime();
+        CompletableFuture.supplyAsync(() -> decodeLive("live-r-" + pe.user.id + "-" + stamp, jpeg)).whenComplete((image, failure) -> {
+            byte[] next;
+            synchronized (pe) {
+                if (image != null && id.equals(callId)) { pe.frame = image; pe.frameAt = System.nanoTime(); countRemote(); }
+                next = pe.latest;
+                pe.latest = null;
+                if (next == null || !id.equals(callId)) { pe.decoding = false; return; }
+            }
+            decodePeer(pe, next, id);
+        });
+    }
+
+    private void beginGroupAudio() {
+        txCodec = new PhoneCodec();
+        callStartedAt = System.currentTimeMillis();
+        if (device == null) player.start();
+        micMuted = false;
+        peerVideo = true;
+        hd = true;
+        changeCamera(settings.autoVideo, settings.frontCamera);
+        callState = CallState.ACTIVE;
+        // everyone's voice in one: every 20 ms the next piece of each person, added up
+        mixer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "Testo-Phone-Mix");
+            t.setDaemon(true);
+            return t;
+        });
+        mixer.scheduleAtFixedRate(this::mix, 20, 20, java.util.concurrent.TimeUnit.MILLISECONDS);
+        openPhoneMic();
+        fireStatus();
+    }
+
+    private void mix() {
+        int[] sum = null;
+        int voices = 0;
+        for (Peer p : peers.values()) {
+            short[] pcm = p.audio.poll();
+            if (pcm == null) continue;
+            if (sum == null) sum = new int[pcm.length];
+            for (int i = 0; i < Math.min(sum.length, pcm.length); i++) sum[i] += pcm[i];
+            voices++;
+        }
+        if (sum == null) return;
+        short[] out = new short[sum.length];
+        for (int i = 0; i < sum.length; i++) out[i] = (short) Math.max(-32768, Math.min(32767, sum[i]));
+        mixed++;
+        if (device != null) device.play(out); else player.push(out);
+    }
+
+    /** For tests: pieces of sound mixed in a group call. */
+    volatile long mixed;
+
+    /** For tests: as if the microphone heard this. */
+    void testSpeak(short[] pcm) { sendFrame(pcm); }
+
+    /** Someone left the group call (or their line broke). */
+    private void dropPeer(long userId) {
+        Peer pe = peers.remove(userId);
+        if (pe == null) return;
+        if (pe.link != null) pe.link.close();
+        if (peers.isEmpty() && (callState == CallState.ACTIVE || callState == CallState.CONNECTING)) {
+            endCallLocally("Anruf beendet", true);
+            return;
+        }
+        if (callPeer != null && callPeer.id == userId) {
+            for (Peer p : peers.values()) { callPeer = p.user; break; }
+        }
+        fireStatus();
+    }
+
+    /** People in the group call right now (you not included). */
+    public List<User> callPeople() {
+        List<User> l = new ArrayList<>();
+        for (Peer p : peers.values()) if (p.connected) l.add(p.user);
+        return l;
+    }
+
     public void acceptCall() {
         if (callState != CallState.INCOMING) return;
+        if (callGroup != null) { acceptGroupCall(); return; }
         CallLink l;
         try {
             l = new CallLink();
@@ -1154,10 +1867,24 @@ public final class FaceTimeService {
         endCallLocally("Abgelehnt", true);
     }
 
+    /** Leaving a group call: tells everyone of the group (also who is still ringing). */
+    private void leaveGroupCall() {
+        Group g = callGroup;
+        if (g != null && callId != null) {
+            Map<String, Object> bye = Map.of("t", "gleave", "id", callId);
+            for (User u : members(g)) if (u.key != null) sendTo(u, bye);
+        }
+    }
+
     public void endCall() {
         if (callState == CallState.IDLE) return;
         if (callState == CallState.INCOMING) {
             declineCall();
+            return;
+        }
+        if (callGroup != null) {
+            leaveGroupCall();
+            endCallLocally("Anruf beendet", true);
             return;
         }
         sendCall("end", Map.of());
@@ -1255,6 +1982,13 @@ public final class FaceTimeService {
     private void endCallLocally(String reason, boolean announce) {
         boolean wasInCall = callState != CallState.IDLE;
         callState = CallState.IDLE;
+        var mx = mixer;
+        mixer = null;
+        if (mx != null) mx.shutdownNow();
+        for (Peer pe : peers.values()) if (pe.link != null) pe.link.close();
+        peers.clear();
+        callers.clear();
+        callGroup = null;
         changeCamera(false, true);
         peerVideo = false; hd=false;
         remoteFrame = null;
@@ -1308,6 +2042,15 @@ public final class FaceTimeService {
     }
 
     private void sendFrame(short[] pcm) {
+        if (callGroup != null) {
+            VoiceBackend.Codec c = txCodec;
+            if (micMuted || callState != CallState.ACTIVE || c == null || pcm == null || pcm.length == 0) return;
+            byte[] data;
+            synchronized (c) { data = c.encode(pcm); }
+            if (data == null || data.length == 0) return;
+            for (Peer p : peers.values()) if (p.connected && p.link != null) p.link.sendAudio(data);
+            return;
+        }
         VoiceBackend.Codec c = txCodec;
         CallLink l = link;
         if (micMuted || callState != CallState.ACTIVE || c == null || l == null || pcm == null || pcm.length == 0) return;

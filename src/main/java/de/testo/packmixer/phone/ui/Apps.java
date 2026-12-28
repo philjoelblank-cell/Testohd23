@@ -2,6 +2,7 @@ package de.testo.packmixer.phone.ui;
 
 import de.testo.packmixer.phone.FaceTimeService;
 import de.testo.packmixer.phone.FaceTimeService.CallState;
+import de.testo.packmixer.phone.FaceTimeService.Group;
 import de.testo.packmixer.phone.FaceTimeService.Message;
 import de.testo.packmixer.phone.FaceTimeService.User;
 import de.testo.packmixer.phone.ui.PhoneUI.ScrollArea;
@@ -11,7 +12,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** All screens of the phone. */
 public final class Apps {
@@ -24,6 +29,8 @@ public final class Apps {
     public static App calls(PhoneUI p) { return new Calls(p); }
     public static App settings(PhoneUI p) { return new Settings(p); }
     public static App gallery(PhoneUI p) { return new Gallery(p); }
+    public static App newGroup(PhoneUI p) { return new NewGroup(p); }
+    public static App groupInfo(PhoneUI p, long groupId) { return new GroupInfo(p, groupId); }
 
     public abstract static class App {
         final PhoneUI phone;
@@ -47,6 +54,204 @@ public final class Apps {
         if (err != null && !err.isEmpty()) ui.paragraph(err, y, Draw.RED, 10);
     }
 
+    // ================================================================== groups
+    /** Round group picture: the faces of two members on a violet disc. */
+    static void groupBadge(Ui ui, Group gr, int cx, int cy, int r) {
+        Gfx g = ui.offset();
+        g.roundGradient(cx - r, cy - r, r * 2, r * 2, r, 0xFF9D7FFF, 0xFF5B3BE0);
+        List<User> others = new ArrayList<>();
+        User me = ui.phone.svc.me();
+        for (User u : ui.phone.svc.members(gr)) if (me == null || u.id != me.id) others.add(u);
+        int hr = Math.max(3, r * 9 / 20);
+        if (others.isEmpty()) { Draw.iconPerson(g, cx, cy, r, 0xFFFFFFFF); return; }
+        if (others.size() == 1) { g.head(others.get(0).uuid, others.get(0).username, cx, cy, hr + r / 5); return; }
+        int d = Math.max(2, r * 7 / 20);
+        Draw.circle(g, cx + d, cy + d, hr + 1, 0xFF5B3BE0);
+        g.head(others.get(1).uuid, others.get(1).username, cx + d, cy + d, hr);
+        Draw.circle(g, cx - d, cy - d, hr + 1, 0xFF7A5CF0);
+        g.head(others.get(0).uuid, others.get(0).username, cx - d, cy - d, hr);
+    }
+
+    /** Name colour of a sender in a group chat: their avatar colour, light enough for the dark chat. */
+    static int nameColor(String name) {
+        return Draw.lerp(Draw.avatarColor(name), 0xFFFFFFFF, 0.45f);
+    }
+
+    /** A round tick box for picking several people. */
+    static void tick(Ui ui, int cx, int cy, boolean on) {
+        Gfx g = ui.offset();
+        if (on) {
+            Draw.circle(g, cx, cy, 6, Draw.BLUE);
+            Draw.circle(g, cx, cy, 2, 0xFFFFFFFF);
+        } else {
+            Draw.circle(g, cx, cy, 6, Draw.DISABLED);
+            Draw.circle(g, cx, cy, 5, Draw.CARD);
+        }
+    }
+
+    /** List of contacts to tick (new group, adding people). */
+    static int pickList(Ui ui, ScrollArea scroll, List<User> list, Set<Long> chosen, int y, int w, int bottom, int max) {
+        int rowH = 30;
+        int cy = ui.beginScroll(scroll, 0, y, w, bottom - y), start = cy;
+        ui.fill(0, cy, w, cy + rowH * list.size(), Draw.CARD);
+        for (User u : list) {
+            boolean on = chosen.contains(u.id);
+            contactRow(ui, u, cy, w, u.online ? "Online" : "Offline", u.online ? Draw.GREEN : Draw.TEXT2, () -> {
+                if (!chosen.remove(u.id) && chosen.size() < max) chosen.add(u.id);
+            }, rowH);
+            ui.fill(w - 22, cy + 2, w, cy + rowH - 2, Draw.CARD);
+            tick(ui, w - 13, cy + rowH / 2, on);
+            cy += rowH;
+        }
+        ui.endScroll(scroll, cy - start + 8);
+        return cy;
+    }
+
+    static final class NewGroup extends App {
+        final ScrollArea scroll = new ScrollArea();
+        final TextField name = new TextField("Name der Gruppe", false, 40);
+        final Set<Long> chosen = new LinkedHashSet<>();
+        String error;
+        boolean busy;
+
+        NewGroup(PhoneUI p) { super(p); }
+
+        @Override TextField initialField() { return name; }
+
+        void create() {
+            if (busy) return;
+            busy = true;
+            svc().createGroup(name.text(), new ArrayList<>(chosen), r -> {
+                busy = false;
+                if (r instanceof Group g) { phone.back(); phone.open(new Chat(phone, g.id)); } else error = String.valueOf(r);
+            });
+        }
+
+        @Override void render(Ui ui, int w, int h) {
+            int y = ui.header("Neue Gruppe", true, null, null);
+            List<User> list = svc().contacts();
+            if (list.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
+            ui.field(name, 10, y, w - 20, 20);
+            y += 26;
+            int max = Group.MAX_MEMBERS - 1;
+            ui.text(chosen.size() + " von " + max + " ausgewählt", 12, y, Draw.TEXT2);
+            y += 12;
+            int bottom = h - PhoneUI.HOMEBAR_H - 30;
+            pickList(ui, scroll, list, chosen, y, w, bottom, max);
+            int by = bottom + 5;
+            if (error != null) Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, error, w - 16), w / 2, by - 12, Draw.RED, 1f);
+            ui.pillButton(busy ? "Erstelle…" : "Gruppe erstellen", 10, by, w - 20, Draw.BLUE, !busy && !chosen.isEmpty() && svc().ready(), this::create);
+        }
+    }
+
+    static final class AddMembers extends App {
+        final ScrollArea scroll = new ScrollArea();
+        final long groupId;
+        final Set<Long> chosen = new LinkedHashSet<>();
+        String error;
+
+        AddMembers(PhoneUI p, long groupId) { super(p); this.groupId = groupId; }
+
+        @Override void render(Ui ui, int w, int h) {
+            Group g = svc().group(groupId);
+            if (g == null) { phone.back(); return; }
+            int y = ui.header("Hinzufügen", true, null, null);
+            List<User> list = new ArrayList<>();
+            for (User u : svc().contacts()) if (!g.has(u.id)) list.add(u);
+            if (list.isEmpty()) { ui.paragraph("Alle deine Kontakte sind schon in der Gruppe.", y + 20, Draw.TEXT2, 14); return; }
+            int free = Math.max(0, Group.MAX_MEMBERS - g.members.size());
+            ui.text("Noch " + free + " Plätze frei", 12, y, Draw.TEXT2);
+            y += 12;
+            int bottom = h - PhoneUI.HOMEBAR_H - 30;
+            pickList(ui, scroll, list, chosen, y, w, bottom, free);
+            int by = bottom + 5;
+            if (error != null) Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, error, w - 16), w / 2, by - 12, Draw.RED, 1f);
+            ui.pillButton("Hinzufügen", 10, by, w - 20, Draw.BLUE, !chosen.isEmpty(), () ->
+                    svc().addToGroup(groupId, new ArrayList<>(chosen), e -> { if (e == null) phone.back(); else error = e; }));
+        }
+    }
+
+    static final class GroupInfo extends App {
+        final ScrollArea scroll = new ScrollArea();
+        final long groupId;
+        final TextField name = new TextField("Name der Gruppe", false, 40);
+        boolean confirmLeave;
+        String error;
+
+        GroupInfo(PhoneUI p, long groupId) {
+            super(p);
+            this.groupId = groupId;
+            Group g = p.svc.group(groupId);
+            if (g != null) name.set(g.name);
+            name.onSubmit = () -> svc().renameGroup(groupId, name.text());
+        }
+
+        @Override void render(Ui ui, int w, int h) {
+            Group g = svc().group(groupId);
+            if (g == null) { phone.back(); return; }
+            int y = ui.header("", true, null, null) - 18;
+            int bottom = h - PhoneUI.HOMEBAR_H;
+            int cy = ui.beginScroll(scroll, 0, y, w, bottom - y), start = cy;
+            int r = Math.min(30, w / 6);
+            groupBadge(ui, g, w / 2, cy + r, r);
+            cy += r * 2 + 8;
+            Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, g.name, (int) ((w - 20) / 1.5f)), w / 2, cy, Draw.TEXT, 1.5f);
+            cy += 16;
+            Draw.textCentered(ui.offset(), g.left ? "Du bist ausgetreten" : g.members.size() + " Leute", w / 2, cy, Draw.TEXT2, 1f);
+            cy += 16;
+            if (!g.left) {
+                int bw = (w - 40) / 2;
+                boolean canCall = svc().members(g).stream().anyMatch(u -> u.online && (svc().me() == null || u.id != svc().me().id));
+                actionTile(ui, 15, cy, bw, "Nachricht", Draw.BLUE, 1, true, phone::back);
+                actionTile(ui, 25 + bw, cy, bw, "FaceTime", Draw.GREEN, 2, canCall, () -> svc().startGroupCall(groupId, e -> error = e));
+                cy += 46;
+                ui.text("Name", 12, cy, Draw.TEXT2);
+                cy += 11;
+                ui.field(name, 10, cy, w - 64, 20);
+                boolean changed = !name.text().trim().isEmpty() && !name.text().trim().equals(g.name);
+                ui.pillButton("OK", w - 50, cy, 40, Draw.BLUE, changed, () -> svc().renameGroup(groupId, name.text()));
+                cy += 28;
+            }
+            ui.text("Mitglieder", 12, cy, Draw.TEXT2);
+            cy += 12;
+            List<User> members = svc().members(g);
+            int rowH = 30;
+            int rows = members.size() + (g.left ? 0 : 1);
+            ui.fill(0, cy, w, cy + rowH * rows, Draw.CARD);
+            if (!g.left) {
+                boolean full = g.members.size() >= Group.MAX_MEMBERS;
+                boolean hov = !full && ui.button(0, cy, w, rowH, () -> phone.open(new AddMembers(phone, groupId)));
+                if (hov) ui.fill(0, cy, w, cy + rowH, Draw.HOVER);
+                Draw.circle(ui.offset(), 21, cy + rowH / 2, 11, full ? Draw.FIELD : Draw.alpha(Draw.BLUE, 0.25f));
+                Draw.iconPlus(ui.offset(), 21, cy + rowH / 2, 9, full ? Draw.DISABLED : Draw.BLUE);
+                ui.text(full ? "Gruppe ist voll (" + Group.MAX_MEMBERS + ")" : "Leute hinzufügen", 38, cy + rowH / 2 - 4, full ? Draw.TEXT2 : Draw.BLUE);
+                ui.fill(38, cy + rowH - 1, w, cy + rowH, Draw.SEPARATOR);
+                cy += rowH;
+            }
+            User me = svc().me();
+            for (User u : members) {
+                boolean isMe = me != null && u.id == me.id;
+                contactRow(ui, u, cy, w, isMe ? "Du" : u.online ? "Online" : "Offline", u.online || isMe ? Draw.GREEN : Draw.TEXT2,
+                        isMe ? () -> {} : () -> phone.open(new Contact(phone, u.id)), rowH);
+                cy += rowH;
+            }
+            cy += 10;
+            if (!g.left) {
+                String label = confirmLeave ? "Wirklich verlassen?" : "Gruppe verlassen";
+                boolean hov = ui.button(10, cy, w - 20, 22, () -> {
+                    if (!confirmLeave) { confirmLeave = true; return; }
+                    svc().leaveGroup(groupId);
+                    phone.back();
+                });
+                Draw.roundRect(ui.offset(), 10, cy, w - 20, 22, 8, hov ? Draw.FIELD_HOVER : Draw.CARD);
+                Draw.textCentered(ui.offset(), label, w / 2, cy + 7, Draw.RED, 1f);
+                cy += 30;
+            }
+            if (error != null) { ui.paragraph(error, cy, Draw.RED, 10); cy += 14; }
+            ui.endScroll(scroll, cy - start + 8);
+        }
+    }
+
     // ================================================================== home
     static final class Home extends App {
         Home(PhoneUI p) { super(p); }
@@ -54,10 +259,11 @@ public final class Apps {
         @Override boolean dark() { return true; }
 
         @Override void render(Ui ui, int w, int h) {
-            Draw.vGradient(ui.offset(), 0, 0, w, h, 0xFF1C3D5A, 0xFF101828);
-            // soft "wallpaper" blobs
-            Draw.circle(ui.offset(), w / 4, h / 3, w / 3, 0x2230D158);
-            Draw.circle(ui.offset(), w * 3 / 4, h * 2 / 3, w / 3, 0x220A84FF);
+            // wallpaper: deep violet with soft lights
+            Draw.vGradient(ui.offset(), 0, 0, w, h, 0xFF24163F, 0xFF07060D);
+            ui.offset().glow(w / 5, h / 4, w * 4 / 5, 0x889B6BFF);
+            ui.offset().glow(w * 9 / 10, h * 3 / 5, w * 3 / 4, 0x6630B8FF);
+            ui.offset().glow(w / 2, h + h / 12, w * 2 / 3, 0x55FF4FA8);
 
             String clock = java.time.LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
             Draw.textCentered(ui.offset(), clock, w / 2, PhoneUI.STATUS_H + 14, 0xFFFFFFFF, 3f);
@@ -80,10 +286,12 @@ public final class Apps {
             appIcon(ui, gap, top + step * 2, icon, "Galerie", 0xFFFF9F0A, 5, () -> phone.open(new Gallery(phone)), 0);
             appIcon(ui, gap * 2 + icon, top + step * 2, icon, "Einstellungen", 0xFF636366, 3, () -> phone.open(new Settings(phone)), 0);
 
-            // dock
+            // dock: frosted glass with a light edge
             int dockH = icon + 14;
             int dy = h - PhoneUI.HOMEBAR_H - dockH - 4;
-            Draw.roundRect(ui.offset(), 8, dy, w - 16, dockH, 14, 0x33FFFFFF);
+            Draw.roundRect(ui.offset(), 8, dy, w - 16, dockH, 16, 0x2EFFFFFF);
+            Draw.roundRect(ui.offset(), 9, dy + 1, w - 18, dockH - 2, 15, 0x14000000);
+            ui.fill(24, dy, w - 24, dy + 1, 0x33FFFFFF);
             User me = svc().me();
             if (me != null) {
                 int hr = Math.min(12, dockH / 2 - 5);
@@ -93,7 +301,7 @@ public final class Apps {
                 ui.text(me.formattedId(),tx,dy+dockH/2+3,0xCCFFFFFF,.76f);
                 int sx=w-30,sy=dy+dockH/2;
                 boolean hover=ui.button(sx-18,sy-20,36,40,phone::openSnap);
-                Draw.roundRect(ui.offset(),sx-13,sy-18,26,25,8,hover?0xffa4ffe2:0xff62f4cb);
+                ui.offset().roundGradient(sx-13,sy-18,26,25,8,hover?0xffc4fff0:0xff8dfadc,hover?0xff62f4cb:0xff2fd9a8);
                 Draw.iconPhotoCam(ui.offset(),sx,sy-6,17,0xff142332,0xff62f4cb);
                 Draw.textCentered(ui.offset(),"Snap",sx,sy+10,0xffffffff,1);
             }
@@ -103,7 +311,10 @@ public final class Apps {
             boolean hov = ui.button(x - 4, y - 4, s + 8, s + 20, open);
             int c = hov ? Draw.lerp(color, 0xFFFFFFFF, 0.18f) : color;
             int lift = hov ? 1 : 0;
-            Draw.roundRect(ui.offset(), x, y - lift, s, s, s / 4, c);
+            // soft shadow, glossy gradient, a fine light top edge
+            ui.offset().glow(x + s / 2, y + s / 2 + 3, s * 3 / 4, 0x66000000);
+            ui.offset().roundGradient(x, y - lift, s, s, s * 2 / 7, Draw.lerp(c, 0xFFFFFFFF, 0.22f), Draw.lerp(c, 0xFF000000, 0.18f));
+            ui.fill(x + s / 4, y - lift, x + s - s / 4, y - lift + 1, 0x40FFFFFF);
             int cx = x + s / 2, cy = y + s / 2 - lift;
             switch (kind) {
                 case 0 -> Draw.iconPerson(ui.offset(), cx, cy, s * 2 / 3, 0xFFFFFFFF);
@@ -133,7 +344,19 @@ public final class Apps {
         ui.text(Draw.ellipsize(ui.g, u.username, w - tx - 20), tx, y + rowH / 2 - 9, Draw.TEXT);
         if (sub != null) ui.text(Draw.ellipsize(ui.g, sub, w - tx - 20), tx, y + rowH / 2 + 2, subColor);
         if (u.online) Draw.circle(ui.offset(), 10 + r * 2 - 1, y + rowH / 2 + r - 2, 3, Draw.GREEN);
-        Draw.iconChevronRight(ui.offset(), w - 12, y + rowH / 2, 6, 0xFFC7C7CC);
+        Draw.iconChevronRight(ui.offset(), w - 12, y + rowH / 2, 6, Draw.DISABLED);
+        ui.fill(tx, y + rowH - 1, w, y + rowH, Draw.SEPARATOR);
+    }
+
+    static void groupRow(Ui ui, Group g, int y, int w, String sub, Runnable onClick, int rowH) {
+        boolean hov = ui.button(0, y, w, rowH, onClick);
+        if (hov) ui.fill(0, y, w, y + rowH, Draw.HOVER);
+        int r = rowH / 2 - 4;
+        groupBadge(ui, g, 10 + r, y + rowH / 2, r);
+        int tx = 16 + r * 2;
+        ui.text(Draw.ellipsize(ui.g, g.name, w - tx - 20), tx, y + rowH / 2 - 9, Draw.TEXT);
+        if (sub != null) ui.text(Draw.ellipsize(ui.g, sub, w - tx - 20), tx, y + rowH / 2 + 2, Draw.TEXT2);
+        Draw.iconChevronRight(ui.offset(), w - 12, y + rowH / 2, 6, Draw.DISABLED);
         ui.fill(tx, y + rowH - 1, w, y + rowH, Draw.SEPARATOR);
     }
 
@@ -235,7 +458,7 @@ public final class Apps {
                     if (!confirmRemove) { confirmRemove = true; return; }
                     svc().removeContact(userId, e -> { if (e == null) phone.back(); else error = e; });
                 });
-                Draw.roundRect(ui.offset(), 10, y, w - 20, 22, 8, hov ? 0xFFFFECEB : Draw.CARD);
+                Draw.roundRect(ui.offset(), 10, y, w - 20, 22, 8, hov ? Draw.FIELD_HOVER : Draw.CARD);
                 Draw.textCentered(ui.offset(), label, w / 2, y + 7, Draw.RED, 1f);
                 y += 30;
             } else {
@@ -248,8 +471,8 @@ public final class Apps {
 
     static void actionTile(Ui ui, int x, int y, int bw, String label, int color, int icon, boolean enabled, Runnable action) {
         boolean hov = enabled && ui.button(x, y, bw, 38, action);
-        Draw.roundRect(ui.offset(), x, y, bw, 38, 10, hov ? 0xFFE5E5EA : Draw.CARD);
-        int c = enabled ? color : 0xFFC7C7CC;
+        Draw.roundRect(ui.offset(), x, y, bw, 38, 10, hov ? Draw.FIELD_HOVER : Draw.CARD);
+        int c = enabled ? color : Draw.DISABLED;
         if (icon == 1) Draw.iconBubble(ui.offset(), x + bw / 2, y + 13, 14, c); else Draw.iconCamera(ui.offset(), x + bw / 2, y + 13, 14, c);
         Draw.textCentered(ui.offset(), label, x + bw / 2, y + 25, c, 1f);
     }
@@ -261,7 +484,7 @@ public final class Apps {
 
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("Nachrichten", true, "+", () -> phone.open(new PickContact(phone)));
-            List<User> chats = svc().chats();
+            List<Long> chats = svc().conversations();
             if (chats.isEmpty()) {
                 ui.paragraph("Noch keine Nachrichten. Tippe auf + um einen Chat zu starten.", y + 20, Draw.TEXT2, 14);
                 return;
@@ -269,21 +492,28 @@ public final class Apps {
             int bottom = h - PhoneUI.HOMEBAR_H;
             int cy = ui.beginScroll(scroll, 0, y, w, bottom - y), start = cy, rowH = 34;
             ui.fill(0, cy, w, cy + rowH * chats.size(), Draw.CARD);
-            for (User u : chats) {
-                Message last = svc().lastMessage(u.id);
-                int unread = svc().unread(u.id);
-                boolean hov = ui.button(0, cy, w, rowH, () -> phone.open(new Chat(phone, u.id)));
+            for (long id : chats) {
+                Group gr = id < 0 ? svc().group(id) : null;
+                User u = id < 0 ? null : svc().user(id);
+                if (gr == null && u == null) continue;
+                Message last = svc().lastMessage(id);
+                int unread = svc().unread(id);
+                boolean hov = ui.button(0, cy, w, rowH, () -> phone.open(new Chat(phone, id)));
                 if (hov) ui.fill(0, cy, w, cy + rowH, Draw.HOVER);
                 if (unread > 0) Draw.circle(ui.offset(), 5, cy + rowH / 2, 3, Draw.BLUE);
                 int r = rowH / 2 - 4;
-                ui.offset().head(u.uuid, u.username, 12 + r, cy + rowH / 2, r);
+                if (gr != null) groupBadge(ui, gr, 12 + r, cy + rowH / 2, r);
+                else ui.offset().head(u.uuid, u.username, 12 + r, cy + rowH / 2, r);
                 int tx = 18 + r * 2;
                 String time = last == null ? "" : timeLabel(last.ts);
                 int tw = ui.width(time);
-                ui.text(Draw.ellipsize(ui.g, u.username, w - tx - tw - 14), tx, cy + 6, Draw.TEXT);
+                ui.text(Draw.ellipsize(ui.g, gr != null ? gr.name : u.username, w - tx - tw - 14), tx, cy + 6, Draw.TEXT);
                 Draw.textRight(ui.offset(), time, w - 8, cy + 6, Draw.TEXT2);
                 if (last != null) {
-                    String pre = svc().me() != null && last.from == svc().me().id ? "Du: " : "";
+                    String pre;
+                    if (svc().me() != null && last.from == svc().me().id) pre = "Du: ";
+                    else if (gr != null && last.from != 0) { User f = svc().user(last.from); pre = f == null ? "" : f.username + ": "; }
+                    else pre = "";
                     ui.text(Draw.ellipsize(ui.g, pre + (last.text.isEmpty() && last.hasPhoto() ? "Foto" : last.text), w - tx - 10), tx, cy + 19, unread > 0 ? Draw.TEXT : Draw.TEXT2);
                 }
                 ui.fill(tx, cy + rowH - 1, w, cy + rowH, Draw.SEPARATOR);
@@ -302,7 +532,16 @@ public final class Apps {
             List<User> list = svc().contacts();
             if (list.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
             int cy = ui.beginScroll(scroll, 0, y, w, h - PhoneUI.HOMEBAR_H - y), start = cy;
-            ui.fill(0, cy, w, cy + 30 * list.size(), Draw.CARD);
+            ui.fill(0, cy, w, cy + 30 * (list.size() + 1), Draw.CARD);
+            boolean hg = ui.button(0, cy, w, 30, () -> { phone.back(); phone.open(new NewGroup(phone)); });
+            if (hg) ui.fill(0, cy, w, cy + 30, Draw.HOVER);
+            ui.offset().roundGradient(10, cy + 4, 22, 22, 11, 0xFF9D7FFF, 0xFF5B3BE0);
+            Draw.iconPerson(ui.offset(), 18, cy + 15, 9, 0xFFFFFFFF);
+            Draw.iconPerson(ui.offset(), 25, cy + 15, 9, 0xFFFFFFFF);
+            ui.text("Neue Gruppe", 38, cy + 11, Draw.BLUE);
+            Draw.iconChevronRight(ui.offset(), w - 12, cy + 15, 6, Draw.DISABLED);
+            ui.fill(38, cy + 29, w, cy + 30, Draw.SEPARATOR);
+            cy += 30;
             for (User u : list) {
                 contactRow(ui, u, cy, w, null, 0, () -> { phone.back(); phone.open(new Chat(phone, u.id)); }, 30);
                 cy += 30;
@@ -338,26 +577,39 @@ public final class Apps {
         }
 
         @Override void render(Ui ui, int w, int h) {
-            User u = svc().user(partner);
-            if (u == null) { phone.back(); return; }
+            FaceTimeService.Group group = partner < 0 ? svc().group(partner) : null;
+            User u = partner < 0 ? null : svc().user(partner);
+            if (u == null && group == null) { phone.back(); return; }
             svc().markRead(partner);
 
             // compact header: back, avatar + name, call button
             int top = PhoneUI.STATUS_H;
             int headH = 34;
-            ui.fill(0, 0, w, top + headH, 0xFFF9F9F9);
+            ui.fill(0, 0, w, top + headH, Draw.BAR);
             ui.fill(0, top + headH - 1, w, top + headH, Draw.SEPARATOR);
             boolean hb = ui.button(2, top + 4, 22, 24, phone::back);
             Draw.iconChevronLeft(ui.offset(), 8, top + 16, 8, hb ? Draw.alpha(Draw.BLUE, 0.6f) : Draw.BLUE);
-            boolean hn = ui.button(w / 2 - 40, top + 1, 80, headH - 2, () -> phone.open(new Contact(phone, partner)));
-            ui.offset().head(u.uuid, u.username, w / 2, top + 11, 8);
-            Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, u.username, w - 70), w / 2, top + 22, hn ? Draw.BLUE : Draw.TEXT, 1f);
-            boolean canCall = svc().callsAvailable() && u.online && svc().isContact(partner);
-            boolean hc = canCall && ui.button(w - 26, top + 6, 22, 20, () -> svc().startCall(partner, this::showError));
-            Draw.iconCamera(ui.offset(), w - 15, top + 16, 14, canCall ? (hc ? Draw.alpha(Draw.BLUE, 0.6f) : Draw.BLUE) : 0xFFC7C7CC);
+            boolean hn;
+            boolean canCall;
+            if (group != null) {
+                hn = ui.button(w / 2 - 50, top + 1, 100, headH - 2, () -> phone.open(new GroupInfo(phone, partner)));
+                groupBadge(ui, group, w / 2, top + 11, 8);
+                String sub = group.left ? "Ausgetreten" : group.members.size() + " Leute";
+                Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, group.name + " · " + sub, w - 70), w / 2, top + 22, hn ? Draw.BLUE : Draw.TEXT, 1f);
+                canCall = !group.left && svc().members(group).stream().anyMatch(x -> x.online);
+            } else {
+                hn = ui.button(w / 2 - 40, top + 1, 80, headH - 2, () -> phone.open(new Contact(phone, partner)));
+                ui.offset().head(u.uuid, u.username, w / 2, top + 11, 8);
+                Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, u.username, w - 70), w / 2, top + 22, hn ? Draw.BLUE : Draw.TEXT, 1f);
+                canCall = svc().callsAvailable() && u.online && svc().isContact(partner);
+            }
+            boolean hc = canCall && ui.button(w - 26, top + 6, 22, 20, () -> {
+                if (group != null) svc().startGroupCall(partner, this::showError); else svc().startCall(partner, this::showError);
+            });
+            Draw.iconCamera(ui.offset(), w - 15, top + 16, 14, canCall ? (hc ? Draw.alpha(Draw.BLUE, 0.6f) : Draw.BLUE) : Draw.DISABLED);
 
             int y = top + headH;
-            if (!svc().isContact(partner)) {
+            if (group == null && !svc().isContact(partner)) {
                 boolean ha = ui.button(0, y, w, 16, () -> svc().addContactById(partner, this::showError));
                 ui.fill(0, y, w, y + 16, ha ? 0xFFE1EDFF : 0xFFEEF4FF);
                 Draw.textCentered(ui.offset(), "Nicht in Kontakten – Hinzufügen", w / 2, y + 4, Draw.BLUE, 1f);
@@ -377,7 +629,18 @@ public final class Apps {
                     cy += 12;
                 }
                 lastTs = m.ts;
+                if (m.from == 0) { // what happened in the group (joined, renamed, …)
+                    for (String l : Draw.wrap(ui.g, m.text, w - 30)) { Draw.textCentered(ui.offset(), l, w / 2, cy, Draw.TEXT2, 1f); cy += ui.fh() + 1; }
+                    cy += 6;
+                    continue;
+                }
                 boolean mine = m.from == myId;
+                if (group != null && !mine) { // who wrote it
+                    User from = svc().user(m.from);
+                    String who = from == null ? "?" : from.username;
+                    ui.text(Draw.ellipsize(ui.g, who, w / 2), 12, cy, nameColor(who), .9f);
+                    cy += 9;
+                }
                 List<String> lines = m.text.isEmpty() ? List.of() : Draw.wrap(ui.g, m.text, maxBubble);
                 int tw = 0;
                 for (String l : lines) tw = Math.max(tw, ui.width(l));
@@ -393,8 +656,10 @@ public final class Apps {
                 int textH = lines.isEmpty() ? 0 : lines.size() * (ui.fh() + 1) + 9;
                 int bh = (photoH > 0 ? photoH + 6 : 0) + (textH > 0 ? textH - (photoH > 0 ? 4 : 0) : 0);
                 int bx = mine ? w - bw - 8 : 8;
-                int color = mine ? (m.failed ? 0xFFFF8A80 : Draw.alpha(Draw.BLUE, m.pending ? 0.55f : 1f)) : Draw.BUBBLE_THEM;
-                Draw.roundRect(ui.offset(), bx, cy, bw, bh, 9, color);
+                if (mine && !m.failed) {
+                    float a = m.pending ? 0.55f : 1f;
+                    ui.offset().roundGradient(bx, cy, bw, bh, 9, Draw.alpha(Draw.MINE_TOP, a), Draw.alpha(Draw.MINE_BOTTOM, a));
+                } else Draw.roundRect(ui.offset(), bx, cy, bw, bh, 9, mine ? 0xFFFF8A80 : Draw.BUBBLE_THEM);
                 int ly = cy + 5;
                 if (photoH > 0) {
                     int px = bx + 3, py = cy + 3, pwid = bw - 6;
@@ -416,7 +681,9 @@ public final class Apps {
                     Draw.textRight(ui.offset(), Draw.ellipsize(ui.g, s, w - 20), w - 8, cy + 1, hr ? Draw.BLUE : Draw.RED);
                     cy += 12;
                 } else if (m.pending) {
-                    Draw.textRight(ui.offset(), u.online ? "Wird gesendet…" : "Wartet auf Zustellung", w - 8, cy + 1, Draw.TEXT2);
+                    String st = group != null ? "Zugestellt an " + (group.members.size() - 1 - m.waitingCount()) + " von " + (group.members.size() - 1)
+                            : u.online ? "Wird gesendet…" : "Wartet auf Zustellung";
+                    Draw.textRight(ui.offset(), st, w - 8, cy + 1, Draw.TEXT2);
                     cy += 12;
                 }
                 cy += 3;
@@ -425,7 +692,7 @@ public final class Apps {
 
             // input bar
             int iy = bottom;
-            ui.fill(0, iy, w, iy + inputH + PhoneUI.HOMEBAR_H, 0xFFF9F9F9);
+            ui.fill(0, iy, w, iy + inputH + PhoneUI.HOMEBAR_H, Draw.BAR);
             ui.fill(0, iy, w, iy + 1, Draw.SEPARATOR);
             boolean hasCam = phone.camera != null;
             if (hasCam) {
@@ -433,10 +700,14 @@ public final class Apps {
                 Draw.iconCamera(ui.offset(), 13, iy + 13, 13, hk ? Draw.alpha(Draw.BLUE, 0.6f) : Draw.BLUE);
             }
             int fx = hasCam ? 26 : 6;
+            if (!svc().canSend(partner)) {
+                Draw.textCentered(ui.offset(), "Du bist nicht mehr in dieser Gruppe", w / 2, iy + 9, Draw.TEXT2, 1f);
+                return;
+            }
             ui.field(input, fx, iy + 4, w - 28 - fx, 18);
             boolean can = !input.text().isBlank();
             boolean hs = can && ui.button(w - 26, iy + 3, 22, 20, this::send);
-            Draw.circle(ui.offset(), w - 15, iy + 13, 9, can ? (hs ? Draw.lerp(Draw.BLUE, 0xFF000000, 0.15f) : Draw.BLUE) : 0xFFC7C7CC);
+            Draw.circle(ui.offset(), w - 15, iy + 13, 9, can ? (hs ? Draw.lerp(Draw.BLUE, 0xFF000000, 0.15f) : Draw.BLUE) : Draw.DISABLED);
             Draw.iconArrowUp(ui.offset(), w - 15, iy + 13, 10, 0xFFFFFFFF);
             if (error != null && System.currentTimeMillis() - errorAt < 4000) {
                 Draw.roundRect(ui.offset(), 8, bottom - 18, w - 16, 14, 6, 0xEEFF453A);
@@ -551,9 +822,19 @@ public final class Apps {
         @Override void render(Ui ui, int w, int h) {
             int y = ui.header("Senden an", true, null, null);
             List<User> list = svc().contacts();
-            if (list.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
+            List<Group> groups = new ArrayList<>();
+            for (Group g : svc().groups()) if (!g.left) groups.add(g);
+            if (list.isEmpty() && groups.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
             int cy = ui.beginScroll(scroll, 0, y, w, h - PhoneUI.HOMEBAR_H - y), start = cy;
-            ui.fill(0, cy, w, cy + 30 * list.size(), Draw.CARD);
+            ui.fill(0, cy, w, cy + 30 * (list.size() + groups.size()), Draw.CARD);
+            for (Group g : groups) {
+                groupRow(ui, g, cy, w, g.members.size() + " Leute", () -> {
+                    svc().sendPhoto(g.id, jpeg, caption);
+                    phone.back();
+                    phone.open(new Chat(phone, g.id));
+                }, 30);
+                cy += 30;
+            }
             for (User u : list) {
                 contactRow(ui, u, cy, w, null, 0, () -> {
                     svc().sendPhoto(u.id, jpeg, caption);
@@ -637,8 +918,10 @@ public final class Apps {
                 ui.offset().image(photo, (w - pw) / 2, y + (maxH - ph) / 2, pw, ph);
             }
             String when = timeLabel(item.ts);
-            User from = item.taken ? null : svc().user(item.chatPartner);
-            Draw.textCentered(ui.offset(), item.taken ? "Aufgenommen · " + when : "Chat mit " + (from == null ? "?" : from.username) + " · " + when,
+            User from = item.taken || item.chatPartner < 0 ? null : svc().user(item.chatPartner);
+            Group inGroup = item.taken || item.chatPartner >= 0 ? null : svc().group(item.chatPartner);
+            String chatName = inGroup != null ? inGroup.name : from == null ? "?" : from.username;
+            Draw.textCentered(ui.offset(), item.taken ? "Aufgenommen · " + when : "Chat mit " + chatName + " · " + when,
                     w / 2, h - PhoneUI.HOMEBAR_H - bottomBar + 6, 0xFFAEAEB2, 1f);
             int by = h - PhoneUI.HOMEBAR_H - bottomBar + 22;
             int bw = item.taken ? (w - 24) / 2 : w - 16;
@@ -681,9 +964,34 @@ public final class Apps {
             y = ui.paragraph("Das Handy nutzt beim Anruf dein Standardmikrofon.", y, Draw.TEXT2, 10) + 4;
             if (error != null) y = ui.paragraph(error, y, Draw.RED, 10) + 4;
             List<User> list = svc().contacts();
-            if (list.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
+            List<Group> groups = new ArrayList<>();
+            for (Group g : svc().groups()) if (!g.left) groups.add(g);
+            if (list.isEmpty() && groups.isEmpty()) { ui.paragraph("Füge zuerst Kontakte hinzu.", y + 20, Draw.TEXT2, 14); return; }
             int rowH = 30;
             int cy = ui.beginScroll(scroll, 0, y, w, h - PhoneUI.HOMEBAR_H - y), start = cy;
+            if (!groups.isEmpty()) {
+                ui.text("Gruppen · bis zu 4 Leute im Anruf", 12, cy, Draw.TEXT2);
+                cy += 12;
+                ui.fill(0, cy, w, cy + rowH * groups.size(), Draw.CARD);
+                User me = svc().me();
+                for (Group g : groups) {
+                    int r = rowH / 2 - 4;
+                    groupBadge(ui, g, 10 + r, cy + rowH / 2, r);
+                    int tx = 16 + r * 2;
+                    long on = svc().members(g).stream().filter(u -> u.online && (me == null || u.id != me.id)).count();
+                    ui.text(Draw.ellipsize(ui.g, g.name, w - tx - 40), tx, cy + 6, Draw.TEXT);
+                    ui.text(on == 0 ? "Niemand online" : on + " online", tx, cy + 17, on > 0 ? Draw.GREEN : Draw.TEXT2);
+                    boolean can = on > 0;
+                    boolean hov = can && ui.button(w - 34, cy + 4, 28, rowH - 8, () -> { error = null; svc().startGroupCall(g.id, e -> error = e); });
+                    Draw.roundRect(ui.offset(), w - 32, cy + 6, 24, rowH - 12, 9, can ? (hov ? Draw.lerp(Draw.GREEN, 0xFF000000, 0.15f) : Draw.GREEN) : Draw.FIELD);
+                    Draw.iconCamera(ui.offset(), w - 20, cy + rowH / 2, 12, 0xFFFFFFFF);
+                    ui.fill(tx, cy + rowH - 1, w, cy + rowH, Draw.SEPARATOR);
+                    cy += rowH;
+                }
+                cy += 8;
+                ui.text("Kontakte", 12, cy, Draw.TEXT2);
+                cy += 12;
+            }
             ui.fill(0, cy, w, cy + rowH * list.size(), Draw.CARD);
             for (User u : list) {
                 int r = rowH / 2 - 4;
@@ -693,7 +1001,7 @@ public final class Apps {
                 ui.text(!u.reachable() ? "Wartet auf Antwort" : u.online ? "Online" : "Offline", tx, cy + 17, u.online && u.reachable() ? Draw.GREEN : Draw.TEXT2);
                 boolean can = u.reachable();
                 boolean hov = can && ui.button(w - 34, cy + 4, 28, rowH - 8, () -> { error = null; svc().startCall(u.id, e -> error = e); });
-                Draw.roundRect(ui.offset(), w - 32, cy + 6, 24, rowH - 12, 9, can ? (hov ? Draw.lerp(Draw.GREEN, 0xFF000000, 0.15f) : Draw.GREEN) : 0xFFE5E5EA);
+                Draw.roundRect(ui.offset(), w - 32, cy + 6, 24, rowH - 12, 9, can ? (hov ? Draw.lerp(Draw.GREEN, 0xFF000000, 0.15f) : Draw.GREEN) : Draw.FIELD);
                 Draw.iconCamera(ui.offset(), w - 20, cy + rowH / 2, 12, 0xFFFFFFFF);
                 ui.fill(tx, cy + rowH - 1, w, cy + rowH, Draw.SEPARATOR);
                 cy += rowH;
@@ -709,13 +1017,14 @@ public final class Apps {
 
         @Override void render(Ui ui, int w, int h) {
             User peer = svc().callPeer();
-            String name = peer == null ? "" : peer.username;
+            Group group = svc().callGroup();
+            String name = group != null ? group.name : peer == null ? "" : peer.username;
             CallState st = svc().callState();
             if (st == CallState.ACTIVE && peer != null) {
                 video(ui, w, h, peer);
                 return;
             }
-            Draw.vGradient(ui.offset(), 0, 0, w, h, Draw.lerp(Draw.avatarColor(name), 0xFF000000, 0.55f), 0xFF000000);
+            Draw.vGradient(ui.offset(), 0, 0, w, h, Draw.lerp(group != null ? 0xFF7A5CF0 : Draw.avatarColor(name), 0xFF000000, 0.55f), 0xFF000000);
             int r = Math.min(40, w / 4);
             int ay = h / 4;
             if (st == CallState.OUTGOING || st == CallState.INCOMING) {
@@ -723,11 +1032,13 @@ public final class Apps {
                 float t = (ui.now % 1400) / 1400f;
                 Draw.circle(ui.offset(), w / 2, ay, r + (int) (t * 14), Draw.alpha(0x55FFFFFF, 1 - t));
             }
-            ui.offset().head(peer == null ? null : peer.uuid, name, w / 2, ay, r);
-            Draw.textCentered(ui.offset(), name, w / 2, ay + r + 12, 0xFFFFFFFF, 1.6f);
+            if (group != null) groupBadge(ui, group, w / 2, ay, r); else ui.offset().head(peer == null ? null : peer.uuid, name, w / 2, ay, r);
+            Draw.textCentered(ui.offset(), Draw.ellipsize(ui.g, name, (int) ((w - 16) / 1.6f)), w / 2, ay + r + 12, 0xFFFFFFFF, 1.6f);
             String state;
             String ended = svc().recentCallEnd();
             if (st == CallState.IDLE) state = ended == null ? "" : ended;
+            else if (group != null && st == CallState.OUTGOING) state = "Gruppen-FaceTime wird angerufen…";
+            else if (group != null && st == CallState.INCOMING) state = (peer == null ? "" : peer.username + " · ") + "Gruppen-FaceTime";
             else if (st == CallState.OUTGOING) state = "FaceTime wird angerufen…";
             else if (st == CallState.INCOMING) state = svc().settings.autoVideo ? "Annehmen mit Spielbild" : "Nur Audio annehmen";
             else if (st == CallState.CONNECTING) state = "Verbinde…";
@@ -768,19 +1079,23 @@ public final class Apps {
             Gfx g = ui.offset();
             var service = svc();
             Photo remote = service.remoteFrame(), local = service.localFrame();
-            if (remote != null) portrait(g, remote, 0, 0, w, h);
+            Group group = service.callGroup();
+            if (group != null) tiles(ui, w, h, service.remoteFrames());
+            else if (remote != null) portrait(g, remote, 0, 0, w, h);
             else {
                 Draw.vGradient(g, 0, 0, w, h, 0xFF293446, 0xFF0F121B);
                 g.head(peer.uuid, peer.username, w / 2, h * 42 / 100, 23);
                 Draw.textCentered(g, service.videoReady() ? "Kein Spielbild" : "Nur Audio", w / 2, h * 42 / 100 + 31, 0xFFDCE3EB, 1);
             }
-            int pw = Math.max(34, w / 4), ph = pw * 16 / 9;
+            int pw = group != null ? Math.max(28, w / 5) : Math.max(34, w / 4), ph = pw * 16 / 9;
             int x = w - pw - 7, top = PhoneUI.STATUS_H + 4;
             int time = (int)Math.max(0, (ui.now - service.callStartedAt()) / 1000);
             Draw.roundRect(g, 6, top, x - 12, 30, 8, 0x990A0D13);
-            ui.text(Draw.ellipsize(ui.g, peer.username, x - 25), 12, top + 6, 0xFFFFFFFF);
+            ui.text(Draw.ellipsize(ui.g, group != null ? group.name : peer.username, x - 25), 12, top + 6, 0xFFFFFFFF);
             Draw.circle(g, 14, top + 21, 2, local == null ? 0xFFFFB24C : Draw.GREEN);
-            ui.text(String.format("%02d:%02d", time / 60, time % 60), 21, top + 17, 0xFFE6EBF0);
+            String clock = String.format("%02d:%02d", time / 60, time % 60);
+            if (group != null) clock += " · " + (service.callPeople().size() + 1) + " Leute";
+            ui.text(Draw.ellipsize(ui.g, clock, x - 33), 21, top + 17, 0xFFE6EBF0);
             if (service.videoReady()) {
                 Draw.roundRect(g, x - 1, top - 1, pw + 2, ph + 2, 7, 0xBBFFFFFF);
                 ui.fill(x, top, x + pw, top + ph, 0xFF1E222D);
@@ -810,6 +1125,59 @@ public final class Apps {
             roundAction(ui, w / 2, y + 42, 13, Draw.RED, "Beenden", false, service::endCall);
         }
 
+        /**
+         * Group call: one picture per person, as big as fits between the name bar and the buttons
+         * (2 above each other; 3 = one big and two side by side below). Each keeps its own shape.
+         */
+        private static final int TILE_BG = 0xFF120D1F;
+
+        private void tiles(Ui ui, int w, int h, List<Map.Entry<User, Photo>> people) {
+            Gfx g = ui.offset();
+            g.fill(0, 0, w, h, TILE_BG); // flat, so the rounded picture corners blend in
+            if (people.isEmpty()) {
+                Draw.textCentered(g, "Warte auf die anderen…", w / 2, h * 42 / 100, 0xFFDCE3EB, 1);
+                return;
+            }
+            int top = PhoneUI.STATUS_H + 38, bottom = h - PhoneUI.HOMEBAR_H - 80, gap = 3, side = 4;
+            int n = people.size(), cw = w - side * 2;
+            int[][] box = new int[n][];
+            if (n == 1) box[0] = new int[]{side, top, cw, bottom - top};
+            else if (n == 2) {
+                int th = Math.min((bottom - top - gap) / 2, cw * 9 / 16);
+                int y0 = top + (bottom - top - th * 2 - gap) / 2;
+                box[0] = new int[]{side, y0, cw, th};
+                box[1] = new int[]{side, y0 + th + gap, cw, th};
+            } else {
+                int half = (cw - gap) / 2;
+                int big = Math.min(cw * 9 / 16, bottom - top - gap - half * 9 / 16), small = half * 9 / 16;
+                int y0 = top + Math.max(0, (bottom - top - big - gap - small) / 2);
+                box[0] = new int[]{side, y0, cw, big};
+                box[1] = new int[]{side, y0 + big + gap, half, small};
+                box[2] = new int[]{side + half + gap, y0 + big + gap, half, small};
+            }
+            for (int i = 0; i < n; i++) {
+                int bx = box[i][0], by = box[i][1], bw = box[i][2], bh = box[i][3];
+                User u = people.get(i).getKey();
+                Photo p = people.get(i).getValue();
+                int x = bx, y = by, tw = bw, th = bh;
+                if (p != null && p.width > 0 && p.height > 0) { // the picture's own shape, centred in its place
+                    tw = Math.min(bw, bh * p.width / p.height);
+                    th = Math.min(bh, Math.max(1, tw * p.height / p.width));
+                    x = bx + (bw - tw) / 2;
+                    y = by + (bh - th) / 2;
+                    g.image(p, x, y, tw, th);
+                } else {
+                    Draw.roundRect(g, x, y, tw, th, 8, Draw.lerp(Draw.avatarColor(u.username), 0xFF000000, 0.6f));
+                    g.head(u.uuid, u.username, x + tw / 2, y + th / 2 - 5, Math.max(7, Math.min(20, Math.min(tw, th) / 4)));
+                    Draw.textCentered(g, "Kein Spielbild", x + tw / 2, y + th / 2 + Math.max(7, Math.min(20, Math.min(tw, th) / 4)) - 2, 0xCCFFFFFF, 1f);
+                }
+                g.cornerMask(x, y, tw, th, 6, TILE_BG);
+                int lw = Math.min(tw - 8, ui.width(u.username) + 10);
+                Draw.roundRect(g, x + 4, y + th - 16, lw, 12, 6, 0x99000000);
+                ui.text(Draw.ellipsize(ui.g, u.username, lw - 8), x + 9, y + th - 14, 0xFFFFFFFF);
+            }
+        }
+
         private void roundAction(Ui ui, int cx, int cy, int r, int color, String label, boolean accept, Runnable action) {
             boolean hov = ui.button(cx - r - 4, cy - r - 4, r * 2 + 8, r * 2 + 20, action);
             Draw.circle(ui.offset(), cx, cy, hov ? r + 1 : r, hov ? Draw.lerp(color, 0xFFFFFFFF, 0.15f) : color);
@@ -825,7 +1193,7 @@ public final class Apps {
         Settings(PhoneUI p) { super(p); }
 
         static void toggle(Ui ui, int x, int y, boolean on) {
-            Draw.roundRect(ui.offset(), x, y, 26, 14, 7, on ? Draw.GREEN : 0xFFE5E5EA);
+            Draw.roundRect(ui.offset(), x, y, 26, 14, 7, on ? Draw.GREEN : Draw.FIELD_HOVER);
             Draw.circle(ui.offset(), on ? x + 19 : x + 7, y + 7, 6, 0xFFFFFFFF);
         }
 
@@ -863,8 +1231,8 @@ public final class Apps {
             int cx = w / 2;
             boolean hm = ui.button(cx - 40, cy - 2, 18, 18, () -> { s.callVolume = Math.max(0, s.callVolume - 10); s.save(); });
             boolean hp = ui.button(cx + 22, cy - 2, 18, 18, () -> { s.callVolume = Math.min(200, s.callVolume + 10); s.save(); });
-            Draw.circle(ui.offset(), cx - 31, cy + 7, 8, hm ? 0xFFD1D1D6 : 0xFFE5E5EA);
-            Draw.circle(ui.offset(), cx + 31, cy + 7, 8, hp ? 0xFFD1D1D6 : 0xFFE5E5EA);
+            Draw.circle(ui.offset(), cx - 31, cy + 7, 8, hm ? Draw.FIELD_HOVER : Draw.FIELD);
+            Draw.circle(ui.offset(), cx + 31, cy + 7, 8, hp ? Draw.FIELD_HOVER : Draw.FIELD);
             Draw.textCentered(ui.offset(), "-", cx - 31, cy + 3, Draw.TEXT, 1f);
             Draw.textCentered(ui.offset(), "+", cx + 31, cy + 3, Draw.TEXT, 1f);
             Draw.textCentered(ui.offset(), s.callVolume + "%", cx, cy + 3, Draw.TEXT2, 1f);
@@ -874,7 +1242,7 @@ public final class Apps {
             y = ui.paragraph("Handy-Audio über das Standardmikrofon des PCs.", y, Draw.TEXT2, 12) + 2;
             y = ui.paragraph("Tasten änderst du unter Optionen › Steuerung › Testo Handy.", y, Draw.TEXT2, 12) + 2;
             y = ui.paragraph("Nachrichten sind Ende-zu-Ende verschlüsselt. Anrufe gehen direkt von PC zu PC.", y, Draw.TEXT2, 12) + 8;
-            Draw.textCentered(ui.offset(), "Testo Handy · Made by Testo", w / 2, y, 0xFFC7C7CC, 1f);
+            Draw.textCentered(ui.offset(), "Testo Handy · Made by Testo", w / 2, y, Draw.TEXT2, 1f);
             y += 14;
             ui.endScroll(scroll, y - start);
         }
