@@ -162,7 +162,12 @@ public final class Photo {
      * {@link #scale} straight from the graphics card's bytes (RGBA, bottom row first): no copy into pixels first.
      */
     public static int[] scaleGpu(byte[] rgba, int sw, int sh, int tw, int th) {
-        if (tw >= sw || th >= sh) return scale(fromGpu(rgba, sw, sh, null), sw, sh, Math.min(tw, sw), Math.min(th, sh));
+        return scaleGpu(rgba, sw, 0, sw, sh, tw, th);
+    }
+
+    /** Like {@link #scaleGpu(byte[], int, int, int, int)} for a part of whole rows: {@code stride} pixels a row, from {@code x0}. */
+    public static int[] scaleGpu(byte[] rgba, int stride, int x0, int sw, int sh, int tw, int th) {
+        if (tw >= sw || th >= sh) return scale(fromGpu(rgba, stride, x0, sw, sh, null), sw, sh, Math.min(tw, sw), Math.min(th, sh));
         Weights wx = Weights.of(sw, tw), wy = Weights.of(sh, th);
         int[][] rows = ROWS.get();
         if (rows == null || rows[0].length < sw) ROWS.set(rows = new int[][]{new int[sw], new int[sw], new int[sw]});
@@ -174,7 +179,7 @@ public final class Photo {
             java.util.Arrays.fill(b, 0, sw, 0);
             int from = wy.start[y], n = wy.count[y], wo = wy.offset[y];
             for (int k = 0; k < n; k++) {
-                int row = (sh - 1 - (from + k)) * sw * 4, w = wy.weight[wo + k];
+                int row = ((sh - 1 - (from + k)) * stride + x0) * 4, w = wy.weight[wo + k];
                 for (int x = 0, i = row; x < sw; x++, i += 4) {
                     r[x] += (rgba[i] & 255) * w;
                     g[x] += (rgba[i + 1] & 255) * w;
@@ -320,9 +325,13 @@ public final class Photo {
      * the top row first. Reuses {@code into} when it is big enough.
      */
     public static int[] fromGpu(byte[] rgba, int w, int h, int[] into) {
+        return fromGpu(rgba, w, 0, w, h, into);
+    }
+
+    public static int[] fromGpu(byte[] rgba, int stride, int x0, int w, int h, int[] into) {
         int[] px = into != null && into.length >= w * h ? into : new int[w * h];
         for (int y = 0; y < h; y++) {
-            int i = (h - 1 - y) * w * 4, o = y * w;
+            int i = ((h - 1 - y) * stride + x0) * 4, o = y * w;
             for (int x = 0; x < w; x++, i += 4)
                 px[o + x] = 0xFF000000 | (rgba[i] & 255) << 16 | (rgba[i + 1] & 255) << 8 | (rgba[i + 2] & 255);
         }
@@ -331,10 +340,15 @@ public final class Photo {
 
     /** The frame from the graphics card's bytes of the cut-out ({@code cropW} x {@code cropH}, 16:9 or 9:16). */
     public static Live liveFromGpu(String key, byte[] rgba, int cropW, int cropH, boolean portrait, int targetH, float quality, int limit) {
+        return liveFromGpu(key, rgba, cropW, 0, cropW, cropH, portrait, targetH, quality, limit);
+    }
+
+    /** The cut-out is {@code cropW} pixels of rows that are {@code stride} pixels wide, from {@code x0}. */
+    public static Live liveFromGpu(String key, byte[] rgba, int stride, int x0, int cropW, int cropH, boolean portrait, int targetH, float quality, int limit) {
         int a = portrait ? 9 : 16, b = portrait ? 16 : 9;
         int h = Math.max(1, Math.min(targetH, cropH)), w = Math.max(1, h * a / b);
         long t0 = System.nanoTime();
-        int[] pixels = w == cropW && h == cropH ? fromGpu(rgba, cropW, cropH, null) : scaleGpu(rgba, cropW, cropH, w, h);
+        int[] pixels = w == cropW && h == cropH ? fromGpu(rgba, stride, x0, cropW, cropH, null) : scaleGpu(rgba, stride, x0, cropW, cropH, w, h);
         return finish(key, pixels, w, h, portrait, quality, limit, 0, System.nanoTime() - t0);
     }
 
