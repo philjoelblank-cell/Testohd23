@@ -76,3 +76,17 @@ jobs:
             Testohd Styles – Made by Testohd23
             Lege die .jar in deinen mods-Ordner (Minecraft 1.21.11, Fabric + Fabric API).
             Danach updatet sich die Mod von selbst.
+
+      - name: Add Minecraft 26.2 to the existing 1.2.8 release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/release/tung-1.2.8-26.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jar='build/libs/testo-styles-1.2.8+mc26.2.jar'
+          test -f "$jar"
+          gh release view v1.2.8 --json assets --jq '.assets[].name' > build/release-assets.txt
+          grep -Fxq 'testo-styles-1.2.8.jar' build/release-assets.txt
+          if ! grep -Fxq "$(basename "$jar")" build/release-assets.txt; then
+            gh release upload v1.2.8 "$jar"
+          fi
