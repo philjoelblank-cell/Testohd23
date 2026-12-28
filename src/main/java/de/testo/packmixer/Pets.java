@@ -57,6 +57,9 @@ final class Pets {
 		float yaw, yawO, walk, walkO, speed, speedO, sit, sitO;
 		int still;
 		int callTicks;
+		int airTicks;
+		boolean following;
+		double renderY;
 		boolean placed;
 		/** Which way the owner last walked (yaw, radians): the pet keeps to the left of that, so it does not run
 		 * round you when you only look around, and you can turn and look at it. */
@@ -188,7 +191,10 @@ final class Pets {
 		double mdx = owner.getX() - pet.prevX, mdz = owner.getZ() - pet.prevZ;
 		pet.prevX = owner.getX();
 		pet.prevZ = owner.getZ();
-		boolean waiting = !pet.flies() && (!owner.onGround() || owner.getAbilities().flying);
+		boolean tung = "pet_tung".equals(pet.id);
+		pet.airTicks = owner.onGround() ? 0 : pet.airTicks + 1;
+		// During a normal jump keep walking on the terrain below the owner.
+		boolean waiting = !pet.flies() && (owner.getAbilities().flying || pet.airTicks > (tung ? 16 : 0));
 		if (waiting && pet.placed && pet.level == level) {
 			// Keep the last foothold even if the owner flies beyond the normal teleport range.
 			double floor = ground(level, pet.x, pet.z, pet.y, 0.05, 6);
@@ -228,13 +234,18 @@ final class Pets {
 			}
 			pet.x = tx;
 			pet.z = tz;
-			pet.y = floor;
+			pet.renderY = pet.y = floor;
+			pet.following = false;
 			pet.walk = pet.walkO = pet.speed = pet.speedO = pet.sit = pet.sitO = 0;
 			pet.vx = pet.vy = pet.vz = 0;
 			pet.yaw = pet.yawO = owner.getYRot();
 			pet.placed = true;
 			pet.still = 0;
 			if (pet.stand != null) remove(pet);
+			return;
+		}
+		if (tung) {
+			followTung(pet, owner, level);
 			return;
 		}
 		double dx = tx - pet.x, dz = tz - pet.z, d = Math.sqrt(dx * dx + dz * dz);
@@ -274,16 +285,50 @@ final class Pets {
 		animate(pet, hs, false);
 	}
 
+	/** Follow the owner directly with a resting band, avoiding orbits on reversals. */
+	private static void followTung(Pet pet, AbstractClientPlayer owner, ClientLevel level) {
+		double dx = owner.getX() - pet.x, dz = owner.getZ() - pet.z;
+		double gap = Math.hypot(dx, dz);
+		if (gap > 1.85) pet.following = true;
+		else if (gap < 1.52) pet.following = false;
+		double speed = pet.following ? Math.min(0.52, (gap - 1.42) * 0.32)
+				: gap < 0.85 ? (gap - 0.85) * 0.23 : 0;
+		double scale = gap > 0.001 ? speed / gap : 0;
+		// Brake before changing direction. Clamp acceleration, including diagonals.
+		double ax = dx * scale - pet.vx, az = dz * scale - pet.vz;
+		double blend = Math.min(0.52, 0.095 / Math.max(0.001, Math.hypot(ax, az)));
+		pet.vx += ax * blend;
+		pet.vz += az * blend;
+		if (Math.hypot(pet.vx, pet.vz) < 0.008) pet.vx = pet.vz = 0;
+		double nx = pet.x + pet.vx, nz = pet.z + pet.vz;
+		double floor = ground(level, nx, nz, pet.y, 1.05, 6);
+		if (Double.isFinite(floor) && floor >= Math.min(owner.getY(), pet.y) - 1.25) {
+			pet.x = nx;
+			pet.z = nz;
+			pet.y = floor;
+		} else {
+			pet.vx = pet.vz = 0;
+		}
+		double distance = Math.hypot(pet.vx, pet.vz);
+		if (gap > 0.35) {
+			float target = (float) Math.toDegrees(Math.atan2(-dx, dz));
+			float turn = wrap(target - pet.yaw);
+			pet.yaw += Math.max(-14F, Math.min(14F, turn * 0.32F));
+		}
+		animate(pet, distance, false);
+	}
+
 	private static void animate(Pet pet, double distance, boolean waiting) {
 		boolean moving = distance > 0.012;
 		pet.still = moving ? 0 : pet.still + 1;
-		float sitTarget = !pet.flies() && pet.still > (waiting ? 6 : 50) ? 1F : 0F;
-		pet.sit += (sitTarget - pet.sit) * (moving ? 0.5F : 0.16F);
+		boolean tung = "pet_tung".equals(pet.id);
+		float sitTarget = !pet.flies() && pet.still > (waiting && !tung ? 6 : 50) ? 1F : 0F;
+		pet.sit += (sitTarget - pet.sit) * (tung ? (moving ? 0.26F : 0.12F) : (moving ? 0.5F : 0.16F));
 		float intensity = moving ? (float) Math.min(1, distance / 0.24) : 0;
 		pet.speed += (intensity * (1 - pet.sit) - pet.speed) * (moving ? 0.38F : 0.55F);
 		if (!moving && pet.speed < 0.005F) pet.speed = 0;
 		// Distance-driven trot, capped at about 3 cycles/s even while catching up.
-		if (moving) pet.walk += (float) Math.min(0.94, distance * 3.65);
+		if (moving) pet.walk += (float) (tung ? Math.min(0.92, distance * 5.2) : Math.min(0.94, distance * 3.65));
 		if (pet.walkO >= 2 * Math.PI) {
 			pet.walkO -= (float) (2 * Math.PI);
 			pet.walk -= (float) (2 * Math.PI);
@@ -307,7 +352,11 @@ final class Pets {
 
 	/** Moves the pet's invisible stand (with the name) to the pet; makes it if needed. */
 	private static void show(Pet pet, ClientLevel level) {
-		double sy = pet.y + pet.lift();
+		// Keep collision height exact while easing the visible step over several ticks.
+		if ("pet_tung".equals(pet.id))
+			pet.renderY += Math.max(-0.34, Math.min(0.28, pet.y - pet.renderY));
+		else pet.renderY = pet.y;
+		double sy = pet.renderY + pet.lift();
 		if (pet.stand == null || pet.stand.isRemoved() || pet.level != level) {
 			ArmorStand st = new ArmorStand(EntityType.ARMOR_STAND, level);
 			st.setId(nextId--);

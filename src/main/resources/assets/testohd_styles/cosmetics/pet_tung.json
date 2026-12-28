@@ -23,8 +23,8 @@
     {
      "type": "pos",
      "axis": 1,
-     "gabs": -2,
-     "sit": 16
+     "gabs": -0.65,
+     "sit": 18
     }
    ],
    "cubes": [
@@ -352,10 +352,10 @@
       {
        "type": "rot",
        "axis": 0,
-       "gait": 0.48,
+       "gait": 0.32,
        "amp": 0.045,
        "speed": 0.095,
-       "phase": -1
+       "phase": 0
       }
      ],
      "cubes": [
@@ -552,10 +552,10 @@
       {
        "type": "rot",
        "axis": 0,
-       "gait": -0.48,
+       "gait": -0.32,
        "amp": 0.045,
        "speed": 0.095,
-       "phase": 1
+       "phase": 0
       }
      ],
      "cubes": [
