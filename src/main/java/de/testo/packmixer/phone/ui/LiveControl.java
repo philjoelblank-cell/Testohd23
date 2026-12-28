@@ -32,6 +32,8 @@ public final class LiveControl {
     private int height = 720, fps = 30, upVotes;
     private float quality = .88f;
     private long decidedAt;
+    /** When the last frames went out (frames a second for the call screen). */
+    private final java.util.ArrayDeque<Long> sent = new java.util.ArrayDeque<>();
 
     public LiveControl() {
         int cores = Runtime.getRuntime().availableProcessors();
@@ -68,6 +70,9 @@ public final class LiveControl {
     public synchronized void sample(int h, boolean portrait, float q, int bytes, long prepTime, long totalTime) {
         double px = (double) h * (portrait ? h * 9 / 16 : h * 16 / 9);
         if (px < 1 || bytes <= 0) return;
+        long now = System.nanoTime();
+        sent.addLast(now);
+        while (!sent.isEmpty() && now - sent.peekFirst() > 1_000_000_000L) sent.pollFirst();
         double bpp = bytes / px / rel(q), npp = Math.max(1, totalTime - prepTime) / px;
         if (!measured) {
             bytesPerPixel = bpp; nanosPerPixel = npp; prepNanos = prepTime; measured = true;
@@ -146,5 +151,9 @@ public final class LiveControl {
     }
 
     /** For the call screen: "720p · 60 fps". */
-    public synchronized String label() { return height + "p · " + fps + " fps"; }
+    public synchronized String label() {
+        long now = System.nanoTime();
+        while (!sent.isEmpty() && now - sent.peekFirst() > 1_000_000_000L) sent.pollFirst();
+        return height + "p · " + sent.size() + " fps";
+    }
 }
