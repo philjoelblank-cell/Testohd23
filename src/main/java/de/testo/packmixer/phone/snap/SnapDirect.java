@@ -12,6 +12,11 @@ import static de.testo.packmixer.phone.net.Json.*;
 /** Uses the existing encrypted phone inbox. No public media links or shared login. */
 public final class SnapDirect extends SnapLink {
     private static final int PART=900000,MAX=SnapMedia.MAX;
+    /**
+     * Bigger Snaps are not sent the old way (every part inside a message): that costs the relay's free limit of both
+     * phones many times over and failed again and again. They wait until the friend's phone takes files (1.2.11).
+     */
+    static final int OLD_MAX=6_000_000;
     private final SnapSession session;
     private final FaceTimeService phone;
     private final Store disk;
@@ -27,6 +32,18 @@ public final class SnapDirect extends SnapLink {
     private final Map<String,Map<String,Object>> uploads=new HashMap<>();
     private final Set<String> fetching=ConcurrentHashMap.newKeySet();
     private static final long FRESH=150*60_000L; // the relay keeps files 3 hours
+    /** A big upload that stopped halfway (relay limit): the next try goes on from there instead of from the start. */
+    private static final class Partial {
+        final String asset;final byte[] key,sealed;final List<String> links=new ArrayList<>();final long at=System.currentTimeMillis();
+        Partial(String asset,byte[] key,byte[] sealed){this.asset=asset;this.key=key;this.sealed=sealed;}
+    }
+    private Partial partial;
+    private long notedAt;
+    private void note(String text){
+        long now=System.currentTimeMillis();
+        if(text.equals(session.notice)&&now-notedAt<300000L)return;
+        notedAt=now;session.notice=text;
+    }
     private long next;
     private boolean retrying;
     public volatile int upload=-1;
@@ -40,7 +57,9 @@ public final class SnapDirect extends SnapLink {
             var m=new LinkedHashMap<>(old);
             long attempts=Math.min(6,num(old,"failures")+1);
             m.put("failures",attempts);
-            long when=System.currentTimeMillis()+(tooLarge?delay:Math.min(600000L,delay<<(attempts-1)));
+            // a big Snap tries again less often: every try costs a lot of the relay's free limit
+            long cap=num(old,"size")>PART?3600000L:600000L;
+            long when=System.currentTimeMillis()+(tooLarge?delay:Math.min(cap,delay<<(attempts-1)));
             retryAfter.put(mid,when);m.put("retryAt",when);
             m.put("queued",!tooLarge);m.put("oversize",tooLarge);
             messages.set(i,m);refresh(true);
@@ -83,6 +102,10 @@ public final class SnapDirect extends SnapLink {
     // The local copy stays bound to the exact friendship and its pinned key.
     private void retry(long now){
         if(retrying||busy||!phone.ready())return;
+        // a call is starting: nothing goes over the relay meanwhile; in a call: nothing big (the upload is for the call)
+        var call=phone.callState();
+        if(phone.callStarting())return;
+        boolean quiet=call!=FaceTimeService.CallState.IDLE,limited=phone.relayLimited();
         for(var m:messages){
             if(!self.equals(m.get("from"))||bool(m,"read")||bool(m,"delivered")||bool(m,"oversize"))continue;
             String id=str(m,"to"),mid=str(m,"id"),token=str(m,"session");
@@ -90,6 +113,11 @@ public final class SnapDirect extends SnapLink {
             if(!waiting(m,now)||now<retryAfter.getOrDefault(mid,num(m,"retryAt")))continue;
             User u=phone.snapUser(id);
             if(u==null||!pinned(u)||!u.reachable())continue;
+            boolean big=num(m,"size")>PART;
+            if(big&&limited){note("Relay-Limit erreicht · große Snaps warten kurz");continue;}
+            if(big&&quiet)continue;
+            if(big&&!u.files&&num(m,"size")>OLD_MAX){waitForUpdate(mid);continue;}
+            if(bool(m,"update"))flag(mid,"update",false);
             String key=phone.snapKey(u);
             long ticket=generation;
             retrying=true;uploading=mid;upload=num(m,"size")>PART?0:-1;
@@ -117,6 +145,21 @@ public final class SnapDirect extends SnapLink {
             break;
         }
     }
+    /** A big Snap waits until the friend has 1.2.11 (shown in the chat as such). */
+    private void waitForUpdate(String mid){
+        for(var m:messages)if(mid.equals(m.get("id"))&&bool(m,"update"))return;
+        flag(mid,"update",true);
+        note("Großer Snap wartet: Freund braucht Testo Styles 1.2.11");
+    }
+    private void flag(String mid,String name,boolean on){
+        for(int i=messages.size()-1;i>=0;i--){
+            var old=messages.get(i);
+            if(!mid.equals(old.get("id")))continue;
+            var m=new LinkedHashMap<>(old);
+            if(on)m.put(name,true);else m.remove(name);
+            messages.set(i,m);refresh(true);break;
+        }
+    }
     private void markSent(String mid){
         long nextTry=System.currentTimeMillis()+7200000L;
         retryAfter.remove(mid);
@@ -134,19 +177,26 @@ public final class SnapDirect extends SnapLink {
             var done=uploads.get(asset);
             if(done!=null&&System.currentTimeMillis()-num(done,"at")<FRESH)return done;
         }
-        byte[] fileKey=de.testo.packmixer.phone.net.Crypto.random(32);
-        byte[] sealed=de.testo.packmixer.phone.net.Crypto.seal(fileKey,bytes,fileAad(hash));
+        Partial up;
+        synchronized(uploads){
+            up=partial!=null&&partial.asset.equals(asset)&&System.currentTimeMillis()-partial.at<FRESH?partial:null;
+            if(up==null){
+                byte[] fileKey=de.testo.packmixer.phone.net.Crypto.random(32);
+                up=new Partial(asset,fileKey,de.testo.packmixer.phone.net.Crypto.seal(fileKey,bytes,fileAad(hash)));
+            }
+            partial=up;
+        }
+        byte[] sealed=up.sealed;
         int max=de.testo.packmixer.phone.net.Relay.FILE_MAX,n=(sealed.length+max-1)/max;
-        List<String> links=new ArrayList<>();
-        for(int p=0;p<n;p++){
+        for(int p=up.links.size();p<n;p++){ // the parts already on the relay stay (they are kept 3 hours from their upload)
             if(closed)throw new CancellationException();
             String link=phone.snapStore(Arrays.copyOfRange(sealed,p*max,Math.min(sealed.length,(p+1)*max))).get(120,TimeUnit.SECONDS);
             if(link==null||link.contains(" "))throw new IllegalStateException("upload");
-            links.add(link);
+            synchronized(uploads){up.links.add(link);}
             if(show)upload=(p+1)*100/n;
         }
-        var done=Map.<String,Object>of("links",String.join(" ",links),"fk",Base64.getEncoder().encodeToString(fileKey),"at",System.currentTimeMillis());
-        synchronized(uploads){uploads.put(asset,done);}
+        var done=Map.<String,Object>of("links",String.join(" ",up.links),"fk",Base64.getEncoder().encodeToString(up.key),"at",up.at);
+        synchronized(uploads){uploads.put(asset,done);if(partial==up)partial=null;}
         return done;
     }
     private void transmit(User u,String key,Map<String,Object> meta,byte[] bytes,String mid,String token,long ticket,boolean show,String asset)throws Exception{

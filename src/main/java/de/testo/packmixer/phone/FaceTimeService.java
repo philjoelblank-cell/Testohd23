@@ -7,6 +7,7 @@ import de.testo.packmixer.phone.audio.VoiceBackend;
 import de.testo.packmixer.phone.net.CallLink;
 import de.testo.packmixer.phone.net.Crypto;
 import de.testo.packmixer.phone.net.Json;
+import de.testo.packmixer.phone.net.PhoneLog;
 import de.testo.packmixer.phone.net.Relay;
 import de.testo.packmixer.phone.store.Settings;
 import de.testo.packmixer.phone.store.Store;
@@ -53,7 +54,10 @@ public final class FaceTimeService {
     private static final String DIRECTORY = "tsph-dir-v1-q7k2m9";
     private static final long ANNOUNCE_MS = 30 * 60_000L, ONLINE_MS = 40 * 60_000L;
     private static final long RESEND_FIRST_MS = 2 * 60_000L, RESEND_MS = 30 * 60_000L, GIVE_UP_MS = 7L * 24 * 3600_000L;
-    private static final long RING_ACK_MS = 12_000, RING_MS = 40_000;
+    // a busy relay can take a few seconds: the call is offered again every few seconds until the other phone rings
+    private static final long RING_ACK_MS = 20_000, RING_MS = 40_000, OFFER_AGAIN_MS = 4_000;
+    /** Call packets the relay did not take are tried again this much later (it lets a new one through every 5 s). */
+    private static final long[] CALL_RETRY_MS = {2_000, 5_000, 10_000};
     private static final int MAX_PER_CHAT = 400;
 
     public static final class User {
@@ -212,6 +216,11 @@ public final class FaceTimeService {
     private String callId;
     private byte[] callKey;
     private List<String> offerCands;
+    /** The offer of our outgoing call (sent again until the other phone rings) and our answer to an incoming one. */
+    private Map<String, Object> callOffer, callAnswer;
+    private long offeredAt;
+    /** Calls that are over (a late copy of their offer must not ring again). */
+    private final Map<String, Long> doneCalls = new LinkedHashMap<>();
     private User callPeer;
     private long callStartedAt, callSince;
     private boolean ringAcked;
@@ -459,9 +468,14 @@ public final class FaceTimeService {
         if (me == null) return;
         if(snap!=null)snap.tick();
         if (ready() && now - lastAnnounce > ANNOUNCE_MS) announce();
+        if (callState == CallState.OUTGOING && callGroup == null && !ringAcked && callOffer != null && now - offeredAt > OFFER_AGAIN_MS) {
+            offeredAt = now;
+            sendTo(callPeer, callOffer);
+        }
         if (now - lastResendCheck > 5000) {
             lastResendCheck = now;
-            resendDue(now);
+            // while a call starts, the relay's few free messages are for the call
+            if (!callStarting()) resendDue(now);
             for (User u : users.values()) if (u != me) u.online = now - u.lastSeen < ONLINE_MS;
         }
         if (callGroup != null && callState == CallState.CONNECTING && peers.isEmpty() && now - callSince > RING_MS + 20_000) endCallLocally("Niemand mehr im Anruf", true);
@@ -605,6 +619,8 @@ public final class FaceTimeService {
     /** Big Snaps: one encrypted file on the relay (see {@link Relay#store}). */
     public CompletableFuture<String> snapStore(byte[] data){return relay.store(data);}
     public CompletableFuture<byte[]> snapLoad(String link){return relay.load(link);}
+    /** The relay's free limit is used up for a while: big things wait (see {@link Relay#limited}). */
+    public boolean relayLimited(){return relay.limited();}
     public CompletableFuture<Boolean> snapPacket(User u,Map<String,Object> msg){
         return snapSendPinned(u,u.key,msg);
     }
@@ -749,7 +765,10 @@ public final class FaceTimeService {
                     endCallLocally("Anruf ist voll (höchstens " + MAX_CALL + ")", true);
             }
             case "ringing" -> {
-                if (callState == CallState.OUTGOING && u == callPeer && String.valueOf(callId).equals(Json.str(m, "id"))) ringAcked = true;
+                if (callState == CallState.OUTGOING && u == callPeer && String.valueOf(callId).equals(Json.str(m, "id")) && !ringAcked) {
+                    ringAcked = true;
+                    if (callGroup == null) PhoneLog.line("Anruf klingelt beim Gegenüber");
+                }
             }
             case "answer" -> {
                 if (callState != CallState.OUTGOING || u != callPeer || !String.valueOf(callId).equals(Json.str(m, "id"))) return;
@@ -762,6 +781,7 @@ public final class FaceTimeService {
                 }
                 callState = CallState.CONNECTING;
                 List<String> cands = strings(m.get("c"));
+                PhoneLog.line("Anruf angenommen, verbinde (" + cands.size() + " Adressen vom Gegenüber)");
                 CallLink l = link;
                 if (l != null) l.start(cands, callKey, true, linkListener());
             }
@@ -1228,7 +1248,7 @@ public final class FaceTimeService {
 
     /** Puts a photo on the relay once (encrypted with a key of its own), then sends the link to whoever waits for it. */
     private void uploadPhoto(Message m) {
-        if (m.photoUploading) return;
+        if (m.photoUploading || relay.limited()) return; // tried again with the next resend
         byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
         if (jpeg == null) return;
         m.photoUploading = true;
@@ -1494,6 +1514,7 @@ public final class FaceTimeService {
                 User u = users.computeIfAbsent(idOf(UUID.fromString(Json.str(o, "uuid"))), k -> new User(UUID.fromString(Json.str(o, "uuid"))));
                 u.username = Json.str(o, "name");
                 u.key = Json.str(o, "key");
+                u.files = Json.bool(o, "files");
                 if (u.key != null) {
                     u.facetimeId = Crypto.number(u.key);
                     byNumber.put(u.facetimeId, u.id);
@@ -1580,6 +1601,7 @@ public final class FaceTimeService {
             o.put("uuid", u.uuid.toString());
             o.put("name", u.username);
             if (u.key != null) o.put("key", u.key);
+            if (u.files) o.put("files", true);
             o.put("seen", u.lastSeen);
             o.put("contact", contact);
             o.put("read", readUpTo.getOrDefault(u.id, 0L));
@@ -1683,6 +1705,27 @@ public final class FaceTimeService {
         return System.currentTimeMillis() - lastCallEndAt < 3000 ? lastCallEnd : null;
     }
 
+    /** A call is ringing or connecting (the relay is needed for it right now). */
+    public boolean callStarting() {
+        return callState == CallState.OUTGOING || callState == CallState.INCOMING || callState == CallState.CONNECTING;
+    }
+
+    /**
+     * Call packets: one the relay did not take (busy, or its limit for a moment) is tried again a few seconds later,
+     * as long as it still matters. Before, a single lost packet ended the call while the other phone still rang.
+     */
+    private void sendSure(User u, Map<String, Object> payload, java.util.function.BooleanSupplier still, int attempt) {
+        sendTo(u, payload).exceptionally(e -> false).thenAccept(ok -> {
+            if (Boolean.TRUE.equals(ok)) return;
+            if (attempt >= CALL_RETRY_MS.length) {
+                PhoneLog.line("Anruf: Relay hat \"" + payload.get("t") + "\" nicht angenommen");
+                return;
+            }
+            CompletableFuture.delayedExecutor(CALL_RETRY_MS[attempt], java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .execute(() -> main.execute(() -> { if (still.getAsBoolean()) sendSure(u, payload, still, attempt + 1); }));
+        });
+    }
+
     public void startCall(long userId, Consumer<String> onError) {
         if(snap!=null && snap.recorder.recording()){onError.accept("Snap-Aufnahme läuft");return;}
         User u = users.get(userId);
@@ -1715,9 +1758,17 @@ public final class FaceTimeService {
         ringAcked = false;
         lastCallEnd = null;
         String id = callId;
+        callOffer = null;
+        PhoneLog.line("Anruf gestartet");
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId) || callState != CallState.OUTGOING) return;
-            sendCall("call", Map.of("key", Crypto.b64(callKey), "c", cands, "video", true, "hd", true, "audio", PhoneCodec.ID));
+            PhoneLog.line("Anruf: " + cands.size() + " eigene Adressen");
+            Map<String, Object> offer = new LinkedHashMap<>(Map.of("key", Crypto.b64(callKey), "c", cands, "video", true, "hd", true, "audio", PhoneCodec.ID));
+            offer.put("t", "call");
+            offer.put("id", id);
+            callOffer = offer;
+            offeredAt = System.currentTimeMillis();
+            sendSure(u, offer, () -> id.equals(callId) && callState == CallState.OUTGOING && !ringAcked, 0);
         }, main);
         fireStatus();
     }
@@ -1729,6 +1780,12 @@ public final class FaceTimeService {
         String id = Json.str(m, "id");
         byte[] key = Crypto.unb64(Json.str(m, "key"));
         if (id == null || key == null || key.length != 32) return;
+        if (doneCalls.containsKey(id)) return; // a late copy of a call that is already over
+        if (id.equals(callId) && u == callPeer) { // the caller offers again: our ringing (or answer) did not reach it
+            if (callState == CallState.INCOMING) sendTo(u, Map.of("t", "ringing", "id", id));
+            else if (callState == CallState.CONNECTING && callAnswer != null) sendTo(u, callAnswer);
+            return;
+        }
         if (callState != CallState.IDLE || (snap!=null && snap.recorder.recording())) {
             if (!id.equals(callId)) sendTo(u, Map.of("t", "decline", "id", id, "r", "busy"));
             return;
@@ -1746,7 +1803,9 @@ public final class FaceTimeService {
         peerVideo = Json.bool(m, "video"); hd=peerVideo&&Json.bool(m,"hd");
         callSince = System.currentTimeMillis();
         lastCallEnd = null;
-        sendTo(u, Map.of("t", "ringing", "id", id));
+        callAnswer = null;
+        PhoneLog.line("Anruf kommt an (" + offerCands.size() + " Adressen vom Gegenüber)");
+        sendSure(u, Map.of("t", "ringing", "id", id), () -> id.equals(callId) && callState == CallState.INCOMING, 0);
         for (Listener l : listeners) l.onIncomingCall(u);
     }
 
@@ -1770,13 +1829,15 @@ public final class FaceTimeService {
         declines = 0;
         lastCallEnd = null;
         Map<String, Object> invite = Map.of("t", "gcall", "id", callId, "g", groupInfo(g), "audio", PhoneCodec.ID, "video", true);
-        for (User u : ring) sendTo(u, invite);
+        String gid = callId;
+        for (User u : ring) sendSure(u, invite, () -> gid.equals(callId) && callState != CallState.IDLE, 0);
         fireStatus();
     }
 
     private void incomingGroupCall(User u, Map<String, Object> m) {
         String id = Json.str(m, "id");
         if (id == null || !(m.get("g") instanceof Map<?, ?>)) return;
+        if (doneCalls.containsKey(id)) return; // a late copy of a call that is already over
         Group g = applyGroup(u, Json.obj(m, "g"));
         if (g == null) return;
         if (callState != CallState.IDLE || (snap != null && snap.recorder.recording())) {
@@ -1794,15 +1855,16 @@ public final class FaceTimeService {
         hd = true;
         callSince = System.currentTimeMillis();
         lastCallEnd = null;
-        sendTo(u, Map.of("t", "ringing", "id", id));
+        sendSure(u, Map.of("t", "ringing", "id", id), () -> id.equals(callId) && callState == CallState.INCOMING, 0);
         for (Listener l : listeners) l.onIncomingCall(u);
     }
 
     /** Joining a group call: everyone already in it opens a line to us. */
     private void acceptGroupCall() {
         callState = CallState.CONNECTING;
-        Map<String, Object> join = Map.of("t", "gjoin", "id", callId);
-        for (User u : members(callGroup)) if (u.key != null) sendTo(u, join);
+        String id = callId;
+        Map<String, Object> join = Map.of("t", "gjoin", "id", id);
+        for (User u : members(callGroup)) if (u.key != null) sendSure(u, join, () -> id.equals(callId) && callState != CallState.IDLE, 0);
         fireStatus();
     }
 
@@ -1819,7 +1881,7 @@ public final class FaceTimeService {
         CallLink l = pe.link;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId) || peers.get(u.id) != pe) return;
-            sendTo(u, Map.of("t", "glink", "id", id, "c", cands, "key", Crypto.b64(pe.key)));
+            sendSure(u, Map.of("t", "glink", "id", id, "c", cands, "key", Crypto.b64(pe.key)), () -> id.equals(callId) && peers.get(u.id) == pe && !pe.started, 0);
         }, main);
     }
 
@@ -1837,7 +1899,7 @@ public final class FaceTimeService {
         CallLink l = pe.link;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId) || peers.get(u.id) != pe) return;
-            sendTo(u, Map.of("t", "glinkok", "id", id, "c", cands));
+            sendSure(u, Map.of("t", "glinkok", "id", id, "c", cands), () -> id.equals(callId) && peers.get(u.id) == pe && !pe.connected, 0);
             l.start(theirs, key, false, peerListener(pe, id));
         }, main);
     }
@@ -1980,7 +2042,13 @@ public final class FaceTimeService {
         List<String> theirs = offerCands;
         CompletableFuture.supplyAsync(() -> loopbackOnly ? l.loopbackCandidates() : l.candidates()).thenAcceptAsync(cands -> {
             if (!id.equals(callId)) return;
-            sendCall("answer", Map.of("c", cands, "video", true, "hd", true, "audio",nativeSpeech?PhoneCodec.ID:"opus"));
+            Map<String, Object> answer = new LinkedHashMap<>(Map.of("c", cands, "video", true, "hd", true, "audio", nativeSpeech ? PhoneCodec.ID : "opus"));
+            answer.put("t", "answer");
+            answer.put("id", id);
+            callAnswer = answer;
+            PhoneLog.line("Anruf angenommen (" + cands.size() + " eigene Adressen)");
+            User peer = callPeer;
+            sendSure(peer, answer, () -> id.equals(callId) && callState == CallState.CONNECTING, 0);
             l.start(theirs, callKey, false, linkListener());
         }, main);
         fireStatus();
@@ -1997,7 +2065,7 @@ public final class FaceTimeService {
         Group g = callGroup;
         if (g != null && callId != null) {
             Map<String, Object> bye = Map.of("t", "gleave", "id", callId);
-            for (User u : members(g)) if (u.key != null) sendTo(u, bye);
+            for (User u : members(g)) if (u.key != null) sendSure(u, bye, () -> true, 0);
         }
     }
 
@@ -2021,7 +2089,8 @@ public final class FaceTimeService {
         Map<String, Object> p = new LinkedHashMap<>(extra);
         p.put("t", type);
         p.put("id", callId);
-        sendTo(callPeer, p);
+        // "end" and "decline" also go again if the relay did not take them (the other phone would ring on)
+        sendSure(callPeer, p, () -> true, 0);
     }
 
     private CallLink.Listener linkListener() {
@@ -2030,7 +2099,10 @@ public final class FaceTimeService {
             @Override
             public void onConnected() {
                 main.execute(() -> {
-                    if (id.equals(callId) && callState == CallState.CONNECTING) beginAudio();
+                    if (id.equals(callId) && callState == CallState.CONNECTING) {
+                        PhoneLog.line("Anruf verbunden");
+                        beginAudio();
+                    }
                 });
             }
 
@@ -2106,6 +2178,13 @@ public final class FaceTimeService {
 
     private void endCallLocally(String reason, boolean announce) {
         boolean wasInCall = callState != CallState.IDLE;
+        if (wasInCall) PhoneLog.line((callGroup != null ? "Gruppenanruf" : "Anruf") + " beendet: " + (reason == null ? "-" : reason) + " (Status " + callState + ")");
+        if (callId != null) {
+            doneCalls.put(callId, System.currentTimeMillis());
+            doneCalls.values().removeIf(t -> System.currentTimeMillis() - t > 10 * 60_000L);
+        }
+        callOffer = null;
+        callAnswer = null;
         callState = CallState.IDLE;
         var mx = mixer;
         mixer = null;
