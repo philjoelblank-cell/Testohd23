@@ -56,7 +56,7 @@ final class Pets {
 		double x, y, z, vx, vy, vz;
 		float yaw, yawO, walk, walkO, speed, speedO, sit, sitO;
 		int still;
-		int callTicks;
+		int callTicks, speechTicks;
 		int airTicks;
 		boolean following;
 		double renderY;
@@ -89,6 +89,10 @@ final class Pets {
 		CosModels.State anim(float pt, float age) {
 			CosModels.State s = new CosModels.State();
 			s.t = age;
+			if (speechTicks > 0) {
+				float t = 32 - speechTicks + pt;
+				s.speech = Math.max(0, 1 - Math.min(Math.abs(t - 4), Math.abs(t - 16)) / 5);
+			}
 			s.speed = speedO + (speed - speedO) * pt;
 			s.flap = s.speed;
 			s.walkPos = walkO + (walk - walkO) * pt;
@@ -154,6 +158,7 @@ final class Pets {
 			if (!pet.id.equals(info[0])) {
 				pet.id = info[0];
 				pet.callTicks = 60;
+				pet.speechTicks = 0;
 				pet.placed = false;
 			}
 			pet.name = info[1].isEmpty() ? Component.translatable("packmixer.hat." + info[0]).getString() : info[1];
@@ -161,7 +166,9 @@ final class Pets {
 				step(pet, p, level);
 				if (pet.placed) {
 					show(pet, level);
+					if (pet.speechTicks > 0) pet.speechTicks--;
 					if (p == mc.player && "pet_tung".equals(pet.id) && !mc.isPaused() && --pet.callTicks <= 0) {
+						pet.speechTicks = 32;
 						pet.callTicks = 20 * (45 + level.random.nextInt(46));
 						level.playLocalSound(pet.x, pet.y + 0.6, pet.z, TUNG, SoundSource.NEUTRAL,
 								0.65F, 0.96F + level.random.nextFloat() * 0.08F, false);
@@ -291,6 +298,12 @@ final class Pets {
 		double gap = Math.hypot(dx, dz);
 		if (gap > 1.85) pet.following = true;
 		else if (gap < 1.52) pet.following = false;
+		// Start unfolding before translating the seated model.
+		if (pet.sit > 0.5F && (pet.following || gap < 0.85)) {
+			pet.still = 0;
+			pet.sit = Math.max(0, pet.sit - 0.14F);
+			return;
+		}
 		double speed = pet.following ? Math.min(0.52, (gap - 1.42) * 0.32)
 				: gap < 0.85 ? (gap - 0.85) * 0.23 : 0;
 		double scale = gap > 0.001 ? speed / gap : 0;
@@ -323,7 +336,8 @@ final class Pets {
 		pet.still = moving ? 0 : pet.still + 1;
 		boolean tung = "pet_tung".equals(pet.id);
 		float sitTarget = !pet.flies() && pet.still > (waiting && !tung ? 6 : 50) ? 1F : 0F;
-		pet.sit += (sitTarget - pet.sit) * (tung ? (moving ? 0.26F : 0.12F) : (moving ? 0.5F : 0.16F));
+		if (tung) pet.sit = Math.max(0, Math.min(1, pet.sit + (sitTarget > 0 ? 0.075F : -0.14F)));
+		else pet.sit += (sitTarget - pet.sit) * (moving ? 0.5F : 0.16F);
 		float intensity = moving ? (float) Math.min(1, distance / 0.24) : 0;
 		pet.speed += (intensity * (1 - pet.sit) - pet.speed) * (moving ? 0.38F : 0.55F);
 		if (!moving && pet.speed < 0.005F) pet.speed = 0;
@@ -486,6 +500,7 @@ final class Pets {
 		s.speed = menuMove == 1 ? 0.5F : menuMove == 2 ? 1F : menuMove == 3 ? 0.35F : 0F;
 		s.flap = s.speed;
 		s.walkPos = menuMove == 1 ? age * 0.42F : menuMove == 2 ? age * 0.8F : 0F;
+		s.hop = menuMove == 3 ? Math.min(1, menuHop(age) * 2) : 0;
 		s.sit = menuMove == 4 ? 1F : 0F;
 		return s;
 	}
