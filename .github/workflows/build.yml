@@ -40,6 +40,7 @@ jobs:
           for check in PhoneCheck InboxCheck snap.SnapCheck SnapDirectCheck ui.SnapEditCheck GroupCheck GroupCallCheck; do
             timeout 90 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.$check
           done
+          timeout 240 java -Djava.awt.headless=true -cp "$jar:build/phone-tests" de.testo.packmixer.phone.CallRelayCheck
       - name: Compare photo and call quality on the same captured game frame
         run: |
           set -euo pipefail

@@ -84,7 +84,8 @@ public final class CallLink {
     }
     private static final int MAGIC = 0x2112A442;
     private static final String[] STUN = {"stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"};
-    private static final long CONNECT_TIMEOUT_MS = 15_000, LOST_MS = 10_000;
+    // the answer can take a few seconds over a busy relay, and the other phone starts probing only then
+    private static final long CONNECT_TIMEOUT_MS = 25_000, LOST_MS = 10_000;
 
     private final DatagramSocket socket;
     private final Set<String> mapped = Collections.synchronizedSet(new LinkedHashSet<>());
