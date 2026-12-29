@@ -63,6 +63,8 @@ public final class FaceTimeService {
         /** The phone number. */
         public String facetimeId;
         public boolean online;
+        /** Their phone takes big Snaps as files on the relay (announced since 1.2.11). */
+        public boolean files;
         String key;
         long lastSeen;
 
@@ -488,7 +490,8 @@ public final class FaceTimeService {
 
     private void announce() {
         lastAnnounce = System.currentTimeMillis();
-        relay.publish(DIRECTORY, "d1;" + me.uuid + ";" + me.username + ";" + myKey + ";" + lastAnnounce);
+        // ";f1": this phone fetches big Snaps as files from the relay (older phones ignore the extra field)
+        relay.publish(DIRECTORY, "d1;" + me.uuid + ";" + me.username + ";" + myKey + ";" + lastAnnounce + ";f1");
     }
 
     private void receive(String line) {
@@ -555,6 +558,7 @@ public final class FaceTimeService {
             if (u.equals(me.uuid) || Crypto.decodePublic(p[3]) == null) return;
             User user = learn(u, p[2], p[3]);
             long ts = Long.parseLong(p[4].trim());
+            if (p.length > 5 && p[5].trim().equals("f1")) user.files = true;
             if (ts <= System.currentTimeMillis() + 60_000) user.lastSeen = Math.max(user.lastSeen, ts);
             user.online = System.currentTimeMillis() - user.lastSeen < ONLINE_MS;
             // A fresh announcement can follow a long absence. Give cached acknowledgments time to arrive.
@@ -598,6 +602,9 @@ public final class FaceTimeService {
         return u!=null&&u.uuid.equals(id)&&u!=me?u:null;
     }
     public String snapKey(User u){return u.key==null?"":u.key;}
+    /** Big Snaps: one encrypted file on the relay (see {@link Relay#store}). */
+    public CompletableFuture<String> snapStore(byte[] data){return relay.store(data);}
+    public CompletableFuture<byte[]> snapLoad(String link){return relay.load(link);}
     public CompletableFuture<Boolean> snapPacket(User u,Map<String,Object> msg){
         return snapSendPinned(u,u.key,msg);
     }

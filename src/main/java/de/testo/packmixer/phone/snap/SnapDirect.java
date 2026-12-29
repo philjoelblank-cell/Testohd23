@@ -3,6 +3,7 @@ package de.testo.packmixer.phone.snap;
 import de.testo.packmixer.phone.FaceTimeService;
 import de.testo.packmixer.phone.FaceTimeService.User;
 import de.testo.packmixer.phone.store.Store;
+import java.io.ByteArrayOutputStream;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
@@ -18,6 +19,14 @@ public final class SnapDirect extends SnapLink {
     private final Map<String,Map<String,Object>> people=new LinkedHashMap<>();
     private final List<Map<String,Object>> messages=new ArrayList<>();
     private final Map<String,Transfer> pending=new HashMap<>();
+    /**
+     * Big Snaps go up to the relay once as encrypted files (all friends it goes to share them) and the friend gets the
+     * links: before, every part went inside a message (4/3 bigger twice), again for every friend and every retry, and the
+     * relay's few MB per player were used up after one or two videos.
+     */
+    private final Map<String,Map<String,Object>> uploads=new HashMap<>();
+    private final Set<String> fetching=ConcurrentHashMap.newKeySet();
+    private static final long FRESH=150*60_000L; // the relay keeps files 3 hours
     private long next;
     private boolean retrying;
     public volatile int upload=-1;
@@ -92,7 +101,7 @@ public final class SnapDirect extends SnapLink {
                     if(data==null||!SnapHub.hash(data).equals(m.get("hash")))return;
                     var meta=Map.<String,Object>of("op","send","to",id,"type",str(m,"type"),
                             "text",str(m,"text"),"reply",str(m,"reply"));
-                    transmit(u,key,meta,data,mid,token,ticket,true);
+                    transmit(u,key,meta,data,mid,token,ticket,true,asset(m));
                     ok=true;
                 }catch(Exception ignored){}finally{
                     boolean sent=ok;
@@ -118,9 +127,40 @@ public final class SnapDirect extends SnapLink {
             messages.set(i,copy);if(messages.size()>400)trimHistory();refresh(true);break;
         }
     }
-    private void transmit(User u,String key,Map<String,Object> meta,byte[] bytes,String mid,String token,long ticket,boolean show)throws Exception{
+    private static byte[] fileAad(String hash){return ("testo-snap:"+hash).getBytes(java.nio.charset.StandardCharsets.UTF_8);}
+    /** Puts a Snap on the relay (once per file, for 2.5 hours), giving the links and the key. */
+    private Map<String,Object> uploaded(String asset,byte[] bytes,String hash,boolean show)throws Exception{
+        synchronized(uploads){
+            var done=uploads.get(asset);
+            if(done!=null&&System.currentTimeMillis()-num(done,"at")<FRESH)return done;
+        }
+        byte[] fileKey=de.testo.packmixer.phone.net.Crypto.random(32);
+        byte[] sealed=de.testo.packmixer.phone.net.Crypto.seal(fileKey,bytes,fileAad(hash));
+        int max=de.testo.packmixer.phone.net.Relay.FILE_MAX,n=(sealed.length+max-1)/max;
+        List<String> links=new ArrayList<>();
+        for(int p=0;p<n;p++){
+            if(closed)throw new CancellationException();
+            String link=phone.snapStore(Arrays.copyOfRange(sealed,p*max,Math.min(sealed.length,(p+1)*max))).get(120,TimeUnit.SECONDS);
+            if(link==null||link.contains(" "))throw new IllegalStateException("upload");
+            links.add(link);
+            if(show)upload=(p+1)*100/n;
+        }
+        var done=Map.<String,Object>of("links",String.join(" ",links),"fk",Base64.getEncoder().encodeToString(fileKey),"at",System.currentTimeMillis());
+        synchronized(uploads){uploads.put(asset,done);}
+        return done;
+    }
+    private void transmit(User u,String key,Map<String,Object> meta,byte[] bytes,String mid,String token,long ticket,boolean show,String asset)throws Exception{
         int count=Math.max(1,(bytes.length+PART-1)/PART);
         String hash=SnapHub.hash(bytes);
+        if(count>1&&u.files){ // big: as files, the message only carries the links
+            var up=uploaded(asset,bytes,hash,show);
+            if(closed||ticket!=generation)throw new CancellationException();
+            var m=new LinkedHashMap<String,Object>(meta);
+            m.put("id",mid);m.put("nonce",token);m.put("part",0);m.put("count",1);m.put("hash",hash);
+            m.put("size",bytes.length);m.put("links",up.get("links"));m.put("fk",up.get("fk"));
+            if(!phone.snapSendPinned(u,key,m).get(40,TimeUnit.SECONDS))throw new IllegalStateException();
+            return;
+        }
         for(int p=0;p<count;p++){
             if(closed||ticket!=generation)throw new CancellationException();
             var m=new LinkedHashMap<String,Object>(meta);
@@ -372,6 +412,7 @@ public final class SnapDirect extends SnapLink {
         if("oversize".equals(op)||"later".equals(op)){
             boolean size="oversize".equals(op);
             for(var prior:messages)if(mid.equals(prior.get("id"))&&id.equals(prior.get("to"))&&token.equals(prior.get("session"))){
+                if(bool(m,"relink"))synchronized(uploads){uploads.remove(asset(prior));} // its files were gone: upload again
                 defer(mid,size?DAY:15000L,size);break;
             }
             return;
@@ -385,6 +426,7 @@ public final class SnapDirect extends SnapLink {
         }
         String type=str(m,"type"),body=str(m,"data"),text=str(m,"text"),reply=str(m,"reply"),hash=str(m,"hash");
         long count=num(m,"count"),part=num(m,"part");
+        if(str(m,"links")!=null){fetchFiles(u,id,mid,token,m);return;}
         if(type==null||!Set.of("text","photo","video","voice").contains(type)||body==null||body.length()>1200000||
            text==null||text.length()>500||reply==null||(!reply.isEmpty()&&!valid(reply))||hash==null||!hash.matches("[0-9a-f]{64}")||
            count<1||count>(MAX+PART-1)/PART||part<0||part>=count)return;
@@ -409,19 +451,58 @@ public final class SnapDirect extends SnapLink {
         queue.execute(()->{
             byte[] data=new byte[(t.parts.length-1)*PART+t.parts[t.parts.length-1].length];
             for(int k=0;k<t.parts.length;k++)System.arraycopy(t.parts[k],0,data,k*PART,t.parts[k].length);
-            boolean valid=hash.equals(SnapHub.hash(data))&&("text".equals(type)==(data.length==0));
-            if(valid&&data.length>0){
-                try{SnapMedia.parse(type,data);cache(mid,data);}
-                catch(Exception invalid){valid=false;}
+            arrived(u,id,mid,token,m,data,()->pending.remove(slot),false);
+        });
+    }
+    /** Checks a Snap that came in completely and keeps it (on the Snap thread; answers on the game thread). */
+    private void arrived(User u,String id,String mid,String token,Map<String,Object> m,byte[] data,Runnable done,boolean fromFiles){
+        String type=str(m,"type"),hash=str(m,"hash");
+        boolean valid=data!=null&&hash.equals(SnapHub.hash(data))&&("text".equals(type)==(data.length==0));
+        if(valid&&data.length>0){
+            try{SnapMedia.parse(type,data);cache(mid,data);}
+            catch(Exception invalid){valid=false;}
+        }
+        boolean good=valid;
+        session.main.execute(()->{
+            done.run();
+            if(closed||!token.equals(nonce(id))||!"friends".equals(rel(id))||!pinned(u))return;
+            if(!good){
+                if(fromFiles)phone.snapPacket(u,Map.of("op","later","id",mid,"nonce",token,"relink",true));
+                else reject(u,mid,token,false);
+                return;
             }
-            boolean good=valid;
-            session.main.execute(()->{
-                pending.remove(slot);
-                if(closed||!token.equals(nonce(id))||!"friends".equals(rel(id))||!pinned(u))return;
-                if(!good){reject(u,mid,token,false);return;}
-                streak(id,false,m);add(id,self,mid,m,data);
-                phone.snapPacket(u,Map.of("op","delivered","id",mid,"nonce",token));
-            });
+            streak(id,false,m);add(id,self,mid,m,data);
+            phone.snapPacket(u,Map.of("op","delivered","id",mid,"nonce",token));
+        });
+    }
+    /** A big Snap as files on the relay: fetch all parts, decrypt, check. */
+    private void fetchFiles(User u,String id,String mid,String token,Map<String,Object> m){
+        String type=str(m,"type"),text=str(m,"text"),reply=str(m,"reply"),hash=str(m,"hash"),links=str(m,"links"),fk=str(m,"fk");
+        long size=num(m,"size");
+        if(type==null||!Set.of("photo","video","voice").contains(type)||text==null||text.length()>500||reply==null||
+           (!reply.isEmpty()&&!valid(reply))||hash==null||!hash.matches("[0-9a-f]{64}")||fk==null||links.length()>16000||size<=0||size>MAX)return;
+        if(size>session.maxMiB*1048576L){reject(u,mid,token,true);session.notice="Snap zu groß · Limit erhöhen";return;}
+        byte[] fileKey;
+        try{fileKey=Base64.getDecoder().decode(fk);}catch(IllegalArgumentException ex){return;}
+        if(fileKey.length!=32)return;
+        String[] parts=links.split(" ");
+        int max=de.testo.packmixer.phone.net.Relay.FILE_MAX;
+        if(parts.length<1||parts.length>(size+28+max-1)/max)return;
+        String slot=id+mid;
+        if(!fetching.add(slot))return; // already on its way (the friend sent it again)
+        queue.execute(()->{
+            byte[] data=null;
+            try{
+                var all=new ByteArrayOutputStream();
+                for(String link:parts){
+                    byte[] b=phone.snapLoad(link).get(120,TimeUnit.SECONDS);
+                    if(b==null||all.size()+b.length>size+28)throw new IllegalStateException("file");
+                    all.write(b);
+                }
+                data=de.testo.packmixer.phone.net.Crypto.open(fileKey,all.toByteArray(),fileAad(hash));
+                if(data!=null&&data.length!=size)data=null;
+            }catch(Exception failed){data=null;}
+            arrived(u,id,mid,token,m,data,()->fetching.remove(slot),true);
         });
     }
 }
