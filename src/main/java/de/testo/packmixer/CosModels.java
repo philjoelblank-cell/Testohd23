@@ -49,7 +49,7 @@ final class CosModels {
 		/** How far the left / right arm swings back (radians), for the cloak strips behind the arms. */
 		float armL, armR;
 		/** Pets: walk cycle (radians) and how far they sit down (0..1). */
-		float walkPos, sit;
+		float walkPos, sit, hop, speech;
 	}
 
 	record Anim(int type, int axis, float amp, float amp2, float speed, float speed2, float phase, float open, float fold, float walk, float leg, float sideL, float sideR, float sideB,
@@ -77,14 +77,18 @@ final class CosModels {
 	static final class CosModel extends Model<State> {
 		final Map<ModelPart, List<Anim>> anims;
 
-		CosModel(ModelPart root, Map<ModelPart, List<Anim>> anims) {
+		private final TungRig tung;
+
+		CosModel(ModelPart root, Map<ModelPart, List<Anim>> anims, String id) {
 			super(root, RenderTypes::entityTranslucent);
 			this.anims = anims;
+			tung = "pet_tung".equals(id) ? new TungRig(root) : null;
 		}
 
 		@Override
 		public void setupAnim(State s) {
 			super.setupAnim(s); // back to the rest pose
+			if (tung != null) tung.apply(s);
 			for (Map.Entry<ModelPart, List<Anim>> e : anims.entrySet()) {
 				ModelPart p = e.getKey();
 				for (Anim a : e.getValue()) {
@@ -244,7 +248,7 @@ final class CosModels {
 		ModelPart baked = LayerDefinition.create(mesh, texSize.get(0).getAsInt(), texSize.get(1).getAsInt()).bakeRoot();
 		Map<ModelPart, List<Anim>> anims = new HashMap<>();
 		collect(baked, byName, anims);
-		CosModel model = new CosModel(baked, anims);
+		CosModel model = new CosModel(baked, anims, id);
 		Identifier tex = Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/cosmetic/" + id + ".png");
 		Identifier glow = j.has("glow") && j.get("glow").getAsBoolean()
 				? Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "textures/cosmetic/" + id + "_glow.png") : null;
