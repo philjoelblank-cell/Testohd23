@@ -45,11 +45,35 @@ public interface Relay {
     /** ntfy.sh keeps files up to 2 MB (2 MiB) for free; a little room for what ntfy adds. */
     int FILE_MAX = 2_000_000;
 
+    /**
+     * The relay said its free limit for this player is used up for now ("too many" or "no room for files"). Big things
+     * (Snap files, photos) then wait, so what is left goes to calls and messages.
+     */
+    default boolean limited() { return false; }
+
     void close();
 
     /** ntfy.sh over HTTPS. */
     final class Ntfy implements Relay {
         private static final String BASE = "https://ntfy.sh/";
+        /** Until when big things wait (see {@link Relay#limited}). */
+        private static volatile long limitedUntil, loggedAt;
+
+        /** 429: too many for now, 413/507: no room for more files (they are kept 3 hours). */
+        private static boolean ok(int status) {
+            if (status == 429 || status == 413 || status == 507) {
+                long now = System.currentTimeMillis();
+                limitedUntil = now + (status == 429 ? 20 : 40) * 60_000L;
+                if (now - loggedAt > 10 * 60_000L) {
+                    loggedAt = now;
+                    PhoneLog.line("Relay-Limit erreicht (HTTP " + status + "), große Uploads warten");
+                }
+            }
+            return status / 100 == 2;
+        }
+
+        @Override
+        public boolean limited() { return System.currentTimeMillis() < limitedUntil; }
         private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         private volatile boolean closed;
         private Thread thread;
@@ -66,7 +90,7 @@ public interface Relay {
             if (body.length() > 3800) b.header("Filename", "m.txt").PUT(HttpRequest.BodyPublishers.ofString(body));
             else b.POST(HttpRequest.BodyPublishers.ofString(body));
             return http.sendAsync(b.build(), HttpResponse.BodyHandlers.discarding())
-                    .thenApply(r -> r.statusCode() / 100 == 2)
+                    .thenApply(r -> ok(r.statusCode()))
                     .exceptionally(e -> false);
         }
 
@@ -137,7 +161,7 @@ public interface Relay {
             HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + topic)).timeout(Duration.ofSeconds(60))
                     .header("Filename", "p.bin").PUT(HttpRequest.BodyPublishers.ofByteArray(data)).build();
             return http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
-                if (r.statusCode() / 100 != 2) return null;
+                if (!ok(r.statusCode())) return null;
                 String url = Json.str(Json.obj(Json.parseObject(r.body()), "attachment"), "url");
                 return url != null && url.startsWith(BASE) ? url : null;
             }).exceptionally(e -> null);
@@ -179,12 +203,26 @@ public interface Relay {
         private static final Map<String, List<Consumer<String>>> TOPICS = new java.util.concurrent.ConcurrentHashMap<>();
         private static final Map<String, List<String>> HISTORY = new java.util.concurrent.ConcurrentHashMap<>();
         public static volatile boolean down;
+        /** Tests: as if the relay had said its free limit is used up. */
+        public static volatile boolean full;
+        /** Tests: how many texts were published (all phones together). */
+        public static final java.util.concurrent.atomic.AtomicInteger PUBLISHED = new java.util.concurrent.atomic.AtomicInteger();
+        /** Tests: every n-th publish fails (0 = none), like a relay that is busy. */
+        public static volatile int dropEvery;
+        /** Tests: only the publish with this number fails (0 = none). */
+        public static volatile int dropAt;
+        /** Tests: how many more files the relay takes (-1 = no limit), like its storage running full. */
+        public static volatile int storesLeft = -1;
+
+        @Override
+        public boolean limited() { return full; }
         private static final Map<String, byte[]> FILES = new java.util.concurrent.ConcurrentHashMap<>();
         private final List<Runnable> unsub = new ArrayList<>();
 
         @Override
         public CompletableFuture<String> store(byte[] data) {
-            if (down || data == null || data.length > FILE_MAX) return CompletableFuture.completedFuture(null);
+            if (down || data == null || data.length > FILE_MAX || storesLeft == 0) return CompletableFuture.completedFuture(null);
+            if (storesLeft > 0) storesLeft--;
             String link = "memory:" + java.util.UUID.randomUUID();
             FILES.put(link, data.clone());
             return CompletableFuture.completedFuture(link);
@@ -201,6 +239,8 @@ public interface Relay {
         @Override
         public CompletableFuture<Boolean> publish(String topic, String body) {
             if (down) return CompletableFuture.completedFuture(false);
+            int n = PUBLISHED.incrementAndGet(), drop = dropEvery;
+            if (drop > 0 && n % drop == 0 || n == dropAt) return CompletableFuture.completedFuture(false);
             HISTORY.computeIfAbsent(topic, k -> new CopyOnWriteArrayList<>()).add(body);
             for (Consumer<String> c : TOPICS.getOrDefault(topic, List.of())) CompletableFuture.runAsync(() -> c.accept(body));
             return CompletableFuture.completedFuture(true);
@@ -231,6 +271,11 @@ public interface Relay {
             HISTORY.clear();
             FILES.clear();
             down = false;
+            full = false;
+            dropEvery = 0;
+            dropAt = 0;
+            storesLeft = -1;
+            PUBLISHED.set(0);
         }
     }
 }

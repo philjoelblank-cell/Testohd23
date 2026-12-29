@@ -88,7 +88,55 @@ public class SnapDirectCheck {
             waitUntil(() -> delivered(a, c), "old way delivered");
             require(Relay.Memory.files() == before, "no files for an old phone");
             System.out.println("OK older friend gets it the old way");
-            System.out.println("SNAP DIRECT PASS big snaps as files once, shared by friends, older phones the old way");
+            a.user(c.me().id).files = true;
+
+            // the relay said its free limit is used up: big Snaps wait (no upload, nothing published), then go
+            Relay.Memory.full = true;
+            before = Relay.Memory.files();
+            int sent = Relay.Memory.PUBLISHED.get();
+            link(a).request(Map.of("op", "send", "to", b.me().uuid.toString(), "type", "photo", "text", "", "reply", ""), raw, null);
+            long until = System.currentTimeMillis() + 3000;
+            waitUntil(() -> { tickAll(a, b); return System.currentTimeMillis() > until; }, "limited: big snap waits");
+            require(Relay.Memory.files() == before && Relay.Memory.PUBLISHED.get() == sent, "nothing uploaded while limited");
+            require(a.snap.notice.contains("Relay-Limit"), "limit shown: " + a.snap.notice);
+            Relay.Memory.full = false;
+            waitUntil(() -> got(b, a, "photo", 3), "after the limit it arrives");
+            waitUntil(() -> delivered(a, b), "delivered after the limit");
+            System.out.println("OK relay limit: big snap waited, then arrived");
+
+            // the relay's file space runs out after the first file: the next try goes on from the second file
+            Relay.Memory.storesLeft = 1;
+            before = Relay.Memory.files();
+            link(a).request(Map.of("op", "send", "to", b.me().uuid.toString(), "type", "photo", "text", "", "reply", ""), raw, null);
+            long half = System.currentTimeMillis() + 3000;
+            waitUntil(() -> { tickAll(a, b); return System.currentTimeMillis() > half; }, "upload stops halfway");
+            require(Relay.Memory.files() - before == 1, "one file up: " + (Relay.Memory.files() - before));
+            Relay.Memory.storesLeft = -1;
+            long resumeBy = System.nanoTime() + 45_000_000_000L;
+            while (!got(b, a, "photo", 4)) {
+                require(System.nanoTime() < resumeBy, "resumed upload arrives");
+                Runnable t = main.poll();
+                if (t == null) Thread.sleep(20); else t.run();
+            }
+            waitUntil(() -> delivered(a, b), "resumed delivered");
+            require(Relay.Memory.files() - before == 2, "resumed, not uploaded again: " + (Relay.Memory.files() - before) + " files");
+            System.out.println("OK upload resumed after the relay ran full (2 files, not 3)");
+
+            // a very big Snap to a friend whose phone does not take files: waits for their update, nothing published
+            a.user(c.me().id).files = false;
+            byte[] huge = Arrays.copyOf(raw, 6_500_000);
+            sent = Relay.Memory.PUBLISHED.get();
+            link(a).request(Map.of("op", "send", "to", c.me().uuid.toString(), "type", "photo", "text", "", "reply", ""), huge, null);
+            long w = System.currentTimeMillis() + 3000;
+            waitUntil(() -> { tickAll(a, c); return System.currentTimeMillis() > w; }, "huge snap waits for the update");
+            require(Relay.Memory.PUBLISHED.get() == sent, "not sent the old way: " + (Relay.Memory.PUBLISHED.get() - sent) + " packets");
+            require(list(link(a).state, "messages").stream().anyMatch(m -> bool(m, "update")), "marked as waiting for the update");
+            int filesBefore = Relay.Memory.files();
+            a.user(c.me().id).files = true;
+            waitUntil(() -> { tickAll(a, c); return Relay.Memory.files() - filesBefore >= 4; }, "after the update it goes up as files");
+            require(list(link(a).state, "messages").stream().noneMatch(m -> bool(m, "update")), "update mark gone");
+            System.out.println("OK huge snap waited for the friend's update, then went as files");
+            System.out.println("SNAP DIRECT PASS big snaps as files once, shared by friends, older phones the old way, relay limit waits, uploads resume");
         } finally {
             a.stop(); b.stop(); c.stop();
         }

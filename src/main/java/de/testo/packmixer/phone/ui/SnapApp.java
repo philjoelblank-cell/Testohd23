@@ -586,6 +586,7 @@ public final class SnapApp extends Apps.App {
                 String meta=Apps.timeLabel(num(m,"ts"))+(mine?bool(m,"read")?" · Gelesen":bool(m,"delivered")?" · Zugestellt":s.link instanceof SnapDirect && u.now-num(m,"ts")>SnapDirect.OUTBOX_TTL?" · Unbestätigt":bool(m,"queued")?" · Wartet":s.link instanceof SnapDirect?" · Ausstehend":" · Gesendet":"");
                 if(mine&&s.link instanceof SnapDirect direct&&!bool(m,"delivered")&&!bool(m,"read")){
                     if(bool(m,"oversize"))meta="Zu groß für Empfänger";
+                    else if(bool(m,"update"))meta="Wartet · Freund braucht 1.2.11";
                     else if(mid.equals(direct.uploading)&&direct.upload>=0)meta="Upload "+direct.upload+" %";
                     else if(bool(m,"queued")&&num(m,"retryAt")>u.now)meta="Neuer Versuch in "+((num(m,"retryAt")-u.now)/1000+1)+" s";
                 }

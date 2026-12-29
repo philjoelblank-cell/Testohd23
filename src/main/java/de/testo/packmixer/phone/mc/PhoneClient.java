@@ -84,6 +84,7 @@ public final class PhoneClient {
         Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));
         de.testo.packmixer.phone.ui.SkinHeads.init(store.dir());
         de.testo.packmixer.phone.ui.SkinHeads.defaultSkin = PhoneClient::defaultSkinPng;
+        de.testo.packmixer.phone.net.PhoneLog.sink = line -> de.testo.packmixer.PackMixerClient.LOGGER.info("[Testo Phone] {}", line);
         service = new FaceTimeService(r -> Minecraft.getInstance().execute(r), store, delegating, Boolean.getBoolean("testohd.autotest") ? new Relay.Memory() : new Relay.Ntfy(), PhoneClient::lookup);
         phone = new PhoneUI(service);
         camera = new CameraCapture(() -> Minecraft.getInstance().gui.setScreen(new PhoneScreen(phone, holder, renderer)));

@@ -54,7 +54,7 @@ public final class HitEffects {
 		// remembered per target, so the server's answer still counts when it comes late (ping)
 		if (falling) ATTACK.put(target.getId(), new int[]{ticks, mace ? 1 : 0});
 		if (falling || mace)
-			PackMixerClient.LOGGER.info("Testo Styles mace: hit {} falling={} ({}) mace={}", target.getId(), falling, Math.round(player.fallDistance * 10) / 10.0, mace);
+			if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("Testo Styles mace: hit {} falling={} ({}) mace={}", target.getId(), falling, Math.round(player.fallDistance * 10) / 10.0, mace);
 	}
 
 	/** Falling hits by you: target id -> {tick of the click, mace in the hand around the click (1/0)}. */
@@ -128,7 +128,7 @@ public final class HitEffects {
 			boolean byClick = click != null && click[1] == 1 && ticks - click[0] <= 40;
 			// ... or, if the click was not seen, around the moment the damage came in
 			boolean byTime = ticks - lastFallTick <= 6 && (mc.player.getMainHandItem().is(Items.MACE) || ticks - lastMaceTick <= 4);
-			PackMixerClient.LOGGER.info("Testo Styles mace: damage on {} type={} click={} time={}", entityId,
+			if (AutoTest.ENABLED) PackMixerClient.LOGGER.info("Testo Styles mace: damage on {} type={} click={} time={}", entityId,
 					type.getRegisteredName(), byClick, byTime);
 			if (!byClick && !byTime) return;
 		}
