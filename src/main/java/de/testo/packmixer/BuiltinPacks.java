@@ -21,9 +21,9 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 26;
-	/** V1 to V5 look exactly the same since this version: packs written by it stay as they are. */
-	private static final int UNCHANGED_SINCE = 25;
+	public static final int VERSION = 27;
+	/** Everything but the V packs looks exactly the same since this version: packs written by it stay as they are. */
+	private static final int UNCHANGED_SINCE = 26;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;
@@ -404,7 +404,7 @@ public final class BuiltinPacks {
 			Path m = dir.resolve(MARKER);
 			if (!Files.isRegularFile(m)) return false;
 			String v = Files.readString(m).trim();
-			return v.equals(String.valueOf(VERSION)) || v.equals(String.valueOf(UNCHANGED_SINCE)) && V1Packs.isV1(t.name) && !t.name.equals(ColorPacks.DOOM);
+			return v.equals(String.valueOf(VERSION)) || v.equals(String.valueOf(UNCHANGED_SINCE)) && ColorPacks.clean(t.name) == null;
 		} catch (Exception e) {
 			return false;
 		}
@@ -665,6 +665,11 @@ public final class BuiltinPacks {
 		ColorPacks.Spec colors = ColorPacks.index(th.name) >= 0 ? ColorPacks.of(th.name) : null;
 		if (colors != null) {
 			generateColors(th, colors, root, a);
+			return;
+		}
+		ColorPacks.Spec clean = ColorPacks.clean(th.name);
+		if (clean != null) {
+			generateClean(th, clean, root, a);
 			return;
 		}
 		if (isV5(th.name)) {
@@ -944,6 +949,68 @@ public final class BuiltinPacks {
 			write(image(128, 128, ColorPacks.icon(s, ColorPacks.recolor(s, "item/diamond_sword.png", 16, 16, sw, sw), ColorPacks.recolor(s, "item/totem_of_undying.png", 16, 16, pixels(totem), null),
 					ColorPacks.crystal(s, "item/end_crystal.png", 16, 16, pixels(crystal), 6))), root.resolve("pack.png"));
 		}
+	}
+
+	/**
+	 * The V packs (since 1.2.13): every texture is the vanilla drawing in clean colours that match the sky of the pack,
+	 * nothing is animated (no moving items, crystal, totem, shields or blocks). Only Minecraft's own animations stay
+	 * (anchor top, fire), and the sky stays exactly as it was.
+	 */
+	private static void generateClean(Theme th, ColorPacks.Spec s, Path root, Path a) throws Exception {
+		ctx().current = null; // everything is coloured here, nothing on top
+		ctx().element = null;
+		ctx().palette = null;
+		for (String path : ColorPacks.files()) {
+			safe(() -> {
+				NativeImage img = colored(s, path);
+				if (img == null) return;
+				write(img, a.resolve(path));
+				copyMeta(path, a); // only Minecraft's own .mcmeta files (anchor top, fire, scaling of the hotbar)
+			});
+		}
+		safe(() -> { // the OP gap uses the drawing of the golden apple
+			try (NativeImage apple = vanilla("item/golden_apple.png")) {
+				if (apple == null) return;
+				int w = apple.getWidth(), h = apple.getHeight();
+				write(image(w, h, ColorPacks.recolor(s, "item/enchanted_golden_apple.png", w, h, pixels(apple), null)), a.resolve("item/enchanted_golden_apple.png"));
+			}
+		});
+		safe(() -> { // the totem: still, its eyes in the light colour of the pack
+			try (NativeImage totem = vanilla("item/totem_of_undying.png")) {
+				if (totem == null) return;
+				int w = totem.getWidth(), h = totem.getHeight();
+				write(image(w, h, ColorPacks.breathe(s, "item/totem_of_undying.png", w, h, pixels(totem), 0.6)), a.resolve("item/totem_of_undying.png"));
+				Files.deleteIfExists(a.resolve("item/totem_of_undying.png.mcmeta"));
+			}
+		});
+		for (String path : new String[]{"item/end_crystal.png", "entity/end_crystal/end_crystal.png"}) { // the crystal: still
+			safe(() -> {
+				try (NativeImage src = vanilla(path)) {
+					if (src == null) return;
+					int w = src.getWidth(), h = src.getHeight();
+					write(image(w, h, ColorPacks.recolor(s, path, w, h, pixels(src), null)), a.resolve(path));
+					Files.deleteIfExists(a.resolve(path + ".mcmeta"));
+				}
+			});
+		}
+		if (!isV5(th.name)) safe(() -> PackExtras.sun(th, a)); // the sky stays as it was: V1 to V4 had their own sun
+		safe(() -> PackExtras.sky(th, root)); // the moving sky is drawn by LiveSky, these pictures are the fallback
+		Files.writeString(root.resolve("pack.mcmeta"), """
+				{
+				  "pack": {
+				    "description": {"translate": "packmixer.pack.desc.%s", "fallback": "Made by Testo"},
+				    "min_format": 75,
+				    "max_format": 75
+				  }
+				}
+				""".formatted(th.description), StandardCharsets.UTF_8);
+		try (NativeImage sword = vanilla("item/diamond_sword.png"); NativeImage totem = vanilla("item/totem_of_undying.png"); NativeImage crystal = vanilla("item/end_crystal.png")) {
+			int[] sw = pixels(sword);
+			write(image(128, 128, ColorPacks.icon(s, ColorPacks.recolor(s, "item/diamond_sword.png", 16, 16, sw, sw),
+					ColorPacks.breathe(s, "item/totem_of_undying.png", 16, 16, pixels(totem), 0.6),
+					ColorPacks.recolor(s, "item/end_crystal.png", 16, 16, pixels(crystal), null))), root.resolve("pack.png"));
+		}
+		safe(() -> basicTotem(th));
 	}
 
 	/** Testo Doom keeps its look and animations; armour, wings and the bars get their steel and green instead of plain vanilla. */

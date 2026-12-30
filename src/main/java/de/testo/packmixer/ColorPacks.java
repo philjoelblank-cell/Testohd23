@@ -18,11 +18,18 @@ final class ColorPacks {
 	record Spec(String key, String name, String sky, int[] skyColors, Map<Character, int[]> ramps) {
 	}
 
-	static final Map<String, Spec> ALL = load();
+	static final Map<String, Spec> ALL = load("colors.txt");
+	/** The V packs (not Doom): since 1.2.13 also only the vanilla drawings, in clean colours of their sky, nothing animated. */
+	static final Map<String, Spec> CLEAN = load("vcolors.txt");
 
-	private static Map<String, Spec> load() {
+	/** Colours of a V pack, null for every other pack. */
+	static Spec clean(String name) {
+		return name == null ? null : CLEAN.get(name);
+	}
+
+	private static Map<String, Spec> load(String file) {
 		Map<String, Spec> all = new LinkedHashMap<>();
-		try (InputStream in = ColorPacks.class.getResourceAsStream("/assets/testohd_styles/packs/colors.txt");
+		try (InputStream in = ColorPacks.class.getResourceAsStream("/assets/testohd_styles/packs/" + file);
 			 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
 			String line;
 			while ((line = r.readLine()) != null) {
@@ -34,7 +41,7 @@ final class ColorPacks {
 				all.put(f[1], new Spec(f[0], f[1], sky[0], colors(sky[1]), ramps));
 			}
 		} catch (Exception e) {
-			throw new IllegalStateException("packs/colors.txt", e);
+			throw new IllegalStateException("packs/" + file, e);
 		}
 		return all;
 	}

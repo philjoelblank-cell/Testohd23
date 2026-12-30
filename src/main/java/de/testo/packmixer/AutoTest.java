@@ -1611,9 +1611,11 @@ final class AutoTest {
 		command("item replace entity @p armor.head with diamond_helmet");
 		command("item replace entity @p armor.legs with diamond_leggings");
 		command("item replace entity @p armor.feet with diamond_boots");
-		java.util.List<String> names = new java.util.ArrayList<>(ColorPacks.ALL.keySet());
+		boolean vOnly = "vpacks".equals(System.getProperty("testohd.look")); // only the V packs, without the skies
+		java.util.List<String> names = new java.util.ArrayList<>(vOnly ? java.util.List.of() : ColorPacks.ALL.keySet());
+		names.addAll(ColorPacks.CLEAN.keySet());
 		for (String name : names) {
-			String tag = name.toLowerCase().replace("testo ", "").replace(' ', '_');
+			String tag = name.toLowerCase().replace("testo ", "").replace("ä", "ae").replace(' ', '_');
 			step("packs use " + tag, 2, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();
 				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, name);
@@ -1633,6 +1635,11 @@ final class AutoTest {
 			shot("p_" + tag + "_inventar");
 			step("packs close " + tag, 2, () -> mc.gui.setScreen(null));
 			command("gamemode creative");
+		}
+		if (vOnly) {
+			step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
+			step("packs quit", 20, mc::stop);
+			return;
 		}
 		// ---- every sky of every pack: none may look like another one, all shaders must work
 		for (String c : new String[]{"kill @e[type=!player]", "fill -12 200 -6 12 206 18 air", "item replace entity @p armor.head with air", "tp @p 0.5 200 0.5 0 -26"}) command(c);
@@ -2710,6 +2717,10 @@ final class AutoTest {
 			weatherTest(mc);
 			return;
 		}
+		if ("anchor".equals(System.getProperty("testohd.look"))) { // respawn anchors looked at from above: nothing below may show through
+			anchorTest(mc);
+			return;
+		}
 		// old names from a saved config must turn into the new pieces
 		step("look old names", 2, () -> {
 			Cosmetics.Slot.HEAD.set("straw_hat");
@@ -2909,6 +2920,100 @@ final class AutoTest {
 	}
 
 	/** Rain, snow and lightning with a few skies, at day and at night, and the normal weather as before. */
+	/**
+	 * Anchors in a stone floor over a bright cave (gold, glowstone, lava): looked at from above, standing on them, from
+	 * the side and in third person, with no pack, with the mix of a player and with every V pack. If anything of the cave
+	 * shows up in an anchor, it is see-through (x-ray). Every picture is also checked by its colours (log line ANCHOR).
+	 */
+	private static void anchorTest(Minecraft mc) {
+		for (String c : new String[]{"kill @e[type=!player]", "fill -12 186 -6 12 199 18 air", "fill -8 186 -2 8 186 14 gold_block", "fill -8 187 -2 8 187 14 lava",
+				"fill -8 186 -2 -8 194 14 glowstone", "fill 8 186 -2 8 194 14 glowstone", "fill -8 186 -2 8 194 -2 glowstone", "fill -8 186 14 8 194 14 glowstone",
+				"fill -8 195 -2 8 198 14 stone", "fill -12 199 -6 12 199 18 air",
+				"setblock 0 198 6 respawn_anchor[charges=4]", "setblock -3 198 6 respawn_anchor[charges=0]", "setblock 3 198 6 respawn_anchor[charges=2]",
+				"setblock -3 198 9 obsidian", "setblock 3 198 9 glowstone", "setblock 0 199 10 respawn_anchor[charges=4]", "setblock 1 199 10 obsidian",
+				"fillbiome -11 180 -11 11 235 20 minecraft:plains"}) command(c);
+		step("anchor hud", 20, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		step("anchor glass pack", 2, () -> { // somebody's pack with a see-through anchor top (made for glass anchors)
+			try {
+				java.nio.file.Path root = PackMixerConfig.packsDir().resolve("Anker Glas Test"), tex = root.resolve("assets/minecraft/textures/block");
+				java.nio.file.Files.createDirectories(tex);
+				java.nio.file.Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"test\",\"min_format\":75,\"max_format\":75}}");
+				for (String f : new String[]{"respawn_anchor_top", "respawn_anchor_top_off", "respawn_anchor_side4"}) {
+					java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+					for (int y = 0; y < 16; y++)
+						for (int x = 0; x < 16; x++) {
+							boolean edge = x < 2 || y < 2 || x > 13 || y > 13;
+							img.setRGB(x, y, edge ? 0xFF3A1A5A : f.endsWith("side4") ? 0xFF6A2AB0 : (x + y) % 4 == 0 ? 0x60D070FF : 0x00000000);
+						}
+					javax.imageio.ImageIO.write(img, "png", tex.resolve(f + ".png").toFile());
+				}
+			} catch (Exception e) {
+				throw new IllegalStateException(e);
+			}
+		});
+		String[][] mixes = {
+				{"glas", "respawn_anchor=Anker Glas Test"},
+				{"vanilla"},
+				{"spieler", "respawn_anchor=Testo Christmas V1 Turquoise", "glowstone=Testo Christmas V1 Turquoise", "obsidian=Testo V1 Black"},
+				{"v1_purple", "*=Testo V1 Purple"}, {"v2_mono", "*=Testo V2 Mono"}, {"v3_tide", "*=Testo V3 Tide"}, {"v4_meer", "*=Testo V4 Meer"},
+				{"v5_nebula", "*=Testo V5 Nebula"}, {"x_beere", "*=Testo Weihnachten V4 Beere"}, {"doom", "*=Testo Doom"}, {"frostbite", "*=Testo Frostbite"}};
+		for (String[] mix : mixes) {
+			String tag = mix[0];
+			step("anchor pack " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (int i = 1; i < mix.length; i++) {
+					String[] kv = mix[i].split("=", 2);
+					if (kv[0].equals("*")) for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, kv[1]);
+					else sel.put(kv[0], kv[1]);
+				}
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("anchor reload " + tag, () -> mc.gui.overlay() == null, () -> { });
+			step("anchor settle " + tag, 40, () -> { });
+			step("anchor solid " + tag, 1, () -> { // every anchor texture in the mixed pack must be solid
+				java.nio.file.Path tex = mc.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME).resolve("assets/minecraft/textures/block");
+				java.util.List<String> holes = new java.util.ArrayList<>();
+				int n = 0;
+				for (String f : new String[]{"respawn_anchor_top", "respawn_anchor_top_off", "respawn_anchor_bottom", "respawn_anchor_side0", "respawn_anchor_side4", "obsidian", "glowstone"}) {
+					java.nio.file.Path file = tex.resolve(f + ".png");
+					if (!java.nio.file.Files.isRegularFile(file)) continue;
+					n++;
+					try {
+						if (!SolidTextures.opaque(java.nio.file.Files.readAllBytes(file))) holes.add(f);
+					} catch (Exception e) {
+						holes.add(f + " " + e);
+					}
+				}
+				PackMixerClient.LOGGER.info("autotest: ANCHOR {} {} {} textures in the mix, see-through: {}", holes.isEmpty() ? "PASS" : "FAIL", tag, n, holes);
+			});
+			// {x, y, z, yaw, pitch, name}: straight down onto the anchor in the floor (close, standing on it, higher), at an angle, from the side
+			double[][] views = {{0.5, 199.0, 6.5, 0, 90}, {0.5, 201.0, 6.5, 0, 90}, {0.5, 199.0, 4.2, 0, 62}, {-3.5, 199.0, 6.5, 0, 90}, {3.5, 199.4, 6.5, 0, 90},
+					{0.5, 200.0, 7.0, 0, 75}, {0.5, 199.0, 13.5, 180, 30}};
+			String[] names = {"oben_drauf", "oben_hoch", "schraeg", "leer_oben", "halb_oben", "frei_oben", "seite"};
+			for (int v = 0; v < views.length; v++) {
+				double[] w = views[v];
+				String shotName = "a_" + tag + "_" + names[v];
+				command(String.format(java.util.Locale.ROOT, "tp @p %.2f %.2f %.2f %.0f %.0f", w[0], w[1], w[2], w[3], w[4]));
+				step("anchor view " + shotName, 14, () -> { });
+				shot(shotName);
+			}
+			step("anchor third " + tag, 4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			command("tp @p 0.5 199.0 8.6 180 70");
+			step("anchor third view " + tag, 14, () -> { });
+			shot("a_" + tag + "_f5");
+			step("anchor first " + tag, 2, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		}
+		step("anchor end", 2, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, false);
+			PackMixerClient.LOGGER.info("autotest: ANCHOR finished");
+		});
+		step("anchor quit", 20, mc::stop);
+	}
+
 	private static void weatherTest(Minecraft mc) {
 		command("kill @e[type=end_crystal]");
 		command("fill -12 199 -6 12 199 18 grass_block");
@@ -3601,7 +3706,7 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.gui.overlay() == null && mc.gui.screen() != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
-		if ("packs".equals(System.getProperty("testohd.look"))) {
+		if ("packs".equals(System.getProperty("testohd.look")) || "vpacks".equals(System.getProperty("testohd.look"))) {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
 			return;
 		}
@@ -3650,7 +3755,7 @@ final class AutoTest {
 			hubTest(mc);
 			return;
 		}
-		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look"))) {
+		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look"))) {
 			lookTest(mc);
 			return;
 		}
