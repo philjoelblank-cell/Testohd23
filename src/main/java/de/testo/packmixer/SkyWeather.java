@@ -113,7 +113,7 @@ final class SkyWeather {
 	static Vector3f mood(Minecraft mc, float rainBrightness) {
 		if (testMood != null) return new Vector3f(testMood);
 		long now = System.nanoTime();
-		float dt = last == 0 ? 0.05f : Math.min(0.25f, (now - last) / 1e9f);
+		float dt = last == 0 ? 0.05f : Math.min(1f, (now - last) / 1e9f);
 		last = now;
 		if (mc.level == null || colors() == null) return new Vector3f();
 		float rain = Math.max(0f, Math.min(1f, 1f - rainBrightness));
@@ -210,9 +210,9 @@ final class SkyWeather {
 		float[] px = new float[W * H * 4];
 		Random rnd = new Random(104_729L + c[2] * 17L + c[0]);
 		int flake = mix(0xFFFFFF, c[2], 0.2), glow = mix(0xFFFFFF, c[2], 0.65);
-		for (int i = 0; i < 66; i++) {
+		for (int i = 0; i < 60; i++) {
 			double x = rnd.nextDouble() * W, y = rnd.nextDouble() * H;
-			double u = rnd.nextDouble(), r = 1.5 + u * u * 2.6, peak = 0.72 + rnd.nextDouble() * 0.28;
+			double u = rnd.nextDouble(), r = 1.2 + u * u * 2.2, peak = 0.7 + rnd.nextDouble() * 0.28;
 			boolean sparkle = rnd.nextInt(7) == 0, star = stars && r > 2.4 && rnd.nextInt(3) == 0;
 			double turn = rnd.nextDouble() * Math.PI / 3;
 			int reach = (int) Math.ceil(r * (sparkle ? 2.6 : star ? 2.0 : 1.3)) + 1;

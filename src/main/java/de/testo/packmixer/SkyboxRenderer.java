@@ -290,7 +290,9 @@ public final class SkyboxRenderer {
 			GpuBuffer indices = quads.getBuffer(36);
 			for (Layer l : layers) {
 				double stormTime=DoomAtmosphere.seconds();
-                float b = Math.max(0f, Math.min(1f, fade(l, time) * rain))*DoomAtmosphere.opacity(l.texture,stormTime);
+                // our skies stay in the rain (Doom is a storm anyway), other skies fade into the grey rain sky as before
+                float wet = SkyWeather.colors() != null ? 1f - (1f - Math.max(0f, Math.min(1f, rain))) * 0.3f : rain;
+                float b = Math.max(0f, Math.min(1f, fade(l, time) * wet))*DoomAtmosphere.opacity(l.texture,stormTime);
 				if (b < 1e-4f) continue;
 				DoomLightning.update(l.texture);
 				AbstractTexture tex = mc.getTextureManager().getTexture(l.texture);
