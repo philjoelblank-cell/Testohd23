@@ -1738,8 +1738,10 @@ final class AutoTest {
 				"item replace entity @p armor.head with netherite_helmet" + g, "item replace entity @p armor.chest with netherite_chestplate" + g,
 				"item replace entity @p armor.legs with netherite_leggings" + g, "item replace entity @p armor.feet with netherite_boots" + g,
 				"xp set @p 30 levels", "effect clear @p", "time set 6000", "weather clear"}) build.add(c);
+		command("tp @p 112.5 200 116.5 0 0"); // first go there: commands only work where the world is loaded
+		step("preview go", 80, () -> { });
 		for (String c : build) command(c);
-		step("preview setup", 40, () -> {
+		step("preview setup", 60, () -> {
 			PackMixerConfig.settings().dropLockIcon = false; // no locks on the items in the pictures
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 			LiveSky.testSeconds = 17.2;
@@ -1756,14 +1758,15 @@ final class AutoTest {
 			when("preview reload " + tag, () -> mc.gui.overlay() == null, () -> { });
 			command("gamemode survival @p");
 			command("tp @p 100.5 200 99.4 0 2");
-			step("preview frames " + tag, 50, () -> {
+			step("preview frames " + tag, 80, () -> { // long enough for the item name over the hotbar to be gone
 				mc.gui.hud.getChat().clearMessages(true);
 				mc.gui.setScreen(null);
 				mc.player.getInventory().setSelectedSlot(0);
 			});
 			shot("q_" + num + "_" + tag + "_1");
+			step("preview slot " + tag, 1, () -> mc.player.getInventory().setSelectedSlot(5));
 			command("tp @p 130.5 200 129.2 0 22");
-			step("preview crystals " + tag, 40, () -> mc.player.getInventory().setSelectedSlot(5));
+			step("preview crystals " + tag, 80, () -> { });
 			shot("q_" + num + "_" + tag + "_2");
 		}
 		step("preview end", 2, () -> {
