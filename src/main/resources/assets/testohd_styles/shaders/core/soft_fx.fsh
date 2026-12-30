@@ -10,11 +10,13 @@ in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
 in vec2 texCoord0;
 in vec4 vertexColor;
+in float overGround;
 
 out vec4 fragColor;
 
 void main() {
     vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;
+    color.a *= smoothstep(0.0, 0.55, overGround); // goes softly into the ground instead of ending in a hard edge
     if (color.a < 0.004) {
         discard;
     }
