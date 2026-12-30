@@ -1719,12 +1719,12 @@ final class AutoTest {
 				"fill 80 198 80 150 198 150 dirt", "fillbiome 80 180 80 150 240 150 minecraft:plains", "gamerule spawn_mobs false",
 				// 1: the wall with the frames
 				"fill 95 200 105 105 203 105 polished_blackstone_bricks", "fill 95 204 105 105 204 105 polished_blackstone_brick_slab",
-				"setblock 96 200 102 cobweb", "setblock 104 199 102 netherrack", "setblock 104 200 102 fire", "setblock 94 200 104 respawn_anchor[charges=4]",
+				"setblock 96 200 104 cobweb", "setblock 104 199 104 netherrack", "setblock 104 200 104 fire", "setblock 94 200 104 respawn_anchor[charges=4]",
 				"setblock 106 200 104 glowstone", "setblock 93 200 103 obsidian",
 				// 2: the crystals
 				"fill 127 199 132 134 199 136 obsidian", "setblock 126 200 133 respawn_anchor[charges=4]", "setblock 135 200 133 respawn_anchor[charges=3]",
-				"setblock 126 200 135 glowstone", "setblock 135 200 135 glowstone", "setblock 129 200 131 cobweb", "setblock 132 200 131 cobweb",
-				"setblock 127 199 130 netherrack", "setblock 127 200 130 fire", "setblock 134 199 130 netherrack", "setblock 134 200 130 fire",
+				"setblock 126 200 135 glowstone", "setblock 135 200 135 glowstone", "setblock 128 200 137 cobweb", "setblock 133 200 137 cobweb",
+				"setblock 129 199 131 netherrack", "setblock 129 200 131 fire", "setblock 132 199 131 netherrack", "setblock 132 200 131 fire",
 				"summon end_crystal 128.5 200 134.5 {ShowBottom:0b}", "summon end_crystal 131 200 134.5 {ShowBottom:0b}", "summon end_crystal 133.5 200 134.5 {ShowBottom:0b}",
 				"place feature minecraft:oak 90 200 110", "place feature minecraft:oak 110 200 111", "place feature minecraft:birch 100 200 116",
 				"place feature minecraft:oak 123 200 142", "place feature minecraft:birch 138 200 143", "place feature minecraft:oak 131 200 147"));
@@ -1757,7 +1757,7 @@ final class AutoTest {
 			});
 			when("preview reload " + tag, () -> mc.gui.overlay() == null, () -> { });
 			command("gamemode survival @p");
-			command("tp @p 100.5 200 99.4 0 2");
+			command("tp @p 100.5 200 101.0 0 2"); // close enough that the glint on the items in the frames shows
 			step("preview frames " + tag, 80, () -> { // long enough for the item name over the hotbar to be gone
 				mc.gui.hud.getChat().clearMessages(true);
 				mc.gui.setScreen(null);
