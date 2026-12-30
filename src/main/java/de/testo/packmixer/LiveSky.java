@@ -54,6 +54,8 @@ final class LiveSky {
 	private static RenderPipeline show;
 	private static TextureTarget target;
 	private static volatile Spec current;
+	/** The pack the overworld sky comes from (also when it is not drawn live), or null. */
+	private static volatile String selected;
 	private static boolean broken;
 	/** Tests: a fixed moment of the animation (seconds), or below 0. */
 	static double testSeconds = -1;
@@ -98,12 +100,17 @@ final class LiveSky {
 	static void select(String pack) {
 		Spec s = of(pack);
 		current = s;
+		selected = pack;
 		broken = false;
 		if (s != null && PackMixerConfig.settings().liveSky) { // compile now, not at the first dusk
 			ready("night");
 			ready("day");
 			ready("show");
 		}
+	}
+
+	static String selectedPack() {
+		return selected;
 	}
 
 	/** True while the sky is drawn live (then sun, moon and stars of the game are left out: the sky has its own). */
@@ -213,9 +220,10 @@ final class LiveSky {
 			mv.pushMatrix();
 			try {
 				mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
-				float alpha = Math.max(0.35f, Math.min(1f, rain)); // rain: the grey of the game shines through
+				Vector3f mood = SkyWeather.mood(mc, rain);
+				float alpha = alpha(rain);
 				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv),
-						new Vector4f(1f / w, 1f / h, alpha, 1f), new Vector3f(), new Matrix4f());
+						new Vector4f(1f / w, 1f / h, alpha, 1f), mood, numbers(s.colors, s.night));
 				RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.blaze3d.PrimitiveTopology.QUADS);
 				GpuBuffer indices = quads.getBuffer(36);
 				try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky",
@@ -262,9 +270,10 @@ final class LiveSky {
 		mv.pushMatrix();
 		try {
 			mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
-			float alpha = Math.max(0.35f, Math.min(1f, rain)); // rain: the grey of the game shines through
-			if (day < 1f) NIGHT.show(mc, mv, seconds, alpha);
-			if (day > 0f) DAY.show(mc, mv, seconds, alpha * day);
+			Vector3f mood = SkyWeather.mood(mc, rain);
+			float alpha = alpha(rain);
+			if (day < 1f) NIGHT.show(mc, mv, seconds, alpha, mood);
+			if (day > 0f) DAY.show(mc, mv, seconds, alpha * day, mood);
 		} finally {
 			mv.popMatrix();
 		}
@@ -274,6 +283,15 @@ final class LiveSky {
 			d.close();
 			d.used = 0;
 		}
+	}
+
+	/**
+	 * How much of the sky stays in front of the game's grey rain sky. With the weather to the sky it stays (it gets the
+	 * mood of the rain in its own colours instead), otherwise the grey shines through as before.
+	 */
+	private static float alpha(float rain) {
+		if (SkyWeather.colors() != null) return 1f - (1f - Math.max(0f, Math.min(1f, rain))) * 0.12f;
+		return Math.max(0.35f, Math.min(1f, rain));
 	}
 
 	/** The numbers of a sky as the shaders expect them. */

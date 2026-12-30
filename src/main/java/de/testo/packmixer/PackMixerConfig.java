@@ -231,6 +231,7 @@ public final class PackMixerConfig {
 		public boolean noHotbarDrop = false;
 		public boolean liveSky = true;                 // Testo skies drawn live (moving) instead of a turning picture
 		public int liveSkyQuality = 60;                // 25..100 % of the screen size (smaller = more FPS)
+		public boolean skyWeather = true;              // rain and snow in the colours of the Testo sky, the sky in the mood of the weather
 		public boolean crystalGlow = false;            // Crystal Glow: glowing core, soft glow, see-through glass, shine
 		public int crystalGlowColor = 0xFF5AE0;
 		public String crystalGlowMode = "SOLID";       // SOLID, BLEND (between two colours, there and back), RAINBOW

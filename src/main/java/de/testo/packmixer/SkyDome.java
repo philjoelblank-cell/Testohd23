@@ -151,13 +151,15 @@ final class SkyDome {
 	}
 
 	/** Behind the world, with the clouds where they are at this moment. */
-	void show(Minecraft mc, Matrix4fc view, double now, float alpha) {
+	/** mood: rain, snow, lightning (see {@link SkyWeather#mood}). */
+	void show(Minecraft mc, Matrix4fc view, double now, float alpha, org.joml.Vector3f mood) {
 		int second = b < 0 ? a : b;
 		float[] v = numbers().clone();
 		v[9] = (float) (now - time[a]);
 		v[10] = (float) (now - time[second]);
 		v[11] = b < 0 ? 0 : (float) Math.max(0, Math.min(1, (now - time[a]) / Math.max(0.001, time[b] - time[a])));
-		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), new Vector4f((float) now, 0, alpha, 0), LiveSky.rest(v), LiveSky.numbers(spec.colors(), v));
+		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), new Vector4f((float) now, Math.min(1f, mood.x), alpha,
+				Math.min(0.99f, mood.y) + (float) Math.floor(Math.min(1f, mood.z) * 63f + 0.5f)), LiveSky.rest(v), LiveSky.numbers(spec.colors(), v));
 		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.blaze3d.PrimitiveTopology.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky", mc.gameRenderer.mainRenderTarget().getColorTextureView(),
