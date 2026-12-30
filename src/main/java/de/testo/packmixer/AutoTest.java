@@ -1702,6 +1702,10 @@ final class AutoTest {
 			if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect("potions");
 		});
 		shot("p__traenke");
+		step("packs explosions", 80, () -> {
+			if (mc.gui.screen() instanceof PackMixerScreen s) s.testSelect("explosion");
+		});
+		shot("p__explosionen");
 		step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
 		step("packs quit", 20, mc::stop);
 	}

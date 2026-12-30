@@ -209,8 +209,28 @@ public final class PreviewCache {
 					if (png != null) { path = icon; break; }
 				}
 			}
-			return png == null ? null : new Object[]{NativeImage.read(new ByteArrayInputStream(png)), path};
+			if (png == null) return null;
+			NativeImage img = NativeImage.read(new ByteArrayInputStream(png));
+			if (pack != null && invisible(img)) { // the pack turns it off (invisible explosions): the normal one, faint
+				byte[] normal = readVanilla(path);
+				if (normal != null) {
+					img.close();
+					img = NativeImage.read(new ByteArrayInputStream(normal));
+					for (int y = 0; y < img.getHeight(); y++)
+						for (int x = 0; x < img.getWidth(); x++) {
+							int c = img.getPixel(x, y);
+							img.setPixel(x, y, (((c >>> 24) * 30 / 100) << 24) | (c & 0xFFFFFF));
+						}
+				}
+			}
+			return new Object[]{img, path};
 		});
+	}
+
+	private static boolean invisible(NativeImage img) {
+		for (int y = 0; y < img.getHeight(); y++)
+			for (int x = 0; x < img.getWidth(); x++) if ((img.getPixel(x, y) >>> 24) != 0) return false;
+		return true;
 	}
 
 	/** A single texture; falls back to vanilla if the pack doesn't have it. */

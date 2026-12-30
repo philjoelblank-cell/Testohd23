@@ -990,6 +990,11 @@ public final class BuiltinPacks {
 				// like the clean PvP packs: weapons, tools, armour, shield, bow, potions stay as in Minecraft, the rest gets the colours
 				NativeImage img = ColorPacks.vanillaInV(path) ? vanilla(path) : colored(s, path);
 				if (img == null) return;
+				if (path.startsWith("particle/explosion_")) { // like the Mxgga pack: explosions are invisible (clear view in PvP)
+					int w = img.getWidth(), h = img.getHeight();
+					img.close();
+					img = image(w, h, new int[w * h]);
+				}
 				write(img, a.resolve(path));
 				copyMeta(path, a); // only Minecraft's own .mcmeta files (anchor top, fire, scaling of the hotbar)
 			});
