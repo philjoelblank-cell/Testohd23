@@ -1859,7 +1859,7 @@ final class AutoTest {
 			});
 			when("preview reload " + tag, () -> mc.getOverlay() == null, () -> { });
 			command("gamemode survival @p");
-			command("tp @p 100.5 200 101.0 0 2"); // close enough that the glint on the items in the frames shows
+			command("tp @p 100.5 200 100.2 0 -10"); // close enough for the glint on the frames, a bit of sky above the wall
 			step("preview frames " + tag, 80, () -> { // long enough for the item name over the hotbar to be gone
 				mc.gui.getChat().clearMessages(true);
 				mc.setScreen(null);
