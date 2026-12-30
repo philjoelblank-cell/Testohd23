@@ -67,6 +67,7 @@ public final class SkyboxRenderer {
 		dirty = false;
 		lastPacks = packs;
 		LiveSky.reset();
+		FxParticle.reset();
 		String skyPack = null; // the pack the overworld sky comes from
 		for (Identifier id : loadedTextures) mc.getTextureManager().release(id);
 		loadedTextures.clear(); DoomLightning.reset(); DoomAtmosphere.vortex=null;

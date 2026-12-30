@@ -2922,6 +2922,10 @@ final class AutoTest {
 			anchorTest(mc);
 			return;
 		}
+		if ("rings".equals(System.getProperty("testohd.look"))) { // the mace effects at three moments each, also close up
+			ringsTest(mc);
+			return;
+		}
 		// old names from a saved config must turn into the new pieces
 		step("look old names", 2, () -> {
 			Cosmetics.Slot.HEAD.set("straw_hat");
@@ -3126,6 +3130,65 @@ final class AutoTest {
 	 * the side and in third person, with no pack, with the mix of a player and with every V pack. If anything of the cave
 	 * shows up in an anchor, it is see-through (x-ray). Every picture is also checked by its colours (log line ANCHOR).
 	 */
+	private static void ringsTest(Minecraft mc) {
+		for (String c : new String[]{"kill @e[type=!player]", "fill -12 199 -6 12 199 18 smooth_quartz", "fill 0 199 -6 12 199 18 deepslate_tiles",
+				"fill -12 200 -6 12 215 18 air", "time set 6000", "gamerule advance_time false", "weather clear"}) command(c);
+		step("rings hud", 20, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			PackMixerClient.LOGGER.info("autotest: RINGS soft shader {}", FxParticle.soft());
+		});
+		// normal view: 5 blocks in front, half on light and half on dark ground
+		command("tp @p 0.5 200 0.5 0 25");
+		int[] colors = {0xB48CFF, 0xFF3030, 0x30C8FF};
+		int i = 0;
+		for (String type : HitEffects.TYPES) {
+			int c = colors[i++ % colors.length];
+			step("rings " + type, 1, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = type;
+				fx.color = c;
+				HitEffects.play(fx, new net.minecraft.world.phys.Vec3(0.5, 200, 5.5), 1.0);
+			});
+			int[] waits = {2, 4, 4};
+			for (int k = 0; k < waits.length; k++) {
+				step("rings wait " + type + k, waits[k], () -> { });
+				shot("r_" + type.toLowerCase() + "_" + (k + 1));
+			}
+			step("rings settle " + type, 30, () -> { });
+		}
+		// close up, looking down at the ground: here every step in the picture would show
+		command("tp @p 0.5 202 3.5 0 60");
+		for (String type : new String[]{"SHOCKWAVE", "NOVA", "SUPERNOVA", "LIGHTNING"}) {
+			step("rings close " + type, 1, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = type;
+				fx.color = 0xB48CFF;
+				HitEffects.play(fx, new net.minecraft.world.phys.Vec3(0.5, 200, 5.5), 1.0);
+			});
+			step("rings close wait " + type, 4, () -> { });
+			shot("r_close_" + type.toLowerCase() + "_1");
+			step("rings close wait2 " + type, 6, () -> { });
+			shot("r_close_" + type.toLowerCase() + "_2");
+			step("rings close settle " + type, 30, () -> { });
+		}
+		// at night, where glows stand out most
+		command("time set 18000");
+		command("tp @p 0.5 200 0.5 0 25");
+		for (String type : new String[]{"SHOCKWAVE", "SUPERNOVA"}) {
+			step("rings night " + type, 1, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = type;
+				fx.color = 0xB48CFF;
+				HitEffects.play(fx, new net.minecraft.world.phys.Vec3(0.5, 200, 5.5), 1.0);
+			});
+			step("rings night wait " + type, 5, () -> { });
+			shot("r_night_" + type.toLowerCase());
+			step("rings night settle " + type, 30, () -> { });
+		}
+		step("quit", 40, mc::stop);
+	}
+
 	private static void anchorTest(Minecraft mc) {
 		for (String c : new String[]{"kill @e[type=!player]", "fill -12 186 -6 12 199 18 air", "fill -8 186 -2 8 186 14 gold_block", "fill -8 187 -2 8 187 14 lava",
 				"fill -8 186 -2 -8 194 14 glowstone", "fill 8 186 -2 8 194 14 glowstone", "fill -8 186 -2 8 194 -2 glowstone", "fill -8 186 14 8 194 14 glowstone",
@@ -3956,7 +4019,7 @@ final class AutoTest {
 			hubTest(mc);
 			return;
 		}
-		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look"))) {
+		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look")) || "rings".equals(System.getProperty("testohd.look"))) {
 			lookTest(mc);
 			return;
 		}
