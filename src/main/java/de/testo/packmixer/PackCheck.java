@@ -47,7 +47,7 @@ final class PackCheck {
 						boolean anim = Files.isRegularFile(f.resolveSibling(f.getFileName() + ".mcmeta"));
 						if (h > w && h % w == 0 && h / w > 1 && !anim && !v.contains("/entity/")) problems.add(s.name() + ": animation without .mcmeta " + v);
 						// the V packs move nothing: only what Minecraft itself animates (anchor top, fire) may have frames
-						if (clean && anim && !vanillaAnimated(v)) problems.add(s.name() + ": animated " + v);
+						if (clean && anim && !vanillaAnimated(v) && !keepsAnimation(v)) problems.add(s.name() + ": animated " + v);
 						if (v.startsWith("textures/block/") && opaque(v) && !opaque(img)) problems.add(s.name() + ": see-through block " + v);
 					} catch (Exception e) {
 						problems.add(s.name() + ": broken picture " + v);
@@ -57,12 +57,16 @@ final class PackCheck {
 		}
 		for (ColorPacks.Spec s : ColorPacks.CLEAN.values()) { // nothing that moves: no crystal or totem strips
 			Path t = PackMixerConfig.packsDir().resolve(s.name()).resolve("assets/minecraft/textures");
+			if (!BuiltinPacks.isV5(s.name())) // ... but maces and spears move like before
+				for (String w : new String[]{"item/mace.png", "item/diamond_spear.png", "item/netherite_spear.png"})
+					if (BuiltinPacks.vanillaText("textures/" + w) == null && !Files.isRegularFile(t.resolve(w))) continue;
+					else if (!Files.isRegularFile(t.resolve(w + ".mcmeta"))) problems.add(s.name() + ": " + w + " not animated");
 			if (Files.isRegularFile(t.resolve("entity/end_crystal/" + CrystalPacks.STRIP_NAME))) problems.add(s.name() + ": animated crystal");
 			try (var walk = Files.walk(t)) {
 				for (Path m : walk.filter(x -> x.toString().endsWith(".png.mcmeta")).toList()) {
 					String v = "textures/" + t.relativize(m).toString().replace('\\', '/');
 					v = v.substring(0, v.length() - 7);
-					if (!vanillaAnimated(v)) problems.add(s.name() + ": animated " + v);
+					if (!vanillaAnimated(v) && !keepsAnimation(v)) problems.add(s.name() + ": animated " + v);
 				}
 			} catch (Exception e) {
 				problems.add(s.name() + ": " + e);
@@ -70,6 +74,11 @@ final class PackCheck {
 		}
 		PackMixerClient.LOGGER.info("Pack check: {} files in {} packs, {} problems", checked, all.size() - 1, problems.size());
 		return problems;
+	}
+
+	/** Maces and spears of the V packs move like before. */
+	private static boolean keepsAnimation(String path) {
+		return path.startsWith("textures/item/mace") || path.matches("textures/item/[a-z]+_spear(_in_hand)?\\.png");
 	}
 
 	/** Minecraft itself has an animation (or other .mcmeta) for this texture. */
