@@ -172,6 +172,7 @@ public final class PackBuilder {
 			}
 		}
 
+		solidBlocks(result, assets);
 		for (Map.Entry<Path, byte[]> e : result.entrySet()) save(e.getKey(), e.getValue());
 
 		studioExtras = studioExtras(assets, categories, library);
@@ -248,6 +249,38 @@ public final class PackBuilder {
 	}
 
 	/** Enables the output pack on top of all other packs and reloads the textures. */
+	/** Vanilla block textures without any see-through pixel (looked up once). */
+	private static final Map<String, Boolean> SOLID = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * Blocks that are solid in Minecraft stay solid (see {@link SolidTextures}): an anchor, obsidian or glowstone with
+	 * holes in its texture would let you look through it at the caves below since 26.1 (x-ray).
+	 */
+	private static int solidBlocks(Map<Path, byte[]> result, Path assets) {
+		Path textures = assets.resolve("textures");
+		int fixed = 0;
+		for (Map.Entry<Path, byte[]> e : result.entrySet()) {
+			Path p = e.getKey();
+			if (!p.startsWith(textures.resolve("block")) || !p.getFileName().toString().endsWith(".png")) continue;
+			String rel = textures.relativize(p).toString().replace('\\', '/');
+			String own = rel.replaceFirst("^block/testo_[a-z0-9_]+/", "block/"); // a part that got a name of its own (see ownParts)
+			boolean solid = SOLID.computeIfAbsent(own, k -> {
+				try (java.io.InputStream in = BuiltinPacks.openVanilla("textures/" + k)) {
+					return in != null && SolidTextures.opaque(in.readAllBytes());
+				} catch (Exception x) {
+					return false;
+				}
+			});
+			if (!solid) continue;
+			byte[] png = SolidTextures.solid(e.getValue());
+			if (png == null) continue;
+			e.setValue(png);
+			fixed++;
+			PackMixerClient.LOGGER.info("Block {} had see-through pixels: made solid (no looking through it)", rel);
+		}
+		return fixed;
+	}
+
 	/** Ancient debris with a bright orange frame so it is easy to spot (texture only, no x-ray). */
 	private static int highlightAncientDebris(Path blockDir) throws IOException {
 		int n = 0;

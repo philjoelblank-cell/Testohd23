@@ -23,8 +23,11 @@ final class PackCheck {
 		Minecraft.getInstance().getVanillaPackResources().asResourceManager().listResources("textures", id -> id.getNamespace().equals("minecraft") && id.getPath().endsWith(".png"))
 				.keySet().forEach(id -> vanilla.add(id.getPath()));
 		int checked = 0;
-		for (ColorPacks.Spec s : ColorPacks.ALL.values()) {
+		List<ColorPacks.Spec> all = new ArrayList<>(ColorPacks.ALL.values());
+		all.addAll(ColorPacks.CLEAN.values());
+		for (ColorPacks.Spec s : all) {
 			if (s.name().equals(ColorPacks.DOOM)) continue;
+			boolean clean = ColorPacks.clean(s.name()) != null;
 			Path root = PackMixerConfig.packsDir().resolve(s.name()), mc = root.resolve("assets/minecraft");
 			if (!Files.isRegularFile(root.resolve("pack.png")) || !Files.isRegularFile(root.resolve("pack.mcmeta"))) problems.add(s.name() + ": pack.png / pack.mcmeta");
 			SourcePack pack = SourcePack.open(root);
@@ -43,14 +46,53 @@ final class PackCheck {
 						int w = img.getWidth(), h = img.getHeight();
 						boolean anim = Files.isRegularFile(f.resolveSibling(f.getFileName() + ".mcmeta"));
 						if (h > w && h % w == 0 && h / w > 1 && !anim && !v.contains("/entity/")) problems.add(s.name() + ": animation without .mcmeta " + v);
+						// the V packs move nothing: only what Minecraft itself animates (anchor top, fire) may have frames
+						if (clean && anim && !vanillaAnimated(v)) problems.add(s.name() + ": animated " + v);
+						if (v.startsWith("textures/block/") && opaque(v) && !opaque(img)) problems.add(s.name() + ": see-through block " + v);
 					} catch (Exception e) {
 						problems.add(s.name() + ": broken picture " + v);
 					}
 				}
 			}
 		}
-		PackMixerClient.LOGGER.info("Pack check: {} files in {} packs, {} problems", checked, ColorPacks.ALL.size() - 1, problems.size());
+		for (ColorPacks.Spec s : ColorPacks.CLEAN.values()) { // nothing that moves: no crystal or totem strips
+			Path t = PackMixerConfig.packsDir().resolve(s.name()).resolve("assets/minecraft/textures");
+			if (Files.isRegularFile(t.resolve("entity/end_crystal/" + CrystalPacks.STRIP_NAME))) problems.add(s.name() + ": animated crystal");
+			try (var walk = Files.walk(t)) {
+				for (Path m : walk.filter(x -> x.toString().endsWith(".png.mcmeta")).toList()) {
+					String v = "textures/" + t.relativize(m).toString().replace('\\', '/');
+					v = v.substring(0, v.length() - 7);
+					if (!vanillaAnimated(v)) problems.add(s.name() + ": animated " + v);
+				}
+			} catch (Exception e) {
+				problems.add(s.name() + ": " + e);
+			}
+		}
+		PackMixerClient.LOGGER.info("Pack check: {} files in {} packs, {} problems", checked, all.size() - 1, problems.size());
 		return problems;
+	}
+
+	/** Minecraft itself has an animation (or other .mcmeta) for this texture. */
+	private static boolean vanillaAnimated(String path) {
+		return BuiltinPacks.vanillaText(path + ".mcmeta") != null;
+	}
+
+	/** The texture of Minecraft has no see-through pixel. */
+	private static boolean opaque(String path) {
+		try (java.io.InputStream in = BuiltinPacks.openVanilla(path)) {
+			if (in == null) return false;
+			try (com.mojang.blaze3d.platform.NativeImage img = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+				return opaque(img);
+			}
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	private static boolean opaque(com.mojang.blaze3d.platform.NativeImage img) {
+		for (int y = 0; y < img.getHeight(); y++)
+			for (int x = 0; x < img.getWidth(); x++) if ((img.getPixel(x, y) >>> 24) != 0xFF) return false;
+		return true;
 	}
 
 	private PackCheck() {
