@@ -73,7 +73,7 @@ final class PackExtras {
 	}
 
 	/** Sun as a glowing star with light rays (drawn additively: black = invisible). */
-	private static void sun(BuiltinPacks.Theme th, Path a) throws Exception {
+	static void sun(BuiltinPacks.Theme th, Path a) throws Exception {
 		int n = 256;
 		NativeImage img = new NativeImage(n, n, true);
 		int tint = mix(skyColors(th)[2], 0xFFF4D0, 0.55);
