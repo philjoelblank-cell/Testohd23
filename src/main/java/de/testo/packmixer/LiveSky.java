@@ -68,9 +68,31 @@ public final class LiveSky {
 		}
 	}
 
-	/** Tests: all live skies in their order. */
+	/** Tests: all live skies of the mod in their order (not the ones of your own packs). */
 	static java.util.List<Spec> all() {
-		return SPECS.values().stream().sorted(java.util.Comparator.comparingInt(Spec::index)).toList();
+		return SPECS.values().stream().filter(s -> s.index() >= 0).sorted(java.util.Comparator.comparingInt(Spec::index)).toList();
+	}
+
+	/** The sky of one of your own packs (CustomPacks): known by its name like the skies of the mod. */
+	static void putCustom(Spec s) {
+		SPECS.put(s.name(), s);
+		if (current != null && current.name().equals(s.name())) current = s; // changed while it is in the sky
+	}
+
+	static void removeCustom(String name) {
+		Spec s = SPECS.get(name);
+		if (s != null && s.index() < 0) SPECS.remove(name);
+	}
+
+	/** The sky editor: this sky is drawn instead of the chosen one while the editor is open (null = none). */
+	static volatile Spec preview;
+	/** The sky editor: 1 = its day sky, 0 = its night sky, below 0 = by the time of day. */
+	static volatile float previewDay = -1;
+
+	/** The sky that is drawn: the one of the sky editor, else the chosen one. */
+	private static Spec shown() {
+		Spec p = preview;
+		return p != null ? p : current;
 	}
 
 	/** Tests: do both skies of a pack work on this graphics card? */
@@ -108,7 +130,7 @@ public final class LiveSky {
 
 	/** True while the sky is drawn live (then sun, moon and stars of the game are left out: the sky has its own). */
 	static boolean active() {
-		Spec s = current;
+		Spec s = shown();
 		return s != null && !broken && PackMixerConfig.settings().liveSky && ready("night") && ready("day");
 	}
 
@@ -183,12 +205,12 @@ public final class LiveSky {
 			direct = !domes(mc);
 			if (direct) return;
 			double seconds = seconds();
-			float day = day(mc.level.getOverworldClockTime());
+			float day = previewDay >= 0 ? previewDay : day(mc.level.getOverworldClockTime());
 			// as fine as the screen (60 % as always counts as full quality)
 			double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0));
 			int size = Math.max(512, Math.min(2816, (int) Math.round(mc.gameRenderer.mainRenderTarget().height * 2.85 * q / 128) * 128 + 128));
-			if (day < 1f) NIGHT.update(current, seconds, size, testSeconds >= 0);
-			if (day > 0f) DAY.update(current, seconds, size, testSeconds >= 0);
+			if (day < 1f) NIGHT.update(shown(), seconds, size, testSeconds >= 0);
+			if (day > 0f) DAY.update(shown(), seconds, size, testSeconds >= 0);
 			SkyboxRenderer.box(1024, 1024);
 			frameSeconds = seconds;
 			// the one that is not in the sky right now gives its memory back
@@ -218,10 +240,11 @@ public final class LiveSky {
 			mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
 			Vector3f mood = SkyWeather.mood(mc, rain);
 			float alpha = alpha(rain);
-			float day = day(mc.level.getOverworldClockTime());
-			if (direct) {
-				if (day < 1f) draw(pass, mv, "night", current.colors, current.night, (float) seconds(), alpha, mood);
-				if (day > 0f) draw(pass, mv, "day", current.colors, current.day, (float) seconds(), alpha * day, mood);
+			float day = previewDay >= 0 ? previewDay : day(mc.level.getOverworldClockTime());
+			Spec s = shown();
+			if (direct || preview != null) {
+				if (day < 1f) draw(pass, mv, "night", s.colors, s.night, (float) seconds(), alpha, mood);
+				if (day > 0f) draw(pass, mv, "day", s.colors, s.day, (float) seconds(), alpha * day, mood);
 			} else {
 				if (day < 1f && NIGHT.used == 0 || day > 0f && DAY.used == 0) return false; // not made yet
 				if (day < 1f) NIGHT.show(pass, mv, frameSeconds, alpha, mood);
@@ -242,6 +265,7 @@ public final class LiveSky {
 	private static final SkyDome NIGHT = new SkyDome("night"), DAY = new SkyDome("day");
 
 	private static boolean domes(Minecraft mc) {
+		if (preview != null) return false; // the sky editor: every change is seen at once
 		if (testDirect || Features.zoomFactor(1f) > 1.3f || mc.player != null && mc.player.isScoping()) return false; // zoomed in: every detail counts
 		for (String k : new String[]{"smooth", "base_night", "cloud_night", "dome_night", "base_day", "cloud_day", "dome_day"}) if (!ready(k)) return false;
 		return true;
@@ -298,7 +322,7 @@ public final class LiveSky {
 	/** Picture of a pack's live sky for the menu (left half night, right half day), or null. */
 	static Identifier picture(String pack) {
 		Spec s = PackMixerConfig.settings().liveSky ? of(pack) : null;
-		return s == null ? null : JpgTexture.of("gui/sky/" + s.index);
+		return s == null || s.index < 0 ? null : JpgTexture.of("gui/sky/" + s.index);
 	}
 
 	private LiveSky() {

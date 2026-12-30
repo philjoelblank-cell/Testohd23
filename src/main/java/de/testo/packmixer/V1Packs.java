@@ -88,6 +88,8 @@ final class V1Packs {
 	static int place(String name) {
 		int st = new java.util.ArrayList<>(ColorPacks.STYLED.keySet()).indexOf(name);
 		if (st >= 0) return 6000 + st; // the extra style packs after Doom, before the colour packs
+		int own = CustomPacks.place(name);
+		if (own >= 0) return 5500 + own; // your own packs after Doom, before the style packs
 		int i = index(name);
 		if (i < 0) return -1;
 		int group = 7;

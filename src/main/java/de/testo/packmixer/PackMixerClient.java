@@ -24,6 +24,7 @@ public class PackMixerClient implements ClientModInitializer {
 		InvSee.register();
 		PackMixerConfig.ensureDirs();
 		PackMixerConfig.loadCategories(); // writes categories.json on first start
+		CustomPacks.load(); // your own packs: their colours and skies
 		DurabilityGuard.register();
 		DropProtection.register();
 		HitEffects.register();

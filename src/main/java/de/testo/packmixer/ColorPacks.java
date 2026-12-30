@@ -35,7 +35,9 @@ final class ColorPacks {
 
 	/** Colours of one of the extra style packs, null for every other pack. */
 	static Spec styled(String name) {
-		return name == null ? null : STYLED.get(name);
+		if (name == null) return null;
+		Spec s = STYLED.get(name);
+		return s != null ? s : CustomPacks.spec(name); // your own packs are made the same way
 	}
 
 	/** Colour of the totem's eyes of a style pack. */
