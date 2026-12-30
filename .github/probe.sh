@@ -1,7 +1,5 @@
 set +e
-cd ..
-for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i 'minecraft' | grep -v sources); do
-  if unzip -l "$j" 2>/dev/null | grep -q 'assets/minecraft/textures/entity/end_crystal/end_crystal.png'; then echo "JAR $j"; mkdir -p va && cd va && unzip -o -q "$j" 'assets/minecraft/textures/entity/end_crystal/*' 'assets/minecraft/textures/item/end_crystal.png'; cd ..; break; fi
-done
-for f in va/assets/minecraft/textures/entity/end_crystal/end_crystal.png va/assets/minecraft/textures/item/end_crystal.png; do echo "B64 $f $(base64 -w0 $f)"; done
-f=$(find s -name EndCrystalModel.java | head -1); echo "### $f"; grep -n 'texOffs\|addBox\|CubeListBuilder' "$f" | head -20
+f=$(find . -path '*decoration*' -name 'ItemFrame.java' | head -1); echo "### $f"; grep -n '"Facing"\|"facing"\|"Item"\|"Fixed"\|"Invisible"\|TAG_\|readAdditional\|addAdditional\|getByteOr\|putByte\|Direction.from3D\|valueOf' "$f" | head -30
+f=$(find . -name 'HangingEntity.java' | head -1); echo "### $f"; grep -n '"Facing"\|"facing"\|"block_pos"\|"Tile' "$f" | head
+f=$(find . -name 'DataComponents.java' | head -1); echo "### $f"; grep -n 'ENCHANTMENT_GLINT_OVERRIDE' "$f" | head -3
+f=$(find . -name 'PlaceCommand.java' | head -1); echo "### $f"; grep -n 'literal("' "$f" | head
