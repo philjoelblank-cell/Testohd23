@@ -73,10 +73,26 @@ final class LiveSky {
 		}
 	}
 
-	/** Tests: all live skies in their order. */
+	/** Tests: all live skies of the mod in their order (not the ones of your own packs). */
 	static java.util.List<Spec> all() {
-		return SPECS.values().stream().sorted(java.util.Comparator.comparingInt(Spec::index)).toList();
+		return SPECS.values().stream().filter(s -> s.index() >= 0).sorted(java.util.Comparator.comparingInt(Spec::index)).toList();
 	}
+
+	/** The sky of one of your own packs (CustomPacks): known by its name like the skies of the mod. */
+	static void putCustom(Spec s) {
+		SPECS.put(s.name(), s);
+		if (current != null && current.name().equals(s.name())) current = s; // changed while it is in the sky
+	}
+
+	static void removeCustom(String name) {
+		Spec s = SPECS.get(name);
+		if (s != null && s.index() < 0) SPECS.remove(name);
+	}
+
+	/** The sky editor: this sky is drawn instead of the chosen one while the editor is open (null = none). */
+	static volatile Spec preview;
+	/** The sky editor: 1 = its day sky, 0 = its night sky, below 0 = by the time of day. */
+	static volatile float previewDay = -1;
 
 	/** Tests: do both skies of a pack work on this graphics card? */
 	static boolean works(Spec s) {
@@ -114,7 +130,7 @@ final class LiveSky {
 
 	/** True while the sky is drawn live (then sun, moon and stars of the game are left out: the sky has its own). */
 	static boolean active() {
-		Spec s = current;
+		Spec s = preview != null ? preview : current;
 		return s != null && !broken && PackMixerConfig.settings().liveSky && ready("night") && ready("day") && ready("show");
 	}
 
@@ -193,7 +209,7 @@ final class LiveSky {
 	/** Draws the sky behind the world. False: use the normal sky pictures. */
 	static boolean render(Minecraft mc, float rain) {
 		if (mc.level == null || !active()) return false;
-		Spec s = current;
+		Spec s = preview != null ? preview : current;
 		try {
 			if (domes(mc)) {
 				renderDome(mc, s, rain);
@@ -205,7 +221,7 @@ final class LiveSky {
 			if (target == null) target = new TextureTarget("Testo live sky", tw, th, false);
 			else if (target.width != tw || target.height != th) target.resize(tw, th);
 			float seconds = testSeconds >= 0 ? (float) testSeconds : (float) ((System.nanoTime() - ORIGIN) / 1e9 % 3600.0);
-			float day = day(mc.level.getDayTime());
+			float day = previewDay >= 0 ? previewDay : day(mc.level.getDayTime());
 			GpuTextureView small = target.getColorTextureView();
 			if (day < 1f) draw("night", s.colors, s.night, seconds, 1f, small, true);
 			if (day > 0f) draw("day", s.colors, s.day, seconds, day, small, day >= 1f);
@@ -248,6 +264,7 @@ final class LiveSky {
 	private static final SkyDome NIGHT = new SkyDome("night"), DAY = new SkyDome("day");
 
 	private static boolean domes(Minecraft mc) {
+		if (preview != null) return false; // the sky editor: every change is seen at once
 		if (testDirect || Features.zoomFactor(1f) > 1.3f || mc.player != null && mc.player.isScoping()) return false; // zoomed in: every detail counts
 		for (String k : new String[]{"smooth", "base_night", "cloud_night", "dome_night", "base_day", "cloud_day", "dome_day"}) if (!ready(k)) return false;
 		return true;
@@ -255,7 +272,7 @@ final class LiveSky {
 
 	private static void renderDome(Minecraft mc, Spec s, float rain) {
 		double seconds = testSeconds >= 0 ? testSeconds : (System.nanoTime() - ORIGIN) / 1e9 % 3600.0;
-		float day = day(mc.level.getDayTime());
+		float day = previewDay >= 0 ? previewDay : day(mc.level.getDayTime());
 		// as fine as the screen (60 % as always counts as full quality)
 		double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0));
 		int size = Math.max(512, Math.min(2816, (int) Math.round(mc.getMainRenderTarget().height * 2.85 * q / 128) * 128 + 128));
@@ -331,7 +348,7 @@ final class LiveSky {
 	/** Picture of a pack's live sky for the menu (left half night, right half day), or null. */
 	static Identifier picture(String pack) {
 		Spec s = PackMixerConfig.settings().liveSky ? of(pack) : null;
-		return s == null ? null : JpgTexture.of("gui/sky/" + s.index);
+		return s == null || s.index < 0 ? null : JpgTexture.of("gui/sky/" + s.index);
 	}
 
 	private LiveSky() {

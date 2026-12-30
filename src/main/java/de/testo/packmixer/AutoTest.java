@@ -2345,6 +2345,191 @@ final class AutoTest {
 		command("clear @p");
 	}
 
+	/** Logs what an own pack's folder holds (file count, picture, pack info, crystal, totem, sky). */
+	private static void ownFolder(String tag, String fullName) {
+		java.nio.file.Path dir = PackMixerConfig.packsDir().resolve(fullName);
+		long files = 0, sky = 0;
+		if (java.nio.file.Files.isDirectory(dir)) try (var w = java.nio.file.Files.walk(dir)) {
+			for (java.nio.file.Path f : w.filter(java.nio.file.Files::isRegularFile).toList()) {
+				files++;
+				String r = dir.relativize(f).toString().replace('\\', '/');
+				if (r.contains("sky")) sky++;
+			}
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("autotest: OWN {} walk failed {}", tag, e.toString());
+		}
+		boolean png = java.nio.file.Files.isRegularFile(dir.resolve("pack.png")), meta = java.nio.file.Files.isRegularFile(dir.resolve("pack.mcmeta"));
+		boolean totem = java.nio.file.Files.isRegularFile(dir.resolve("assets/minecraft/textures/item/totem_of_undying.png"));
+		boolean crystal = java.nio.file.Files.isRegularFile(dir.resolve("assets/minecraft/textures/entity/end_crystal/end_crystal.png"));
+		boolean ok = files > 100 && png && meta && totem && crystal && sky > 0;
+		PackMixerClient.LOGGER.info("autotest: OWN {} {} folder files={} png={} meta={} totem={} crystal={} sky={} ours={} live={} styled={} complete={}",
+				ok ? "PASS" : "FAIL", tag, files, png, meta, totem, crystal, sky, BuiltinPacks.isOurs(dir), LiveSky.of(fullName) != null,
+				ColorPacks.styled(fullName) != null, BuiltinPacks.isComplete(fullName));
+	}
+
+	private static void ownLog(String tag, boolean pass, String what) {
+		PackMixerClient.LOGGER.info("autotest: OWN {} {} {}", pass ? "PASS" : "FAIL", tag, what);
+	}
+
+	private static void ownTest(Minecraft mc) {
+		PackMixerScreen[] mixer = new PackMixerScreen[1];
+		CustomPackScreen[] own = new CustomPackScreen[1];
+		SkyEditorScreen[] editor = new SkyEditorScreen[1];
+		float[] look = new float[2];
+		float[] before = new float[3];
+		step("own setup", 5, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			mc.setScreen(null);
+			PackMixerConfig.settings().liveSky = true;
+			PackMixerConfig.settings().liveSkyQuality = 100;
+			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+			LiveSky.testDirect = true;
+			LiveSky.testSeconds = 17.2;
+			// names and their checks
+			ownLog("check empty", "packmixer.custom.err.empty".equals(CustomPacks.check("  ", null)), String.valueOf(CustomPacks.check("  ", null)));
+			ownLog("check long", "packmixer.custom.err.long".equals(CustomPacks.check("abcdefghijklmnopqrstu", null)), String.valueOf(CustomPacks.check("abcdefghijklmnopqrstu", null)));
+			ownLog("check chars", "packmixer.custom.err.chars".equals(CustomPacks.check("a/b", null)), String.valueOf(CustomPacks.check("a/b", null)));
+			ownLog("check taken", "packmixer.custom.err.taken".equals(CustomPacks.check("Weihnachten V4 Beere", null)), String.valueOf(CustomPacks.check("Weihnachten V4 Beere", null)));
+			ownLog("check ok", CustomPacks.check("Test Rot", null) == null, String.valueOf(CustomPacks.check("Test Rot", null)));
+			ownLog("start", CustomPacks.all().isEmpty(), "packs " + CustomPacks.all().size());
+		});
+		command("gamerule advance_time false");
+		command("weather clear");
+		command("time set 6000");
+		command("gamemode spectator");
+		command("tp @p 0.5 200 0.5 0 0");
+		when("own packs ready", () -> !BuiltinPacks.generating, () -> { });
+		step("own mixer", 40, () -> {
+			mixer[0] = new PackMixerScreen(null);
+			mc.setScreen(mixer[0]);
+		});
+		step("own open", 20, () -> {
+			mixer[0].testOwn();
+			own[0] = (CustomPackScreen) mc.screen;
+		});
+		shot("own_new");
+		// three packs, one of every style
+		String[][] packs = {{"Test Rot", "nacht", "C0182A", "FF6A5A"}, {"Test Mint", "eis", "38C9A0", "B8FFF0"}, {"Test Gold", "v", "E0A420", "FFE27A"}};
+		for (String[] pk : packs) {
+			String full = "Testo " + pk[0];
+			step("own make " + pk[0], 5, () -> own[0].testMake(pk[0], pk[1], Integer.parseInt(pk[2], 16), Integer.parseInt(pk[3], 16)));
+			when("own built " + pk[0], () -> !own[0].testBusy() && !BuiltinPacks.buildingCustom, () -> {
+				ownLog("build " + pk[0], BuiltinPacks.lastCustomOk, "status ok=" + BuiltinPacks.lastCustomOk);
+				ownFolder(pk[0], full);
+			});
+			step("own settle " + pk[0], 20, () -> { });
+			shot("own_" + pk[1]);
+		}
+		step("own list", 2, () -> ownLog("list", CustomPacks.all().size() == 3, "packs " + CustomPacks.all().size()));
+		// the sky editor: day, changed, night
+		step("own sky open", 40, () -> {
+			look[0] = mc.player.getYRot();
+			look[1] = mc.player.getXRot();
+			CustomPacks.Pack p = own[0].testEdit();
+			before[0] = p.day[3];
+			before[1] = p.day[9];
+			editor[0] = new SkyEditorScreen(own[0], p, () -> { });
+			mc.setScreen(editor[0]);
+		});
+		step("own sky preview", 2, () -> ownLog("preview on", LiveSky.preview != null && LiveSky.active(), "preview=" + (LiveSky.preview != null) + " active=" + LiveSky.active()));
+		shot("own_sky_day");
+		step("own sky change", 40, () -> {
+			editor[0].testSet("clouds", 0.85f);
+			editor[0].testSet("size", 0.3f);
+			editor[0].testSet("planet", 1f);
+			editor[0].testSet("planet_size", 0.55f);
+			editor[0].testSet("planet_height", 0.5f);
+			editor[0].testSet("sun_size", 0.8f);
+			editor[0].testColor(1, 0xFF3060);
+		});
+		shot("own_sky_day_changed");
+		step("own sky night", 40, () -> {
+			editor[0].testNight(true);
+			editor[0].testSet("lightning", 1f);
+			editor[0].testSet("planet", 4f);
+		});
+		shot("own_sky_night");
+		step("own sky done", 20, () -> {
+			editor[0].onClose();
+			CustomPacks.Pack p = own[0].testEdit();
+			ownLog("sky closed", LiveSky.preview == null && LiveSky.previewDay < 0 && mc.screen == own[0], "preview=" + (LiveSky.preview != null) + " screen=" + mc.screen);
+			ownLog("look back", Math.abs(mc.player.getYRot() - look[0]) < 0.01f && Math.abs(mc.player.getXRot() - look[1]) < 0.01f, mc.player.getYRot() + "/" + mc.player.getXRot());
+			ownLog("sky edited", p.day[3] != before[0] && p.day[9] == 1f && p.night[14] == 1f && p.night[9] == 4f, p.day[3] + " " + p.day[9] + " " + p.night[14] + " " + p.night[9]);
+			own[0].testSave();
+		});
+		when("own sky saved", () -> !own[0].testBusy() && !BuiltinPacks.buildingCustom, () -> {
+			LiveSky.Spec s = LiveSky.of("Testo Test Gold");
+			ownLog("sky stored", s != null && s.day()[9] == 1f && s.colors()[1] == 0xFF3060, s == null ? "none" : s.day()[9] + " " + Integer.toHexString(s.colors()[1]));
+			ownFolder("Gold after sky", "Testo Test Gold");
+		});
+		shot("own_saved");
+		// back to the mixer: the pack is chosen as whole pack
+		step("own back", 40, () -> own[0].onClose());
+		step("own chosen", 5, () -> ownLog("chosen", mc.screen == mixer[0] && "Testo Test Gold".equals(mixer[0].testFull()) && mixer[0].testDirty(),
+				"screen=" + (mc.screen == mixer[0]) + " full=" + mixer[0].testFull() + " dirty=" + mixer[0].testDirty()));
+		shot("own_mixer");
+		step("own apply", 5, () -> mixer[0].onClose());
+		when("own applied", () -> mc.getOverlay() == null && !PackBuilder.busy(), () -> { });
+		step("own world", 80, () -> {
+			mc.setScreen(null);
+			mc.player.setYRot((float) Math.toDegrees(LiveSky.of("Testo Test Gold").day()[6]));
+			mc.player.setXRot(-20f);
+			mc.options.hideGui = true;
+		});
+		step("own world check", 2, () -> ownLog("world sky", "Testo Test Gold".equals(LiveSky.selectedPack()) && LiveSky.active(), "selected=" + LiveSky.selectedPack() + " active=" + LiveSky.active()));
+		shot("own_world_sky");
+		command("time set 18000");
+		step("own world night", 60, () -> { });
+		shot("own_world_night");
+		step("own hud", 5, () -> {
+			mc.options.hideGui = false;
+			mc.player.setXRot(10f);
+		});
+		command("gamemode creative");
+		command("item replace entity @p hotbar.0 with totem_of_undying");
+		command("item replace entity @p hotbar.1 with end_crystal");
+		command("item replace entity @p hotbar.2 with obsidian");
+		command("item replace entity @p hotbar.3 with enchanted_golden_apple");
+		command("item replace entity @p hotbar.4 with diamond_sword");
+		command("item replace entity @p weapon.offhand with totem_of_undying");
+		command("setblock ~2 ~ ~3 obsidian");
+		command("summon end_crystal ~2 ~1 ~3");
+		step("own items", 60, () -> mc.player.getInventory().setSelectedSlot(1));
+		shot("own_world_items");
+		// load again from the file (like after a restart), rename, delete
+		step("own reload", 5, () -> {
+			int n = CustomPacks.all().size();
+			CustomPacks.load();
+			ownLog("reload", CustomPacks.all().size() == n && LiveSky.of("Testo Test Rot") != null, "packs " + CustomPacks.all().size() + "/" + n);
+		});
+		step("own rename open", 20, () -> {
+			own[0] = new CustomPackScreen(null);
+			mc.setScreen(own[0]);
+			own[0].testOpen("Testo Test Gold");
+			own[0].testRename("Test Sonne");
+			own[0].testSave();
+		});
+		when("own renamed", () -> !own[0].testBusy() && !BuiltinPacks.buildingCustom, () -> {
+			boolean oldGone = !java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Test Gold"));
+			String sel = PackMixerConfig.loadSelection().get(DefaultCategories.FULL_PACK);
+			ownLog("rename", oldGone && "Testo Test Sonne".equals(sel) && LiveSky.of("Testo Test Gold") == null && LiveSky.of("Testo Test Sonne") != null,
+					"oldGone=" + oldGone + " selection=" + sel);
+			ownFolder("Sonne", "Testo Test Sonne");
+		});
+		step("own delete", 20, () -> {
+			own[0].testOpen("Testo Test Mint");
+			own[0].testDelete();
+		});
+		step("own deleted", 5, () -> {
+			boolean gone = !java.nio.file.Files.exists(PackMixerConfig.packsDir().resolve("Testo Test Mint"));
+			ownLog("delete", gone && CustomPacks.get("Testo Test Mint") == null && LiveSky.of("Testo Test Mint") == null && CustomPacks.all().size() == 2,
+					"gone=" + gone + " packs " + CustomPacks.all().size());
+		});
+		shot("own_after_delete");
+		step("own done", 2, () -> PackMixerClient.LOGGER.info("autotest: OWN finished, packs {}", CustomPacks.all().size()));
+		step("quit", 40, mc::stop);
+	}
+
 	private static void optTest(Minecraft mc) {
 		step("opt clean", 5, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
@@ -2465,6 +2650,10 @@ final class AutoTest {
 		}
 		if ("promo".equals(System.getProperty("testohd.look"))) { // pictures for the trailer
 			promo(mc);
+			return;
+		}
+		if ("own".equals(System.getProperty("testohd.look"))) { // your own pack in your colours and the sky editor
+			ownTest(mc);
 			return;
 		}
 		if ("opt".equals(System.getProperty("testohd.look"))) { // loading, unloading, walls and distance
@@ -4014,7 +4203,7 @@ final class AutoTest {
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
-		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look")) || "own".equals(System.getProperty("testohd.look"))) {
 			step("letters", 1, () -> { // characters that the menu's font does not have, and colour codes
 				StringBuilder b = new StringBuilder(), all = new StringBuilder();
 				Component c = UiKit.styled(Component.literal("\u00a7cRot \u2605 \u4f60\u597d \u00a7r\u00c4pfel \u2192 ok").append(Component.literal(" Ende\u2713").withStyle(net.minecraft.ChatFormatting.GOLD)));

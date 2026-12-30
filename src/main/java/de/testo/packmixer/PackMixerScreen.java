@@ -83,9 +83,10 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 	@Override
 	protected void init() {
 		GuiFit.fit(this);
-		if (rescanOnReturn) {
+		if (rescanOnReturn || CustomPackScreen.pending()) { // (an own pack saved: chosen here, also without the flag)
 			rescanOnReturn = false;
 			rescan();
+			ownPacks();
 		}
 		cards.clear();
 		shell.embed(HubScreen.Page.TEXTURES);
@@ -258,6 +259,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 		// ---------------------------------------------------------------- "+" menu (drawn on top in render)
 		menu.clear();
 		if (menuOpen) {
+			menu.add(new MenuItem(Component.translatable("packmixer.menu.custom"), this::openOwn));
 			menu.add(new MenuItem(Component.translatable("packmixer.menu.add"), () -> {
 				List<Path> chosen = PackImporter.chooseZipFiles(Component.translatable("packmixer.add.dialog").getString());
 				if (!chosen.isEmpty()) importAndRefresh(chosen);
@@ -353,6 +355,27 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			selectCategory(i);
 			return;
 		}
+	}
+
+	/** "Own pack" of the "+" menu. */
+	private void openOwn() {
+		menuOpen = false;
+		rescanOnReturn = true;
+		this.minecraft.setScreen(new CustomPackScreen(this));
+	}
+
+	/** For the test: "Own pack" like from the "+" menu. */
+	void testOwn() {
+		openOwn();
+	}
+
+	/** For the test: the whole pack chosen right now, and whether "Done" would apply something. */
+	String testFull() {
+		return selection.get(DefaultCategories.FULL_PACK);
+	}
+
+	boolean testDirty() {
+		return dirty;
 	}
 
 	int categoryCount() {
@@ -490,6 +513,36 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 
 	private boolean waitedForPacks;
 	private int seenPacks;
+	/** An own pack is still being written: it is chosen once it is ready. */
+	private boolean ownPending;
+
+	/**
+	 * Back from "own pack": renamed or deleted own packs are changed in the choices of this menu too, the pack that
+	 * was saved last becomes the whole pack (applied with "Done" like any other choice).
+	 */
+	private void ownPacks() {
+		if (BuiltinPacks.buildingCustom) { // still being written: once it is ready
+			ownPending = true;
+			return;
+		}
+		ownPending = false;
+		Map<String, String> moved = CustomPacks.takeMoved();
+		for (Map.Entry<String, String> e : new ArrayList<>(selection.entrySet())) {
+			if (!moved.containsKey(e.getValue())) continue;
+			String to = moved.get(e.getValue());
+			if (to == null || library.get(to) == null) selection.remove(e.getKey());
+			else selection.put(e.getKey(), to);
+			dirty = true;
+		}
+		String chosen = CustomPackScreen.takeChosen();
+		SourcePack pack = chosen == null ? null : library.get(chosen);
+		if (pack == null) return;
+		selection.put(DefaultCategories.FULL_PACK, pack.name);
+		for (Category c : categories) if (BuiltinPacks.isComplete(pack.name) || pack.contains(c)) selection.put(c.id, pack.name);
+		for (int i = 0; i < categories.size(); i++) if (categories.get(i).id.equals(DefaultCategories.FULL_PACK)) category = i;
+		dirty = true;
+		setStatus(Component.translatable("packmixer.custom.chosen", Ui.packDisplay(pack.name)).getString());
+	}
 
 	private void renderContent(GuiGraphics g, int mouseX, int mouseY, float delta) {
 		// the Testohd packs are still being created (first start after an update): show it, reload them when done
@@ -506,6 +559,11 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			waitedForPacks = false;
 			rescan();
 			setStatus(Component.translatable("packmixer.generated").getString());
+			rebuildWidgets();
+		}
+		if (ownPending && !BuiltinPacks.buildingCustom) {
+			rescan();
+			ownPacks();
 			rebuildWidgets();
 		}
 		shell.drawShell(g, mouseX, mouseY);

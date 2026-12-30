@@ -525,6 +525,73 @@ public final class BuiltinPacks {
 	}
 
 
+	/** True while one of your own packs is being written. */
+	static volatile boolean buildingCustom;
+
+	/**
+	 * Writes one of your own packs (CustomPacks) like the built-in style packs: next to its folder first, swapped in
+	 * when it is complete. whenDone runs on the game thread afterwards (also when it failed).
+	 */
+	static void buildCustom(String fullName, Runnable whenDone) {
+		buildingCustom = true;
+		Thread t = new Thread(() -> {
+			boolean ok = false;
+			try {
+				ColorPacks.Spec s = CustomPacks.spec(fullName);
+				if (s == null) return;
+				int[] a = s.ramps().get('A');
+				Theme th = new Theme(fullName, "custom", Style.DUO, a, s.ramps().get('G'), s.ramps().get('E')[4], "", a);
+				Path dir = PackMixerConfig.packsDir().resolve(fullName), tmp = PackMixerConfig.packsDir().resolve(fullName + TMP);
+				deleteDir(tmp);
+				generate(th, tmp);
+				PackBuilder.fixFormat(tmp.resolve("pack.mcmeta"));
+				writeMarker(tmp);
+				if (Files.isDirectory(dir) && !isOurs(dir)) { // a pack of somebody else with this name: never touched
+					deleteDir(tmp);
+					return;
+				}
+				deleteDir(dir);
+				try {
+					Files.move(tmp, dir);
+				} catch (Exception e) { // old folder could not be removed completely (file in use): write over it
+					copyTree(tmp, dir);
+					deleteDir(tmp);
+				}
+				// the pack list reads a folder again when it changed
+				Files.setLastModifiedTime(dir, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
+				ok = true;
+				PackMixerClient.LOGGER.info("Own pack written");
+			} catch (Throwable e) {
+				PackMixerClient.LOGGER.error("Own pack could not be written", e);
+			} finally {
+				endGeneration();
+				buildingCustom = false;
+				lastCustomOk = ok;
+				if (whenDone != null) Minecraft.getInstance().execute(whenDone);
+			}
+		}, "Testo own pack");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	/** Whether the last own pack was written completely. */
+	static volatile boolean lastCustomOk;
+
+	/** Takes the folder of one of your own packs away (only if this mod wrote it). */
+	static void deleteCustom(String fullName) {
+		deleteOurs(PackMixerConfig.packsDir().resolve(fullName));
+		deleteDir(PackMixerConfig.packsDir().resolve(fullName + TMP));
+	}
+
+	/** The picture of a pack (its pack.png: sword, totem and crystal in its colours), 128x128, for the menu. */
+	static int[] customIcon(ColorPacks.Spec s) {
+		try (NativeImage sword = vanilla("item/diamond_sword.png"); NativeImage totem = vanilla("item/totem_of_undying.png"); NativeImage crystal = vanilla("item/end_crystal.png")) {
+			if (sword == null || totem == null || crystal == null) return null;
+			totemEyes(totem, ColorPacks.eye(s));
+			return ColorPacks.icon(s, pixels(sword), pixels(totem), ColorPacks.crystalLike(s, "item/end_crystal.png", 16, 16, pixels(crystal), s.sky()));
+		}
+	}
+
 	/** Gives every pack this mod wrote (also the Basic and Studio ones) the pack format of this Minecraft version. */
 	private static void formats() {
 		try (java.util.stream.Stream<Path> dirs = Files.list(PackMixerConfig.packsDir())) {
