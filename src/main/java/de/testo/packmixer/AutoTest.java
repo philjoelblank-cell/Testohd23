@@ -3017,9 +3017,10 @@ final class AutoTest {
 		command("fill -6 205 7 -2 207 11 oak_leaves");
 		command("fill 5 200 12 5 202 12 oak_log");
 		command("fill 4 203 11 6 204 13 oak_leaves");
+		command("fillbiome -11 196 -11 11 235 13 minecraft:plains"); // rain, whatever the world has here
 		// every live sky as you see it in the game (the domes): night, dusk and day, for faults (black or empty spots, edges, too bright)
 		step("skies prepare", 2, () -> {
-			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.options.hideGui = true;
 			mc.player.setYRot(0);
 			mc.player.setXRot(-24);
 			LiveSky.testSeconds = 17.2;
@@ -3055,7 +3056,7 @@ final class AutoTest {
 			command("weather rain");
 			command("time set 6000");
 			step("weather rain day " + tag, 140, () -> {
-				de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+				mc.options.hideGui = true;
 				mc.player.setYRot(0);
 				mc.player.setXRot(-12);
 			});
