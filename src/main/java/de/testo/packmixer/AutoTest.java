@@ -3035,7 +3035,7 @@ final class AutoTest {
 		step("rings hud", 20, () -> {
 			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
-			PackMixerClient.LOGGER.info("autotest: RINGS soft shader {}", FxParticle.soft());
+			PackMixerClient.LOGGER.info("autotest: RINGS soft shader {}", false);
 		});
 		// normal view: 5 blocks in front, half on light and half on dark ground
 		command("tp @p 0.5 200 0.5 0 25");
