@@ -3134,7 +3134,7 @@ final class AutoTest {
 		for (String c : new String[]{"kill @e[type=!player]", "fill -12 199 -6 12 199 18 smooth_quartz", "fill 0 199 -6 12 199 18 deepslate_tiles",
 				"fill -12 200 -6 12 215 18 air", "time set 6000", "gamerule advance_time false", "weather clear"}) command(c);
 		step("rings hud", 20, () -> {
-			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.options.hideGui = true;
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 			PackMixerClient.LOGGER.info("autotest: RINGS soft shader {}", FxParticle.soft());
 		});
