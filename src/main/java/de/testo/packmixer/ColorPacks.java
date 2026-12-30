@@ -385,6 +385,63 @@ final class ColorPacks {
 		return out;
 	}
 
+	// ======================================================================= V packs
+
+	/** Weapons, tools, armour, shield, bow, potions, apple and bottle keep their normal Minecraft look in the V packs (like the clean PvP packs). */
+	static boolean vanillaInV(String path) {
+		String n = path.substring(path.lastIndexOf('/') + 1);
+		return n.matches(".*_(sword|axe|pickaxe|shovel|hoe|helmet|chestplate|leggings|boots|spear|spear_in_hand)\\.png")
+				|| path.startsWith("entity/equipment/humanoid") || path.contains("shield")
+				|| n.startsWith("mace") || n.startsWith("bow") || n.startsWith("crossbow") || n.contains("potion")
+				|| n.equals("golden_apple.png") || n.equals("experience_bottle.png") || n.equals("snowball.png");
+	}
+
+	/**
+	 * The end crystal of the V packs, built like the clean PvP crystals: the glass only its thin frame in a light main
+	 * colour, the core in the main colour with dark runes, the stand stays as it is. The item: a light frame around the
+	 * core in the main colour with a dark middle.
+	 */
+	static int[] vCrystal(Spec s, String path, int w, int h, int[] px) {
+		int[] a = s.ramps.get('A'), f = s.ramps.get('F');
+		int[] out = px.clone();
+		boolean item = path.startsWith("item/");
+		for (int i = 0; i < px.length; i++) {
+			int p = px[i], al = p >>> 24;
+			if (al < 3) continue;
+			int x = i % w, y = i / w, r = (p >> 16) & 0xFF, g = (p >> 8) & 0xFF, b = p & 0xFF;
+			double l = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+			int c;
+			if (item) {
+				if (g >= r) c = mix(at(f, 0.85), 0xFFFFFF, Math.max(0, Math.min(1, (l - 0.55) / 0.4))); // the frame: almost white
+				else if (r > 2 * b) c = at(a, 0.04 + 0.12 * l); // the red middle: dark
+				else c = at(a, 0.16 + 0.58 * l); // the core
+			} else {
+				if (y >= h / 2) continue; // the stand stays
+				if (x < w / 2) c = at(a, 0.56 + 0.22 * Math.max(0, (l - 0.75) / 0.25)); // glass: only its frame has pixels
+				else if (b < r * 0.9) c = at(a, 0.04 + 0.10 * l); // runes
+				else c = at(a, 0.34 + 0.30 * Math.max(0, (l - 0.45) / 0.3)); // the core
+			}
+			out[i] = (al << 24) | (c & 0xFFFFFF);
+		}
+		return out;
+	}
+
+	/** The OP gap of the V packs: the normal golden apple with a one pixel outline in the given colour around it. */
+	static int[] outlined(int w, int h, int[] px, int color) {
+		int[] out = px.clone();
+		for (int y = 0; y < h; y++)
+			for (int x = 0; x < w; x++) {
+				if ((px[y * w + x] >>> 24) >= 3) continue;
+				boolean edge = false;
+				for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+					int nx = x + d[0], ny = y + d[1];
+					if (nx >= 0 && ny >= 0 && nx < w && ny < h && (px[ny * w + nx] >>> 24) >= 128) edge = true;
+				}
+				if (edge) out[y * w + x] = 0xFF000000 | (color & 0xFFFFFF);
+			}
+		return out;
+	}
+
 	/** Low fire: the flames sit lower so they don't cover the view. */
 	static int[] lower(int w, int h, int[] px) {
 		int[] out = new int[px.length];
