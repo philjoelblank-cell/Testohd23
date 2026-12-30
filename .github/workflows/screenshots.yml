@@ -45,6 +45,8 @@ jobs:
         run: |
           mkdir -p /tmp/shots && cp -r run/screenshots/* /tmp/shots/ 2>/dev/null || true
           cp run/logs/*.log* /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q -b ci-screens && git add -A
+          # the many pictures of the sky test: smaller JPEGs (the branch stays small)
+          cd /tmp/shots && if command -v convert >/dev/null; then for f in s_*.png; do [ -e "$f" ] && convert "$f" -resize 960x540 -quality 86 "${f%.png}.jpg" && rm "$f"; done; fi
+          git init -q -b ci-screens && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "screenshots ${{ github.sha }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens:ci-screens-${GITHUB_REF_NAME//\//-}

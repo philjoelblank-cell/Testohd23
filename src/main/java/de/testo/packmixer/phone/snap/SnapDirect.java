@@ -105,7 +105,7 @@ public final class SnapDirect extends SnapLink {
         // a call is starting: nothing goes over the relay meanwhile; in a call: nothing big (the upload is for the call)
         var call=phone.callState();
         if(phone.callStarting())return;
-        boolean quiet=call!=FaceTimeService.CallState.IDLE,limited=phone.relayLimited();
+        boolean quiet=call!=FaceTimeService.CallState.IDLE,limited=!phone.relayBulkAllowed(),chat=phone.relayChatAllowed();
         for(var m:messages){
             if(!self.equals(m.get("from"))||bool(m,"read")||bool(m,"delivered")||bool(m,"oversize"))continue;
             String id=str(m,"to"),mid=str(m,"id"),token=str(m,"session");
@@ -114,7 +114,8 @@ public final class SnapDirect extends SnapLink {
             User u=phone.snapUser(id);
             if(u==null||!pinned(u)||!u.reachable())continue;
             boolean big=num(m,"size")>PART;
-            if(big&&limited){note("Relay-Limit erreicht · große Snaps warten kurz");continue;}
+            if(big&&limited){note("Relay-Limit für heute erreicht · große Snaps warten");continue;}
+            if(!big&&!chat)continue; // small ones wait too, the rest of the free messages is for calls
             if(big&&quiet)continue;
             if(big&&!u.files&&num(m,"size")>OLD_MAX){waitForUpdate(mid);continue;}
             if(bool(m,"update"))flag(mid,"update",false);

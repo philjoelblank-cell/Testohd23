@@ -2916,6 +2916,30 @@ final class AutoTest {
 		command("fill -6 205 7 -2 207 11 oak_leaves");
 		command("fill 5 200 12 5 202 12 oak_log");
 		command("fill 4 203 11 6 204 13 oak_leaves");
+		// every live sky as you see it in the game (the domes): night, dusk and day, for faults (black or empty spots, edges, too bright)
+		step("skies prepare", 2, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.player.setYRot(0);
+			mc.player.setXRot(-24);
+			LiveSky.testSeconds = 17.2;
+		});
+		for (LiveSky.Spec sp : LiveSky.all()) {
+			String tag = String.format("%02d", sp.index()) + "_" + sp.name().toLowerCase(java.util.Locale.ROOT).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replaceAll("[^a-z0-9]+", "_");
+			command("time set 18000");
+			step("sky " + tag + " night", 14, () -> LiveSky.select("Testo " + sp.name()));
+			step("sky " + tag + " check", 1, () -> PackMixerClient.LOGGER.info("autotest: SKY {} {} active={}", LiveSky.active() ? "PASS" : "FAIL", sp.name(), LiveSky.active()));
+			shot("s_" + tag + "_1nacht");
+			command("time set 12900");
+			step("sky " + tag + " dusk", 12, () -> { });
+			shot("s_" + tag + "_2daemmerung");
+			command("time set 6000");
+			step("sky " + tag + " day", 12, () -> { });
+			shot("s_" + tag + "_3tag");
+			step("sky " + tag + " up", 8, () -> mc.player.setXRot(-80));
+			shot("s_" + tag + "_4oben");
+			step("sky " + tag + " back", 2, () -> mc.player.setXRot(-24));
+		}
+		step("skies done", 2, () -> LiveSky.testSeconds = -1);
 		String[][] skies = {{"Testo V5 Singularität", "v5"}, {"Testo Sakura", "sakura"}, {"Testo Christmas", "christmas"},
 				{"Testo Sunset", "sunset"}, {"Testo V3 Tide", "tide"}, {"Testo Doom", "doom"}};
 		for (String[] sky : skies) {
