@@ -1611,10 +1611,15 @@ final class AutoTest {
 		command("item replace entity @p armor.head with diamond_helmet");
 		command("item replace entity @p armor.legs with diamond_leggings");
 		command("item replace entity @p armor.feet with diamond_boots");
-		boolean vOnly = "vpacks".equals(System.getProperty("testohd.look")); // only the V packs, without the skies
+		boolean previews = "previews".equals(System.getProperty("testohd.look")); // two preview pictures of every V and style pack
+		boolean vOnly = previews || "vpacks".equals(System.getProperty("testohd.look")); // only the V packs, without the skies
 		java.util.List<String> names = new java.util.ArrayList<>(vOnly ? java.util.List.of() : ColorPacks.ALL.keySet());
 		names.addAll(ColorPacks.CLEAN.keySet());
 		names.addAll(ColorPacks.STYLED.keySet());
+		if (previews) {
+			previewTest(mc, names);
+			return;
+		}
 		for (String name : names) {
 			String tag = name.toLowerCase().replace("testo ", "").replace("ä", "ae").replace("ü", "ue").replace(' ', '_');
 			step("packs use " + tag, 2, () -> {
@@ -1694,6 +1699,80 @@ final class AutoTest {
 		shot("p__menue");
 		step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
 		step("packs quit", 20, mc::stop);
+	}
+
+	/** Item frame with an item (enchant glint on tools and weapons) on the north side of a wall. */
+	private static String frame(int x, int y, int z, String item) {
+		boolean glint = item.matches(".*(sword|axe|pickaxe|shovel|mace|trident|bow|crossbow|spear)");
+		return "summon item_frame " + x + " " + y + " " + z + " {Facing:2b,Fixed:1b,Invulnerable:1b,Item:{id:\"minecraft:" + item + "\",count:1"
+				+ (glint ? ",components:{\"minecraft:enchantment_glint_override\":true}" : "") + "}}";
+	}
+
+	/**
+	 * Two preview pictures of every pack, like for sharing a pack: 1. a wall of item frames with the pack's items, the
+	 * sword in the hand and the totem in the other one; 2. end crystals on obsidian with anchors, cobwebs and fire. Real
+	 * pictures from the game with the pack's live sky, the bars and the hotbar. Tools, weapons and armour glint.
+	 */
+	private static void previewTest(Minecraft mc, java.util.List<String> names) {
+		String g = "[enchantment_glint_override=true]";
+		java.util.List<String> build = new java.util.ArrayList<>(java.util.List.of("kill @e[type=!player]", "fill 80 199 80 150 199 150 grass_block",
+				"fill 80 198 80 150 198 150 dirt", "fillbiome 80 180 80 150 240 150 minecraft:plains", "gamerule spawn_mobs false",
+				// 1: the wall with the frames
+				"fill 95 200 105 105 203 105 polished_blackstone_bricks", "fill 95 204 105 105 204 105 polished_blackstone_brick_slab",
+				"setblock 96 200 102 cobweb", "setblock 104 199 102 netherrack", "setblock 104 200 102 fire", "setblock 94 200 104 respawn_anchor[charges=4]",
+				"setblock 106 200 104 glowstone", "setblock 93 200 103 obsidian",
+				// 2: the crystals
+				"fill 127 199 132 134 199 136 obsidian", "setblock 126 200 133 respawn_anchor[charges=4]", "setblock 135 200 133 respawn_anchor[charges=3]",
+				"setblock 126 200 135 glowstone", "setblock 135 200 135 glowstone", "setblock 129 200 131 cobweb", "setblock 132 200 131 cobweb",
+				"setblock 127 199 130 netherrack", "setblock 127 200 130 fire", "setblock 134 199 130 netherrack", "setblock 134 200 130 fire",
+				"summon end_crystal 128.5 200 134.5 {ShowBottom:0b}", "summon end_crystal 131 200 134.5 {ShowBottom:0b}", "summon end_crystal 133.5 200 134.5 {ShowBottom:0b}",
+				"place feature minecraft:oak 90 200 110", "place feature minecraft:oak 110 200 111", "place feature minecraft:birch 100 200 116",
+				"place feature minecraft:oak 123 200 142", "place feature minecraft:birch 138 200 143", "place feature minecraft:oak 131 200 147"));
+		String[][] items = {{"netherite_sword", "diamond_sword", "mace", "trident", "netherite_pickaxe", "bow", "elytra"},
+				{"totem_of_undying", "end_crystal", "ender_pearl", "golden_apple", "enchanted_golden_apple", "experience_bottle", "wind_charge"}};
+		for (int r = 0; r < 2; r++) for (int i = 0; i < 7; i++) build.add(frame(97 + i, 202 - r, 104, items[r][i]));
+		for (String c : new String[]{"clear @p", "item replace entity @p hotbar.0 with netherite_sword" + g, "item replace entity @p hotbar.1 with netherite_axe" + g,
+				"item replace entity @p hotbar.2 with ender_pearl 16", "item replace entity @p hotbar.3 with golden_apple 64", "item replace entity @p hotbar.4 with enchanted_golden_apple 8",
+				"item replace entity @p hotbar.5 with end_crystal 64", "item replace entity @p hotbar.6 with obsidian 64", "item replace entity @p hotbar.7 with respawn_anchor 64",
+				"item replace entity @p hotbar.8 with glowstone 64", "item replace entity @p weapon.offhand with totem_of_undying",
+				"item replace entity @p armor.head with netherite_helmet" + g, "item replace entity @p armor.chest with netherite_chestplate" + g,
+				"item replace entity @p armor.legs with netherite_leggings" + g, "item replace entity @p armor.feet with netherite_boots" + g,
+				"xp set @p 30 levels", "effect clear @p", "time set 6000", "weather clear"}) build.add(c);
+		for (String c : build) command(c);
+		step("preview setup", 40, () -> {
+			PackMixerConfig.settings().dropLockIcon = false; // no locks on the items in the pictures
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			LiveSky.testSeconds = 17.2;
+		});
+		for (int n = 0; n < names.size(); n++) {
+			String name = names.get(n), num = String.format("%02d", n + 1);
+			String tag = name.toLowerCase().replace("testo ", "").replace("ä", "ae").replace("ü", "ue").replace(' ', '_');
+			step("preview pack " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, name);
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("preview reload " + tag, () -> mc.gui.overlay() == null, () -> { });
+			command("gamemode survival @p");
+			command("tp @p 100.5 200 99.4 0 2");
+			step("preview frames " + tag, 50, () -> {
+				mc.gui.hud.getChat().clearMessages(true);
+				mc.gui.setScreen(null);
+				mc.player.getInventory().setSelectedSlot(0);
+			});
+			shot("q_" + num + "_" + tag + "_1");
+			command("tp @p 130.5 200 129.2 0 22");
+			step("preview crystals " + tag, 40, () -> mc.player.getInventory().setSelectedSlot(5));
+			shot("q_" + num + "_" + tag + "_2");
+		}
+		step("preview end", 2, () -> {
+			PackMixerConfig.settings().dropLockIcon = true;
+			int frames = 0;
+			for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.decoration.ItemFrame) frames++;
+			PackMixerClient.LOGGER.info("autotest: PREVIEW finished, {} item frames", frames);
+		});
+		step("preview quit", 20, mc::stop);
 	}
 
 	/** The new look: every new cosmetic, the live skies and the V5 packs (commit message with [look]). */
@@ -3723,7 +3802,7 @@ final class AutoTest {
 	private static void plan(Minecraft mc) {
 		when("game ready", () -> mc.gui.overlay() == null && mc.gui.screen() != null
 				&& PackMixerConfig.settings().builtinPacksVersion >= BuiltinPacks.VERSION, () -> { });
-		if ("packs".equals(System.getProperty("testohd.look")) || "vpacks".equals(System.getProperty("testohd.look"))) {
+		if ("packs".equals(System.getProperty("testohd.look")) || "vpacks".equals(System.getProperty("testohd.look")) || "previews".equals(System.getProperty("testohd.look"))) {
 			when("packs generated", () -> !BuiltinPacks.generating, () -> packTest(mc));
 			return;
 		}
