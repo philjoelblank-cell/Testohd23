@@ -1,7 +1,9 @@
 set +e
-f=$(find . -name ItemBlockRenderTypes.java | head -1); echo "### IBRT $f"; [ -n "$f" ] && grep -n "RESPAWN_ANCHOR\|getChunkRenderType\|static\|Transparency\|transparency" "$f" | head -40
-echo "### transparency users"; grep -rln "Transparency" --include=*.java . | grep -i 'client\|renderer\|model' | head -30
-echo "### chunk layer by transparency"; grep -rn "ChunkSectionLayer.by\|byTransparency\|fromTransparency\|ChunkSectionLayer\.\(SOLID\|CUTOUT\|TRANSLUCENT\)" --include=*.java . | head -40
-f=$(find . -name 'Transparency.java' | head -3); echo "### TR $f"; for x in $f; do cat $x | head -60; done
-f=$(find . -name SpriteContents.java | head -1); echo "### SC $f"; grep -n -i "transparen\|translucen" "$f" | head -20
-f=$(find . -name RespawnAnchorBlock.java | head -1); echo "### RAB $f"; grep -n "Properties\|noOcclusion\|occlu" "$f" | head
+f=$(find . -name BakedQuad.java | head -1); echo "### BQ $f"; sed -n 50,90p "$f"
+f=$(find . -name SectionCompiler.java | head -1); echo "### SCOMP $f"; sed -n 60,140p "$f"
+cd ..
+echo "### jars"
+for j in $(find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -i 'minecraft' | grep -v sources); do
+  if unzip -l "$j" 2>/dev/null | grep -q 'assets/minecraft/textures/block/respawn_anchor_top.png'; then echo "JAR $j"; mkdir -p va && cd va && unzip -o -q "$j" 'assets/minecraft/textures/block/respawn_anchor*' 'assets/minecraft/models/block/respawn_anchor*' 'assets/minecraft/blockstates/respawn_anchor.json' 'assets/minecraft/textures/block/obsidian.png' 'assets/minecraft/textures/block/glowstone.png' 'assets/minecraft/textures/block/crying_obsidian.png'; cd ..; break; fi
+done
+python3 .github/alpha.py va
