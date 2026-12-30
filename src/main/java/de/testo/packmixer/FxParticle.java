@@ -21,6 +21,17 @@ final class FxParticle extends SingleQuadParticle {
 	enum Face { FLAT, CAMERA, UPRIGHT, LINE }
 
 	private static final SingleQuadParticle.Layer LAYER = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_ITEMS, RenderPipelines.TRANSLUCENT_PARTICLE);
+	/**
+	 * Our own shader for the pieces: the game's particle shader throws away everything under 10 % (that gave the
+	 * rings hard, stepped edges, and they shrank to a thin band while fading out), and it writes depth (so a big glow
+	 * cut square holes into the pieces behind it). The game's layer is used if the shader doesn't work here or a
+	 * shader pack is on.
+	 */
+	private static com.mojang.blaze3d.pipeline.RenderPipeline softPipeline;
+	private static SingleQuadParticle.Layer softLayer;
+	private static int softState; // 0 = not checked yet, 1 = works, -1 = doesn't
+	private static long shaderPackCheck;
+	private static boolean shaderPack;
 	private static final Quaternionf FLAT_UP = new Quaternionf().rotationX((float) Math.toRadians(-90));
 	private static final Quaternionf FLAT_DOWN = new Quaternionf().rotationX((float) Math.toRadians(90));
 
@@ -368,7 +379,58 @@ final class FxParticle extends SingleQuadParticle {
 
 	@Override
 	protected SingleQuadParticle.Layer getLayer() {
-		return LAYER;
+		return layer();
+	}
+
+	/** For the test: true when the pieces are drawn with our soft shader. */
+	static boolean soft() {
+		return layer() == softLayer && softLayer != null;
+	}
+
+	/** Shaders are compiled again after the resources were loaded again. */
+	static void reset() {
+		softState = 0;
+	}
+
+	static SingleQuadParticle.Layer layer() {
+		if (softState == 0) {
+			softState = -1;
+			try {
+				if (softPipeline == null) softPipeline = com.mojang.blaze3d.pipeline.RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
+						.withLocation(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "pipeline/soft_fx"))
+						.withFragmentShader(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "core/soft_fx"))
+						.withColorTargetState(new com.mojang.blaze3d.pipeline.ColorTargetState(com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT))
+						.withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.pipeline.DepthStencilState.DEFAULT.depthTest(), false))
+						.build();
+				if (com.mojang.blaze3d.systems.RenderSystem.getDevice().precompilePipeline(softPipeline).isValid()) {
+					if (softLayer == null) softLayer = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_ITEMS, softPipeline);
+					softState = 1;
+				} else PackMixerClient.LOGGER.warn("Soft effect shader does not work on this graphics card, using the normal one");
+			} catch (Throwable e) {
+				PackMixerClient.LOGGER.warn("Soft effect shader failed: {}", e.toString());
+			}
+		}
+		return softState == 1 && !shaderPack() ? softLayer : LAYER;
+	}
+
+	/** Iris with a shader pack draws particles its own way: then the game's layer. Checked every 2 seconds. */
+	private static boolean shaderPack() {
+		long now = System.currentTimeMillis();
+		if (now - shaderPackCheck > 2000) {
+			shaderPackCheck = now;
+			boolean on = false;
+			if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris")) {
+				try {
+					Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+					Object api = c.getMethod("getInstance").invoke(null);
+					on = Boolean.TRUE.equals(c.getMethod("isShaderPackInUse").invoke(api));
+				} catch (Throwable e) {
+					on = true; // can't tell: better the game's layer
+				}
+			}
+			shaderPack = on;
+		}
+		return shaderPack;
 	}
 
 	@Override
