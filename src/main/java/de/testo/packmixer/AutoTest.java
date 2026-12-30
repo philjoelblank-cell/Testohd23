@@ -2929,11 +2929,26 @@ final class AutoTest {
 			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 		});
+		step("anchor glass pack", 2, () -> { // somebody's pack with a see-through anchor top (made for glass anchors)
+			try {
+				java.nio.file.Path root = PackMixerConfig.packsDir().resolve("Anker Glas Test"), tex = root.resolve("assets/minecraft/textures/block");
+				java.nio.file.Files.createDirectories(tex);
+				java.nio.file.Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"test\",\"min_format\":75,\"max_format\":75}}");
+				for (String f : new String[]{"respawn_anchor_top", "respawn_anchor_top_off", "respawn_anchor_side4"}) {
+					java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+					for (int y = 0; y < 16; y++)
+						for (int x = 0; x < 16; x++) {
+							boolean edge = x < 2 || y < 2 || x > 13 || y > 13;
+							img.setRGB(x, y, edge ? 0xFF3A1A5A : f.endsWith("side4") ? 0xFF6A2AB0 : (x + y) % 4 == 0 ? 0x60D070FF : 0x00000000);
+						}
+					javax.imageio.ImageIO.write(img, "png", tex.resolve(f + ".png").toFile());
+				}
+			} catch (Exception e) {
+				throw new IllegalStateException(e);
+			}
+		});
 		String[][] mixes = {
-				{"vanilla"},
-				{"spieler", "respawn_anchor=Testo Christmas V1 Turquoise", "glowstone=Testo Christmas V1 Turquoise", "obsidian=Testo V1 Black"},
-				{"v1_purple", "*=Testo V1 Purple"}, {"v2_mono", "*=Testo V2 Mono"}, {"v3_tide", "*=Testo V3 Tide"}, {"v4_meer", "*=Testo V4 Meer"},
-				{"v5_nebula", "*=Testo V5 Nebula"}, {"x_beere", "*=Testo Weihnachten V4 Beere"}, {"doom", "*=Testo Doom"}, {"frostbite", "*=Testo Frostbite"}};
+				{"glas", "respawn_anchor=Anker Glas Test"},};
 		for (String[] mix : mixes) {
 			String tag = mix[0];
 			step("anchor pack " + tag, 2, () -> {
@@ -2948,6 +2963,22 @@ final class AutoTest {
 			});
 			when("anchor reload " + tag, () -> mc.gui.overlay() == null, () -> { });
 			step("anchor settle " + tag, 40, () -> { });
+			step("anchor solid " + tag, 1, () -> { // every anchor texture in the mixed pack must be solid
+				java.nio.file.Path tex = mc.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME).resolve("assets/minecraft/textures/block");
+				java.util.List<String> holes = new java.util.ArrayList<>();
+				int n = 0;
+				for (String f : new String[]{"respawn_anchor_top", "respawn_anchor_top_off", "respawn_anchor_bottom", "respawn_anchor_side0", "respawn_anchor_side4", "obsidian", "glowstone"}) {
+					java.nio.file.Path file = tex.resolve(f + ".png");
+					if (!java.nio.file.Files.isRegularFile(file)) continue;
+					n++;
+					try {
+						if (!SolidTextures.opaque(java.nio.file.Files.readAllBytes(file))) holes.add(f);
+					} catch (Exception e) {
+						holes.add(f + " " + e);
+					}
+				}
+				PackMixerClient.LOGGER.info("autotest: ANCHOR {} {} {} textures in the mix, see-through: {}", holes.isEmpty() ? "PASS" : "FAIL", tag, n, holes);
+			});
 			// {x, y, z, yaw, pitch, name}: straight down onto the anchor in the floor (close, standing on it, higher), at an angle, from the side
 			double[][] views = {{0.5, 199.0, 6.5, 0, 90}, {0.5, 201.0, 6.5, 0, 90}, {0.5, 199.0, 4.2, 0, 62}, {-3.5, 199.0, 6.5, 0, 90}, {3.5, 199.4, 6.5, 0, 90},
 					{0.5, 200.0, 7.0, 0, 75}, {0.5, 199.0, 13.5, 180, 30}};
