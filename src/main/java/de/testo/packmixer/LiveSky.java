@@ -289,11 +289,17 @@ final class LiveSky {
 		return Math.max(0.35f, Math.min(1f, rain));
 	}
 
+	/**
+	 * How long the clouds may be drawn out at most. Some skies (V4 Pfirsich, V2 Sand, V1 White ...) had up to 3.2: overhead
+	 * their clouds became smeared brush strokes with jagged edges. Up to here they still look like long streaks.
+	 */
+	static final float STRETCH_MAX = 2.0f;
+
 	/** The numbers of a sky as the shaders expect them. */
 	static Matrix4f numbers(int[] colors, float[] v) {
 		Matrix4f m = new Matrix4f();
 		m.setColumn(0, new Vector4f(colors[0], colors[1], colors[2], v[14])); // 24 bit colours fit exactly into a float
-		m.setColumn(1, new Vector4f(v[0], v[1], v[2], v[3]));
+		m.setColumn(1, new Vector4f(v[0], v[1], Math.min(v[2], STRETCH_MAX), v[3]));
 		m.setColumn(2, new Vector4f(v[4], v[5], v[6], v[7]));
 		m.setColumn(3, new Vector4f(v[8], v[9], v[10], v[11]));
 		return m;
