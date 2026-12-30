@@ -22,6 +22,11 @@ vec3 h3(vec3 p){return vec3(h1(p),h1(p+17.3),h1(p+41.7));}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
  mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+/* smooth noise for the bend of the clouds */
+float nc(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+ mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+const mat2 R1=mat2(.8253,.5646,-.5646,.8253),R2=mat2(-.3233,.9463,-.9463,-.3233),R3=mat2(-.8569,.5155,-.5155,-.8569);
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+vec3(3.1,1.7,5.3);a*=.5;}return s;}
 float fb3(vec3 p){float s=0.,a=.55;for(int i=0;i<3;i++){s+=a*n3(p);p=p*2.13+vec3(3.1,1.7,5.3);a*=.5;}return s;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -38,16 +43,18 @@ float DET=1.;vec3 WI=vec3(0.);mat2 WR=mat2(1.);
 vec3 dir(float az,float el){return vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));}
 /* cloud layer: flat base, billowy tops. h = 0..1 through the layer. Size, stretch and thickness make every sky its own */
 vec3 wq(vec3 p,float h){vec2 u=WR*(p.xz*A.y);u.y*=A.z;u.x/=sqrt(A.z);return vec3(u.x+WI.x,u.y+WI.y,h*1.1);}
-float big(vec3 q){vec3 s=vec3(A.x*3.7,A.x*1.3,2.);return n3(q*vec3(1.05,1.05,.6)+s+vec3(0.,0.,WI.z))*.60+n3(q*vec3(2.5,2.5,1.5)+s+vec3(5.,5.,5.+WI.z*1.6))*.40;}
+/* a slow bend of the cloud field: without it the clouds followed the grid of the noise (straight, square edges overhead) */
+vec2 bend(vec3 q){return vec2(nc(q*vec3(.7,.7,.4)+vec3(17.,3.,WI.z*.6)),nc(q*vec3(.7,.7,.4)+vec3(-9.,41.,WI.z*.6)))-.5;}
+float big(vec3 q){vec3 s=vec3(A.x*3.7,A.x*1.3,2.);q.xy+=bend(q)*1.2;return n3(q*vec3(1.05,1.05,.6)+s+vec3(0.,0.,WI.z))*.60+n3(vec3(R1*q.xy,q.z)*vec3(2.5,2.5,1.5)+s+vec3(5.,5.,5.+WI.z*1.6))*.40;}
 float shape(vec3 p,float h,float cov){float b=big(wq(p,h));float top=smoothstep(cov-.04,cov+.24,b);return (b-cov)*3.2-max(0.,h-top)*1.9-smoothstep(.10,0.,h)*.5;}
 float dens(vec3 p,float h,float cov){float s=shape(p,h,cov);if(s<-.62)return 0.;vec3 q=wq(p,h);
- float w=1.-abs(n3(q*vec3(5.2,5.2,4.4)+vec3(0.,1.,WI.z*2.4))*2.-1.);w=w*.52+(1.-abs(n3(q*vec3(11.5,11.5,9.5)+vec3(3.,3.,WI.z*4.))*2.-1.))*.30+mix(.5,n3(q*vec3(25.,25.,21.)+7.),DET)*.18;return clamp((s+(w-.56)*1.35)*2.4,0.,1.);}
+ float w=1.-abs(n3(vec3(R2*q.xy,q.z)*vec3(5.2,5.2,4.4)+vec3(0.,1.,WI.z*2.4))*2.-1.);w=w*.52+(1.-abs(n3(vec3(R3*q.xy,q.z)*vec3(11.5,11.5,9.5)+vec3(3.,3.,WI.z*4.))*2.-1.))*.30+mix(.5,n3(vec3(R1*q.xy,q.z)*vec3(25.,25.,21.)+7.),DET)*.18;return clamp((s+(w-.56)*1.35)*2.4,0.,1.);}
 #ifndef CLEAR
 #define CLEAR .13
 #endif
 vec4 clouds(vec3 d,vec3 sd,vec3 lit,vec3 shade,vec3 rim,float cov,float dith){
  if(d.y<.02)return vec4(0.);DET=smoothstep(.05,.30,d.y);float tr=1.;vec3 c=vec3(0.);float mu=max(0.,dot(d,sd));float sil=pow(mu,9.)*.30+pow(mu,50.)*.55;cov+=.13*smoothstep(.22,.75,d.y)+CLEAR*smoothstep(cos(max(.10,C.x*2.6)+.16),cos(max(.05,C.x*1.2)),mu);if(C.y>.5&&C.y<3.5||C.y>4.5)cov+=CLEAR*.85*smoothstep(cos(D.x*1.5+.16),cos(D.x*.8),dot(d,dir(C.z,C.w)));
- vec3 toSun=normalize(vec3(sd.x*.6,1.,sd.z*.25));for(int i=0;i<16;i++){float h=(float(i)+dith*.95)/16.;vec3 p=d*((1.+h*.85*B.x)/(d.y+.10));float a=dens(p,h,cov);if(a<.01)continue;
+ vec3 toSun=normalize(vec3(sd.x*.6,1.,sd.z*.25));float TH=mix(1.,.30,smoothstep(.35,.90,d.y));for(int i=0;i<16;i++){float h=(float(i)+dith*.95)/16.;vec3 p=d*((1.+h*.85*B.x*TH)/(d.y+.10));float a=dens(p,h,cov);if(a<.01)continue;
   float o=clamp(shape(p+toSun*.10,min(1.,h+.17),cov)*1.5+.35,0.,1.)+clamp(shape(p+toSun*.24,min(1.,h+.40),cov)*1.5+.2,0.,1.)*.8;float l=exp(-o*1.15)*(.62+.38*h)+.20*h;l=clamp(l*1.15+(1.-a)*.34,0.,1.);
   vec3 cc=mix(shade,lit,smoothstep(.02,.80,l));cc+=rim*sil*(.25+l)*(1.-a*.5);float al=1.-exp(-a*.98);c+=cc*al*tr;tr*=1.-al;if(tr<.02)break;}
  float far=smoothstep(.022,.13,d.y);return vec4(c*far,(1.-tr)*far);}
