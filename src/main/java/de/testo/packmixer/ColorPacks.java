@@ -27,6 +27,33 @@ final class ColorPacks {
 		return name == null ? null : CLEAN.get(name);
 	}
 
+	/**
+	 * Extra packs (since 1.2.13) built like clean PvP packs, outside of the V packs: "eis" light like an ice pack (white
+	 * crystal glass, pastel colours), "nacht" deep and saturated (dark crystal glass, strong colours).
+	 */
+	static final Map<String, Spec> STYLED = load("styles.txt");
+
+	/** Colours of one of the extra style packs, null for every other pack. */
+	static Spec styled(String name) {
+		return name == null ? null : STYLED.get(name);
+	}
+
+	/** Colour of the totem's eyes of a style pack. */
+	static int eye(Spec s) {
+		int[] x = s.ramps().get('X');
+		return x == null ? at(s.ramps().get('E'), 0.8) : x[0];
+	}
+
+	/** Items that keep their Minecraft look in a style pack: like the V packs; the ice packs colour the mace but leave trident and elytra. */
+	static boolean vanillaInStyle(Spec s, String path) {
+		String n = path.substring(path.lastIndexOf('/') + 1);
+		if (s.sky().equals("eis")) {
+			if (n.startsWith("mace")) return false;
+			if (n.startsWith("trident") || path.contains("entity/trident") || n.contains("elytra") || path.contains("/wings/")) return true;
+		}
+		return vanillaInV(path);
+	}
+
 	private static Map<String, Spec> load(String file) {
 		Map<String, Spec> all = new LinkedHashMap<>();
 		try (InputStream in = ColorPacks.class.getResourceAsStream("/assets/testohd_styles/packs/" + file);
@@ -402,7 +429,16 @@ final class ColorPacks {
 	 * core in the main colour with a dark middle.
 	 */
 	static int[] vCrystal(Spec s, String path, int w, int h, int[] px) {
+		return crystalLike(s, path, w, h, px, "v");
+	}
+
+	/**
+	 * The crystal built like the clean PvP packs. kind "v": the V packs; "eis": white glass frame and a light core with
+	 * dark runes; "nacht": a dark glass frame and a strong core with almost black runes.
+	 */
+	static int[] crystalLike(Spec s, String path, int w, int h, int[] px, String kind) {
 		int[] a = s.ramps.get('A'), f = s.ramps.get('F');
+		boolean eis = kind.equals("eis"), nacht = kind.equals("nacht");
 		int[] out = px.clone();
 		boolean item = path.startsWith("item/");
 		for (int i = 0; i < px.length; i++) {
@@ -411,15 +447,17 @@ final class ColorPacks {
 			int x = i % w, y = i / w, r = (p >> 16) & 0xFF, g = (p >> 8) & 0xFF, b = p & 0xFF;
 			double l = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
 			int c;
+			double ul = Math.max(0, (l - 0.75) / 0.25), cl = Math.max(0, (l - 0.45) / 0.3);
 			if (item) {
-				if (g >= r) c = mix(at(f, 0.85), 0xFFFFFF, Math.max(0, Math.min(1, (l - 0.55) / 0.4))); // the frame: almost white
-				else if (r > 2 * b) c = at(a, 0.04 + 0.12 * l); // the red middle: dark
-				else c = at(a, 0.16 + 0.58 * l); // the core
+				if (g >= r) c = mix(at(f, 0.85), 0xFFFFFF, eis ? 0.75 + 0.25 * Math.min(1, ul) : Math.max(0, Math.min(1, (l - 0.55) / 0.4))); // the frame: almost white
+				else if (r > 2 * b) c = nacht ? mix(at(a, 0.05), 0, 0.55) : at(a, 0.04 + 0.12 * l); // the red middle: dark
+				else c = eis ? at(a, 0.34 + 0.5 * l) : at(a, 0.16 + 0.58 * l); // the core
 			} else {
 				if (y >= h / 2) continue; // the stand stays
-				if (x < w / 2) c = at(a, 0.56 + 0.22 * Math.max(0, (l - 0.75) / 0.25)); // glass: only its frame has pixels
-				else if (b < r * 0.9) c = at(a, 0.04 + 0.10 * l); // runes
-				else c = at(a, 0.34 + 0.30 * Math.max(0, (l - 0.45) / 0.3)); // the core
+				if (x < w / 2) // glass: only its frame has pixels
+					c = eis ? mix(at(f, 0.95), 0xFFFFFF, 0.85) : nacht ? at(a, 0.30 + 0.12 * ul) : at(a, 0.56 + 0.22 * ul);
+				else if (b < r * 0.9) c = nacht ? mix(at(a, 0.04 + 0.06 * l), 0, 0.6) : at(a, 0.04 + 0.10 * l); // runes
+				else c = eis ? at(a, 0.50 + 0.30 * cl) : nacht ? at(a, 0.40 + 0.18 * cl) : at(a, 0.34 + 0.30 * cl); // the core
 			}
 			out[i] = (al << 24) | (c & 0xFFFFFF);
 		}
