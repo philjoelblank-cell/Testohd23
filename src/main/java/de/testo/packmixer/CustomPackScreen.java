@@ -49,6 +49,8 @@ public class CustomPackScreen extends Screen implements Backdrop.Still {
 	private boolean dirtyPreview = true;
 	private long lastPreview;
 	private int x0, y0, x1, y1, svX, svY, svS, hueY, prevX, prevY, prevS, swY;
+	/** The list of your packs: where it is, how many rows fit, the first one shown. */
+	private int listX, listY, listW, rows, listTop;
 
 	public CustomPackScreen(Screen parent) {
 		super(Component.translatable("packmixer.custom"));
@@ -116,10 +118,14 @@ public class CustomPackScreen extends Screen implements Backdrop.Still {
 			startNew();
 			rebuildWidgets();
 		}));
-		int rows = Math.max(1, (y1 - 30 - ly - 16) / 15);
+		rows = Math.max(1, (y1 - 30 - ly - 16) / 15);
+		listX = lx;
+		listY = ly + 16;
+		listW = lw;
 		List<CustomPacks.Pack> all = CustomPacks.all();
-		for (int i = 0; i < all.size() && i < rows; i++) {
-			CustomPacks.Pack p = all.get(i);
+		listTop = Math.max(0, Math.min(listTop, all.size() - rows));
+		for (int i = 0; i + listTop < all.size() && i < rows; i++) {
+			CustomPacks.Pack p = all.get(i + listTop);
 			addRenderableWidget(new Ui.TextButton(lx, ly + 16 + i * 15, lw, 14, Component.literal(p.name), p == original, Ui.TEXT, () -> {
 				open(p);
 				rebuildWidgets();
@@ -262,6 +268,19 @@ public class CustomPackScreen extends Screen implements Backdrop.Still {
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (event.button() == LEFT && pick(event.x(), event.y())) return true;
 		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+		if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && CustomPacks.all().size() > rows) {
+			int top = Math.max(0, Math.min(listTop - (int) Math.signum(dy), CustomPacks.all().size() - rows));
+			if (top != listTop) {
+				listTop = top;
+				rebuildWidgets();
+			}
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, dx, dy);
 	}
 
 	/** Colour square (colourfulness / brightness) and rainbow bar (hue) of the chosen colour. */
