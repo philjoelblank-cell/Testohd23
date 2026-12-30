@@ -48,6 +48,8 @@ public final class LiveSky {
 	/** Pipelines that were compiled: true = usable. */
 	private static final Map<String, Boolean> READY = new HashMap<>();
 	private static volatile Spec current;
+	/** The pack the overworld sky comes from (also when it is not drawn live), or null. */
+	private static volatile String selected;
 	private static boolean broken;
 	/** Tests: a fixed moment of the animation (seconds), or below 0. */
 	static double testSeconds = -1;
@@ -92,11 +94,16 @@ public final class LiveSky {
 	static void select(String pack) {
 		Spec s = of(pack);
 		current = s;
+		selected = pack;
 		broken = false;
 		if (s != null && PackMixerConfig.settings().liveSky) { // compile now, not at the first dusk
 			ready("night");
 			ready("day");
 		}
+	}
+
+	static String selectedPack() {
+		return selected;
 	}
 
 	/** True while the sky is drawn live (then sun, moon and stars of the game are left out: the sky has its own). */
@@ -209,15 +216,16 @@ public final class LiveSky {
 		mv.pushMatrix();
 		try {
 			mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
-			float alpha = Math.max(0.35f, Math.min(1f, rain)); // rain: the grey of the game shines through
+			Vector3f mood = SkyWeather.mood(mc, rain);
+			float alpha = alpha(rain);
 			float day = day(mc.level.getOverworldClockTime());
 			if (direct) {
-				if (day < 1f) draw(pass, mv, "night", current.colors, current.night, (float) seconds(), alpha);
-				if (day > 0f) draw(pass, mv, "day", current.colors, current.day, (float) seconds(), alpha * day);
+				if (day < 1f) draw(pass, mv, "night", current.colors, current.night, (float) seconds(), alpha, mood);
+				if (day > 0f) draw(pass, mv, "day", current.colors, current.day, (float) seconds(), alpha * day, mood);
 			} else {
 				if (day < 1f && NIGHT.used == 0 || day > 0f && DAY.used == 0) return false; // not made yet
-				if (day < 1f) NIGHT.show(pass, mv, frameSeconds, alpha);
-				if (day > 0f) DAY.show(pass, mv, frameSeconds, alpha * day);
+				if (day < 1f) NIGHT.show(pass, mv, frameSeconds, alpha, mood);
+				if (day > 0f) DAY.show(pass, mv, frameSeconds, alpha * day, mood);
 			}
 			return true;
 		} catch (Throwable e) {
@@ -239,6 +247,20 @@ public final class LiveSky {
 		return true;
 	}
 
+	/**
+	 * How much of the sky stays in front of the game's grey rain sky. With the weather to the sky it stays (it gets the
+	 * mood of the rain in its own colours instead), otherwise the grey shines through as before.
+	 */
+	private static float alpha(float rain) {
+		if (SkyWeather.colors() != null) return 1f - (1f - Math.max(0f, Math.min(1f, rain))) * 0.12f;
+		return Math.max(0.35f, Math.min(1f, rain));
+	}
+
+	/** Rain, snow and lightning for the shaders (ColorModulator y and w, see {@link SkyWeather#mood}). */
+	static Vector4f modulator(float seconds, float alpha, Vector3f mood) {
+		return new Vector4f(seconds, Math.min(1f, mood.x), alpha, Math.min(0.99f, mood.y) + (float) Math.floor(Math.min(1f, mood.z) * 63f + 0.5f));
+	}
+
 	/** The numbers of a sky as the shaders expect them. */
 	static Matrix4f numbers(int[] colors, float[] v) {
 		Matrix4f m = new Matrix4f();
@@ -253,8 +275,8 @@ public final class LiveSky {
 		return new Vector3f(v[12], v[13], v[15]);
 	}
 
-	private static void draw(RenderPass pass, Matrix4fStack mv, String kind, int[] colors, float[] v, float seconds, float alpha) {
-		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv), new Vector4f(seconds, 0f, alpha, 0f), rest(v), numbers(colors, v));
+	private static void draw(RenderPass pass, Matrix4fStack mv, String kind, int[] colors, float[] v, float seconds, float alpha, Vector3f mood) {
+		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv), modulator(seconds, alpha, mood), rest(v), numbers(colors, v));
 		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
 		pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline(kind)));

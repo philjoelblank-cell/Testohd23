@@ -33,7 +33,7 @@ jobs:
           sleep 3
           DISPLAY=:99 glxinfo -B || true
           DISPLAY=:99 glxinfo -v 2>/dev/null | grep -m 12 -A 12 "GLX Visual" || true
-          DISPLAY=:99 timeout 35m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} ${{ contains(github.event.head_commit.message, '[trailer]') && '-Ptestohd_look=trailer' || contains(github.event.head_commit.message, '[promo]') && '-Ptestohd_look=promo' || contains(github.event.head_commit.message, '[effects]') && '-Ptestohd_look=effects' || contains(github.event.head_commit.message, '[crosshair]') && '-Ptestohd_look=crosshair' || contains(github.event.head_commit.message, '[fps]') && '-Ptestohd_look=fps' || contains(github.event.head_commit.message, '[hub]') && '-Ptestohd_look=hub' || contains(github.event.head_commit.message, '[opt]') && '-Ptestohd_look=opt' || contains(github.event.head_commit.message, '[look]') && '-Ptestohd_look=true' || contains(github.event.head_commit.message, '[packs]') && '-Ptestohd_look=packs' || '' }} || true
+          DISPLAY=:99 timeout 35m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} ${{ contains(github.event.head_commit.message, '[weather]') && '-Ptestohd_look=weather' || contains(github.event.head_commit.message, '[trailer]') && '-Ptestohd_look=trailer' || contains(github.event.head_commit.message, '[promo]') && '-Ptestohd_look=promo' || contains(github.event.head_commit.message, '[effects]') && '-Ptestohd_look=effects' || contains(github.event.head_commit.message, '[crosshair]') && '-Ptestohd_look=crosshair' || contains(github.event.head_commit.message, '[fps]') && '-Ptestohd_look=fps' || contains(github.event.head_commit.message, '[hub]') && '-Ptestohd_look=hub' || contains(github.event.head_commit.message, '[opt]') && '-Ptestohd_look=opt' || contains(github.event.head_commit.message, '[look]') && '-Ptestohd_look=true' || contains(github.event.head_commit.message, '[packs]') && '-Ptestohd_look=packs' || '' }} || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -48,6 +48,8 @@ jobs:
         run: |
           mkdir -p /tmp/shots && cp -r run/screenshots/* /tmp/shots/ 2>/dev/null || true
           cp run/logs/*.log* /tmp/shots/ 2>/dev/null || true
-          cd /tmp/shots && git init -q -b ci-screens && git add -A
+          # the many pictures of the sky test: smaller JPEGs (the branch stays small)
+          cd /tmp/shots && if command -v convert >/dev/null; then for f in s_*.png; do [ -e "$f" ] && convert "$f" -resize 960x540 -quality 86 "${f%.png}.jpg" && rm "$f"; done; fi
+          git init -q -b ci-screens && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "screenshots ${{ github.sha }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens:ci-screens-${GITHUB_REF_NAME//\//-}

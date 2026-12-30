@@ -82,6 +82,7 @@ public final class PhoneClient {
             @Override public Codec newCodec() { return voice.newCodec(); }
         };
         Store store = new Store(FabricLoader.getInstance().getConfigDir().resolve("testo-phone"));
+        Relay.Ntfy.useFile(FabricLoader.getInstance().getConfigDir().resolve("testo-phone").resolve("relay-use.txt"));
         de.testo.packmixer.phone.ui.SkinHeads.init(store.dir());
         de.testo.packmixer.phone.ui.SkinHeads.defaultSkin = PhoneClient::defaultSkinPng;
         de.testo.packmixer.phone.net.PhoneLog.sink = line -> de.testo.packmixer.PackMixerClient.LOGGER.info("[Testo Phone] {}", line);

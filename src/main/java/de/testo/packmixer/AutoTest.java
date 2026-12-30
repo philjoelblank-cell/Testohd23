@@ -2706,6 +2706,10 @@ final class AutoTest {
 		step("look clean", 10, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
 		});
+		if ("weather".equals(System.getProperty("testohd.look"))) { // only rain, snow and lightning with the skies
+			weatherTest(mc);
+			return;
+		}
 		// old names from a saved config must turn into the new pieces
 		step("look old names", 2, () -> {
 			Cosmetics.Slot.HEAD.set("straw_hat");
@@ -2895,6 +2899,135 @@ final class AutoTest {
 		});
 		step("look end", 1, () -> PackMixerClient.LOGGER.info("autotest: LOOK finished, live={}", LiveSky.active()));
 		step("look quit", 20, mc::stop);
+	}
+
+	private static int flashSeen;
+
+	/** Is the game's rain / snow picture ours right now (the one in the colours of the sky)? */
+	private static boolean ourTexture(Minecraft mc, net.minecraft.resources.Identifier id) {
+		return mc.getTextureManager().getTexture(id).getClass().getName().contains("SkyWeather");
+	}
+
+	/** Rain, snow and lightning with a few skies, at day and at night, and the normal weather as before. */
+	private static void weatherTest(Minecraft mc) {
+		command("kill @e[type=end_crystal]");
+		command("fill -12 199 -6 12 199 18 grass_block");
+		command("fill -4 200 9 -4 204 9 oak_log");
+		command("fill -6 205 7 -2 207 11 oak_leaves");
+		command("fill 5 200 12 5 202 12 oak_log");
+		command("fill 4 203 11 6 204 13 oak_leaves");
+		// every live sky as you see it in the game (the domes): night, dusk and day, for faults (black or empty spots, edges, too bright)
+		step("skies prepare", 2, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.player.setYRot(0);
+			mc.player.setXRot(-24);
+			LiveSky.testSeconds = 17.2;
+		});
+		for (LiveSky.Spec sp : LiveSky.all()) {
+			String tag = String.format("%02d", sp.index()) + "_" + sp.name().toLowerCase(java.util.Locale.ROOT).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replaceAll("[^a-z0-9]+", "_");
+			command("time set 18000");
+			step("sky " + tag + " night", 14, () -> LiveSky.select("Testo " + sp.name()));
+			step("sky " + tag + " check", 1, () -> PackMixerClient.LOGGER.info("autotest: SKY {} {} active={}", LiveSky.active() ? "PASS" : "FAIL", sp.name(), LiveSky.active()));
+			shot("s_" + tag + "_1nacht");
+			command("time set 12900");
+			step("sky " + tag + " dusk", 12, () -> { });
+			shot("s_" + tag + "_2daemmerung");
+			command("time set 6000");
+			step("sky " + tag + " day", 12, () -> { });
+			shot("s_" + tag + "_3tag");
+			step("sky " + tag + " up", 8, () -> mc.player.setXRot(-80));
+			shot("s_" + tag + "_4oben");
+			step("sky " + tag + " back", 2, () -> mc.player.setXRot(-24));
+		}
+		step("skies done", 2, () -> LiveSky.testSeconds = -1);
+		String[][] skies = {{"Testo V5 Singularität", "v5"}, {"Testo Sakura", "sakura"}, {"Testo Christmas", "christmas"},
+				{"Testo Sunset", "sunset"}, {"Testo V3 Tide", "tide"}, {"Testo Doom", "doom"}};
+		for (String[] sky : skies) {
+			String name = sky[0], tag = sky[1];
+			step("weather sky " + tag, 2, () -> {
+				Map<String, String> sel = new LinkedHashMap<>();
+				sel.put("sky", name);
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("weather reload " + tag, () -> mc.gui.overlay() == null, () -> { });
+			command("weather rain");
+			command("time set 6000");
+			step("weather rain day " + tag, 140, () -> {
+				de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+				mc.player.setYRot(0);
+				mc.player.setXRot(-12);
+			});
+			step("weather check " + tag, 1, () -> {
+				boolean rain = ourTexture(mc, SkyWeather.RAIN), snow = ourTexture(mc, SkyWeather.SNOW);
+				PackMixerClient.LOGGER.info("autotest: WEATHER {} {} rain={} snow={} live={} mood={}", rain && snow ? "PASS" : "FAIL", tag, rain, snow,
+						LiveSky.active(), SkyWeather.mood(mc, 1f - mc.level.getRainLevel(1f)));
+			});
+			shot("w_" + tag + "_regen_tag");
+			command("time set 18000");
+			step("weather rain night " + tag, 60, () -> { });
+			shot("w_" + tag + "_regen_nacht");
+			if (tag.equals("v5") || tag.equals("doom")) {
+				command("weather thunder");
+				step("weather thunder " + tag, 60, () -> SkyWeather.testMood = new org.joml.Vector3f(0.95f, 0f, 1f));
+				shot("w_" + tag + "_blitz");
+				step("weather real flash " + tag, 2, () -> {
+					SkyWeather.testMood = null;
+					flashSeen = 0;
+				});
+				command("summon lightning_bolt ~6 ~ ~14");
+				for (int i = 0; i < 14; i++)
+					step("weather flash poll " + tag + " " + i, 1, () -> {
+						if (mc.level instanceof de.testo.packmixer.mixin.ClientLevelAccessor a) flashSeen = Math.max(flashSeen, a.testo$skyFlashTime());
+					});
+				step("weather flash log " + tag, 1, () -> PackMixerClient.LOGGER.info("autotest: WEATHER FLASH {} {} sky flash {}",
+						flashSeen > 0 ? "PASS" : "FAIL", tag, flashSeen));
+				command("weather rain");
+			}
+			// snow: the ground around you becomes a snowy biome
+			command("fillbiome -11 196 -11 11 235 13 minecraft:snowy_plains");
+			command("time set 6000");
+			step("weather snow day " + tag, 100, () -> { });
+			step("weather snow check " + tag, 1, () -> PackMixerClient.LOGGER.info("autotest: WEATHER SNOW {} {} mood={}",
+					SkyWeather.mood(mc, 1f - mc.level.getRainLevel(1f)).y > 0.5f ? "PASS" : "FAIL", tag, SkyWeather.mood(mc, 1f - mc.level.getRainLevel(1f))));
+			shot("w_" + tag + "_schnee_tag");
+			command("time set 18000");
+			step("weather snow night " + tag, 60, () -> { });
+			shot("w_" + tag + "_schnee_nacht");
+			command("fillbiome -11 196 -11 11 235 13 minecraft:plains");
+			command("weather clear");
+			step("weather clear " + tag, 20, () -> { });
+		}
+		// the same as before this version: normal rain, grey sky
+		step("weather old way", 2, () -> {
+			PackMixerConfig.settings().skyWeather = false;
+			SkyWeather.markDirty();
+		});
+		command("weather rain");
+		command("time set 6000");
+		step("weather old rain", 140, () -> { });
+		step("weather old check", 1, () -> PackMixerClient.LOGGER.info("autotest: WEATHER {} off: normal rain={}",
+				!ourTexture(mc, SkyWeather.RAIN) && !SkyWeather.ours() ? "PASS" : "FAIL", !ourTexture(mc, SkyWeather.RAIN)));
+		shot("w_vorher_regen_tag");
+		step("weather on again", 30, () -> {
+			PackMixerConfig.settings().skyWeather = true;
+			SkyWeather.markDirty();
+		});
+		step("weather on check", 1, () -> PackMixerClient.LOGGER.info("autotest: WEATHER {} on again: ours={}",
+				ourTexture(mc, SkyWeather.RAIN) ? "PASS" : "FAIL", ourTexture(mc, SkyWeather.RAIN)));
+		// a sky that is not one of ours: the normal rain again
+		step("weather no testo sky", 2, () -> {
+			PackMixerConfig.saveSelection(new LinkedHashMap<>());
+			PackBuilder.rebuildAndApply();
+		});
+		when("weather no testo reload", () -> mc.gui.overlay() == null, () -> { });
+		step("weather no testo wait", 40, () -> { });
+		step("weather no testo check", 1, () -> PackMixerClient.LOGGER.info("autotest: WEATHER {} no Testo sky: normal rain={}",
+				!ourTexture(mc, SkyWeather.RAIN) ? "PASS" : "FAIL", !ourTexture(mc, SkyWeather.RAIN)));
+		shot("w_ohne_testo_himmel_regen");
+		command("weather clear");
+		step("weather end", 1, () -> PackMixerClient.LOGGER.info("autotest: WEATHER finished"));
+		step("weather quit", 20, mc::stop);
 	}
 
 	private static void snapRegression(Minecraft mc) {
@@ -3501,7 +3634,7 @@ final class AutoTest {
 			hubTest(mc);
 			return;
 		}
-		if (Boolean.getBoolean("testohd.look")) {
+		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look"))) {
 			lookTest(mc);
 			return;
 		}

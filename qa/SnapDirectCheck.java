@@ -104,6 +104,21 @@ public class SnapDirectCheck {
             waitUntil(() -> delivered(a, b), "delivered after the limit");
             System.out.println("OK relay limit: big snap waited, then arrived");
 
+            // the free messages for big things are used up today: big Snaps wait, small ones (a text) still go
+            Relay.Memory.bulkFull = true;
+            int filesNow = Relay.Memory.files();
+            link(a).request(Map.of("op", "send", "to", b.me().uuid.toString(), "type", "photo", "text", "", "reply", ""), raw, null);
+            long gap = System.currentTimeMillis() + 800;
+            waitUntil(() -> { tickAll(a, b); return System.currentTimeMillis() > gap; }, "photo queued");
+            link(a).request(Map.of("op", "send", "to", b.me().uuid.toString(), "type", "text", "text", "kurz", "reply", ""), new byte[0], null);
+            waitUntil(() -> got(b, a, "text", 1), "small snap still goes when big ones wait");
+            long hold = System.currentTimeMillis() + 2500;
+            waitUntil(() -> { tickAll(a, b); return System.currentTimeMillis() > hold; }, "big one waits");
+            require(Relay.Memory.files() == filesNow, "no big upload while the budget is used up");
+            Relay.Memory.bulkFull = false;
+            waitUntil(() -> got(b, a, "photo", 4), "big one goes when there is budget again");
+            System.out.println("OK budget: big snaps wait, small ones go");
+
             // the relay's file space runs out after the first file: the next try goes on from the second file
             Relay.Memory.storesLeft = 1;
             before = Relay.Memory.files();
@@ -113,7 +128,7 @@ public class SnapDirectCheck {
             require(Relay.Memory.files() - before == 1, "one file up: " + (Relay.Memory.files() - before));
             Relay.Memory.storesLeft = -1;
             long resumeBy = System.nanoTime() + 45_000_000_000L;
-            while (!got(b, a, "photo", 4)) {
+            while (!got(b, a, "photo", 5)) {
                 require(System.nanoTime() < resumeBy, "resumed upload arrives");
                 Runnable t = main.poll();
                 if (t == null) Thread.sleep(20); else t.run();

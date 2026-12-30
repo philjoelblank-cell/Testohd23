@@ -18,6 +18,7 @@
     "ClientPacketListenerMixin",
     "SkyRendererMixin",
     "SkyPrepareMixin",
+    "ClientLevelAccessor",
     "ExplosionSoundMixin",
     "ExplosionParticleMixin",
     "ExplosionCloudMixin",

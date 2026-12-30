@@ -63,6 +63,23 @@ void params() {
 vec3 moved(vec3 d,float dt){float w=dt*.055*B.y;vec2 u=vec2(w*sqrt(A.z),w*.22/A.z);u=(u*WR)/A.y/(1.+.26*B.x);vec2 p=d.xz/(max(d.y,0.)+.10)+u;float n=dot(p,p);float y=(-.1*n+sqrt(max(0.,.01*n*n-(1.+n)*(.01*n-1.))))/(1.+n);return vec3(p.x*(y+.1),y,p.y*(y+.1));}
 vec2 domeUv(vec3 d){return .5+d.xz/(1.+max(d.y,0.))*.5*.99;}
 
+/* the weather of the game in the sky's own colours: w.x rain (calmer, darker), w.y snow (bright haze), w.z lightning */
+vec3 weather(vec3 c, vec3 d, vec3 w, vec3 deep, vec3 main, vec3 light) {
+    if (w.x + w.y + w.z < 0.001) return c;
+    float pk = max(c.r, max(c.g, c.b)); // behind rain clouds the sun and the moons lose their bright disc
+    c *= mix(1.0, 1.0 / (1.0 + max(0.0, pk - 0.4) * 2.0), clamp(max(w.x, w.y * 0.6), 0.0, 1.0));
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    vec3 wet = mix(vec3(l), c, 0.5);
+    wet = mix(wet, mix(deep, main, 0.25) * (0.35 + 0.9 * l), 0.4) * 0.6;
+    c = mix(c, wet, clamp(w.x, 0.0, 1.0));
+    vec3 li = mix(light, vec3(1.0), 0.55);
+    float l2 = dot(c, vec3(0.299, 0.587, 0.114));
+    vec3 haze = mix(vec3(l2), c, 0.55) * 0.72 + li * (0.08 + 0.3 * smoothstep(0.05, 0.6, l2));
+    c = mix(c, haze, clamp(w.y, 0.0, 1.0));
+    c += mix(light, vec3(1.0), 0.5) * clamp(w.z, 0.0, 1.0) * (0.28 + 0.3 * clamp(d.y, 0.0, 1.0));
+    return c;
+}
+
 void main() {
     params();
     float t = ColorModulator.x, dA = C.y, dB = C.z, mixAB = C.w; // seconds since the older picture, since the newer one, and how far between them
@@ -81,6 +98,7 @@ void main() {
     if(D.z>.5)flash(c,o,t,mix(C2,vec3(1.),.5)*.8,k.a);
     c=max(c,0.);float pk=max(c.r,max(c.g,c.b));c*=pk>.8?(.8+.24*(1.-exp(-(pk-.8)/.24)))/pk:1.;c=mix(c,vec3(1.,.995,.97),smoothstep(1.15,2.1,pk)*.9);
     c = mix(c, mix(C1, C2, 0.3) * 0.80, smoothstep(0.01, -0.20, d.y));
+    c = weather(c, d, vec3(ColorModulator.y, fract(ColorModulator.w) / 0.99, floor(ColorModulator.w) / 63.0), C0, C1, C2);
     c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 1.0) * 0.6);
     c += (h1(vec3(gl_FragCoord.xy, 7.0)) - 0.5) / 255.0;
     fragColor = vec4(c, ColorModulator.z);
