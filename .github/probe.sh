@@ -1,6 +1,4 @@
 set +e
-f=$(find . -name SingleQuadParticle.java | head -1); sed -n 170,215p "$f"
-echo "### state"
-f=$(find . -name QuadParticleRenderState.java | head -1); grep -n 'oit\|Oit\|pipeline()' "$f" | head -20
-echo "### oit users"; grep -rln 'oitPipelineSet()' --include=*.java . | head
-f=$(grep -rln 'oitPipelineSet()' --include=*.java . | head -1); [ -n "$f" ] && grep -n -B3 -A8 'oitPipelineSet()' "$f" | head -60
+f=$(find . -name QuadParticleFeatureRenderer.java | head -1); sed -n 1,100p "$f"
+echo "### oit on"; grep -rn 'isOitEnabled\|oitEnabled\|useOit\|OitStage' --include=*.java ./net/minecraft/client/renderer/LevelRenderer.java ./net/minecraft/client/Options.java 2>/dev/null | head -10
+grep -rln 'boolean.*[oO]it[A-Z].*()' --include=*.java ./net/minecraft/client | head -5
