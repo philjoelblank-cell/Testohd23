@@ -15,6 +15,7 @@
     "LevelMixin",
     "ClientPacketListenerMixin",
     "SkyRendererMixin",
+    "ClientLevelAccessor",
     "ExplosionSoundMixin",
     "ExplosionParticleMixin",
     "ExplosionCloudMixin",

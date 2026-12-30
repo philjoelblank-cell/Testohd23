@@ -52,10 +52,14 @@ public final class FaceTimeService {
     public enum CallState { IDLE, OUTGOING, INCOMING, CONNECTING, ACTIVE }
 
     private static final String DIRECTORY = "tsph-dir-v1-q7k2m9";
-    private static final long ANNOUNCE_MS = 30 * 60_000L, ONLINE_MS = 40 * 60_000L;
+    // "I am here" once an hour (it costs from the relay's few free messages a day), online = seen in the last 75 minutes
+    private static final long ANNOUNCE_MS = 60 * 60_000L, ONLINE_MS = 75 * 60_000L;
     private static final long RESEND_FIRST_MS = 2 * 60_000L, RESEND_MS = 30 * 60_000L, GIVE_UP_MS = 7L * 24 * 3600_000L;
     // a busy relay can take a few seconds: the call is offered again every few seconds until the other phone rings
-    private static final long RING_ACK_MS = 20_000, RING_MS = 40_000, OFFER_AGAIN_MS = 4_000;
+    private static final long RING_ACK_MS = 20_000, RING_MS = 40_000, OFFER_AGAIN_MS = 5_000;
+    /** At most this many offers again (each one costs a free relay message). */
+    private static final int OFFERS_AGAIN = 2;
+    private int offersAgain;
     /** Call packets the relay did not take are tried again this much later (it lets a new one through every 5 s). */
     private static final long[] CALL_RETRY_MS = {2_000, 5_000, 10_000};
     private static final int MAX_PER_CHAT = 400;
@@ -467,15 +471,17 @@ public final class FaceTimeService {
         long now = System.currentTimeMillis();
         if (me == null) return;
         if(snap!=null)snap.tick();
-        if (ready() && now - lastAnnounce > ANNOUNCE_MS) announce();
-        if (callState == CallState.OUTGOING && callGroup == null && !ringAcked && callOffer != null && now - offeredAt > OFFER_AGAIN_MS) {
+        if (ready() && now - lastAnnounce > ANNOUNCE_MS && relay.chatAllowed()) announce();
+        if (callState == CallState.OUTGOING && callGroup == null && !ringAcked && callOffer != null && offersAgain < OFFERS_AGAIN
+                && now - offeredAt > OFFER_AGAIN_MS * (offersAgain + 1)) {
             offeredAt = now;
+            offersAgain++;
             sendTo(callPeer, callOffer);
         }
         if (now - lastResendCheck > 5000) {
             lastResendCheck = now;
             // while a call starts, the relay's few free messages are for the call
-            if (!callStarting()) resendDue(now);
+            if (!callStarting() && relay.chatAllowed()) resendDue(now);
             for (User u : users.values()) if (u != me) u.online = now - u.lastSeen < ONLINE_MS;
         }
         if (callGroup != null && callState == CallState.CONNECTING && peers.isEmpty() && now - callSince > RING_MS + 20_000) endCallLocally("Niemand mehr im Anruf", true);
@@ -621,6 +627,10 @@ public final class FaceTimeService {
     public CompletableFuture<byte[]> snapLoad(String link){return relay.load(link);}
     /** The relay's free limit is used up for a while: big things wait (see {@link Relay#limited}). */
     public boolean relayLimited(){return relay.limited();}
+    /** Big things may go over the relay now (see {@link Relay#bulkAllowed}). */
+    public boolean relayBulkAllowed(){return relay.bulkAllowed();}
+    /** Waiting small things may go now (see {@link Relay#chatAllowed}). */
+    public boolean relayChatAllowed(){return relay.chatAllowed();}
     public CompletableFuture<Boolean> snapPacket(User u,Map<String,Object> msg){
         return snapSendPinned(u,u.key,msg);
     }
@@ -1248,7 +1258,7 @@ public final class FaceTimeService {
 
     /** Puts a photo on the relay once (encrypted with a key of its own), then sends the link to whoever waits for it. */
     private void uploadPhoto(Message m) {
-        if (m.photoUploading || relay.limited()) return; // tried again with the next resend
+        if (m.photoUploading || !relay.bulkAllowed()) return; // tried again with the next resend
         byte[] jpeg = m.localJpeg != null ? m.localJpeg : (m.photoFile != null ? store.readBytes("photos/" + m.photoFile) : null);
         if (jpeg == null) return;
         m.photoUploading = true;
@@ -1767,6 +1777,7 @@ public final class FaceTimeService {
             offer.put("t", "call");
             offer.put("id", id);
             callOffer = offer;
+            offersAgain = 0;
             offeredAt = System.currentTimeMillis();
             sendSure(u, offer, () -> id.equals(callId) && callState == CallState.OUTGOING && !ringAcked, 0);
         }, main);

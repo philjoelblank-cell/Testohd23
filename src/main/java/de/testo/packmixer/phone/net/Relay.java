@@ -51,29 +51,124 @@ public interface Relay {
      */
     default boolean limited() { return false; }
 
+    /**
+     * Big things (Snap files, photos) may go now. The free relay allows only a few hundred messages a day per internet
+     * address: big things get only a part of them, so calls and messages always have some left.
+     */
+    default boolean bulkAllowed() { return !limited(); }
+
+    /** Messages that wait anyway (sending again, the hourly "I am here") may go now. */
+    default boolean chatAllowed() { return !limited(); }
+
     void close();
 
     /** ntfy.sh over HTTPS. */
     final class Ntfy implements Relay {
         private static final String BASE = "https://ntfy.sh/";
         /** Until when big things wait (see {@link Relay#limited}). */
-        private static volatile long limitedUntil, loggedAt;
+        private static volatile long limitedUntil, loggedAt, usageLoggedAt;
+        /** Of the free messages a day: big things only up to here, waiting messages up to here, the rest is for calls. */
+        static final int BULK_MAX = 140, CHAT_MAX = 215;
+        /** When this computer sent something over the relay (last 24 hours, shared by all accounts and games on it). */
+        private static final java.util.TreeSet<Long> SENT = new java.util.TreeSet<>();
+        private static volatile java.nio.file.Path useFile;
+        private static long savedAt;
+        private static boolean loaded;
 
-        /** 429: too many for now, 413/507: no room for more files (they are kept 3 hours). */
-        private static boolean ok(int status) {
-            if (status == 429 || status == 413 || status == 507) {
-                long now = System.currentTimeMillis();
-                limitedUntil = now + (status == 429 ? 20 : 40) * 60_000L;
-                if (now - loggedAt > 10 * 60_000L) {
-                    loggedAt = now;
-                    PhoneLog.line("Relay-Limit erreicht (HTTP " + status + "), große Uploads warten");
+        /** Where the count of the last 24 hours is kept (so a restart or a second game knows it too). */
+        public static void useFile(java.nio.file.Path file) { useFile = file; }
+
+        private static synchronized void prune(long now) {
+            if (!loaded && useFile != null) {
+                loaded = true;
+                merge();
+            }
+            while (!SENT.isEmpty() && SENT.first() < now - 86_400_000L) SENT.pollFirst();
+        }
+
+        private static synchronized void merge() {
+            try {
+                java.nio.file.Path f = useFile;
+                if (f == null || !java.nio.file.Files.isRegularFile(f)) return;
+                for (String l : java.nio.file.Files.readAllLines(f)) {
+                    try { SENT.add(Long.parseLong(l.trim())); } catch (NumberFormatException ignored) { }
+                }
+            } catch (Exception ignored) {
+                // only a count
+            }
+        }
+
+        private static synchronized void count() {
+            long now = System.currentTimeMillis();
+            prune(now);
+            while (SENT.contains(now)) now++;
+            SENT.add(now);
+            java.nio.file.Path f = useFile;
+            if (f != null && now - savedAt > 15_000L) {
+                savedAt = now;
+                merge(); // another game on this computer may have sent too
+                prune(now);
+                try {
+                    StringBuilder b = new StringBuilder();
+                    for (long t : SENT) b.append(t).append('\n');
+                    java.nio.file.Files.writeString(f, b);
+                } catch (Exception ignored) {
+                    // only a count
                 }
             }
-            return status / 100 == 2;
+            if (now - usageLoggedAt > 3_600_000L) {
+                usageLoggedAt = now;
+                PhoneLog.line("Relay: " + SENT.size() + " Nachrichten in 24 h gesendet");
+            }
+        }
+
+        /** Messages this computer sent in the last 24 hours. */
+        public static synchronized int used() {
+            prune(System.currentTimeMillis());
+            return SENT.size();
+        }
+
+        /** 429: too many (a day: wait longer), 413/507: no room for more files (they are kept 3 hours). */
+        private static boolean ok(int status, String body) {
+            if (status / 100 == 2) {
+                count();
+                return true;
+            }
+            if (status == 429 || status == 413 || status == 507) {
+                long now = System.currentTimeMillis();
+                String why = reason(body);
+                boolean daily = why.contains("daily") || why.contains("quota");
+                limitedUntil = now + (status == 429 ? (daily ? 120 : 20) : 40) * 60_000L;
+                if (now - loggedAt > 10 * 60_000L) {
+                    loggedAt = now;
+                    PhoneLog.line("Relay-Limit erreicht (HTTP " + status + (why.isEmpty() ? "" : ": " + why) + "), große Uploads warten; "
+                            + used() + " Nachrichten in 24 h gesendet");
+                }
+            }
+            return false;
+        }
+
+        /** The relay's own short reason ("limit reached: daily message quota reached"), only plain letters. */
+        static String reason(String body) {
+            if (body == null) return "";
+            try {
+                String e = Json.str(Json.parseObject(body), "error");
+                if (e == null) return "";
+                e = e.replaceAll("[^A-Za-z0-9 :,._-]", "");
+                return e.length() > 80 ? e.substring(0, 80) : e;
+            } catch (RuntimeException ex) {
+                return "";
+            }
         }
 
         @Override
         public boolean limited() { return System.currentTimeMillis() < limitedUntil; }
+
+        @Override
+        public boolean bulkAllowed() { return !limited() && used() < BULK_MAX; }
+
+        @Override
+        public boolean chatAllowed() { return !limited() && used() < CHAT_MAX; }
         private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         private volatile boolean closed;
         private Thread thread;
@@ -89,8 +184,8 @@ public interface Relay {
             // bigger than a normal message (a photo): ntfy keeps it as a file for 3 hours, the message links to it
             if (body.length() > 3800) b.header("Filename", "m.txt").PUT(HttpRequest.BodyPublishers.ofString(body));
             else b.POST(HttpRequest.BodyPublishers.ofString(body));
-            return http.sendAsync(b.build(), HttpResponse.BodyHandlers.discarding())
-                    .thenApply(r -> ok(r.statusCode()))
+            return http.sendAsync(b.build(), HttpResponse.BodyHandlers.ofString())
+                    .thenApply(r -> ok(r.statusCode(), r.body()))
                     .exceptionally(e -> false);
         }
 
@@ -161,7 +256,7 @@ public interface Relay {
             HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + topic)).timeout(Duration.ofSeconds(60))
                     .header("Filename", "p.bin").PUT(HttpRequest.BodyPublishers.ofByteArray(data)).build();
             return http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
-                if (!ok(r.statusCode())) return null;
+                if (!ok(r.statusCode(), r.body())) return null;
                 String url = Json.str(Json.obj(Json.parseObject(r.body()), "attachment"), "url");
                 return url != null && url.startsWith(BASE) ? url : null;
             }).exceptionally(e -> null);
@@ -216,6 +311,12 @@ public interface Relay {
 
         @Override
         public boolean limited() { return full; }
+
+        /** Tests: as if the free messages for big things were used up today. */
+        public static volatile boolean bulkFull;
+
+        @Override
+        public boolean bulkAllowed() { return !full && !bulkFull; }
         private static final Map<String, byte[]> FILES = new java.util.concurrent.ConcurrentHashMap<>();
         private final List<Runnable> unsub = new ArrayList<>();
 
@@ -272,6 +373,7 @@ public interface Relay {
             FILES.clear();
             down = false;
             full = false;
+            bulkFull = false;
             dropEvery = 0;
             dropAt = 0;
             storesLeft = -1;

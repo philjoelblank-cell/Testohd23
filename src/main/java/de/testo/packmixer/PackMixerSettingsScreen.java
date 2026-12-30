@@ -314,6 +314,10 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			case "live_sky" -> {
 				addRenderableWidget(slider(x, y, cw, tr("packmixer.sky_quality"), s.liveSkyQuality, 25, 100, v -> s.liveSkyQuality = (int) Math.round(v),
 						v -> Math.round(v) + "%")); y += 18;
+				addRenderableWidget(simpleToggle(x, y, cw, "packmixer.settings.sky_weather", () -> s.skyWeather, v -> {
+					s.skyWeather = v;
+					SkyWeather.markDirty();
+				})); y += 18;
 			}
 			case "particles" -> {
 				addRenderableWidget(Ui.glass(particlesLabel(), b -> {
@@ -870,7 +874,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			case "glint" -> { o.glintStrength().set(0.75); o.glintSpeed().set(0.5); s.glintOnlyGear = true; }
 			case "zoom" -> { s.zoomEnabled = true; s.zoomFactor = 4; }
 			case "fullbright" -> s.fullbright = false;
-			case "live_sky" -> { s.liveSky = true; s.liveSkyQuality = 60; SkyboxRenderer.markDirty(); }
+			case "live_sky" -> { s.liveSky = true; s.liveSkyQuality = 60; s.skyWeather = true; SkyboxRenderer.markDirty(); SkyWeather.markDirty(); }
 			case "weather" -> s.clearWeather = false;
 			case "particles" -> {
 				o.particles().set(net.minecraft.server.level.ParticleStatus.ALL);

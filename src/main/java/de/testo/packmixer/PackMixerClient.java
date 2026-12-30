@@ -88,6 +88,7 @@ public class PackMixerClient implements ClientModInitializer {
 			CrystalSound.tick(client);
 			CrystalAnim.tick(client);
 			HitCrosshair.tick(client);
+			SkyWeather.tick(client); // after the skies: it needs to know which one is on
 			while (Emotes.key.consumeClick()) {
 				if (client.screen == null && client.player != null) client.setScreen(new EmoteWheelScreen());
 			}
