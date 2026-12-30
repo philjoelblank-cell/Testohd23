@@ -3088,6 +3088,21 @@ final class AutoTest {
 				shot("z_beere_q" + q + "_y" + look[0] + "_p" + (-look[1]));
 			}
 		}
+		// towards the horizon: this has to stay as it was
+		PackMixerConfig.settings().liveSkyQuality = 60;
+		for (String sky : new String[]{"Weihnachten V4 Beere", "V4 Meer", "Royal", "V4 Pfirsich", "Nacht Rot"}) {
+			for (int pitch : new int[]{-15, -40}) {
+				step("zenith side " + sky + pitch, 60, () -> {
+					PackMixerConfig.settings().liveSkyQuality = 60;
+					mc.player.setYRot(20);
+					mc.player.setXRot(pitch);
+					LiveSky.testDirect = false;
+					LiveSky.testSeconds = 17.2;
+					LiveSky.select("Testo " + sky);
+				});
+				shot("z_side_" + sky.replace(" ", "") + "_p" + (-pitch));
+			}
+		}
 		step("zenith done", 2, () -> PackMixerClient.LOGGER.info("autotest: ZENITH done, live sky active {}", LiveSky.active()));
 		step("quit", 40, mc::stop);
 	}
