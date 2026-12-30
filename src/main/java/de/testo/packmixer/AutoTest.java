@@ -1737,7 +1737,23 @@ final class AutoTest {
 			step("packs close " + tag, 2, () -> mc.setScreen(null));
 			command("gamemode creative");
 		}
-		if (vOnly) {
+		if (vOnly) { // maces and spears still move: a few pictures of them in the hand
+			for (String[] w : new String[][]{{"Testo V1 Purple", "mace"}, {"Testo V3 Ember", "mace"}, {"Testo V4 Meer", "netherite_spear"}}) {
+				String tag = w[0].toLowerCase().replace("testo ", "").replace(' ', '_') + "_" + w[1];
+				step("weapon pack " + tag, 2, () -> {
+					Map<String, String> sel = new LinkedHashMap<>();
+					for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, w[0]);
+					PackMixerConfig.saveSelection(sel);
+					PackBuilder.rebuildAndApply();
+				});
+				when("weapon reload " + tag, () -> mc.getOverlay() == null, () -> { });
+				command("item replace entity @p weapon.mainhand with " + w[1]);
+				step("weapon hold " + tag, 30, () -> mc.setScreen(null));
+				for (int i = 1; i <= 4; i++) {
+					step("weapon frame " + tag + " " + i, 5, () -> { });
+					shot("p_waffe_" + tag + "_" + i);
+				}
+			}
 			step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
 			step("packs quit", 20, mc::stop);
 			return;
