@@ -953,7 +953,8 @@ public final class BuiltinPacks {
 
 	/**
 	 * The V packs (since 1.2.13): every texture is the vanilla drawing in clean colours that match the sky of the pack,
-	 * nothing is animated (no moving items, crystal, totem, shields or blocks). Only Minecraft's own animations stay
+	 * nothing is animated (no moving items, crystal, totem, shields or blocks). The totem stays the normal one with eyes in
+	 * the colour of the pack. Only Minecraft's own animations stay
 	 * (anchor top, fire), and the sky stays exactly as it was.
 	 */
 	private static void generateClean(Theme th, ColorPacks.Spec s, Path root, Path a) throws Exception {
@@ -975,13 +976,12 @@ public final class BuiltinPacks {
 				write(image(w, h, ColorPacks.recolor(s, "item/enchanted_golden_apple.png", w, h, pixels(apple), null)), a.resolve("item/enchanted_golden_apple.png"));
 			}
 		});
-		safe(() -> { // the totem: still, its eyes in the light colour of the pack
-			try (NativeImage totem = vanilla("item/totem_of_undying.png")) {
-				if (totem == null) return;
-				int w = totem.getWidth(), h = totem.getHeight();
-				write(image(w, h, ColorPacks.breathe(s, "item/totem_of_undying.png", w, h, pixels(totem), 0.6)), a.resolve("item/totem_of_undying.png"));
-				Files.deleteIfExists(a.resolve("item/totem_of_undying.png.mcmeta"));
-			}
+		safe(() -> { // the totem: the normal one, still, only its eyes in the colour of the pack
+			NativeImage totem = vanilla("item/totem_of_undying.png");
+			if (totem == null) return;
+			totemEyes(totem, eyeColor(th));
+			write(totem, a.resolve("item/totem_of_undying.png"));
+			Files.deleteIfExists(a.resolve("item/totem_of_undying.png.mcmeta"));
 		});
 		for (String path : new String[]{"item/end_crystal.png", "entity/end_crystal/end_crystal.png"}) { // the crystal: still
 			safe(() -> {
@@ -1006,9 +1006,9 @@ public final class BuiltinPacks {
 				""".formatted(th.description), StandardCharsets.UTF_8);
 		try (NativeImage sword = vanilla("item/diamond_sword.png"); NativeImage totem = vanilla("item/totem_of_undying.png"); NativeImage crystal = vanilla("item/end_crystal.png")) {
 			int[] sw = pixels(sword);
+			totemEyes(totem, eyeColor(th));
 			write(image(128, 128, ColorPacks.icon(s, ColorPacks.recolor(s, "item/diamond_sword.png", 16, 16, sw, sw),
-					ColorPacks.breathe(s, "item/totem_of_undying.png", 16, 16, pixels(totem), 0.6),
-					ColorPacks.recolor(s, "item/end_crystal.png", 16, 16, pixels(crystal), null))), root.resolve("pack.png"));
+					pixels(totem), ColorPacks.recolor(s, "item/end_crystal.png", 16, 16, pixels(crystal), null))), root.resolve("pack.png"));
 		}
 		safe(() -> basicTotem(th));
 	}
