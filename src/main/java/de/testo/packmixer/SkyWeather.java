@@ -113,7 +113,7 @@ final class SkyWeather {
 	static Vector3f mood(Minecraft mc, float rainBrightness) {
 		if (testMood != null) return new Vector3f(testMood);
 		long now = System.nanoTime();
-		float dt = last == 0 ? 0.05f : Math.min(0.25f, (now - last) / 1e9f);
+		float dt = last == 0 ? 0.05f : Math.min(1f, (now - last) / 1e9f);
 		last = now;
 		if (mc.level == null || colors() == null) return new Vector3f();
 		float rain = Math.max(0f, Math.min(1f, 1f - rainBrightness));
