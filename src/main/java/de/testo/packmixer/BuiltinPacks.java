@@ -953,8 +953,8 @@ public final class BuiltinPacks {
 
 	/**
 	 * The V packs (since 1.2.13): every texture is the vanilla drawing in clean colours that match the sky of the pack,
-	 * nothing is animated (no moving items, crystal, totem, shields or blocks). The totem stays the normal one with eyes in
-	 * the colour of the pack. Only Minecraft's own animations stay
+	 * nothing is animated (no moving items, crystal, totem, shields or blocks) except maces and spears. The totem stays the
+	 * normal one with eyes in the colour of the pack. Only Minecraft's own animations stay
 	 * (anchor top, fire), and the sky stays exactly as it was.
 	 */
 	private static void generateClean(Theme th, ColorPacks.Spec s, Path root, Path a) throws Exception {
@@ -993,6 +993,7 @@ public final class BuiltinPacks {
 				}
 			});
 		}
+		if (!isV5(th.name)) safe(() -> animatedWeapons(th, a)); // maces and spears keep their animation (V5 never had one)
 		if (!isV5(th.name)) safe(() -> PackExtras.sun(th, a)); // the sky stays as it was: V1 to V4 had their own sun
 		safe(() -> PackExtras.sky(th, root)); // the moving sky is drawn by LiveSky, these pictures are the fallback
 		Files.writeString(root.resolve("pack.mcmeta"), """
@@ -1011,6 +1012,34 @@ public final class BuiltinPacks {
 					pixels(totem), ColorPacks.recolor(s, "item/end_crystal.png", 16, 16, pixels(crystal), null))), root.resolve("pack.png"));
 		}
 		safe(() -> basicTotem(th));
+	}
+
+	/** Maces and spears of the V packs keep the animation they had before 1.2.13: the normal drawing with the effect of the pack over it. */
+	private static void animatedWeapons(Theme th, Path a) throws Exception {
+		V1Packs.V1 v1 = V1Packs.of(th.name);
+		if (v1 == null) return;
+		ctx().current = th; // exactly as the V packs were made before
+		ctx().element = v1.element();
+		ctx().palette = v1.v2();
+		ctx().frostAnim = false;
+		try {
+			List<String> paths = new ArrayList<>(List.of("item/mace.png"));
+			for (String mat : MATERIALS) {
+				paths.add("item/" + mat + "_spear.png");
+				paths.add("item/" + mat + "_spear_in_hand.png");
+			}
+			for (String path : paths) {
+				NativeImage img = vanilla(path);
+				if (img == null) continue;
+				Files.deleteIfExists(a.resolve(path + ".mcmeta"));
+				recolorTool(img, th, true, 0);
+				save(img, a.resolve(path));
+			}
+		} finally {
+			ctx().current = null;
+			ctx().element = null;
+			ctx().palette = null;
+		}
 	}
 
 	/** Testo Doom keeps its look and animations; armour, wings and the bars get their steel and green instead of plain vanilla. */
