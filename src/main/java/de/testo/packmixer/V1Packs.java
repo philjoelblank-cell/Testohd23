@@ -84,11 +84,13 @@ final class V1Packs {
 	}
 
 	/** Position in the V1 list, -1 if it isn't a V1 pack. */
-	/** Place in the menus: V1, V2, V3, V4, V5, then Doom, then the colour packs; -1 = none of ours. */
+	/** Place in the menus: V1, V2, V3, V4, V5, then Doom, the style packs (Eis, Nacht), then the colour packs; -1 = none of ours. */
 	static int place(String name) {
+		int st = new java.util.ArrayList<>(ColorPacks.STYLED.keySet()).indexOf(name);
+		if (st >= 0) return 6000 + st; // the extra style packs after Doom, before the colour packs
 		int i = index(name);
 		if (i < 0) return -1;
-		int group = 6;
+		int group = 7;
 		if (name.equals(ColorPacks.DOOM)) group = 5;
 		else if (isV1(name)) {
 			java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\bV([1-5])\\b").matcher(name);

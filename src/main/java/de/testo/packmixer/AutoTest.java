@@ -1715,8 +1715,9 @@ final class AutoTest {
 		boolean vOnly = "vpacks".equals(System.getProperty("testohd.look")); // only the V packs, without the skies
 		java.util.List<String> names = new java.util.ArrayList<>(vOnly ? java.util.List.of() : ColorPacks.ALL.keySet());
 		names.addAll(ColorPacks.CLEAN.keySet());
+		names.addAll(ColorPacks.STYLED.keySet());
 		for (String name : names) {
-			String tag = name.toLowerCase().replace("testo ", "").replace("ä", "ae").replace(' ', '_');
+			String tag = name.toLowerCase().replace("testo ", "").replace("ä", "ae").replace("ü", "ue").replace(' ', '_');
 			step("packs use " + tag, 2, () -> {
 				Map<String, String> sel = new LinkedHashMap<>();
 				for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, name);

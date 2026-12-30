@@ -365,12 +365,17 @@ public final class BuiltinPacks {
 			int[] a = s.ramps().get('A');
 			l.add(new Theme(s.name(), s.key(), ColorPacks.index(s.name()) < 6 ? Style.V1XMAS : Style.DUO, a, s.ramps().get('G'), s.ramps().get('E')[4], "", a));
 		}
+		for (ColorPacks.Spec s : ColorPacks.STYLED.values()) { // the extra packs in the style of clean PvP packs
+			GRADIENTS.put(s.name(), s.skyColors());
+			int[] a = s.ramps().get('A');
+			l.add(new Theme(s.name(), s.key(), Style.DUO, a, s.ramps().get('G'), s.ramps().get('E')[4], "", a));
+		}
 		return List.copyOf(l);
 	}
 
 	/** Packs with something for every category: they are listed under "whole packs". */
 	static boolean isComplete(String name) {
-		return V1Packs.isV1(name) || ColorPacks.index(name) >= 0;
+		return V1Packs.isV1(name) || ColorPacks.index(name) >= 0 || ColorPacks.styled(name) != null;
 	}
 
 	private static final String[] MATERIALS = {"wooden", "stone", "copper", "iron", "golden", "diamond", "netherite"};
@@ -538,7 +543,7 @@ public final class BuiltinPacks {
 
 	/** Folder / display name of a built-in pack: without the "Testohd" in front. */
 	public static String folder(Theme th) {
-		if (V1Packs.isV1(th.name) || ColorPacks.index(th.name) >= 0) return th.name; // the V packs and the new ones keep their full name
+		if (V1Packs.isV1(th.name) || ColorPacks.index(th.name) >= 0 || ColorPacks.styled(th.name) != null) return th.name; // the V packs and the new ones keep their full name
 		return th.name.startsWith("Testo ") ? th.name.substring(6) : th.name;
 	}
 
@@ -670,6 +675,11 @@ public final class BuiltinPacks {
 		ColorPacks.Spec clean = ColorPacks.clean(th.name);
 		if (clean != null) {
 			generateClean(th, clean, root, a);
+			return;
+		}
+		ColorPacks.Spec styled = ColorPacks.styled(th.name);
+		if (styled != null) {
+			generateStyled(th, styled, root, a);
 			return;
 		}
 		if (isV5(th.name)) {
@@ -1013,6 +1023,66 @@ public final class BuiltinPacks {
 					ColorPacks.vCrystal(s, "item/end_crystal.png", 16, 16, pixels(crystal)))), root.resolve("pack.png"));
 		}
 		safe(() -> basicTotem(th));
+	}
+
+	/**
+	 * The extra packs built like clean PvP packs (since 1.2.13): weapons, tools and armour look like in Minecraft, the
+	 * crystal is the clean one of its style ("eis": white glass, light colours; "nacht": dark glass, strong colours), pearl,
+	 * wind charge, blocks and bars get the colours of the pack. Nothing moves, the totem is the normal one with coloured
+	 * eyes, the OP gap the golden apple with an outline.
+	 */
+	private static void generateStyled(Theme th, ColorPacks.Spec s, Path root, Path a) throws Exception {
+		ctx().current = null; // everything is coloured here, nothing on top
+		ctx().element = null;
+		ctx().palette = null;
+		int eye = ColorPacks.eye(s);
+		for (String path : ColorPacks.files()) {
+			safe(() -> {
+				NativeImage img = ColorPacks.vanillaInStyle(s, path) ? vanilla(path) : colored(s, path);
+				if (img == null) return;
+				write(img, a.resolve(path));
+				copyMeta(path, a); // only Minecraft's own .mcmeta files (anchor top, fire, scaling of the hotbar)
+			});
+		}
+		safe(() -> { // the OP gap: the normal golden apple with an outline in the colour of the pack
+			try (NativeImage apple = vanilla("item/golden_apple.png")) {
+				if (apple == null) return;
+				int w = apple.getWidth(), h = apple.getHeight();
+				write(image(w, h, ColorPacks.outlined(w, h, pixels(apple), eye)), a.resolve("item/enchanted_golden_apple.png"));
+			}
+		});
+		safe(() -> { // the totem: the normal one, only its eyes in the colour of the pack
+			NativeImage totem = vanilla("item/totem_of_undying.png");
+			if (totem == null) return;
+			totemEyes(totem, eye);
+			write(totem, a.resolve("item/totem_of_undying.png"));
+			Files.deleteIfExists(a.resolve("item/totem_of_undying.png.mcmeta"));
+		});
+		for (String path : new String[]{"item/end_crystal.png", "entity/end_crystal/end_crystal.png"}) {
+			safe(() -> {
+				try (NativeImage src = vanilla(path)) {
+					if (src == null) return;
+					int w = src.getWidth(), h = src.getHeight();
+					write(image(w, h, ColorPacks.crystalLike(s, path, w, h, pixels(src), s.sky())), a.resolve(path));
+					Files.deleteIfExists(a.resolve(path + ".mcmeta"));
+				}
+			});
+		}
+		safe(() -> PackExtras.sky(th, root)); // the moving sky is drawn by LiveSky, these pictures are the fallback
+		Files.writeString(root.resolve("pack.mcmeta"), """
+				{
+				  "pack": {
+				    "description": {"translate": "packmixer.pack.desc.%s", "fallback": "Made by Testo"},
+				    "min_format": 75,
+				    "max_format": 75
+				  }
+				}
+				""".formatted(th.description), StandardCharsets.UTF_8);
+		try (NativeImage sword = vanilla("item/diamond_sword.png"); NativeImage totem = vanilla("item/totem_of_undying.png"); NativeImage crystal = vanilla("item/end_crystal.png")) {
+			totemEyes(totem, eye);
+			write(image(128, 128, ColorPacks.icon(s, pixels(sword), pixels(totem),
+					ColorPacks.crystalLike(s, "item/end_crystal.png", 16, 16, pixels(crystal), s.sky()))), root.resolve("pack.png"));
+		}
 	}
 
 	/** Maces and spears of the V packs keep the animation they had before 1.2.13: the normal drawing with the effect of the pack over it. */
@@ -1549,6 +1619,8 @@ public final class BuiltinPacks {
 	static int eyeColor(Theme th) {
 		V1Packs.V1 v = V1Packs.of(th.name);
 		if (v != null) return v.eye();
+		ColorPacks.Spec styled = ColorPacks.styled(th.name);
+		if (styled != null) return ColorPacks.eye(styled);
 		if (th.style == Style.FROST) return 0x8FE3FF;
 		if (th.style == Style.CANDY) return 0xFF3B4E;
 		if (th.style == Style.TREE) return th.name.contains("Lebkuchen") ? 0xFFB347 : th.name.contains("Gold") ? 0xFFD24A : 0x3DFF6E;

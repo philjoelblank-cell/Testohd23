@@ -27,9 +27,10 @@ final class PackCheck {
 		int checked = 0;
 		List<ColorPacks.Spec> all = new ArrayList<>(ColorPacks.ALL.values());
 		all.addAll(ColorPacks.CLEAN.values());
+		all.addAll(ColorPacks.STYLED.values());
 		for (ColorPacks.Spec s : all) {
 			if (s.name().equals(ColorPacks.DOOM)) continue;
-			boolean clean = ColorPacks.clean(s.name()) != null;
+			boolean clean = ColorPacks.clean(s.name()) != null, styled = ColorPacks.styled(s.name()) != null;
 			Path root = PackMixerConfig.packsDir().resolve(s.name()), mc = root.resolve("assets/minecraft");
 			if (!Files.isRegularFile(root.resolve("pack.png")) || !Files.isRegularFile(root.resolve("pack.mcmeta"))) problems.add(s.name() + ": pack.png / pack.mcmeta");
 			SourcePack pack = SourcePack.open(root);
@@ -50,6 +51,7 @@ final class PackCheck {
 						if (h > w && h % w == 0 && h / w > 1 && !anim && !v.contains("/entity/")) problems.add(s.name() + ": animation without .mcmeta " + v);
 						// the V packs move nothing: only what Minecraft itself animates (anchor top, fire) may have frames
 						if (clean && anim && !vanillaAnimated(v) && !keepsAnimation(v)) problems.add(s.name() + ": animated " + v);
+						if (styled && anim && !vanillaAnimated(v)) problems.add(s.name() + ": animated " + v); // the style packs move nothing at all
 						if (v.startsWith("textures/block/") && opaque(v) && !opaque(img)) problems.add(s.name() + ": see-through block " + v);
 					} catch (Exception e) {
 						problems.add(s.name() + ": broken picture " + v);
@@ -73,6 +75,20 @@ final class PackCheck {
 			} catch (Exception e) {
 				problems.add(s.name() + ": " + e);
 			}
+		}
+		for (ColorPacks.Spec s : ColorPacks.STYLED.values()) { // nothing moves, and every one has its own live sky
+			if (LiveSky.of(s.name()) == null) problems.add(s.name() + ": no live sky");
+			Path t = PackMixerConfig.packsDir().resolve(s.name()).resolve("assets/minecraft/textures");
+			try (var walk = Files.walk(t)) {
+				for (Path m : walk.filter(x -> x.toString().endsWith(".png.mcmeta")).toList()) {
+					String v = "textures/" + t.relativize(m).toString().replace('\\', '/');
+					v = v.substring(0, v.length() - 7);
+					if (!vanillaAnimated(v)) problems.add(s.name() + ": animated " + v);
+				}
+			} catch (Exception e) {
+				problems.add(s.name() + ": " + e);
+			}
+			if (Files.isRegularFile(t.resolve("entity/end_crystal/" + CrystalPacks.STRIP_NAME))) problems.add(s.name() + ": animated crystal");
 		}
 		PackMixerClient.LOGGER.info("Pack check: {} files in {} packs, {} problems", checked, all.size() - 1, problems.size());
 		return problems;
