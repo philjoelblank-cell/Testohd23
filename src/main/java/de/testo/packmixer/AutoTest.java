@@ -2361,6 +2361,10 @@ final class AutoTest {
 			optTest(mc);
 			return;
 		}
+		if ("zenith".equals(System.getProperty("testohd.look"))) { // live skies looked at straight up
+			zenithTest(mc);
+			return;
+		}
 		if ("effects".equals(System.getProperty("testohd.look"))) { // only a big picture of every effect
 			if (!Boolean.getBoolean("testohd.skyonly")) for (String id : java.util.List.of("fx_fire_aura")) {
 				step("effect " + id, 45, () -> {
@@ -3029,6 +3033,65 @@ final class AutoTest {
 	 * the side and in third person, with no pack, with the mix of a player and with every V pack. If anything of the cave
 	 * shows up in an anchor, it is see-through (x-ray). Every picture is also checked by its colours (log line ANCHOR).
 	 */
+	private static void zenithTest(Minecraft mc) {
+		step("zenith setup", 5, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().liveSky = true;
+			PackMixerConfig.settings().liveSkyQuality = 60;
+			mc.options.fov().set(90);
+			mc.options.framerateLimit().set(260);
+			mc.options.enableVsync().set(false);
+			LiveSky.testSeconds = 17.2;
+			LiveSky.select("Testo Weihnachten V4 Beere");
+		});
+		command("gamerule advance_time false");
+		command("weather clear");
+		command("gamemode spectator");
+		command("time set 6000");
+		command("tp @p 0.5 220 0.5 0 -90");
+		step("zenith world", 160, () -> de.testo.packmixer.phone.mc.HudHide.set(mc, true));
+		String[] skies = {"Weihnachten V4 Beere", "V4 Meer", "Royal", "V4 Pfirsich", "V5 Nebula", "Sakura", "Eis Rosa", "Nacht Rot"};
+		for (String sky : skies) {
+			for (String time : sky.equals(skies[0]) ? new String[]{"6000", "18000"} : new String[]{"6000"}) {
+				command("time set " + time);
+				// 0 = drawn completely every frame, 1 = dome picture standing still, 2 = dome picture moving (as in the game)
+				for (int mode = 0; mode < 3; mode++) {
+					final int m = mode;
+					step("zenith " + sky + " " + time + " " + mode, 60, () -> {
+						mc.player.setYRot(0);
+						mc.player.setXRot(-90);
+						LiveSky.testDirect = m == 0;
+						LiveSky.testSeconds = m == 2 ? -1 : 17.2;
+						LiveSky.select("Testo " + sky);
+					});
+					String tag = "z_" + sky.replace(" ", "") + "_" + time + "_" + (m == 0 ? "a_direct" : m == 1 ? "b_dome" : "c_moving");
+					if (m < 2) shot(tag);
+					else for (int i = 0; i < 3; i++) {
+						shot(tag + i);
+						step("zenith wait", 25, () -> { });
+					}
+				}
+			}
+		}
+		// the user's sky: a bit beside straight up, turned, and at full quality
+		for (int q : new int[]{60, 100}) {
+			for (int[] look : new int[][]{{0, -75}, {37, -88}, {90, -60}}) {
+				step("zenith beere look", 60, () -> {
+					PackMixerConfig.settings().liveSkyQuality = q;
+					mc.player.setYRot(look[0]);
+					mc.player.setXRot(look[1]);
+					LiveSky.testDirect = false;
+					LiveSky.testSeconds = -1;
+					LiveSky.select("Testo Weihnachten V4 Beere");
+				});
+				shot("z_beere_q" + q + "_y" + look[0] + "_p" + (-look[1]));
+			}
+		}
+		step("zenith done", 2, () -> PackMixerClient.LOGGER.info("autotest: ZENITH done, live sky active {}", LiveSky.active()));
+		step("quit", 40, mc::stop);
+	}
+
 	private static void ringsTest(Minecraft mc) {
 		for (String c : new String[]{"kill @e[type=!player]", "fill -12 199 -6 12 199 18 smooth_quartz", "fill 0 199 -6 12 199 18 deepslate_tiles",
 				"fill -12 200 -6 12 215 18 air", "time set 6000", "gamerule advance_time false", "weather clear"}) command(c);
@@ -3904,7 +3967,7 @@ final class AutoTest {
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
-		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look")) || "zenith".equals(System.getProperty("testohd.look"))) {
 			step("letters", 1, () -> { // characters that the menu's font does not have, and colour codes
 				StringBuilder b = new StringBuilder(), all = new StringBuilder();
 				Component c = UiKit.styled(Component.literal("\u00a7cRot \u2605 \u4f60\u597d \u00a7r\u00c4pfel \u2192 ok").append(Component.literal(" Ende\u2713").withStyle(net.minecraft.ChatFormatting.GOLD)));
