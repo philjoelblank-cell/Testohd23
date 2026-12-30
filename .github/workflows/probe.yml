@@ -16,10 +16,10 @@ jobs:
           path: |
             ~/.gradle/caches
             .gradle/loom-cache
-          key: probe-26.3-v1
+          key: probe263-v1
       - run: chmod +x gradlew && ./gradlew genSources --no-configuration-cache -q || true
       - run: |
           f=$(find . ~/.gradle -name "*sources.jar" | grep -i minecraft | grep "26.3" | head -1)
           echo "sources: $f"
-          mkdir s && cd s && unzip -q "$f"
+          mkdir s && cd s && unzip -q "../$f"
           bash ../.github/probe.sh
