@@ -314,7 +314,11 @@ public final class PreviewCache {
 		return new Object[]{strip, "glint"};
 	}
 
-	/** Potion preview: bottle + coloured liquid (in game the liquid is tinted, the file itself is grey). */
+	/**
+	 * Potion preview: bottle + coloured liquid (in game the liquid is tinted, the file itself is grey). Animated
+	 * bottles or liquids are strips of frames below each other: every frame is put together on its own. Before, a
+	 * strip was squeezed into one picture and the menu showed a tall red bar over the bottle.
+	 */
 	private static Object[] potion(SourcePack pack) throws Exception {
 		NativeImage bottle = readImage(pack, "textures/item/splash_potion.png");
 		if (bottle == null) bottle = readImage(pack, "textures/item/potion.png");
@@ -324,25 +328,35 @@ public final class PreviewCache {
 			if (overlay != null) overlay.close();
 			return null;
 		}
-		int w = bottle.getWidth(), h = bottle.getHeight();
-		NativeImage out = new NativeImage(w, h, true);
+		int w = bottle.getWidth(), bf = frames(bottle), bh = bf > 1 ? w : bottle.getHeight();
+		int ow = overlay.getWidth(), of = frames(overlay), oh = of > 1 ? ow : overlay.getHeight();
+		int n = Math.min(64, Math.max(bf, of));
+		NativeImage out = new NativeImage(w, bh * n, true);
 		int tint = 0xF82423; // healing red
-		for (int y = 0; y < h; y++)
-			for (int x = 0; x < w; x++) {
-				int ox = x * overlay.getWidth() / w, oy = y * overlay.getHeight() / h;
-				int o = overlay.getPixel(ox, oy);
-				int c = bottle.getPixel(x, y);
-				if ((o >>> 24) > 10) {
-					int r = ((o >> 16) & 0xFF) * ((tint >> 16) & 0xFF) / 255, g = ((o >> 8) & 0xFF) * ((tint >> 8) & 0xFF) / 255,
-							b = (o & 0xFF) * (tint & 0xFF) / 255;
-					int under = (o & 0xFF000000) | (r << 16) | (g << 8) | b;
-					c = (c >>> 24) > 10 ? over(under, c) : under;
+		for (int f = 0; f < n; f++) {
+			int b0 = (f % bf) * bh, o0 = (f % of) * oh;
+			for (int y = 0; y < bh; y++)
+				for (int x = 0; x < w; x++) {
+					int o = overlay.getPixel(x * ow / w, o0 + y * oh / bh);
+					int c = bottle.getPixel(x, b0 + y);
+					if ((o >>> 24) > 10) {
+						int r = ((o >> 16) & 0xFF) * ((tint >> 16) & 0xFF) / 255, g = ((o >> 8) & 0xFF) * ((tint >> 8) & 0xFF) / 255,
+								b = (o & 0xFF) * (tint & 0xFF) / 255;
+						int under = (o & 0xFF000000) | (r << 16) | (g << 8) | b;
+						c = (c >>> 24) > 10 ? over(under, c) : under;
+					}
+					out.setPixel(x, f * bh + y, c);
 				}
-				out.setPixel(x, y, c);
-			}
+		}
 		bottle.close();
 		overlay.close();
 		return new Object[]{out, "potion"};
+	}
+
+	/** Frames of a texture: an animation strip holds square frames below each other. */
+	private static int frames(NativeImage img) {
+		int w = img.getWidth(), h = img.getHeight();
+		return w > 0 && h > w && h % w == 0 ? h / w : 1;
 	}
 
 	private static int over(int dst, int src) {

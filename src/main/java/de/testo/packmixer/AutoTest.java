@@ -1798,6 +1798,11 @@ final class AutoTest {
 		});
 		step("packs menu", 40, () -> mc.setScreen(new PackMixerScreen(null)));
 		shot("p__menue");
+		// the potions in the menu: animated bottles were squeezed into one picture (a tall red bar over the bottle)
+		step("packs potions", 80, () -> {
+			if (mc.screen instanceof PackMixerScreen s) s.testSelect("potions");
+		});
+		shot("p__traenke");
 		step("packs end", 1, () -> PackMixerClient.LOGGER.info("autotest: PACKS finished"));
 		step("packs quit", 20, mc::stop);
 	}

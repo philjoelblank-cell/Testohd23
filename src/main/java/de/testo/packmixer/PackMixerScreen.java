@@ -347,6 +347,14 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 		selectCategory(index);
 	}
 
+	/** For the test: chooses the category with this id. */
+	void testSelect(String id) {
+		for (int i = 0; i < categories.size(); i++) if (id.equals(categories.get(i).id)) {
+			selectCategory(i);
+			return;
+		}
+	}
+
 	int categoryCount() {
 		return categories.size();
 	}
