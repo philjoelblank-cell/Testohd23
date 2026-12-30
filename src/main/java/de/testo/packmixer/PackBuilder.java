@@ -26,7 +26,8 @@ import java.util.stream.Stream;
  */
 public final class PackBuilder {
 	/** Resource pack format of Minecraft 1.21.11. */
-	private static final int PACK_FORMAT = 75;
+	/** Resource pack format of this Minecraft version (1.21.11: 75, 26.2: 88, 26.3: 97); any other number marks our packs as incompatible. */
+	static final int PACK_FORMAT = 75;
 
 	/** Goes up when mixing itself was fixed: then the saved choices are built once again after the update. */
 	static final int MIX_VERSION = 2; // 2: diamond-only armor packs also dress netherite armor
@@ -249,6 +250,18 @@ public final class PackBuilder {
 	}
 
 	/** Enables the output pack on top of all other packs and reloads the textures. */
+	/** Writes the pack format of this Minecraft version into a pack.mcmeta of ours (min_format and max_format). */
+	static void fixFormat(Path mcmeta) {
+		try {
+			if (!Files.isRegularFile(mcmeta)) return;
+			String json = Files.readString(mcmeta);
+			String fixed = json.replaceAll("(\"min_format\"\\s*:\\s*)\\d+", "$1" + PACK_FORMAT).replaceAll("(\"max_format\"\\s*:\\s*)\\d+", "$1" + PACK_FORMAT);
+			if (!fixed.equals(json)) Files.writeString(mcmeta, fixed);
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("Could not update pack format: {}", e.toString());
+		}
+	}
+
 	/** Vanilla block textures without any see-through pixel (looked up once). */
 	private static final Map<String, Boolean> SOLID = new java.util.concurrent.ConcurrentHashMap<>();
 

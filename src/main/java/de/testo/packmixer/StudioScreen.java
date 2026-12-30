@@ -280,6 +280,7 @@ public class StudioScreen extends Screen implements Backdrop.Still {
 					  }
 					}
 					""", StandardCharsets.UTF_8);
+			PackBuilder.fixFormat(dir.resolve("pack.mcmeta"));
 			// the pack list is only read again when a pack folder changes: mark the folder as changed
 			Files.setLastModifiedTime(dir, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
 			Map<String, String> sel = new LinkedHashMap<>(PackMixerConfig.loadSelection());

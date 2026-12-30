@@ -457,6 +457,7 @@ public final class BuiltinPacks {
 			try {
 				for (Path dir : unmarked) writeMarker(dir);
 				if (!current) cleanupOldPacks();
+				formats(); // packs that stay as they are still get the pack format of this Minecraft version
 				if (todo.isEmpty()) return;
 				// several packs at once, but always leave cores for the game itself
 				int workers = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
@@ -475,6 +476,7 @@ public final class BuiltinPacks {
 								// written next to the real folder and swapped in when complete: the menu never sees half a pack
 								deleteDir(tmp);
 								generate(theme, tmp);
+								PackBuilder.fixFormat(tmp.resolve("pack.mcmeta"));
 								writeMarker(tmp);
 								if (Files.isDirectory(dir) && !isOurs(dir)) { // somebody's own pack has this name: leave it alone
 									PackMixerClient.LOGGER.warn("Pack folder {} is not from this mod, built-in pack skipped", dir);
@@ -522,6 +524,17 @@ public final class BuiltinPacks {
 		t.start();
 	}
 
+
+	/** Gives every pack this mod wrote (also the Basic and Studio ones) the pack format of this Minecraft version. */
+	private static void formats() {
+		try (java.util.stream.Stream<Path> dirs = Files.list(PackMixerConfig.packsDir())) {
+			for (Path dir : dirs.filter(Files::isDirectory).toList())
+				if (isOurs(dir) || Files.isRegularFile(dir.resolve("pack.mcmeta")) && Files.readString(dir.resolve("pack.mcmeta")).contains("Made with Testo Studio"))
+					PackBuilder.fixFormat(dir.resolve("pack.mcmeta"));
+		} catch (Exception e) {
+			PackMixerClient.LOGGER.warn("Could not update pack formats: {}", e.toString());
+		}
+	}
 
 	/** True if this mod wrote the folder. Packs somebody imported are never touched, even if they have the same name. */
 	static boolean isOurs(Path dir) {

@@ -71,7 +71,7 @@ public final class SourcePack {
 			}
 			if (fileName.toLowerCase(Locale.ROOT).endsWith(".zip")) {
 				SourcePack pack = new SourcePack(fileName.substring(0, fileName.length() - 4), path, true);
-				try (ZipFile zf = new ZipFile(path.toFile())) {
+				try (ZipFile zf = pack.zipFile()) {
 					zf.stream().filter(e -> !e.isDirectory()).forEach(e -> pack.add(e.getName()));
 				}
 				return pack.index.isEmpty() ? null : pack;
@@ -148,9 +148,27 @@ public final class SourcePack {
 		return !matching(category).isEmpty();
 	}
 
+	/** The zip was written with old (not UTF-8) file names: opened with the classic zip names instead. */
+	private boolean oldNames;
+
+	/**
+	 * Opens the zip. Some packs were packed with file names that aren't valid UTF-8 (Java then refuses the whole zip with
+	 * "invalid CEN header (bad entry name)", Minecraft too): those are read byte by byte (Latin-1) instead, every Java has that.
+	 */
+	private ZipFile zipFile() throws IOException {
+		if (!oldNames) {
+			try {
+				return new ZipFile(path.toFile());
+			} catch (java.util.zip.ZipException e) {
+				oldNames = true;
+			}
+		}
+		return new ZipFile(path.toFile(), java.nio.charset.StandardCharsets.ISO_8859_1);
+	}
+
 	/** Keeps a zip open while many things are read from it, so it isn't opened anew each time. */
 	java.io.Closeable keepOpen() throws IOException {
-		return zip ? new ZipFile(path.toFile()) : () -> { };
+		return zip ? zipFile() : () -> { };
 	}
 
 	/** Reads a file by its normalized path. */
@@ -158,7 +176,7 @@ public final class SourcePack {
 		String entry = index.get(normalizedPath);
 		if (entry == null) throw new IOException("Not in pack: " + normalizedPath);
 		if (zip) {
-			try (ZipFile zf = new ZipFile(path.toFile())) {
+			try (ZipFile zf = zipFile()) {
 				ZipEntry ze = zf.getEntry(entry);
 				if (ze == null) throw new IOException("Missing zip entry " + entry);
 				try (InputStream in = zf.getInputStream(ze)) {
@@ -173,7 +191,7 @@ public final class SourcePack {
 	public Map<String, byte[]> readAll(List<String> normalizedPaths) throws IOException {
 		Map<String, byte[]> out = new LinkedHashMap<>();
 		if (zip) {
-			try (ZipFile zf = new ZipFile(path.toFile())) {
+			try (ZipFile zf = zipFile()) {
 				for (String p : normalizedPaths) {
 					ZipEntry ze = zf.getEntry(index.get(p));
 					if (ze == null) continue;
