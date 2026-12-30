@@ -1718,19 +1718,19 @@ final class AutoTest {
 		java.util.List<String> build = new java.util.ArrayList<>(java.util.List.of("kill @e[type=!player]", "fill 80 199 80 150 199 150 grass_block",
 				"fill 80 198 80 150 198 150 dirt", "fillbiome 80 180 80 150 240 150 minecraft:plains", "gamerule spawn_mobs false",
 				// 1: the wall with the frames
-				"fill 95 200 105 105 203 105 polished_blackstone_bricks", "fill 95 204 105 105 204 105 polished_blackstone_brick_slab",
+				"fill 95 200 105 105 204 105 polished_blackstone_bricks", "fill 95 205 105 105 205 105 polished_blackstone_brick_slab",
 				"setblock 96 200 104 cobweb", "setblock 104 199 104 netherrack", "setblock 104 200 104 fire", "setblock 94 200 104 respawn_anchor[charges=4]",
 				"setblock 106 200 104 glowstone", "setblock 93 200 103 obsidian",
 				// 2: the crystals
 				"fill 127 199 132 134 199 136 obsidian", "setblock 126 200 133 respawn_anchor[charges=4]", "setblock 135 200 133 respawn_anchor[charges=3]",
 				"setblock 126 200 135 glowstone", "setblock 135 200 135 glowstone", "setblock 128 200 137 cobweb", "setblock 133 200 137 cobweb",
-				"setblock 129 199 131 netherrack", "setblock 129 200 131 fire", "setblock 132 199 131 netherrack", "setblock 132 200 131 fire",
+				"setblock 127 199 132 netherrack", "setblock 127 200 132 fire", "setblock 134 199 132 netherrack", "setblock 134 200 132 fire",
 				"summon end_crystal 128.5 200 134.5 {ShowBottom:0b}", "summon end_crystal 131 200 134.5 {ShowBottom:0b}", "summon end_crystal 133.5 200 134.5 {ShowBottom:0b}",
 				"place feature minecraft:oak 90 200 110", "place feature minecraft:oak 110 200 111", "place feature minecraft:birch 100 200 116",
 				"place feature minecraft:oak 123 200 142", "place feature minecraft:birch 138 200 143", "place feature minecraft:oak 131 200 147"));
 		String[][] items = {{"netherite_sword", "diamond_sword", "mace", "trident", "netherite_pickaxe", "bow", "elytra"},
 				{"totem_of_undying", "end_crystal", "ender_pearl", "golden_apple", "enchanted_golden_apple", "experience_bottle", "wind_charge"}};
-		for (int r = 0; r < 2; r++) for (int i = 0; i < 7; i++) build.add(frame(97 + i, 202 - r, 104, items[r][i]));
+		for (int r = 0; r < 2; r++) for (int i = 0; i < 7; i++) build.add(frame(97 + i, 203 - r, 104, items[r][i])); // above the hands
 		for (String c : new String[]{"clear @p", "item replace entity @p hotbar.0 with netherite_sword" + g, "item replace entity @p hotbar.1 with netherite_axe" + g,
 				"item replace entity @p hotbar.2 with ender_pearl 16", "item replace entity @p hotbar.3 with golden_apple 64", "item replace entity @p hotbar.4 with enchanted_golden_apple 8",
 				"item replace entity @p hotbar.5 with end_crystal 64", "item replace entity @p hotbar.6 with obsidian 64", "item replace entity @p hotbar.7 with respawn_anchor 64",
@@ -1743,6 +1743,7 @@ final class AutoTest {
 		for (String c : build) command(c);
 		step("preview setup", 60, () -> {
 			PackMixerConfig.settings().dropLockIcon = false; // no locks on the items in the pictures
+			mc.options.particles().set(net.minecraft.server.level.ParticleStatus.MINIMAL); // no smoke of the fire in the pictures
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 			LiveSky.testSeconds = 17.2;
 		});
