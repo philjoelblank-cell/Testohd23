@@ -2941,6 +2941,22 @@ final class AutoTest {
 			step("sky " + tag + " back", 2, () -> mc.player.setXRot(-24));
 		}
 		step("skies done", 2, () -> LiveSky.testSeconds = -1);
+		// a sky in motion (the clouds must glide, nothing may jump or flicker): V4 Pfirsich, ahead and overhead
+		command("time set 6000");
+		step("motion pfirsich", 40, () -> {
+			LiveSky.select("Testo V4 Pfirsich");
+			mc.player.setXRot(-24);
+		});
+		for (int i = 1; i <= 6; i++) {
+			step("motion pfirsich ahead " + i, 8, () -> { });
+			shot("m_pfirsich_vorne_" + i);
+		}
+		step("motion pfirsich up", 20, () -> mc.player.setXRot(-80));
+		for (int i = 1; i <= 6; i++) {
+			step("motion pfirsich up " + i, 8, () -> { });
+			shot("m_pfirsich_oben_" + i);
+		}
+		step("motion done", 2, () -> mc.player.setXRot(-24));
 		String[][] skies = {{"Testo V5 Singularität", "v5"}, {"Testo Sakura", "sakura"}, {"Testo Christmas", "christmas"},
 				{"Testo Sunset", "sunset"}, {"Testo V3 Tide", "tide"}, {"Testo Doom", "doom"}};
 		for (String[] sky : skies) {
