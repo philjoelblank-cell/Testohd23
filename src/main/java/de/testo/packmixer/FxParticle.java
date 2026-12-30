@@ -98,6 +98,7 @@ final class FxParticle extends SingleQuadParticle {
 			}
 		}
 		FxParticle p = new FxParticle(mc.level, x, y, z, sp, face, size0, size1, peak, life, fadeIn);
+		if (face != Face.FLAT) p.fadeAt = groundNow;
 		p.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 		p.sprite0 = sp;
 		if (PREVIEW) { // the cosmetics menu: the same pieces, but only for its preview (not in the world)
@@ -207,6 +208,15 @@ final class FxParticle extends SingleQuadParticle {
 		return this;
 	}
 
+	/**
+	 * While set (by the hit effects): new pieces that stand up or face you fade out just above this ground height,
+	 * so they no longer end in a hard straight edge where they go into the ground.
+	 */
+	static double groundNow = Double.NaN;
+	/** Marks light numbers that carry the ground height for our shader instead of light (see {@link #lightNumbers}). */
+	static final int GROUND_MARK = 4321;
+	private double fadeAt = Double.NaN;
+
 	/** While set, every new particle is also put here (so a whole effect can be taken away again). */
 	static java.util.List<FxParticle> collect;
 
@@ -299,6 +309,7 @@ final class FxParticle extends SingleQuadParticle {
 				this.remove();
 				return;
 			}
+			if (!Double.isNaN(fadeAt)) fadeAt += dy;
 			this.move(dx, dy, dz);
 		}
 	}
@@ -375,7 +386,21 @@ final class FxParticle extends SingleQuadParticle {
 
 	@Override
 	protected int getLightCoords(float partial) {
-		return 15728880; // full bright
+		return lightNumbers();
+	}
+
+	/**
+	 * Full bright. With our soft shader a piece that fades out towards the ground gets the height of the ground
+	 * under the camera instead (it needs no light numbers, it is always fully lit): the shader fades it out there.
+	 */
+	private int lightNumbers() {
+		// with "Improved Transparency" the game draws all pieces with its own shader, which needs real light numbers
+		if (!Double.isNaN(fadeAt) && softLayer != null && layer() == softLayer && !Minecraft.getInstance().options.improvedTransparency().get()) {
+			double d = fadeAt - Minecraft.getInstance().gameRenderer.mainCamera().position().y;
+			int u = 8192 + (int) Math.round(Math.max(-22000, Math.min(22000, d * 32)));
+			return (GROUND_MARK << 16) | u;
+		}
+		return 15728880;
 	}
 
 	@Override
@@ -399,6 +424,7 @@ final class FxParticle extends SingleQuadParticle {
 			try {
 				if (softPipeline == null) softPipeline = com.mojang.renderpearl.api.pipeline.RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
 						.withLocation(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "pipeline/soft_fx"))
+						.withVertexShader(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "core/soft_fx"))
 						.withFragmentShader(Identifier.fromNamespaceAndPath(PackMixerClient.MOD_ID, "core/soft_fx"))
 						.withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(com.mojang.renderpearl.api.pipeline.BlendFunction.TRANSLUCENT))
 						.withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.DepthStencilState.DEFAULT.depthTest(), false))

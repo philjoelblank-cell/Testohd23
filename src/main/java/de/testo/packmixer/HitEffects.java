@@ -241,12 +241,14 @@ public final class HitEffects {
 			// parts of the running mace effect are remembered too (a new smash takes them away)
 			FxParticle.collect = g != 0 && g == maceGroup ? maceParts : null;
 			FxParticle.FOLLOW = g != 0 && g == maceGroup ? maceTarget : null;
+			FxParticle.groundNow = l.length > 3 ? (Double) l[3] : Double.NaN;
 			try {
 				((Runnable) l[1]).run();
 			} catch (RuntimeException ignored) { // world gone in between
 			} finally {
 				FxParticle.collect = null;
 				FxParticle.FOLLOW = null;
+				FxParticle.groundNow = Double.NaN;
 			}
 		}
 	}
@@ -270,7 +272,7 @@ public final class HitEffects {
 	private static void later(double ticks, Runnable r) {
 		int t = (int) Math.round(ticks);
 		if (t <= 0) r.run();
-		else LATER.add(new Object[]{t, r, group});
+		else LATER.add(new Object[]{t, r, group, FxParticle.groundNow});
 	}
 
 	/** Effect group being started right now (0 = none) and the parts of the last mace effect. */
@@ -374,166 +376,171 @@ public final class HitEffects {
 		double dens = Mth.clamp(fx.density, 0.25, 2.0);
 		int c = color(fx, 0), hot = second(fx);
 		double x = at.x, y = at.y, z = at.z;
-		switch (fx.type) {
-			case "BURST" -> { // a flash in the chest, a ring that opens towards you, stars flying out
-				double cy = y + 1.0;
-				glow(x, cy, z, hot, 0.5f * s, 1.9f * s, 0.9f, life(9, speed));
-				face("ring_glow", x, cy, z, c, 0.3f * s, 2.3f * s, 0.85f, life(13, speed));
-				face("ring_core", x, cy, z, hot, 0.3f * s, 2.1f * s, 1f, life(11, speed));
-				int n = (int) Math.round(14 * dens);
-				for (int i = 0; i < n; i++) {
-					double u = (i + 0.5) / n, yy = 1 - 2 * u, r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
-					double v = (0.22 + 0.12 * jitter(i, 1)) * s * speed;
-					star(x, cy, z, color(fx, u), (0.22f + 0.12f * (float) jitter(i, 2)) * s, life(16 + 6 * jitter(i, 3), speed))
-							.velocity(Math.cos(a) * r * v, yy * v, Math.sin(a) * r * v, 0.82F);
+		FxParticle.groundNow = y; // pieces that stand up fade out just above the ground
+		try {
+			switch (fx.type) {
+				case "BURST" -> { // a flash in the chest, a ring that opens towards you, stars flying out
+					double cy = y + 1.0;
+					glow(x, cy, z, hot, 0.5f * s, 1.9f * s, 0.9f, life(9, speed));
+					face("ring_glow", x, cy, z, c, 0.3f * s, 2.3f * s, 0.85f, life(13, speed));
+					face("ring_core", x, cy, z, hot, 0.3f * s, 2.1f * s, 1f, life(11, speed));
+					int n = (int) Math.round(14 * dens);
+					for (int i = 0; i < n; i++) {
+						double u = (i + 0.5) / n, yy = 1 - 2 * u, r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
+						double v = (0.22 + 0.12 * jitter(i, 1)) * s * speed;
+						star(x, cy, z, color(fx, u), (0.22f + 0.12f * (float) jitter(i, 2)) * s, life(16 + 6 * jitter(i, 3), speed))
+								.velocity(Math.cos(a) * r * v, yy * v, Math.sin(a) * r * v, 0.82F);
+					}
 				}
-			}
-			case "PILLAR" -> { // a beam of light shooting up, a ring on the ground, stars rising
-				FxParticle beam = FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.7 * s, z, c, 0.6f * s, 1.9f * s, 0.95f, life(18, speed), 2);
-				FxParticle core = FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.5 * s, z, hot, 0.4f * s, 1.6f * s, 1f, life(14, speed), 1);
-				flat("ring_glow", x, y, z, c, 0.6f * s, 1.6f * s, 0.9f, life(16, speed), 0);
-				flat("ring_core", x, y, z, hot, 0.6f * s, 1.5f * s, 1f, life(14, speed), 0);
-				int n = (int) Math.round(10 * dens);
-				for (int i = 0; i < n; i++) {
-					double a = i * 2.399963, r = 0.5 * s * Math.sqrt(jitter(i, 4));
-					star(x + Math.cos(a) * r, y + 0.2 + jitter(i, 5) * 1.5 * s, z + Math.sin(a) * r, color(fx, i / (double) n),
-							0.16f * s, life(20 + 8 * jitter(i, 6), speed)).velocity(0, (0.06 + 0.05 * jitter(i, 7)) * speed, 0, 0.96F);
+				case "PILLAR" -> { // a beam of light shooting up, a ring on the ground, stars rising
+					FxParticle beam = FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.7 * s, z, c, 0.6f * s, 1.9f * s, 0.95f, life(18, speed), 2);
+					FxParticle core = FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.5 * s, z, hot, 0.4f * s, 1.6f * s, 1f, life(14, speed), 1);
+					flat("ring_glow", x, y, z, c, 0.6f * s, 1.6f * s, 0.9f, life(16, speed), 0);
+					flat("ring_core", x, y, z, hot, 0.6f * s, 1.5f * s, 1f, life(14, speed), 0);
+					int n = (int) Math.round(10 * dens);
+					for (int i = 0; i < n; i++) {
+						double a = i * 2.399963, r = 0.5 * s * Math.sqrt(jitter(i, 4));
+						star(x + Math.cos(a) * r, y + 0.2 + jitter(i, 5) * 1.5 * s, z + Math.sin(a) * r, color(fx, i / (double) n),
+								0.16f * s, life(20 + 8 * jitter(i, 6), speed)).velocity(0, (0.06 + 0.05 * jitter(i, 7)) * speed, 0, 0.96F);
+					}
 				}
-			}
-			case "NOVA" -> { // rings that rise and open one after the other, like a cone of light
-				glow(x, y + 0.3, z, hot, 0.6f * s, 1.6f * s, 0.6f, life(8, speed));
-				for (int k = 0; k < 3; k++) {
-					final int kk = k;
-					later(kk * 3 / speed, () -> {
-						double h = y + (0.15 + 0.75 * kk) * s;
-						int col = color(fx, kk / 3.0);
-						flat("ring_glow", x, h, z, col, (0.5f + 0.35f * kk) * s, (1.7f + 0.5f * kk) * s, 0.85f, life(14, speed), 0);
-						flat("ring_core", x, h, z, light(col, 0.5), (0.5f + 0.35f * kk) * s, (1.6f + 0.45f * kk) * s, 1f, life(12, speed), 0);
+				case "NOVA" -> { // rings that rise and open one after the other, like a cone of light
+					glow(x, y + 0.3, z, hot, 0.6f * s, 1.6f * s, 0.6f, life(8, speed));
+					for (int k = 0; k < 3; k++) {
+						final int kk = k;
+						later(kk * 3 / speed, () -> {
+							double h = y + (0.15 + 0.75 * kk) * s;
+							int col = color(fx, kk / 3.0);
+							flat("ring_glow", x, h, z, col, (0.5f + 0.35f * kk) * s, (1.7f + 0.5f * kk) * s, 0.85f, life(14, speed), 0);
+							flat("ring_core", x, h, z, light(col, 0.5), (0.5f + 0.35f * kk) * s, (1.6f + 0.45f * kk) * s, 1f, life(12, speed), 0);
+						});
+					}
+				}
+				case "VORTEX" -> { // stars spiralling up around the body, then a flash on top
+					flat("ring_glow", x, y, z, c, 1.4f * s, 1.1f * s, 0.75f, life(24, speed), 3);
+					int steps = (int) Math.round(18 * dens);
+					for (int k = 0; k < steps; k++) {
+						final int kk = k;
+						later(kk * 0.6 / speed, () -> {
+							double h = kk / (double) steps;
+							for (int strand = 0; strand < 2; strand++) {
+								double a = h * Math.PI * 4 + strand * Math.PI;
+								double r = (1.0 - 0.55 * h) * s;
+								star(x + Math.cos(a) * r, y + 0.1 + h * 2.6 * s, z + Math.sin(a) * r, color(fx, (h + strand * 0.5) % 1),
+										(0.2f - 0.06f * (float) h) * s, life(12, speed)).turning(0.25f);
+							}
+						});
+					}
+					later(steps * 0.6 / speed, () -> {
+						glow(x, y + 2.7 * s, z, hot, 0.4f * s, 1.3f * s, 0.85f, life(10, speed));
+						face("ring_core", x, y + 2.7 * s, z, hot, 0.2f * s, 1.2f * s, 1f, life(10, speed));
 					});
 				}
-			}
-			case "VORTEX" -> { // stars spiralling up around the body, then a flash on top
-				flat("ring_glow", x, y, z, c, 1.4f * s, 1.1f * s, 0.75f, life(24, speed), 3);
-				int steps = (int) Math.round(18 * dens);
-				for (int k = 0; k < steps; k++) {
-					final int kk = k;
-					later(kk * 0.6 / speed, () -> {
-						double h = kk / (double) steps;
-						for (int strand = 0; strand < 2; strand++) {
-							double a = h * Math.PI * 4 + strand * Math.PI;
-							double r = (1.0 - 0.55 * h) * s;
-							star(x + Math.cos(a) * r, y + 0.1 + h * 2.6 * s, z + Math.sin(a) * r, color(fx, (h + strand * 0.5) % 1),
-									(0.2f - 0.06f * (float) h) * s, life(12, speed)).turning(0.25f);
+				case "HALO" -> { // a glowing halo above the head, sparks falling down, a soft ring on the ground
+					double hy = y + 2.25 * s;
+					flat("ring_glow", x, hy, z, c, 0.9f * s, 1.0f * s, 0.9f, life(28, speed), 4).turning(0.04f);
+					flat("ring_core", x, hy, z, hot, 0.75f * s, 0.8f * s, 1f, life(26, speed), 4).turning(0.04f);
+					glow(x, hy, z, hot, 0.6f * s, 1.1f * s, 0.45f, life(16, speed));
+					int n = (int) Math.round(10 * dens);
+					for (int i = 0; i < n; i++) {
+						final int ii = i;
+						later(4 + jitter(i, 8) * 10 / speed, () -> {
+							double a = ii * 2.399963, r = 0.62 * s;
+							star(x + Math.cos(a) * r, hy, z + Math.sin(a) * r, color(fx, ii / (double) n), 0.14f * s, life(18, speed))
+									.velocity(0, -0.07 * speed, 0, 0.98F);
+						});
+					}
+					later(6 / speed, () -> flat("ring_glow", x, y, z, c, 0.4f * s, 1.6f * s, 0.6f, life(16, speed), 0));
+				}
+				case "PORTAL" -> { // a magic circle opens on the ground and turns, light rises out of it
+					flat("rune", x, y, z, c, 0.4f * s, 2.0f * s, 1f, life(30, speed), 4).turning(0.09f);
+					flat("rune", x, y + 0.02, z, hot, 0.3f * s, 1.25f * s, 0.8f, life(26, speed), 6).turning(-0.14f);
+					flat("glow", x, y, z, c, 1.2f * s, 2.2f * s, 0.55f, life(24, speed), 4);
+					later(5 / speed, () -> {
+						FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.5 * s, z, c, 1.0f * s, 1.6f * s, 0.7f, life(18, speed), 3);
+						int n = (int) Math.round(12 * dens);
+						for (int i = 0; i < n; i++) {
+							double a = i * 2.399963, r = 1.4 * s * Math.sqrt(jitter(i, 30));
+							star(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, color(fx, i / (double) n), 0.15f * s, life(22 + 8 * jitter(i, 31), speed))
+									.velocity(0, (0.05 + 0.06 * jitter(i, 32)) * speed, 0, 0.97F);
 						}
 					});
 				}
-				later(steps * 0.6 / speed, () -> {
-					glow(x, y + 2.7 * s, z, hot, 0.4f * s, 1.3f * s, 0.85f, life(10, speed));
-					face("ring_core", x, y + 2.7 * s, z, hot, 0.2f * s, 1.2f * s, 1f, life(10, speed));
-				});
-			}
-			case "HALO" -> { // a glowing halo above the head, sparks falling down, a soft ring on the ground
-				double hy = y + 2.25 * s;
-				flat("ring_glow", x, hy, z, c, 0.9f * s, 1.0f * s, 0.9f, life(28, speed), 4).turning(0.04f);
-				flat("ring_core", x, hy, z, hot, 0.75f * s, 0.8f * s, 1f, life(26, speed), 4).turning(0.04f);
-				glow(x, hy, z, hot, 0.6f * s, 1.1f * s, 0.45f, life(16, speed));
-				int n = (int) Math.round(10 * dens);
-				for (int i = 0; i < n; i++) {
-					final int ii = i;
-					later(4 + jitter(i, 8) * 10 / speed, () -> {
-						double a = ii * 2.399963, r = 0.62 * s;
-						star(x + Math.cos(a) * r, hy, z + Math.sin(a) * r, color(fx, ii / (double) n), 0.14f * s, life(18, speed))
-								.velocity(0, -0.07 * speed, 0, 0.98F);
-					});
-				}
-				later(6 / speed, () -> flat("ring_glow", x, y, z, c, 0.4f * s, 1.6f * s, 0.6f, life(16, speed), 0));
-			}
-			case "PORTAL" -> { // a magic circle opens on the ground and turns, light rises out of it
-				flat("rune", x, y, z, c, 0.4f * s, 2.0f * s, 1f, life(30, speed), 4).turning(0.09f);
-				flat("rune", x, y + 0.02, z, hot, 0.3f * s, 1.25f * s, 0.8f, life(26, speed), 6).turning(-0.14f);
-				flat("glow", x, y, z, c, 1.2f * s, 2.2f * s, 0.55f, life(24, speed), 4);
-				later(5 / speed, () -> {
-					FxParticle.spawn("beam", FxParticle.Face.UPRIGHT, x, y + 1.5 * s, z, c, 1.0f * s, 1.6f * s, 0.7f, life(18, speed), 3);
+				case "LIGHTNING" -> { // a lightning bolt strikes down, flash, a ring on the ground and sparks
+					glow(x, y + 1.0, z, light(c, 0.8), 1.4f * s, 3.0f * s, 0.9f, life(6, speed));
+					for (int k = 0; k < 3; k++) {
+						final int kk = k;
+						later(kk * 2 / speed, () -> FxParticle.spawn("bolt", FxParticle.Face.UPRIGHT, x + (kk - 1) * 0.15 * s, y + 2.6 * s, z,
+								kk == 1 ? light(c, 0.7) : c, 2.6f * s, 2.6f * s, 1f, life(7, speed), 0).flickering());
+					}
+					flat("ring_core", x, y, z, hot, 0.3f * s, 2.0f * s, 1f, life(12, speed), 0);
+					flat("ring_glow", x, y, z, c, 0.3f * s, 2.2f * s, 0.9f, life(14, speed), 0);
 					int n = (int) Math.round(12 * dens);
 					for (int i = 0; i < n; i++) {
-						double a = i * 2.399963, r = 1.4 * s * Math.sqrt(jitter(i, 30));
-						star(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, color(fx, i / (double) n), 0.15f * s, life(22 + 8 * jitter(i, 31), speed))
-								.velocity(0, (0.05 + 0.06 * jitter(i, 32)) * speed, 0, 0.97F);
+						double a = i * 2.399963, v = (0.18 + 0.12 * jitter(i, 33)) * s * speed;
+						star(x, y + 0.2, z, hot, (0.14f + 0.08f * (float) jitter(i, 34)) * s, life(14, speed))
+								.velocity(Math.cos(a) * v, (0.12 + 0.12 * jitter(i, 35)) * speed, Math.sin(a) * v, 0.9F).falling(0.6f);
 					}
-				});
-			}
-			case "LIGHTNING" -> { // a lightning bolt strikes down, flash, a ring on the ground and sparks
-				glow(x, y + 1.0, z, light(c, 0.8), 1.4f * s, 3.0f * s, 0.9f, life(6, speed));
-				for (int k = 0; k < 3; k++) {
-					final int kk = k;
-					later(kk * 2 / speed, () -> FxParticle.spawn("bolt", FxParticle.Face.UPRIGHT, x + (kk - 1) * 0.15 * s, y + 2.6 * s, z,
-							kk == 1 ? light(c, 0.7) : c, 2.6f * s, 2.6f * s, 1f, life(7, speed), 0).flickering());
 				}
-				flat("ring_core", x, y, z, hot, 0.3f * s, 2.0f * s, 1f, life(12, speed), 0);
-				flat("ring_glow", x, y, z, c, 0.3f * s, 2.2f * s, 0.9f, life(14, speed), 0);
-				int n = (int) Math.round(12 * dens);
-				for (int i = 0; i < n; i++) {
-					double a = i * 2.399963, v = (0.18 + 0.12 * jitter(i, 33)) * s * speed;
-					star(x, y + 0.2, z, hot, (0.14f + 0.08f * (float) jitter(i, 34)) * s, life(14, speed))
-							.velocity(Math.cos(a) * v, (0.12 + 0.12 * jitter(i, 35)) * speed, Math.sin(a) * v, 0.9F).falling(0.6f);
+				case "SOULS" -> { // ghostly lights leave the body and spiral upwards
+					flat("glow", x, y, z, c, 0.8f * s, 1.6f * s, 0.5f, life(20, speed), 3);
+					int n = (int) Math.round(9 * dens);
+					for (int i = 0; i < n; i++) {
+						final int ii = i;
+						later(jitter(i, 36) * 8 / speed, () -> {
+							double a = ii * 2.399963, r = 0.35 * s;
+							FxParticle.spawn("wisp", FxParticle.Face.CAMERA, x + Math.cos(a) * r, y + 0.6 + jitter(ii, 37) * 0.8, z + Math.sin(a) * r,
+									ii % 3 == 0 ? hot : color(fx, ii / (double) n), 0.35f * s, 0.15f * s, 0.95f, life(30, speed), 3)
+									.velocity(Math.cos(a + 1.4) * 0.05 * speed, (0.07 + 0.04 * jitter(ii, 38)) * speed, Math.sin(a + 1.4) * 0.05 * speed, 0.99F);
+						});
+					}
 				}
-			}
-			case "SOULS" -> { // ghostly lights leave the body and spiral upwards
-				flat("glow", x, y, z, c, 0.8f * s, 1.6f * s, 0.5f, life(20, speed), 3);
-				int n = (int) Math.round(9 * dens);
-				for (int i = 0; i < n; i++) {
-					final int ii = i;
-					later(jitter(i, 36) * 8 / speed, () -> {
-						double a = ii * 2.399963, r = 0.35 * s;
-						FxParticle.spawn("wisp", FxParticle.Face.CAMERA, x + Math.cos(a) * r, y + 0.6 + jitter(ii, 37) * 0.8, z + Math.sin(a) * r,
-								ii % 3 == 0 ? hot : color(fx, ii / (double) n), 0.35f * s, 0.15f * s, 0.95f, life(30, speed), 3)
-								.velocity(Math.cos(a + 1.4) * 0.05 * speed, (0.07 + 0.04 * jitter(ii, 38)) * speed, Math.sin(a + 1.4) * 0.05 * speed, 0.99F);
+				case "SHATTER" -> { // the body bursts into glowing crystal shards
+					glow(x, y + 1.0, z, hot, 0.6f * s, 1.8f * s, 0.85f, life(7, speed));
+					face("ring_core", x, y + 1.0, z, hot, 0.3f * s, 1.6f * s, 1f, life(9, speed));
+					int n = (int) Math.round(16 * dens);
+					for (int i = 0; i < n; i++) {
+						double u = (i + 0.5) / n, yy = 0.2 + 0.8 * (1 - u), r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
+						double v = (0.2 + 0.14 * jitter(i, 39)) * s * speed;
+						FxParticle.spawn("shard", FxParticle.Face.CAMERA, x, y + 1.0, z, jitter(i, 40) < 0.35 ? hot : color(fx, u),
+								(0.22f + 0.14f * (float) jitter(i, 41)) * s, 0.12f * s, 1f, life(22 + 8 * jitter(i, 42), speed), 0)
+								.velocity(Math.cos(a) * r * v, yy * v * 1.2, Math.sin(a) * r * v, 0.94F).falling(0.9f)
+								.turning((float) ((jitter(i, 43) - 0.5) * 0.6));
+					}
+				}
+				case "GALAXY" -> { // a spinning galaxy opens on the ground, stars circle around it
+					flat("swirl", x, y, z, c, 0.4f * s, 2.4f * s, 1f, life(30, speed), 4).turning(0.22f);
+					flat("swirl", x, y + 0.02, z, hot, 0.3f * s, 1.4f * s, 0.7f, life(26, speed), 6).turning(0.3f);
+					glow(x, y + 0.4, z, hot, 0.5f * s, 1.2f * s, 0.6f, life(16, speed));
+					int n = (int) Math.round(14 * dens);
+					for (int i = 0; i < n; i++) {
+						double a = i * 2.399963, r = (0.6 + 1.4 * jitter(i, 44)) * s;
+						star(x + Math.cos(a) * r, y + 0.15 + jitter(i, 45) * 0.4, z + Math.sin(a) * r, color(fx, i / (double) n), 0.14f * s, life(24, speed))
+								.velocity(-Math.sin(a) * 0.08 * speed, 0.01, Math.cos(a) * 0.08 * speed, 0.96F);
+					}
+				}
+				case "SUPERNOVA" -> { // a huge star bursts: rays, a flash, two rings and a wave on the ground
+					glow(x, y + 1.0, z, light(c, 0.85), 0.8f * s, 3.2f * s, 1f, life(9, speed));
+					face("rays", x, y + 1.0, z, hot, 0.6f * s, 3.4f * s, 1f, life(14, speed)).turning(0.05f);
+					face("rays", x, y + 1.0, z, c, 0.4f * s, 2.6f * s, 0.8f, life(16, speed)).turning(-0.07f);
+					face("ring_glow", x, y + 1.0, z, c, 0.3f * s, 3.0f * s, 0.9f, life(14, speed));
+					later(2 / speed, () -> {
+						flat("ring_glow", x, y, z, c, 0.6f * s, 3.0f * s, 0.95f, life(18, speed), 0);
+						flat("ring_core", x, y, z, hot, 0.6f * s, 2.8f * s, 1f, life(16, speed), 0);
+					});
+				}
+				default -> { // SHOCKWAVE: two glowing rings on the ground (like in the video), the inner one follows
+					glow(x, y + 0.05, z, hot, 0.8f * s, 1.6f * s, 0.55f, life(7, speed), true);
+					flat("ring_glow", x, y, z, c, 1.25f * s, 1.75f * s, 0.95f, life(18, speed), 0);
+					flat("ring_core", x, y, z, hot, 1.25f * s, 1.6f * s, 1f, life(15, speed), 0);
+					later(2 / speed, () -> {
+						flat("ring_glow", x, y, z, c, 0.55f * s, 1.45f * s, 0.95f, life(20, speed), 0);
+						flat("ring_core", x, y, z, hot, 0.55f * s, 1.35f * s, 1f, life(17, speed), 0);
 					});
 				}
 			}
-			case "SHATTER" -> { // the body bursts into glowing crystal shards
-				glow(x, y + 1.0, z, hot, 0.6f * s, 1.8f * s, 0.85f, life(7, speed));
-				face("ring_core", x, y + 1.0, z, hot, 0.3f * s, 1.6f * s, 1f, life(9, speed));
-				int n = (int) Math.round(16 * dens);
-				for (int i = 0; i < n; i++) {
-					double u = (i + 0.5) / n, yy = 0.2 + 0.8 * (1 - u), r = Math.sqrt(1 - yy * yy), a = i * 2.399963;
-					double v = (0.2 + 0.14 * jitter(i, 39)) * s * speed;
-					FxParticle.spawn("shard", FxParticle.Face.CAMERA, x, y + 1.0, z, jitter(i, 40) < 0.35 ? hot : color(fx, u),
-							(0.22f + 0.14f * (float) jitter(i, 41)) * s, 0.12f * s, 1f, life(22 + 8 * jitter(i, 42), speed), 0)
-							.velocity(Math.cos(a) * r * v, yy * v * 1.2, Math.sin(a) * r * v, 0.94F).falling(0.9f)
-							.turning((float) ((jitter(i, 43) - 0.5) * 0.6));
-				}
-			}
-			case "GALAXY" -> { // a spinning galaxy opens on the ground, stars circle around it
-				flat("swirl", x, y, z, c, 0.4f * s, 2.4f * s, 1f, life(30, speed), 4).turning(0.22f);
-				flat("swirl", x, y + 0.02, z, hot, 0.3f * s, 1.4f * s, 0.7f, life(26, speed), 6).turning(0.3f);
-				glow(x, y + 0.4, z, hot, 0.5f * s, 1.2f * s, 0.6f, life(16, speed));
-				int n = (int) Math.round(14 * dens);
-				for (int i = 0; i < n; i++) {
-					double a = i * 2.399963, r = (0.6 + 1.4 * jitter(i, 44)) * s;
-					star(x + Math.cos(a) * r, y + 0.15 + jitter(i, 45) * 0.4, z + Math.sin(a) * r, color(fx, i / (double) n), 0.14f * s, life(24, speed))
-							.velocity(-Math.sin(a) * 0.08 * speed, 0.01, Math.cos(a) * 0.08 * speed, 0.96F);
-				}
-			}
-			case "SUPERNOVA" -> { // a huge star bursts: rays, a flash, two rings and a wave on the ground
-				glow(x, y + 1.0, z, light(c, 0.85), 0.8f * s, 3.2f * s, 1f, life(9, speed));
-				face("rays", x, y + 1.0, z, hot, 0.6f * s, 3.4f * s, 1f, life(14, speed)).turning(0.05f);
-				face("rays", x, y + 1.0, z, c, 0.4f * s, 2.6f * s, 0.8f, life(16, speed)).turning(-0.07f);
-				face("ring_glow", x, y + 1.0, z, c, 0.3f * s, 3.0f * s, 0.9f, life(14, speed));
-				later(2 / speed, () -> {
-					flat("ring_glow", x, y, z, c, 0.6f * s, 3.0f * s, 0.95f, life(18, speed), 0);
-					flat("ring_core", x, y, z, hot, 0.6f * s, 2.8f * s, 1f, life(16, speed), 0);
-				});
-			}
-			default -> { // SHOCKWAVE: two glowing rings on the ground (like in the video), the inner one follows
-				glow(x, y + 0.05, z, hot, 0.8f * s, 1.6f * s, 0.55f, life(7, speed), true);
-				flat("ring_glow", x, y, z, c, 1.25f * s, 1.75f * s, 0.95f, life(18, speed), 0);
-				flat("ring_core", x, y, z, hot, 1.25f * s, 1.6f * s, 1f, life(15, speed), 0);
-				later(2 / speed, () -> {
-					flat("ring_glow", x, y, z, c, 0.55f * s, 1.45f * s, 0.95f, life(20, speed), 0);
-					flat("ring_core", x, y, z, hot, 0.55f * s, 1.35f * s, 1f, life(17, speed), 0);
-				});
-			}
+		} finally {
+			FxParticle.groundNow = Double.NaN;
 		}
 	}
 
