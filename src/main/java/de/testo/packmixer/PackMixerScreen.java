@@ -83,7 +83,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 	@Override
 	protected void init() {
 		GuiFit.fit(this);
-		if (rescanOnReturn) {
+		if (rescanOnReturn || CustomPackScreen.pending()) { // (an own pack saved: chosen here, also without the flag)
 			rescanOnReturn = false;
 			rescan();
 			ownPacks();
@@ -259,10 +259,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 		// ---------------------------------------------------------------- "+" menu (drawn on top in render)
 		menu.clear();
 		if (menuOpen) {
-			menu.add(new MenuItem(Component.translatable("packmixer.menu.custom"), () -> {
-				rescanOnReturn = true;
-				this.minecraft.gui.setScreen(new CustomPackScreen(this));
-			}));
+			menu.add(new MenuItem(Component.translatable("packmixer.menu.custom"), this::openOwn));
 			menu.add(new MenuItem(Component.translatable("packmixer.menu.add"), () -> {
 				List<Path> chosen = PackImporter.chooseZipFiles(Component.translatable("packmixer.add.dialog").getString());
 				if (!chosen.isEmpty()) importAndRefresh(chosen);
@@ -358,6 +355,18 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			selectCategory(i);
 			return;
 		}
+	}
+
+	/** "Own pack" of the "+" menu. */
+	private void openOwn() {
+		menuOpen = false;
+		rescanOnReturn = true;
+		this.minecraft.gui.setScreen(new CustomPackScreen(this));
+	}
+
+	/** For the test: "Own pack" like from the "+" menu. */
+	void testOwn() {
+		openOwn();
 	}
 
 	/** For the test: the whole pack chosen right now, and whether "Done" would apply something. */
