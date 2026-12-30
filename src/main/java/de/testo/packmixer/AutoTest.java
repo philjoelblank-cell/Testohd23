@@ -2370,6 +2370,10 @@ final class AutoTest {
 			zenithTest(mc);
 			return;
 		}
+		if ("skypics".equals(System.getProperty("testohd.look"))) { // the small sky pictures of the menu, made from the real skies
+			skyPicsTest(mc);
+			return;
+		}
 		if ("effects".equals(System.getProperty("testohd.look"))) { // only a big picture of every effect
 			if (!Boolean.getBoolean("testohd.skyonly")) for (String id : java.util.List.of("fx_fire_aura")) {
 				step("effect " + id, 45, () -> {
@@ -3038,6 +3042,47 @@ final class AutoTest {
 	 * the side and in third person, with no pack, with the mix of a player and with every V pack. If anything of the cave
 	 * shows up in an anchor, it is see-through (x-ray). Every picture is also checked by its colours (log line ANCHOR).
 	 */
+	/**
+	 * The menu's sky pictures: every live sky drawn completely, at night looking at the moon and by day at the sun.
+	 * The workflow puts each pair together (256x128, night left, day right) into gui_sky/<number>.jpg.
+	 */
+	private static void skyPicsTest(Minecraft mc) {
+		step("skypics setup", 5, () -> {
+			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
+			mc.gui.setScreen(null);
+			PackMixerConfig.settings().liveSky = true;
+			PackMixerConfig.settings().liveSkyQuality = 100;
+			mc.options.fov().set(70);
+			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+			mc.options.renderDistance().set(2);
+			LiveSky.testDirect = true;
+			LiveSky.testSeconds = 17.2;
+		});
+		command("gamerule advance_time false");
+		command("weather clear");
+		command("gamemode spectator");
+		command("tp @p 0.5 300 0.5 0 0");
+		step("skypics world", 120, () -> de.testo.packmixer.phone.mc.HudHide.set(mc, true));
+		for (LiveSky.Spec sp : LiveSky.all()) {
+			for (int k = 0; k < 2; k++) {
+				boolean night = k == 0;
+				float[] v = night ? sp.night() : sp.day();
+				float yaw = (float) Math.toDegrees(v[6]), el = (float) Math.toDegrees(v[7]);
+				command("time set " + (night ? 18000 : 6000));
+				step("skypic " + sp.index() + " " + k, 30, () -> {
+					mc.player.setYRot(yaw);
+					mc.player.setXRot(-Math.max(5f, el * 0.55f));
+					LiveSky.testDirect = true;
+					LiveSky.testSeconds = 17.2;
+					LiveSky.select(sp.name());
+				});
+				shot("skypic_" + sp.index() + (night ? "_a_night" : "_b_day"));
+			}
+		}
+		step("skypics done", 2, () -> PackMixerClient.LOGGER.info("autotest: SKYPICS {} skies, live sky active {}", LiveSky.all().size(), LiveSky.active()));
+		step("quit", 40, mc::stop);
+	}
+
 	private static void zenithTest(Minecraft mc) {
 		step("zenith setup", 5, () -> {
 			for (Cosmetics.Slot sl : Cosmetics.Slot.values()) sl.set("");
@@ -3987,7 +4032,7 @@ final class AutoTest {
 			step("trailer quit", 5, mc::stop);
 			return;
 		}
-		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look")) || "zenith".equals(System.getProperty("testohd.look"))) {
+		if ("promo".equals(System.getProperty("testohd.look")) || "fps".equals(System.getProperty("testohd.look")) || "hub".equals(System.getProperty("testohd.look")) || "effects".equals(System.getProperty("testohd.look")) || "crosshair".equals(System.getProperty("testohd.look")) || "opt".equals(System.getProperty("testohd.look")) || "zenith".equals(System.getProperty("testohd.look")) || "skypics".equals(System.getProperty("testohd.look"))) {
 			step("letters", 1, () -> { // characters that the menu's font does not have, and colour codes
 				StringBuilder b = new StringBuilder(), all = new StringBuilder();
 				Component c = UiKit.styled(Component.literal("\u00a7cRot \u2605 \u4f60\u597d \u00a7r\u00c4pfel \u2192 ok").append(Component.literal(" Ende\u2713").withStyle(net.minecraft.ChatFormatting.GOLD)));

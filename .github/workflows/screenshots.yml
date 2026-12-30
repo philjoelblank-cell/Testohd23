@@ -30,8 +30,36 @@ jobs:
           mkdir -p run/screenshots
           Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp &
           sleep 3
-          DISPLAY=:99 timeout 85m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} ${{ contains(github.event.head_commit.message, '[weather]') && '-Ptestohd_look=weather' || contains(github.event.head_commit.message, '[anchor]') && '-Ptestohd_look=anchor' || contains(github.event.head_commit.message, '[rings]') && '-Ptestohd_look=rings' || contains(github.event.head_commit.message, '[zenith]') && '-Ptestohd_look=zenith' || contains(github.event.head_commit.message, '[trailer]') && '-Ptestohd_look=trailer' || contains(github.event.head_commit.message, '[promo]') && '-Ptestohd_look=promo' || contains(github.event.head_commit.message, '[effects]') && '-Ptestohd_look=effects' || contains(github.event.head_commit.message, '[crosshair]') && '-Ptestohd_look=crosshair' || contains(github.event.head_commit.message, '[fps]') && '-Ptestohd_look=fps' || contains(github.event.head_commit.message, '[hub]') && '-Ptestohd_look=hub' || contains(github.event.head_commit.message, '[opt]') && '-Ptestohd_look=opt' || contains(github.event.head_commit.message, '[look]') && '-Ptestohd_look=true' || contains(github.event.head_commit.message, '[packs]') && '-Ptestohd_look=packs' || contains(github.event.head_commit.message, '[vpacks]') && '-Ptestohd_look=vpacks' || contains(github.event.head_commit.message, '[previews]') && '-Ptestohd_look=previews' || '' }} || true
+          DISPLAY=:99 timeout 85m ./gradlew runClient --no-configuration-cache -Ptestohd_autotest ${{ contains(github.event.head_commit.message, '[quick]') && '-Ptestohd_quick' || '' }} ${{ contains(github.event.head_commit.message, '[weather]') && '-Ptestohd_look=weather' || contains(github.event.head_commit.message, '[anchor]') && '-Ptestohd_look=anchor' || contains(github.event.head_commit.message, '[rings]') && '-Ptestohd_look=rings' || contains(github.event.head_commit.message, '[zenith]') && '-Ptestohd_look=zenith' || contains(github.event.head_commit.message, '[skypics]') && '-Ptestohd_look=skypics' || contains(github.event.head_commit.message, '[trailer]') && '-Ptestohd_look=trailer' || contains(github.event.head_commit.message, '[promo]') && '-Ptestohd_look=promo' || contains(github.event.head_commit.message, '[effects]') && '-Ptestohd_look=effects' || contains(github.event.head_commit.message, '[crosshair]') && '-Ptestohd_look=crosshair' || contains(github.event.head_commit.message, '[fps]') && '-Ptestohd_look=fps' || contains(github.event.head_commit.message, '[hub]') && '-Ptestohd_look=hub' || contains(github.event.head_commit.message, '[opt]') && '-Ptestohd_look=opt' || contains(github.event.head_commit.message, '[look]') && '-Ptestohd_look=true' || contains(github.event.head_commit.message, '[packs]') && '-Ptestohd_look=packs' || contains(github.event.head_commit.message, '[vpacks]') && '-Ptestohd_look=vpacks' || contains(github.event.head_commit.message, '[previews]') && '-Ptestohd_look=previews' || '' }} || true
 
+      - name: sky pictures for the menu
+        if: always()
+        run: |
+          cd run/screenshots 2>/dev/null || exit 0
+          if ls skypic_*.png >/dev/null 2>&1; then
+            pip install -q pillow 2>/dev/null
+            python3 - <<'PY'
+          import glob, os, re
+          from PIL import Image
+          os.makedirs('gui_sky', exist_ok=True)
+          done = set()
+          for f in sorted(glob.glob('skypic_*_a_night.png')):
+              n = re.match(r'skypic_(\d+)_a_night', f).group(1)
+              day = f'skypic_{n}_b_day.png'
+              if not os.path.exists(day): continue
+              out = Image.new('RGB', (256, 128))
+              for i, name in enumerate((f, day)):
+                  im = Image.open(name).convert('RGB')
+                  w, h = im.size
+                  side = min(w, h)
+                  im = im.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2)).resize((128, 128), Image.LANCZOS)
+                  out.paste(im, (i * 128, 0))
+              out.save(f'gui_sky/{n}.jpg', quality=88, optimize=True)
+              done.add(n)
+          for f in glob.glob('skypic_*.png'): os.remove(f)
+          print('sky pictures', len(done))
+          PY
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
