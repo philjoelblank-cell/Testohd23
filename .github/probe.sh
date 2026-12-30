@@ -1,4 +1,4 @@
 set +e
-f=$(find . -name QuadParticleFeatureRenderer.java | head -1); sed -n 1,100p "$f"
-echo "### oit on"; grep -rn 'isOitEnabled\|oitEnabled\|useOit\|OitStage' --include=*.java ./net/minecraft/client/renderer/LevelRenderer.java ./net/minecraft/client/Options.java 2>/dev/null | head -10
-grep -rln 'boolean.*[oO]it[A-Z].*()' --include=*.java ./net/minecraft/client | head -5
+f=$(find . -path '*client/renderer/LevelRenderer.java' | head -1); sed -n 560,640p "$f"
+echo "### oit flag"; grep -rn 'oit\b\|Oit()\|isOit\|useOit\|OIT' --include=*.java ./net/minecraft/client/Options.java ./net/minecraft/client/GraphicsPreset.java ./net/minecraft/client/renderer/GameRenderer.java 2>/dev/null | head -20
+grep -rn 'OitPipelineSet' --include=*.java . | grep -v '^./net/minecraft/client/renderer/RenderPipelines.java' | cut -c1-200 | head -20
