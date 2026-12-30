@@ -234,7 +234,10 @@ final class CustomPacks {
 			register(p);
 			write();
 		}
-		if (old != null && !old.name.equals(p.name)) rename(full(old), full(p));
+		if (old != null && !old.name.equals(p.name)) {
+			rename(full(old), full(p));
+			if (full(old).equals(LiveSky.selectedPack())) LiveSky.select(full(p)); // its sky is in the world right now: under the new name
+		}
 		BuiltinPacks.buildCustom(full(p), whenDone);
 	}
 
@@ -260,6 +263,10 @@ final class CustomPacks {
 
 	/** Packs that got a new name (null: deleted) since the mixer looked last; the mixer changes its choices too. */
 	private static final Map<String, String> MOVED = new java.util.LinkedHashMap<>();
+
+	static synchronized boolean hasMoved() {
+		return !MOVED.isEmpty();
+	}
 
 	static synchronized Map<String, String> takeMoved() {
 		Map<String, String> m = new java.util.LinkedHashMap<>(MOVED);

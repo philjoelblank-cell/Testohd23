@@ -23,6 +23,11 @@ public class CustomPackScreen extends Screen implements Backdrop.Still {
 	/** The pack that was saved last: the mixer chooses it as whole pack when you go back (taken once). */
 	private static String chosen;
 
+	/** Something for the mixer to take over: a saved pack, or packs that were renamed or deleted. */
+	static boolean pending() {
+		return chosen != null || CustomPacks.hasMoved();
+	}
+
 	static String takeChosen() {
 		String c = chosen;
 		chosen = null;
@@ -393,6 +398,8 @@ public class CustomPackScreen extends Screen implements Backdrop.Still {
 	void testMake(String name, String style, int main, int accent) {
 		startNew();
 		edit = CustomPacks.create(name, style, main, accent);
+		which = 0;
+		pickFromColor();
 		nameBox = null;
 		rebuildWidgets();
 		save();

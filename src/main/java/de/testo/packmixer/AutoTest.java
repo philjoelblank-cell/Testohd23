@@ -2303,8 +2303,8 @@ final class AutoTest {
 			mc.gui.setScreen(mixer[0]);
 		});
 		step("own open", 20, () -> {
-			own[0] = new CustomPackScreen(mixer[0]);
-			mc.gui.setScreen(own[0]);
+			mixer[0].testOwn();
+			own[0] = (CustomPackScreen) mc.gui.screen();
 		});
 		shot("own_new");
 		// three packs, one of every style

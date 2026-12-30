@@ -75,7 +75,11 @@ public class SkyEditorScreen extends Screen {
 			turned = true;
 		}
 		float[] v = values();
-		mc.player.setYRot((float) Math.toDegrees(v[6]));
+		// the sun or moon in the middle of the part of the screen that the panel leaves free
+		double half = this.width / 2.0, free = (x1 + this.width) / 2.0;
+		double tanH = Math.tan(Math.toRadians(mc.options.fov().get() / 2.0)) * mc.getWindow().getWidth() / (double) Math.max(1, mc.getWindow().getHeight());
+		float shift = this.width > 0 && x1 > 0 ? (float) Math.toDegrees(Math.atan((free - half) / half * tanH)) : 0f;
+		mc.player.setYRot((float) Math.toDegrees(v[6]) - shift);
 		mc.player.setXRot(-Math.max(5f, (float) Math.toDegrees(v[7]) - 14f));
 	}
 
@@ -92,7 +96,6 @@ public class SkyEditorScreen extends Screen {
 	@Override
 	protected void init() {
 		showPreview();
-		aim();
 		x0 = 6;
 		y0 = 6;
 		colW = 118;
@@ -134,6 +137,7 @@ public class SkyEditorScreen extends Screen {
 			edited();
 		}).bounds(leftX + bw + 4, by, bw, 14).build());
 		addRenderableWidget(Ui.glass(Component.translatable("packmixer.skyedit.done"), b -> onClose()).bounds(leftX + 2 * (bw + 4), by, bw, 14).light().build());
+		aim();
 	}
 
 	private void tab(boolean n) {
@@ -367,6 +371,8 @@ public class SkyEditorScreen extends Screen {
 
 	void testColor(int index, int rgb) {
 		pack.sky[index] = rgb & 0xFFFFFF;
+		colorIndex = index;
+		pickFromColor();
 		edited();
 	}
 
