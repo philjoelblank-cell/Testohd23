@@ -138,10 +138,13 @@ final class CustomPacks {
 		LiveSky.removeCustom(p.name);
 	}
 
-	/** The colour ramps of a pack (like a style pack). */
+	/**
+	 * The colour ramps of a pack (like a style pack). They come from its main and accent colour, not from the sky
+	 * colours of the sky editor: those only change the sky.
+	 */
 	static ColorPacks.Spec colors(Pack p) {
-		int[] sky = p.sky;
-		java.util.Map<Character, int[]> ramps = ColorRamps.ramps(p.style, sky[0], sky[1], sky[2], p.accent);
+		int[] sky = p.sky, base = ColorRamps.skyColors(p.style, p.main, p.accent);
+		java.util.Map<Character, int[]> ramps = ColorRamps.ramps(p.style, base[0], base[1], base[2], p.accent);
 		String key = "custom_" + p.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
 		return new ColorPacks.Spec(key, full(p), p.style, sky.clone(), ramps);
 	}
@@ -211,6 +214,10 @@ final class CustomPacks {
 		String fullName = "Testo " + n;
 		for (Pack p : PACKS) if (p != editing && full(p).equalsIgnoreCase(fullName)) return "packmixer.custom.err.taken";
 		for (BuiltinPacks.Theme t : BuiltinPacks.THEMES) if (t.name().equalsIgnoreCase(fullName) || BuiltinPacks.folder(t).equalsIgnoreCase(n)) return "packmixer.custom.err.taken";
+		// also the names of earlier packs: their old folders are cleaned up at the start
+		for (BuiltinPacks.Theme t : BuiltinPacks.ALL_THEMES)
+			if (t.name().equalsIgnoreCase(fullName) || BuiltinPacks.folder(t).equalsIgnoreCase(fullName) || BuiltinPacks.folder(t).equalsIgnoreCase(n)) return "packmixer.custom.err.taken";
+		if (n.toLowerCase(Locale.ROOT).startsWith("testohd")) return "packmixer.custom.err.taken";
 		if (ColorPacks.of(fullName) != null || ColorPacks.clean(fullName) != null || ColorPacks.STYLED.containsKey(fullName)) return "packmixer.custom.err.taken";
 		if (LiveSky.of(n) != null && (editing == null || !editing.name.equalsIgnoreCase(n))) return "packmixer.custom.err.taken";
 		Path dir = PackMixerConfig.packsDir().resolve(fullName);
