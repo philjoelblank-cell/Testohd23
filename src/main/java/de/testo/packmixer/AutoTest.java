@@ -3369,25 +3369,18 @@ final class AutoTest {
 		});
 		command("tp @p 0.5 207 2.8 0 72");
 		step("shock look", 10, () -> PackMixerClient.LOGGER.info("autotest: SHOCK camera {} {} {} pitch {}", mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), mc.player.getXRot()));
-		for (int old = 0; old < 2; old++) {
-			final boolean o = old == 1;
-			for (int k = 1; k <= 24; k += 2) {
-				final int kk = k;
-				step("shock play " + o + " " + k, k, () -> {
-					HitEffects.oldShockwave = o;
-					PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
-					fx.type = "SHOCKWAVE";
-					fx.color = 0xB48CFF;
-					fx.size = 2.0;
-					fx.density = 2.0;
-					HitEffects.play(fx, new net.minecraft.world.phys.Vec3(0.5, 200, 5.5), 1.0);
-				});
-				shot("shock_" + (o ? "old" : "new") + "_" + (kk < 10 ? "0" : "") + kk);
-				step("shock settle " + o + " " + k, 30, () -> { });
-			}
+		for (int k = 1; k <= 22; k++) {
+			step("shock play " + k, k, () -> {
+				PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+				fx.type = "SHOCKWAVE";
+				fx.color = 0xB48CFF;
+				fx.size = 2.0;
+				HitEffects.play(fx, new net.minecraft.world.phys.Vec3(0.5, 200, 5.5), 1.0);
+			});
+			shot("shock_new_" + (k < 10 ? "0" : "") + k);
+			step("shock settle " + k, 30, () -> { });
 		}
 		step("shock done", 2, () -> {
-			HitEffects.oldShockwave = false;
 			PackMixerClient.LOGGER.info("autotest: SHOCK done, effects started {}", HitEffects.started);
 		});
 		step("quit", 40, mc::stop);

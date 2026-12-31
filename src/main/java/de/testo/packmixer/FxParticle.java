@@ -39,6 +39,7 @@ final class FxParticle extends SingleQuadParticle {
 	/** LINE: the direction the line runs in (the picture's line lies along it and turns to face you around it). */
 	private org.joml.Vector3f axis;
 	private final float size0, size1, peak;
+	private boolean wave;
 	private final int fadeIn;
 	private float turn;
 	private boolean flicker;
@@ -272,6 +273,23 @@ final class FxParticle extends SingleQuadParticle {
 		return this;
 	}
 
+	/** A wave running outwards: grows almost evenly and stays bright for a long time, then fades out. */
+	FxParticle wave() {
+		this.wave = true;
+		return this;
+	}
+
+	/** Size of a wave (0..1) at this part of its life. */
+	static float waveSize(float p) {
+		return 1 - (float) Math.pow(1 - p, 1.6);
+	}
+
+	/** Brightness of a wave (0..1) at this part of its life. */
+	static float waveAlpha(float p) {
+		float f = Math.max(0, Math.min(1, (p - 0.58f) / 0.42f));
+		return 1 - f * f * (3 - 2 * f);
+	}
+
 	FxParticle turning(float perTick) {
 		this.turn = perTick;
 		return this;
@@ -316,7 +334,7 @@ final class FxParticle extends SingleQuadParticle {
 	@Override
 	public float getQuadSize(float partial) {
 		float p = progress(partial);
-		float e = 1 - (1 - p) * (1 - p) * (1 - p); // fast at first, then slower
+		float e = wave ? waveSize(p) : 1 - (1 - p) * (1 - p) * (1 - p); // fast at first, then slower
 		return size0 + (size1 - size0) * e;
 	}
 
@@ -326,7 +344,7 @@ final class FxParticle extends SingleQuadParticle {
 		if (fadeIn > 0 && t < fadeIn) a = t / fadeIn;
 		else {
 			float p = (t - fadeIn) / Math.max(1f, this.lifetime - fadeIn);
-			a = 1 - p * p; // stays bright, then fades out
+			a = wave ? waveAlpha(p) : 1 - p * p; // stays bright, then fades out
 		}
 		if (flicker && (this.age % 3 == 1)) a *= 0.35f;
 		this.alpha = Math.max(0, Math.min(1, a)) * peak;
