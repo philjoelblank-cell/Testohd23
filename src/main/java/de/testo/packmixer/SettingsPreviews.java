@@ -505,9 +505,9 @@ final class SettingsPreviews {
 		if (p > 1) return;
 		float fade = Math.min(1, (1 - p) * 2.8f);
 		// flash at the very start
-		if (p < 0.18f && !"PILLAR".equals(fx.type) && !"VORTEX".equals(fx.type) && !"HALO".equals(fx.type)) {
+		if (p < 0.18f && !"SHOCKWAVE".equals(fx.type) && !"PILLAR".equals(fx.type) && !"VORTEX".equals(fx.type) && !"HALO".equals(fx.type)) {
 			float f = 1 - p / 0.18f;
-			softLight(g, cx, sy("SHOCKWAVE".equals(fx.type) || "NOVA".equals(fx.type) ? 0.4 : 1.0, 0), unit * (0.8f + 1.2f * (1 - f)),
+			softLight(g, cx, sy("NOVA".equals(fx.type) ? 0.4 : 1.0, 0), unit * (0.8f + 1.2f * (1 - f)),
 					HitEffects.light(base, 0.6), f);
 		}
 		switch (fx.type) {
@@ -665,13 +665,10 @@ final class SettingsPreviews {
 				}
 				if (p > 0.12f) glowRing(g, fx, 2.6 * ease((p - 0.12f) * 1.5f), fade);
 			}
-			default -> { // SHOCKWAVE: two glowing rings on the ground, like in game
-				float a1 = 1 - p * p;
-				if (p < 0.4f) softLight(g, cx, gy, unit * (0.8f + 1.2f * p), HitEffects.light(base, 0.55), (0.4f - p) * 1.4f);
-				glowRing(g, fx, (1.25 + 0.5 * ease(p)) * 0.82, a1);
-				if (p > 0.1f) {
-					float q = (p - 0.1f) / 0.9f;
-					glowRing(g, fx, (0.55 + 0.9 * ease(q)) * 0.82, 1 - q * q);
+			default -> { // SHOCKWAVE: two rings running outwards, like in game (15 ticks each, the second 4 later)
+				for (int i = 0; i < 2; i++) {
+					float q = (p * 19 - i * 4) / 15f;
+					if (q > 0 && q < 1) glowRing(g, fx, (0.14 + 0.86 * FxParticle.waveSize(q)) * (i == 0 ? 1.6 : 1.5), FxParticle.waveAlpha(q));
 				}
 			}
 		}
