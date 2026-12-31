@@ -537,12 +537,13 @@ public final class HitEffects {
 	}
 
 	/**
-	 * The shockwave: a glowing ring starts at the target and runs outwards over the ground, a quarter of a second later
-	 * the same ring once more. Each is a thin bright line with a strong glow in the chosen colour around it.
+	 * The shockwave: a glowing ring starts at the target and runs outwards over the ground, a moment later
+	 * the same ring once more. Each is a thin bright line with a strong glow in the
+	 * chosen colour around it and a second, fainter line on its outer edge.
 	 */
 	private static void shockwave(PackMixerConfig.HitFx fx, double x, double y, double z, float s, double speed) {
 		wave(fx, 0, x, y, z, 1.8f * s, speed);
-		later(5 / speed, () -> wave(fx, 0.5, x, y, z, 1.7f * s, speed));
+		later(4 / speed, () -> wave(fx, 0.5, x, y, z, 1.7f * s, speed));
 	}
 
 	/** One ring of the shockwave. radius: where its bright line ends up (blocks). */
@@ -550,8 +551,9 @@ public final class HitEffects {
 		int c = fx.rainbow ? color(fx, along) : fx.color & 0xFFFFFF; // exactly the colour that was chosen
 		int life = life(15, speed);
 		float glow = radius / 0.70f, line = radius / 0.816f; // where the line is in the two pictures
-		flat("ring_wave", x, y, z, c, 0.08f * glow, 1.03f * glow, 1f, life, 0).wave();
-		flat("ring_core", x, y, z, light(c, 0.5), 0.08f * line, line, 0.9f, life, 0).wave();
+		flat("ring_wave", x, y, z, c, 0.14f * glow, 1.03f * glow, 1f, life, 0).wave();
+		flat("ring_core", x, y, z, light(c, 0.5), 0.14f * line, line, 0.9f, life, 0).wave();
+		flat("ring_core", x, y, z, light(c, 0.3), 0.155f * line, 1.13f * line, 0.6f, life, 0).wave();
 	}
 
 	private static int life(double ticks, double speed) {

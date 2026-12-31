@@ -665,10 +665,10 @@ final class SettingsPreviews {
 				}
 				if (p > 0.12f) glowRing(g, fx, 2.6 * ease((p - 0.12f) * 1.5f), fade);
 			}
-			default -> { // SHOCKWAVE: two rings running outwards, like in game (15 ticks each, the second 5 later)
+			default -> { // SHOCKWAVE: two rings running outwards, like in game (15 ticks each, the second 4 later)
 				for (int i = 0; i < 2; i++) {
-					float q = (p * 20 - i * 5) / 15f;
-					if (q > 0 && q < 1) glowRing(g, fx, (0.08 + 0.92 * FxParticle.waveSize(q)) * (i == 0 ? 1.6 : 1.5), FxParticle.waveAlpha(q));
+					float q = (p * 19 - i * 4) / 15f;
+					if (q > 0 && q < 1) glowRing(g, fx, (0.14 + 0.86 * FxParticle.waveSize(q)) * (i == 0 ? 1.6 : 1.5), FxParticle.waveAlpha(q));
 				}
 			}
 		}
