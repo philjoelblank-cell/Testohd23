@@ -227,6 +227,59 @@ public final class PreviewCache {
 		});
 	}
 
+	/** Frames of an item with the glint running over it, and how many are shown per second. */
+	static final int GLINT_FRAMES = 96, GLINT_FPS = 14;
+	static final String GLINT = "#glint";
+
+	/**
+	 * A tool or weapon with the chosen enchantment glint running over it: same pattern size and brightness as in game.
+	 * @param glintPack pack of the glint, null = vanilla
+	 */
+	public Preview glintIcon(Category category, SourcePack pack, SourcePack glintPack) {
+		int strength = (int) Math.round(Minecraft.getInstance().options.glintStrength().get() * 20);
+		if (strength <= 0) return icon(category, pack);
+		return get(name(pack) + "|glint|" + category.id + "|" + name(glintPack) + "|" + strength, () -> {
+			String path = null;
+			SourcePack from = null;
+			for (String icon : category.icons) if (path == null && pack != null && icon.endsWith(".png") && pack.has(icon)) { path = icon; from = pack; }
+			for (String icon : category.icons) if (path == null && icon.endsWith(".png") && readVanilla(icon) != null) path = icon;
+			if (path == null) return null;
+			NativeImage item = readImage(from, path), glint = readImage(glintPack, "textures/misc/enchanted_glint_item.png");
+			if (item == null || glint == null) {
+				if (item != null) item.close();
+				if (glint != null) glint.close();
+				return null;
+			}
+			int iw = item.getWidth(), n = Math.max(1, item.getHeight() / iw), w = Math.max(48, Math.min(64, iw));
+			int gw = glint.getWidth(), gh = glint.getHeight();
+			NativeImage strip = new NativeImage(w, w * GLINT_FRAMES, true);
+			double s = strength / 20.0;
+			for (int f = 0; f < GLINT_FRAMES; f++) {
+				int row = f * 8 / GLINT_FPS % n * iw; // animated items keep playing
+				double run = f / (double) GLINT_FRAMES;
+				for (int y = 0; y < w; y++)
+					for (int x = 0; x < w; x++) {
+						int p = item.getPixel(x * iw / w, Math.min(item.getHeight() - 1, row + y * iw / w));
+						if ((p >>> 24) < 10) continue;
+						// an item shows an eighth of the pattern sideways and a quarter of it up and down
+						int gx = Math.floorMod((int) ((x / (double) w * 0.125 + y / (double) w * 0.03) * gw), gw);
+						int gy = Math.floorMod((int) ((y / (double) w * 0.25 + run) * gh), gh);
+						int q = glint.getPixel(gx, gy);
+						strip.setPixel(x, f * w + y, (p & 0xFF000000) | shine(p >> 16, q >> 16, s) << 16 | shine(p >> 8, q >> 8, s) << 8 | shine(p, q, s));
+					}
+			}
+			item.close();
+			glint.close();
+			return new Object[]{strip, path + GLINT};
+		});
+	}
+
+	/** Drawn like in game: added on top, squared. */
+	private static int shine(int item, int glint, double strength) {
+		double v = (glint & 0xFF) / 255.0 * strength;
+		return Math.min(255, (item & 0xFF) + (int) (v * v * 255));
+	}
+
 	private static boolean invisible(NativeImage img) {
 		for (int y = 0; y < img.getHeight(); y++)
 			for (int x = 0; x < img.getWidth(); x++) if ((img.getPixel(x, y) >>> 24) != 0) return false;
