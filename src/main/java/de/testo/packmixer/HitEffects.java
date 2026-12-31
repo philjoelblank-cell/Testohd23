@@ -565,12 +565,13 @@ public final class HitEffects {
 		flat("ring_glow", x, y, z, c, 0.24f * big, 1.07f * big, 1f, life + 1, 0);
 		flat("ring_core", x, y, z, line, 0.22f * big, 0.97f * big, 1f, life, 0);
 		flat("ring_core", x, y, z, edge, 0.25f * big, 1.1f * big, 0.85f, life - 1, 0);
-		flat("ring_glow", x, y, z, c, 0.26f * big, 1.28f * big, 0.55f, life + 3, life / 3);
+		flat("ring_glow", x, y, z, c, 0.26f * big, 1.16f * big, 0.42f, life + 2, life / 3);
 		// inner ring, a moment later: thinner, less glow, ends at about three quarters of the outer one
 		later(5 / speed, () -> {
 			int c2 = fx.rainbow ? color(fx, 0.5) : c;
-			flat("ring_glow", x, y, z, c2, 0.3f * big, 0.8f * big, 0.8f, life(15, speed), 0);
-			flat("ring_core", x, y, z, line, 0.28f * big, 0.75f * big, 0.95f, life(14, speed), 0);
+			flat("ring_glow", x, y, z, c2, 0.3f * big, 0.8f * big, 0.95f, life(15, speed), 0);
+			flat("ring_core", x, y, z, line, 0.28f * big, 0.75f * big, 1f, life(14, speed), 0);
+			flat("ring_glow", x, y, z, c2, 0.32f * big, 0.9f * big, 0.3f, life(16, speed), life(5, speed));
 		});
 	}
 
