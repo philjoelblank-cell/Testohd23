@@ -2842,6 +2842,10 @@ final class AutoTest {
 			anchorTest(mc);
 			return;
 		}
+		if ("glint".equals(System.getProperty("testohd.look"))) { // the chosen enchantment glint on tools, before and after
+			glintTest(mc);
+			return;
+		}
 		if ("rings".equals(System.getProperty("testohd.look"))) { // the mace effects at three moments each, also close up
 			ringsTest(mc);
 			return;
@@ -3383,6 +3387,44 @@ final class AutoTest {
 		step("shock done", 2, () -> {
 			PackMixerClient.LOGGER.info("autotest: SHOCK done, effects started {}", HitEffects.started);
 		});
+		step("quit", 40, mc::stop);
+	}
+
+	/** Enchanted tools with chosen glints: in the hand and in the hotbar, the old and the new glint size. */
+	private static void glintTest(Minecraft mc) {
+		String g = "[enchantment_glint_override=true]";
+		for (String c : new String[]{"kill @e[type=!player]", "gamerule advance_time false", "time set 6000", "weather clear", "gamemode survival @p", "clear @p",
+				"fill -8 199 -4 8 199 12 deepslate_tiles", "fill -8 200 6 8 206 6 gray_concrete", "tp @p 0.5 200 0.5 0 0",
+				"item replace entity @p hotbar.0 with netherite_sword" + g, "item replace entity @p hotbar.1 with netherite_pickaxe" + g,
+				"item replace entity @p hotbar.2 with netherite_axe" + g, "item replace entity @p hotbar.3 with diamond_sword" + g,
+				"item replace entity @p hotbar.4 with diamond_pickaxe" + g, "item replace entity @p hotbar.5 with netherite_shovel" + g,
+				"item replace entity @p hotbar.6 with iron_sword" + g, "item replace entity @p hotbar.7 with mace" + g,
+				"item replace entity @p hotbar.8 with netherite_sword"}) command(c);
+		String[] glints = {"", "Testo Christmas V1 Turquoise", "Testo Weihnachten V4 Beere", "Testo Onyx"};
+		for (int n = 0; n < glints.length; n++) {
+			String glint = glints[n];
+			final int num = n;
+			step("glint pack " + n, 5, () -> {
+				PackMixerConfig.settings().dropLockIcon = false;
+				mc.options.glintStrength().set(0.49);
+				Map<String, String> sel = new LinkedHashMap<>();
+				for (String c : new String[]{"swords", "axes", "pickaxes"}) sel.put(c, "Testo Weihnachten V4 Beere");
+				if (!glint.isEmpty()) sel.put("enchant_glint", glint);
+				PackMixerConfig.saveSelection(sel);
+				PackBuilder.rebuildAndApply();
+			});
+			when("glint reload " + n, () -> mc.gui.overlay() == null, () -> { });
+			for (int k = 0; k < 2; k++) {
+				final boolean on = k == 1;
+				step("glint show " + n + k, 70, () -> {
+					mc.gui.setScreen(null);
+					GlintSize.on = on;
+					mc.player.getInventory().setSelectedSlot(0);
+				});
+				shot("glint_" + num + (on ? "_new" : "_old"));
+			}
+			step("glint log " + n, 1, () -> PackMixerClient.LOGGER.info("autotest: GLINT {} factors {} {}", num, GlintSize.lastX, GlintSize.lastY));
+		}
 		step("quit", 40, mc::stop);
 	}
 
@@ -4275,7 +4317,7 @@ final class AutoTest {
 			hubTest(mc);
 			return;
 		}
-		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look")) || "rings".equals(System.getProperty("testohd.look")) || "shock".equals(System.getProperty("testohd.look"))) {
+		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look")) || "rings".equals(System.getProperty("testohd.look")) || "glint".equals(System.getProperty("testohd.look")) || "shock".equals(System.getProperty("testohd.look"))) {
 			lookTest(mc);
 			return;
 		}

@@ -23,6 +23,7 @@
     "ExplosionCloudMixin",
     "HitCrosshairMixin",
     "ItemStackFoilMixin",
+    "GlintSizeMixin",
     "ParticleSizeMixin",
     "AvatarCapeMixin",
     "PlayerModelEmoteMixin",
