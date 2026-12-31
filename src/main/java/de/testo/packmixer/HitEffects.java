@@ -552,22 +552,26 @@ public final class HitEffects {
 	static boolean oldShockwave;
 
 	/**
-	 * The shockwave like in the video: a ring starts right at the target and runs outwards evenly over the ground,
-	 * a bit later a second one inside it. Each has a thin, almost white line with a soft glow in the colour around it;
-	 * the glow grows wider and softer as the ring gets bigger, then both fade out.
+	 * The shockwave like in the video: a wide, bright ring opens at the target and runs out over the ground (fast at
+	 * first, then slower), a bit later a thinner one follows inside it. The outer ring is a band with two bright lines
+	 * and a strong glow in the chosen colour; towards the end its glow spreads and gets softer, then both fade out.
 	 */
 	private static void shockwave(PackMixerConfig.HitFx fx, double x, double y, double z, float s, double speed) {
-		int c = color(fx, 0), line = light(second(fx), 0.55);
-		ring(x, y, z, c, line, 1.75f * s, 0f, speed, 1.0f);
-		later(4 / speed, () -> ring(x, y, z, color(fx, 0.5), line, 1.3f * s, 1f, speed, 0.9f));
-	}
-
-	/** One ring of the shockwave: soft glow, the bright line on it, and a wider faint glow that comes later. */
-	private static void ring(double x, double y, double z, int c, int line, float size, float extraLife, double speed, float alpha) {
-		int life = life(15 + extraLife, speed);
-		flat("ring_glow", x, y, z, c, 0.06f * size, 1.06f * size, 0.95f * alpha, life + 2, 0).growing(1.35f);
-		flat("ring_core", x, y, z, line, 0.05f * size, size, alpha, life, 0).growing(1.35f);
-		flat("ring_glow", x, y, z, c, 0.06f * size, 1.2f * size, 0.42f * alpha, life + 3, life / 3).growing(1.35f);
+		int c = fx.rainbow ? color(fx, 0) : fx.color & 0xFFFFFF; // the colour as chosen, like in the video (light, glowing)
+		int line = light(c, 0.42), edge = light(c, 0.3);
+		float big = 1.75f * s;
+		int life = life(14, speed);
+		// outer ring: glow, two lines (inner and outer edge of the band), a soft halo that spreads later
+		flat("ring_glow", x, y, z, c, 0.24f * big, 1.07f * big, 1f, life + 1, 0);
+		flat("ring_core", x, y, z, line, 0.22f * big, 0.97f * big, 1f, life, 0);
+		flat("ring_core", x, y, z, edge, 0.25f * big, 1.1f * big, 0.85f, life - 1, 0);
+		flat("ring_glow", x, y, z, c, 0.26f * big, 1.28f * big, 0.55f, life + 3, life / 3);
+		// inner ring, a moment later: thinner, less glow, ends at about three quarters of the outer one
+		later(5 / speed, () -> {
+			int c2 = fx.rainbow ? color(fx, 0.5) : c;
+			flat("ring_glow", x, y, z, c2, 0.3f * big, 0.8f * big, 0.8f, life(15, speed), 0);
+			flat("ring_core", x, y, z, line, 0.28f * big, 0.75f * big, 0.95f, life(14, speed), 0);
+		});
 	}
 
 	private static int life(double ticks, double speed) {
