@@ -3359,12 +3359,16 @@ final class AutoTest {
 		for (String c : new String[]{"kill @e[type=!player]", "fill -12 199 -6 12 199 18 deepslate_tiles",
 				"fill -12 200 -6 12 215 18 air", "time set 6000", "gamerule advance_time false", "weather clear",
 				"summon armor_stand 0.5 200 5.5 {NoGravity:1b,ShowArms:1b,Rotation:[180f,0f]}"}) command(c);
+		command("gamemode spectator"); // stays up in the air, like after a mace smash
 		step("shock hud", 20, () -> {
 			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
+			mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
 			PackMixerClient.LOGGER.info("autotest: SHOCK soft shader {}", FxParticle.soft());
 		});
-		command("tp @p 0.5 206 3.3 0 70");
+		command("tp @p 0.5 207 2.8 0 72");
+		step("shock look", 10, () -> PackMixerClient.LOGGER.info("autotest: SHOCK camera {} {} {} pitch {}", mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), mc.player.getXRot()));
 		for (int old = 0; old < 2; old++) {
 			final boolean o = old == 1;
 			for (int k = 1; k <= 24; k += 2) {
