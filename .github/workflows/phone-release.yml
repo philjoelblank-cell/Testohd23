@@ -1,7 +1,7 @@
-name: Publish Testo Styles 1.2.12
+name: Publish Testo Styles 1.2.13
 on:
   push:
-    branches: ['release/1.2.12']
+    branches: ['release/1.2.13']
 permissions:
   actions: read
   contents: write
@@ -16,55 +16,59 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.11
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.12
           get() {
             test "$(gh run view $1 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "$2 success"
             gh run download $1 -n testohd-styles -D jars
           }
-          get 52621271491 6bc44c1b88c370b44849918797cabcd058905e13
-          get 52621263503 49066ec567d5beaddf737137b8ccc20371dcd5bb
-          get 52621279509 2ba11bc04a595d1a3f5eae4fa5087d77cf3b4e30
+          get 52861452183 e964caed89aecb7e09d3285636b8348acc27b982
+          get 52861441411 68a5086e5663afd1c8322f9fbffa0ad90ff2f9ed
+          get 52861445889 5e3a078d7e7bdb81a378b347c3b3a39605c7e2d8
           rm -f jars/*-sources.jar; ls -la jars; sha256sum jars/*
-          printf '%s\n' testo-styles-1.2.12{,+mc26.2,+mc26.3}.jar | sort > expected
+          printf '%s\n' testo-styles-1.2.13{,+mc26.2,+mc26.3}.jar | sort > expected
           ls jars | sort | diff -u expected -
           for f in jars/*.jar; do
             unzip -p "$f" fabric.mod.json > m.json
-            test "$(jq -r .version m.json | sed 's/+.*//')" = 1.2.12
+            test "$(jq -r .version m.json | sed 's/+.*//')" = 1.2.13
             jq -r '"\(.version) minecraft \(.depends.minecraft)"' m.json
           done
-          unzip -p jars/testo-styles-1.2.12.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("1.21.11")'
-          unzip -p jars/testo-styles-1.2.12+mc26.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.2")'
-          unzip -p jars/testo-styles-1.2.12+mc26.3.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.3")'
+          unzip -p jars/testo-styles-1.2.13.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("1.21.11")'
+          unzip -p jars/testo-styles-1.2.13+mc26.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.2")'
+          unzip -p jars/testo-styles-1.2.13+mc26.3.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.3")'
           cat > notes.md <<'END'
-          ## Testo Styles 1.2.12 für Fabric
+          ## Testo Styles 1.2.13 für Fabric
 
-          - **Anrufe kommen wieder durch:** Ging beim Relay ein Anruf-Paket verloren, gab das Handy nach 12 Sekunden mit "Nicht erreichbar" auf, obwohl es beim anderen noch klingelte. Jetzt werden Anrufen, Klingeln, Annehmen, Ablehnen und Auflegen nochmal geschickt, wenn sie nicht ankommen (auch bei Gruppenanrufen). Ein beendeter Anruf klingelt nicht nochmal.
-          - **Snaps bremsen keine Anrufe mehr:** Während ein Anruf startet, wird nichts anderes gesendet; im Anruf warten große Snaps. Ist das kostenlose Relay-Limit erreicht, warten große Snaps kurz, und ein halb fertiger Upload macht danach an der gleichen Stelle weiter.
-          - Sehr große Snaps (über 6 MB) warten, bis der Freund mindestens 1.2.11 hat, statt auf dem alten Weg immer wieder zu scheitern.
-          - Damit Anrufe sicher klappen, brauchen beide 1.2.12.
-          - Das Spiel-Log zeigt kurz, wie weit ein Anruf kam und warum er endete (ohne Namen oder Adressen). Die vielen "mace"-Zeilen im Log sind weg.
+          - **Eigenes Pack:** Unter Texturen → „+“ → „Eigenes Pack erstellen“ wählst du Namen, Style (Hell, Klar oder Kräftig) und deine Farben. Daraus wird ein ganzes Pack mit Kristall, Totem-Augen, OP-Apfel, Blöcken und eigenem Live-Himmel, das nach dem Speichern gleich ausgewählt ist.
+          - **Himmel-Editor:** Wolken, Wind, Sonne, Mond, Planet, Blitze und die Himmelfarben deines Packs für Tag und Nacht mit Schiebern einstellen, der echte Himmel ändert sich dabei sofort.
+          - **Regen und Schnee passend zu deinem Himmel:** feine, weiche Tropfen und Flocken in den Farben des Testo-Himmels, an Weihnachten kleine Schneesterne. Der Himmel geht mit dem Wetter mit (Regen ruhiger und dunkler, Schnee heller Dunst, Gewitter blitzt kurz auf). Im Doom-Pack fällt grüner Regen. Abschaltbar unter Mods → Live-Himmel.
+          - **Alle V-Packs neu** im Stil sauberer PvP-Packs: Schwerter, Werkzeuge, Rüstung und Tränke sehen aus wie in Minecraft, Kristall, Perle, Blöcke und Co. haben klare Farben passend zum Himmel, nur Mace und Speere bewegen sich. Normaler Totem mit Augen in der Packfarbe. Explosionen sind dort unsichtbar für freie Sicht im Crystal-PvP.
+          - **8 neue Packs:** Eis Blau, Mint, Lila und Rosa (hell) und Nacht Rot, Grün, Blau und Lila (kräftig), jedes mit eigenem Live-Himmel.
+          - Anker, Obsidian und Glowstone bleiben immer massiv, auch Packs mit durchsichtigen Stellen lassen dich nicht mehr durchgucken.
+          - Mace-Effekte: scharfe, weiche Ringe statt Pixel, große Lichter gehen weich in den Boden über.
+          - Live-Himmel nach oben ohne eckige Wolken und Striche, neue Himmelbilder im Menü.
+          - Tränke im Mixer-Menü werden richtig gezeigt, Packs mit ungewöhnlichen Zip-Dateinamen lassen sich benutzen, in 26.2 und 26.3 nicht mehr „inkompatibel“.
 
           Alles aus den Versionen davor ist weiterhin dabei.
 
           Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation die alte JAR löschen und die passende Datei einsetzen:
 
-          - Minecraft 1.21.11: `testo-styles-1.2.12.jar`
-          - Minecraft 26.2: `testo-styles-1.2.12+mc26.2.jar`
-          - Minecraft 26.3: `testo-styles-1.2.12+mc26.3.jar`
+          - Minecraft 1.21.11: `testo-styles-1.2.13.jar`
+          - Minecraft 26.2: `testo-styles-1.2.13+mc26.2.jar`
+          - Minecraft 26.3: `testo-styles-1.2.13+mc26.3.jar`
           END
           retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep 6; done; return 1; }
           # a draft left over from an attempt that was cut off by the network
-          for id in $(retry gh api "repos/$GH_REPO/releases?per_page=30" --jq '.[] | select(.draft and .tag_name=="v1.2.12") | .id'); do
+          for id in $(retry gh api "repos/$GH_REPO/releases?per_page=30" --jq '.[] | select(.draft and .tag_name=="v1.2.13") | .id'); do
             retry gh api -X DELETE "repos/$GH_REPO/releases/$id"
           done
-          gh release create v1.2.12 --target 6bc44c1b88c370b44849918797cabcd058905e13 --draft --title "Testo Styles 1.2.12 · Anrufe kommen wieder durch" --notes-file notes.md jars/testo-styles-1.2.12{,+mc26.2,+mc26.3}.jar
-          retry sh -c "gh release view v1.2.12 --json assets --jq '.assets[].name' | sort | diff -u expected -"
-          retry gh release download v1.2.12 -D staged --clobber
+          gh release create v1.2.13 --target e964caed89aecb7e09d3285636b8348acc27b982 --draft --title "Testo Styles 1.2.13 · Eigenes Pack und Himmel-Editor" --notes-file notes.md jars/testo-styles-1.2.13{,+mc26.2,+mc26.3}.jar
+          retry sh -c "gh release view v1.2.13 --json assets --jq '.assets[].name' | sort | diff -u expected -"
+          retry gh release download v1.2.13 -D staged --clobber
           for file in staged/*.jar; do cmp "$file" "jars/$(basename "$file")"; done
-          retry gh release edit v1.2.12 --draft=false --latest
+          retry gh release edit v1.2.13 --draft=false --latest
           for i in {1..10}; do
-            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.2.12" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
-            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.12; then cat live; exit 0; fi
+            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.2.13" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
+            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.2.13; then cat live; exit 0; fi
             sleep 5
           done
           exit 1
