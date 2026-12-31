@@ -530,6 +530,10 @@ public final class HitEffects {
 					});
 				}
 				default -> { // SHOCKWAVE: two glowing rings on the ground (like in the video), the inner one follows
+					if (!oldShockwave) {
+						shockwave(fx, x, y, z, s, speed);
+						return;
+					}
 					glow(x, y + 0.05, z, hot, 0.8f * s, 1.6f * s, 0.55f, life(7, speed), true);
 					flat("ring_glow", x, y, z, c, 1.25f * s, 1.75f * s, 0.95f, life(18, speed), 0);
 					flat("ring_core", x, y, z, hot, 1.25f * s, 1.6f * s, 1f, life(15, speed), 0);
@@ -542,6 +546,28 @@ public final class HitEffects {
 		} finally {
 			FxParticle.groundNow = Double.NaN;
 		}
+	}
+
+	/** Tests: the shockwave as it was before 1.2.14 (for pictures before / after). */
+	static boolean oldShockwave;
+
+	/**
+	 * The shockwave like in the video: a ring starts right at the target and runs outwards evenly over the ground,
+	 * a bit later a second one inside it. Each has a thin, almost white line with a soft glow in the colour around it;
+	 * the glow grows wider and softer as the ring gets bigger, then both fade out.
+	 */
+	private static void shockwave(PackMixerConfig.HitFx fx, double x, double y, double z, float s, double speed) {
+		int c = color(fx, 0), line = light(second(fx), 0.55);
+		ring(x, y, z, c, line, 1.75f * s, 0f, speed, 1.0f);
+		later(4 / speed, () -> ring(x, y, z, color(fx, 0.5), line, 1.3f * s, 1f, speed, 0.9f));
+	}
+
+	/** One ring of the shockwave: soft glow, the bright line on it, and a wider faint glow that comes later. */
+	private static void ring(double x, double y, double z, int c, int line, float size, float extraLife, double speed, float alpha) {
+		int life = life(15 + extraLife, speed);
+		flat("ring_glow", x, y, z, c, 0.06f * size, 1.06f * size, 0.95f * alpha, life + 2, 0).growing(1.35f);
+		flat("ring_core", x, y, z, line, 0.05f * size, size, alpha, life, 0).growing(1.35f);
+		flat("ring_glow", x, y, z, c, 0.06f * size, 1.2f * size, 0.42f * alpha, life + 3, life / 3).growing(1.35f);
 	}
 
 	private static int life(double ticks, double speed) {

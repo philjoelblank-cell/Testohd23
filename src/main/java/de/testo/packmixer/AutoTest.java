@@ -2846,6 +2846,10 @@ final class AutoTest {
 			ringsTest(mc);
 			return;
 		}
+		if ("shock".equals(System.getProperty("testohd.look"))) { // the shockwave frame by frame, before and after
+			shockTest(mc);
+			return;
+		}
 		// old names from a saved config must turn into the new pieces
 		step("look old names", 2, () -> {
 			Cosmetics.Slot.HEAD.set("straw_hat");
@@ -3347,6 +3351,41 @@ final class AutoTest {
 			}
 		}
 		step("zenith done", 2, () -> PackMixerClient.LOGGER.info("autotest: ZENITH done, live sky active {}", LiveSky.active()));
+		step("quit", 40, mc::stop);
+	}
+
+	/** The shockwave seen from above like in a mace fight: one picture every 2 ticks, the old and the new one. */
+	private static void shockTest(Minecraft mc) {
+		for (String c : new String[]{"kill @e[type=!player]", "fill -12 199 -6 12 199 18 deepslate_tiles",
+				"fill -12 200 -6 12 215 18 air", "time set 6000", "gamerule advance_time false", "weather clear",
+				"summon armor_stand 0.5 200 5.5 {NoGravity:1b,ShowArms:1b,Rotation:[180f,0f]}"}) command(c);
+		step("shock hud", 20, () -> {
+			de.testo.packmixer.phone.mc.HudHide.set(mc, true);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			PackMixerClient.LOGGER.info("autotest: SHOCK soft shader {}", FxParticle.soft());
+		});
+		command("tp @p 0.5 206 3.3 0 70");
+		for (int old = 0; old < 2; old++) {
+			final boolean o = old == 1;
+			for (int k = 1; k <= 24; k += 2) {
+				final int kk = k;
+				step("shock play " + o + " " + k, k, () -> {
+					HitEffects.oldShockwave = o;
+					PackMixerConfig.HitFx fx = new PackMixerConfig.HitFx();
+					fx.type = "SHOCKWAVE";
+					fx.color = 0xB48CFF;
+					fx.size = 2.0;
+					fx.density = 2.0;
+					HitEffects.play(fx, new net.minecraft.world.phys.Vec3(0.5, 200, 5.5), 1.0);
+				});
+				shot("shock_" + (o ? "old" : "new") + "_" + (kk < 10 ? "0" : "") + kk);
+				step("shock settle " + o + " " + k, 30, () -> { });
+			}
+		}
+		step("shock done", 2, () -> {
+			HitEffects.oldShockwave = false;
+			PackMixerClient.LOGGER.info("autotest: SHOCK done, effects started {}", HitEffects.started);
+		});
 		step("quit", 40, mc::stop);
 	}
 
@@ -4239,7 +4278,7 @@ final class AutoTest {
 			hubTest(mc);
 			return;
 		}
-		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look")) || "rings".equals(System.getProperty("testohd.look"))) {
+		if (Boolean.getBoolean("testohd.look") || "weather".equals(System.getProperty("testohd.look")) || "anchor".equals(System.getProperty("testohd.look")) || "rings".equals(System.getProperty("testohd.look")) || "shock".equals(System.getProperty("testohd.look"))) {
 			lookTest(mc);
 			return;
 		}
