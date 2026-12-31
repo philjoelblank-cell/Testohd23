@@ -3423,7 +3423,21 @@ final class AutoTest {
 				});
 				shot("glint_" + num + (on ? "_new" : "_old"));
 			}
+			step("glint menu " + n, 60, () -> {
+				PackMixerScreen m = new PackMixerScreen(null);
+				mc.gui.setScreen(m);
+				m.testPreview();
+			});
+			step("glint menu wait " + n, 60, () -> { });
+			shot("glint_menu_" + n);
 			step("glint log " + n, 1, () -> PackMixerClient.LOGGER.info("autotest: GLINT {} factors {} {}", num, GlintSize.lastX, GlintSize.lastY));
+		}
+		for (int k = 0; k < 4; k++) { // the shockwave in the menu
+			step("glint fx " + k, 13, () -> {
+				PackMixerSettingsScreen.lastSelected = "hit_effects";
+				if (!(mc.gui.screen() instanceof PackMixerSettingsScreen)) mc.gui.setScreen(new PackMixerSettingsScreen(null));
+			});
+			shot("glint_fx_" + k);
 		}
 		step("quit", 40, mc::stop);
 	}
