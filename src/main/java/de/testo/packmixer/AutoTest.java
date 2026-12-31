@@ -3434,6 +3434,7 @@ final class AutoTest {
 		}
 		for (int k = 0; k < 4; k++) { // the shockwave in the menu
 			step("glint fx " + k, 13, () -> {
+				PackMixerSettingsScreen.openDetail = true;
 				PackMixerSettingsScreen.lastSelected = "hit_effects";
 				if (!(mc.gui.screen() instanceof PackMixerSettingsScreen)) mc.gui.setScreen(new PackMixerSettingsScreen(null));
 			});
