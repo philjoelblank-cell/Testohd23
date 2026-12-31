@@ -367,7 +367,7 @@ final class ColorPacks {
 			case 'q' -> at(m.get('D'), 0.18 + 0.12 * t);
 			case 'f' -> t < 0.45 ? at(m.get('A'), 0.28 + t * 1.2) : at(m.get('E'), 0.30 + (t - 0.45) * 1.27);
 			case 'g' -> {
-				int l = BuiltinPacks.glintLight(lum(p)), c = at(m.get('E'), 0.5);
+				int l = BuiltinPacks.glintLight(lum(p)), c = BuiltinPacks.glintColor(at(m.get('E'), 0.5));
 				yield mix(0, c, l / 255.0);
 			}
 			case 'x' -> {

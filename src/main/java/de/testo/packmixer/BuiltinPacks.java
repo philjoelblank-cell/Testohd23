@@ -1601,11 +1601,18 @@ public final class BuiltinPacks {
 	 * space between them dark, else it is only a tint without a pattern.
 	 */
 	static int glintLight(int lum) {
-		double l = Math.min(1, lum / 102.0);
-		return (int) Math.round(255 * Math.pow(l, 1.9));
+		double l = Math.min(1, lum / 96.0); // (drawing squares it, that makes the dark parts darker once more)
+		return (int) Math.round(255 * Math.pow(l, 1.2));
 	}
 
-	static void tint(NativeImage img, int rgb) {
+	/** The same colour as bright as possible: a dark glint would not be visible. */
+	static int glintColor(int rgb) {
+		int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF, m = Math.max(1, Math.max(r, Math.max(g, b)));
+		return (r * 255 / m) << 16 | (g * 255 / m) << 8 | b * 255 / m;
+	}
+
+	static void tint(NativeImage img, int color) {
+		int rgb = glintColor(color);
 		for (int y = 0; y < img.getHeight(); y++)
 			for (int x = 0; x < img.getWidth(); x++) {
 				int p = img.getPixel(x, y);
