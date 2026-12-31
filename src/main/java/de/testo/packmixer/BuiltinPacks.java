@@ -1596,11 +1596,20 @@ public final class BuiltinPacks {
 		return r;
 	}
 
+	/**
+	 * Brightness of a glint pixel. The glint is drawn additively: its stripes have to be bright to be visible and the
+	 * space between them dark, else it is only a tint without a pattern.
+	 */
+	static int glintLight(int lum) {
+		double l = Math.min(1, lum / 102.0);
+		return (int) Math.round(255 * Math.pow(l, 1.9));
+	}
+
 	static void tint(NativeImage img, int rgb) {
 		for (int y = 0; y < img.getHeight(); y++)
 			for (int x = 0; x < img.getWidth(); x++) {
 				int p = img.getPixel(x, y);
-				int l = Math.min(255, lum(p) * 5 / 2); // the glint is drawn additively: it has to be bright to be visible
+				int l = glintLight(lum(p));
 				int r = ((rgb >> 16) & 0xFF) * l / 255, g = ((rgb >> 8) & 0xFF) * l / 255, b = (rgb & 0xFF) * l / 255;
 				img.setPixel(x, y, (p & 0xFF000000) | (r << 16) | (g << 8) | b);
 			}
