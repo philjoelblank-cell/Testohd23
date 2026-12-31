@@ -1,3 +1,3 @@
-set +e
-f=./com/mojang/blaze3d/vulkan/VulkanCommandEncoder.java; sed -n 225,310p "$f"
-echo "### barriers"; grep -n 'Barrier\|barrier\|transition' "$f" | head -30
+f=$(find . -name TextureTransform.java | head -1); echo "FILE $f"; cat "$f"
+grep -rn "GLINT_TEXTURING\|setupGlintTexturing" --include=*.java . | head -30
+echo ENDPROBE
