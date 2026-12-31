@@ -512,6 +512,12 @@ public final class Ui {
 	 */
 	public static void drawPreview(GuiGraphics g, PreviewCache cache, Category cat, SourcePack pack, int x, int y, int size,
 			float phase, boolean hover, boolean animate) {
+		drawPreview(g, cache, cat, pack, x, y, size, phase, hover, animate, null);
+	}
+
+	/** @param own picture to show instead of the normal one of the category (null = the normal one) */
+	static void drawPreview(GuiGraphics g, PreviewCache cache, Category cat, SourcePack pack, int x, int y, int size,
+			float phase, boolean hover, boolean animate, java.util.function.Supplier<PreviewCache.Preview> own) {
 		float t = time();
 		float bob = animate ? (float) Math.sin(t * 2.0 + phase) * size * 0.04f : 0f;
 		if (cat.isCube()) {
@@ -555,7 +561,7 @@ public final class Ui {
 				return;
 			}
 		}
-		PreviewCache.Preview p = cache.icon(cat, pack);
+		PreviewCache.Preview p = own != null ? own.get() : cache.icon(cat, pack);
 		if (p == null) { // still loading: soft placeholder; nothing to show: leave the card empty instead of a "?"
 			if (cache.pending) loading(g, x, y, size);
 			return;
@@ -700,7 +706,7 @@ public final class Ui {
 		}
 		if (th > tw && th % tw == 0) { // animated strip (fire, clocks, ...): play the frames
 			int frames = th / tw;
-			int f = (int) (time() * 8) % frames;
+			int f = (int) (time() * (p.path() != null && p.path().endsWith(PreviewCache.GLINT) ? PreviewCache.GLINT_FPS : 8)) % frames;
 			g.blit(RenderPipelines.GUI_TEXTURED, p.id(), x, y, 0f, (float) (f * tw), size, size, tw, tw, tw, th, color);
 			return;
 		}

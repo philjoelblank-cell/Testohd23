@@ -21,9 +21,9 @@ import java.util.Map;
  */
 public final class BuiltinPacks {
 	/** Bump to regenerate the packs after changes. */
-	public static final int VERSION = 27;
+	public static final int VERSION = 28; // 28: brighter glint in every pack
 	/** Everything but the V packs looks exactly the same since this version: packs written by it stay as they are. */
-	private static final int UNCHANGED_SINCE = 26;
+	private static final int UNCHANGED_SINCE = 28;
 
 	enum Style {
 		NORMAL, CANDY, FROST, TREE, RAINBOW, GALAXY, GRADIENT, PATTERN, DUO, V1XMAS;

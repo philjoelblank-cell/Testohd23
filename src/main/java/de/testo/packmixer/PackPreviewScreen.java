@@ -21,6 +21,8 @@ public class PackPreviewScreen extends Screen implements Backdrop.Still {
 	private static final String[] SHOW = {"swords", "end_crystal", "totem", "ender_pearl", "golden_apple", "enchanted_golden_apple", "mace",
 			"pickaxes", "respawn_anchor", "spear", "shield", "potions"};
 
+	private static final java.util.Set<String> GLINTS = java.util.Set.of("swords", "pickaxes", "mace", "spear");
+
 	private final Screen parent;
 	private final Map<String, String> selection;
 	private final PackLibrary library;
@@ -83,7 +85,10 @@ public class PackPreviewScreen extends Screen implements Backdrop.Still {
 			g.fill(cx + 2, cy + 2, cx + cw - 2, cy + ch - 2, Ui.CARD);
 			String packName = selection.get(c.id);
 			SourcePack pack = packName == null ? null : library.get(packName);
-			Ui.drawPreview(g, cache, c, pack, cx + (cw - size) / 2, cy + 3, size, i * 0.7f, false, true);
+			// tools and weapons with the glint of the mix, like enchanted ones in game
+			java.util.function.Supplier<PreviewCache.Preview> glint = !GLINTS.contains(c.id) ? null
+					: () -> cache.glintIcon(c, pack, selection.get("enchant_glint") == null ? null : library.get(selection.get("enchant_glint")));
+			Ui.drawPreview(g, cache, c, pack, cx + (cw - size) / 2, cy + 3, size, i * 0.7f, false, true, glint);
 			String label = pack == null ? Component.translatable("packmixer.default").getString()
 					: Ui.packDisplay(pack.name).replace("Testo ", "");
 			int lw = Ui.smallWidth(label);
