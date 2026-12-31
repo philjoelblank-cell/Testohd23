@@ -39,7 +39,6 @@ final class FxParticle extends SingleQuadParticle {
 	/** LINE: the direction the line runs in (the picture's line lies along it and turns to face you around it). */
 	private org.joml.Vector3f axis;
 	private final float size0, size1, peak;
-	private float growPow = 3f;
 	private final int fadeIn;
 	private float turn;
 	private boolean flicker;
@@ -273,12 +272,6 @@ final class FxParticle extends SingleQuadParticle {
 		return this;
 	}
 
-	/** How the piece grows: 3 = fast at first, then slower; 1 = evenly (a wave running outwards). */
-	FxParticle growing(float pow) {
-		this.growPow = pow;
-		return this;
-	}
-
 	FxParticle turning(float perTick) {
 		this.turn = perTick;
 		return this;
@@ -323,8 +316,7 @@ final class FxParticle extends SingleQuadParticle {
 	@Override
 	public float getQuadSize(float partial) {
 		float p = progress(partial);
-		float e = growPow == 3f ? 1 - (1 - p) * (1 - p) * (1 - p) // fast at first, then slower
-				: 1 - (float) Math.pow(1 - p, growPow);
+		float e = 1 - (1 - p) * (1 - p) * (1 - p); // fast at first, then slower
 		return size0 + (size1 - size0) * e;
 	}
 
